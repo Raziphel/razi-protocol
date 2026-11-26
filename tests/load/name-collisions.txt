@@ -1,0 +1,64 @@
+# Accepted name collisions for tests/load/names.py: the prototype ids of one collision per line, then # and the
+# names. A collision passes when all of its prototypes are on one line. Remove a line once the names differ.
+
+# Loaders of aai-loaders next to the loaders of Krastorio 2 (and of Arig, Obsidiax, Foliax): which set a player gets is open.
+item:aai-express-loader item:kr-express-loader  # Express loader / Экспресс-погрузчик
+item:aai-fast-loader item:kr-fast-loader  # Fast loader / Быстрый погрузчик
+item:aai-foliax-loader item:aai-loader item:aai-obsidiax-loader item:kr-loader  # Loader / Погрузчик
+item:aai-hyper-loader item:kr-hyper-loader  # Hyper loader / Гипер-погрузчик
+item:aai-kr-superior-loader item:kr-superior-loader  # Superior loader / Превосходный погрузчик
+item:aai-turbo-loader item:kr-advanced-loader  # Turbo loader / Турбо-погрузчик
+
+# One material in two mods, to be merged into one (a separate change with the recipes and a migration).
+fluid:fu_hydrogen fluid:kr-hydrogen  # Hydrogen / Водород
+fluid:fu_oxygen fluid:kr-oxygen  # Oxygen / Кислород
+item:ceramic item:el_ceramic  # Ceramic / Керамика
+item:fi_crushed_stone item:stone-crushed  # Crushed stone
+item:gold-cable item:gold-wire  # Gold cable / Золотой кабель
+item:graphit item:graphite item:ske_graphite  # Graphite / Графит
+
+# The same isotopes in Skewer, Cerys and 248k Redux, and two diesel fuel units for trains: one name is right.
+item:plutonium-238 item:ske_plutonium_238  # Plutonium-238 / Плутоний-238
+item:fi_plutonium239 item:plutonium-239 item:ske_plutonium_239  # Plutonium-239 / Плутоний-239
+item:fi_uranium233 item:ske_uranium_233  # Uranium-233 / Уран-233
+item:el_train_fuel_diesel item:yir_fuel_fluid_u2  # Diesel fuel unit
+
+# Nexus next to Krastorio 2 and corrundum: different things under one name; the new Nexus names are for its author.
+item:kr-matter-stabilizer item:matter-stabilizer  # Matter stabilizer / Стабилизатор материи
+item:platin-ore item:platinum-ore  # Platinum ore / Платиновая руда
+item:platin-plate item:platinum-plate  # Platinum plate / Платиновая плита
+
+# Two prototypes of one mod under one name, as the mod has them.
+item:bioluminescent-z_yira_4a_cw_eb1 item:bioluminescent-z_yira_4a_cw_energy  # Bioluminescent Open Cargo Transport / Биолюминесцентный Open Cargo Transport
+item:fu_space_probe_science item:fu_space_probe_science_item_1  # Exotic science pack / Экзотический исследовательский пакет
+item:z_yira_4a_cw_eb1 item:z_yira_4a_cw_energy  # Open Cargo Transport
+
+# Technologies of one name that unlock the same buildings or recipes or give the same bonus: Foliax repeats the base
+# technologies for its own planet. Also the loader technologies above.
+technology:aai-loader technology:aai-obsidiax-loader  # Loader / —
+technology:efficiency-module-2 technology:foliax-efficiency-module-two  # Efficiency module 2 / Модуль эффективности 2
+technology:foliax-adv-assembler technology:kr-automation  # Advanced assembling machine / —
+technology:foliax-adv-beacon technology:kr-singularity-beacon  # Singularity beacon / Сингулярный маяк
+technology:foliax-adv-chemical technology:kr-advanced-chemical-plant  # Advanced chemical plant / Продвинутый химический завод
+technology:foliax-adv-furnace technology:kr-advanced-furnace  # Advanced furnace / Продвинутая печь
+technology:foliax-productivity-module-two technology:productivity-module-2  # Productivity module 2 / Модуль продуктивности 2
+technology:foliax-quality-module-two technology:quality-module-2  # Quality module 2 / Модуль качества 2
+technology:foliax-research-productivity technology:razi-cards-research-productivity-6 technology:research-productivity  # Research productivity / —
+technology:foliax-speed-module-two technology:speed-module-2  # Speed module 2 / Модуль скорости 2
+technology:nulla-transport-belt-capacity technology:s2_transport-belt-capacity-vesta technology:tellus-transport-belt-capacity-3  # Transport belt capacity / —
+
+# Big-Monsters copies the enemies of Space Age under their names: stronger variants of the same creature.
+entity:big-demolisher entity:mf_big-demolisher  # Big demolisher / Большой разрушитель
+entity:big-stomper-pentapod entity:bm-big-stomper-pentapod  # Big stomper pentapod / Большой пятиног-топтун
+entity:big-strafer-pentapod entity:bm-big-strafer-pentapod  # Big strafer pentapod / Большой пятиног-ходун
+entity:big-wriggler-pentapod entity:bm-big-wriggler-pentapod  # Big wriggler pentapod / Большой пятиног-ползун
+entity:bm-medium-stomper-pentapod entity:medium-stomper-pentapod  # Medium stomper pentapod / Средний пятиног-топтун
+entity:bm-medium-strafer-pentapod entity:medium-strafer-pentapod  # Medium strafer pentapod / Средний пятиног-ходун
+entity:bm-medium-wriggler-pentapod entity:medium-wriggler-pentapod  # Medium wriggler pentapod / Средний пятиног-ползун
+entity:bm-small-stomper-pentapod entity:small-stomper-pentapod  # Small stomper pentapod / Малый пятиног-топтун
+entity:bm-small-strafer-pentapod entity:small-strafer-pentapod  # Small strafer pentapod / Малый пятиног-ходун
+entity:bm-small-wriggler-pentapod entity:small-wriggler-pentapod  # Small wriggler pentapod / Малый пятиног-ползун
+entity:gleba-spawner entity:mf-gleba-spawner  # Egg raft / Яичная кладка
+entity:gleba-spawner-small entity:mf-gleba-spawner-small  # Small egg raft / Малая яичная кладка
+entity:medium-demolisher entity:mf_medium-demolisher  # Medium demolisher / Средний разрушитель
+entity:mf_small-demolisher entity:small-demolisher  # Small demolisher / Малый разрушитель
