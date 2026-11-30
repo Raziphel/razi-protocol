@@ -4,8 +4,6 @@ return {
 	["DirectedBouncePlate"] = "f", -- Направленная прыжковая платформа
 	["DirectorBouncePlate"] = "f", -- Директивная прыжковая платформа
 	["RTBouncePlate"] = "f", -- Прыжковая платформа
-	["abacayba_rotary_calciner_entity"] = "f", -- Вращающийся кальцинатор
-	["abacayba_rotary_trommel_entity"] = "f", -- Вращающийся тро́ммель‑скраббер
 	["active-noise-cancelling-tower"] = "f", -- Башня активного шумоподавления
 	["advanced-crusher"] = "f", -- Улучшенная дробилка
 	["agricultural-tower"] = "f", -- Сельскохозяйственная башня
@@ -110,7 +108,6 @@ return {
 	["obsidiax-foundry-mk2"] = "f", -- Обсидиановая литейная mk2
 	["obsidiax-ice-foundry"] = "f", -- Криогенная литейная
 	["obsidiax-ice-foundry-mk2"] = "f", -- Криогенная литейная mk2
-	["omega-locomotive"] = "f", -- Омега-локомотив
 	["panglia_dna_builder"] = "f", -- Кузница эмбрионов [Экспериментальный режим]
 	["panglia_dna_scanner"] = "f", -- Наномасштабная установка
 	["photon-enrichment-chamber"] = "f", -- Камера обогащения фотонов
