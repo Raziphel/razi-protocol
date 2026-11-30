@@ -34,6 +34,8 @@ local entries = {
 	{ level = "closed", run = require("prototypes.balance.Voidcraft.void_container").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.Krastorio2.recycling_returns").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.Cerys-Moon-of-Fulgora.static_recycling").data_final_fixes },
+	{ level = "closed", run = require("prototypes.balance.248k-Redux.loops").data_final_fixes },
+	{ level = "closed", run = require("prototypes.balance.common.gold_motor_loops").data_final_fixes },
 	{ level = "strict", run = require("prototypes.balance.exotic-space-industries-razi.loops").data_final_fixes },
 	{ level = "strict", run = require("prototypes.balance.common.productivity_caps").data_final_fixes },
 	{ level = "strict", run = require("prototypes.balance.cubium.latent_recovery_quality").data_final_fixes },
