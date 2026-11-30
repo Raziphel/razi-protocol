@@ -1,5 +1,5 @@
 ---@diagnostic disable: missing-fields, need-check-nil, inject-field
--- The electrochemical plant is researched after the advanced chemical plant that its recipe needs.
+-- The electrochemical plant and the hyper inserter are researched after the Krastorio items that their recipes need.
 -- Run from the mod root with the library bootstrap: tests/run.sh
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
@@ -14,7 +14,7 @@ rawset(_G, "log", function(line)
 	logs[#logs + 1] = line
 end)
 
-local fix = require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.electrochemical_plant_prerequisite")
+local fix = require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.recipe_prerequisites")
 
 local function count(list, value)
 	local found = 0
@@ -72,5 +72,47 @@ check(count(technologies["electrochemical-plant"].prerequisites, "kr-advanced-ch
 -- Without the technologies nothing fails.
 rawset(_G, "data", {raw = {technology = {}, recipe = {}}})
 fix.data_final_fixes()
+
+-- The hyper inserter of Secretas: xy-k2so-enhancements-nulls-fork puts the superior inserter into its recipe and
+-- moves the technology behind golden science only.
+local function hyper_world(golden_prerequisites, ingredients)
+	logs = {}
+	local tree = {
+		["planet-discovery-secretas"] = {prerequisites = {}},
+		["golden-science-pack"] = {prerequisites = golden_prerequisites or {}},
+		["kr-singularity-tech-card"] = {prerequisites = {}},
+		["kr-superior-inserters"] = {prerequisites = {"kr-singularity-tech-card"}},
+		["hyper-inserter"] = {prerequisites = {"planet-discovery-secretas", "golden-science-pack"}},
+	}
+	rawset(_G, "data", {raw = {
+		technology = tree,
+		recipe = {["hyper-inserter"] = {ingredients = ingredients or {
+			{type = "item", name = "gold-plate", amount = 10},
+			{type = "item", name = "kr-superior-inserter", amount = 1},
+		}}},
+	}})
+	return tree
+end
+
+technologies = hyper_world()
+fix.data_final_fixes()
+prerequisites = technologies["hyper-inserter"].prerequisites
+check(count(prerequisites, "kr-superior-inserters") == 1, "the hyper inserter requires superior inserters")
+check(count(prerequisites, "golden-science-pack") == 1, "the old prerequisites stay")
+check(#logs == 1, "the hyper inserter change is logged")
+
+fix.data_final_fixes()
+check(count(technologies["hyper-inserter"].prerequisites, "kr-superior-inserters") == 1, "hyper: added once")
+
+-- Golden science already behind superior inserters: nothing changes.
+technologies = hyper_world({"kr-superior-inserters"})
+fix.data_final_fixes()
+check(count(technologies["hyper-inserter"].prerequisites, "kr-superior-inserters") == 0, "hyper: already required")
+check(#logs == 0, "hyper: nothing is logged")
+
+-- The Secretas recipe without the superior inserter needs nothing.
+technologies = hyper_world(nil, {{type = "item", name = "gold-plate", amount = 10}})
+fix.data_final_fixes()
+check(count(technologies["hyper-inserter"].prerequisites, "kr-superior-inserters") == 0, "hyper: recipe without it")
 
 print("ok")

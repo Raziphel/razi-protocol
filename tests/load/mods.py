@@ -9,7 +9,8 @@
   mods.py link    --lock mods.lock --dir CACHE --out MODS --razi-zip FILE|--razi-dir DIR [--extra DIR ...] [--with-extra-mods]
 
 resolve follows the dependencies of info.json (required, "~" and "+", recursively; "?" and "!" are off) to the newest
-portal release built for the game's major.minor version. With --pool the mods come from zips in those folders instead
+portal release built for the game's major.minor version. A "+" dependency without such a release is left out with a
+warning, as the game loads without it; a required one fails. With --pool the mods come from zips in those folders instead
 of the portal (newest of each name), which needs no account. The lock file lists name, version and sha1 of every mod; a
 cache keyed by its hash downloads nothing when no version changed.
 
@@ -161,7 +162,9 @@ def cmd_resolve(args):
     with open(args.info) as file:
         info = json.load(file)
     source = Pool(args.pool) if args.pool else Portal(args.game)
-    chosen, missing = {}, set()
+    # A "+" dependency is optional to the game ("optional but recommended"), so one without a release for the game
+    # is left out with a warning; a missing mod fails only when something requires it.
+    chosen, missing, required = {}, set(), set()
 
     def walk(wave):
         while wave:
@@ -175,7 +178,11 @@ def cmd_resolve(args):
                     continue
                 chosen[name] = release
                 for prefix, dependency, _, _ in dependencies_of({"dependencies": release["dependencies"]}):
-                    if prefix not in ("!", "?", "(?)") and dependency not in BUILTIN and dependency not in chosen and dependency not in missing:
+                    if prefix in ("!", "?", "(?)") or dependency in BUILTIN:
+                        continue
+                    if prefix != "+":
+                        required.add(dependency)
+                    if dependency not in chosen and dependency not in missing:
                         wave.add(dependency)
 
     optional = set(args.optional_mod or [])
@@ -185,16 +192,27 @@ def cmd_resolve(args):
                 name = line.strip()
                 if name and not name.startswith("#"):
                     optional.add(name)
-    roots = {name for prefix, name, _, _ in dependencies_of(info) if prefix not in ("!", "?", "(?)") and name not in BUILTIN}
-    roots.update(name for name in optional if name not in BUILTIN)
+    roots = set()
+    for prefix, name, _, _ in dependencies_of(info):
+        if prefix not in ("!", "?", "(?)") and name not in BUILTIN:
+            roots.add(name)
+            if prefix != "+":
+                required.add(name)
+    asked = {name for name in optional if name not in BUILTIN}
+    roots.update(asked)
+    required.update(asked)
     walk(roots)
     needed = set(chosen)
-    walk({name for name in args.extra_mod or [] if name not in chosen})
+    extra = {name for name in args.extra_mod or [] if name not in chosen}
+    required.update(extra)
+    walk(extra)
     for name in chosen:
         if name not in needed:
             chosen[name]["extra"] = True
-    if missing:
-        fail("no release for game %s of: %s" % (args.game, ", ".join(sorted(missing))))
+    if missing & required:
+        fail("no release for game %s of: %s" % (args.game, ", ".join(sorted(missing & required))))
+    for name in sorted(missing):
+        sys.stderr.write("warning: no release for game %s of the recommended %s, left out\n" % (args.game, name))
     mods = [{key: value for key, value in chosen[name].items() if key != "dependencies"} for name in sorted(chosen)]
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w") as file:
