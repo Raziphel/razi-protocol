@@ -4,14 +4,17 @@ local M = {}
 -- (space-age/base-data-updates.lua:173-198); nuclear-steps instead lets them onto heavy space platform foundation only
 -- (data-updates/rail-network-in-space.lua:21-61). YIR 1.4.0 defines rolling stock without either rule
 -- (yi_railway prototypes/_loco_future.lua:5-6, prototypes/_wagon_small.lua:44-46), and Tenebris Prime copies it as
--- bioluminescent-* with only its own pressure. Every YIR train and its copies follow the rule of the vanilla prototype
--- of their type.
+-- bioluminescent-* with only its own pressure. The YIR addon z_yira_yuokirails 1.4.0 names its big cargo wagons
+-- z_yira_* (prototypes/wagon_big.lua), also without either rule. Every YIR train and its copies follow the rule of the
+-- vanilla prototype of their type.
 local train_types = { "locomotive", "cargo-wagon", "fluid-wagon", "artillery-wagon" }
 local yir_name_patterns = {
 	"^yir_",
 	"^y_",
 	"^bioluminescent%-yir_",
 	"^bioluminescent%-y_",
+	"^z_yira_",
+	"^bioluminescent%-z_yira_",
 }
 
 local function has_condition(conditions, property)

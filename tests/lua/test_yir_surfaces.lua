@@ -80,6 +80,8 @@ local raw = {
 	["cargo-wagon"] = {
 		["cargo-wagon"] = {surface_conditions = {{property = "gravity", min = 1}}},
 		["bioluminescent-y_wagon_hopper_yellow"] = {surface_conditions = {{property = "pressure", min = 3000, max = 3000}}},
+		z_yira_4a_cw_energy = {},
+		["bioluminescent-z_yira_4a_cw_eb1"] = {},
 	},
 	["fluid-wagon"] = {
 		["fluid-wagon"] = {surface_conditions = {{property = "gravity", min = 1}}},
@@ -106,9 +108,14 @@ check(raw.locomotive.yir_loco_del_KR.surface_conditions[1].min == 0.5,
 	"an existing gravity condition is unchanged")
 check(contains(logs, "razi-protocol: yi_railway: yir_loco_del_KR already has a gravity condition, left as is"),
 	"an existing gravity condition is logged")
-for _, train_type in ipairs({"locomotive", "cargo-wagon", "fluid-wagon"}) do
-	check(contains(logs, "razi-protocol: yi_railway: " .. train_type .. ": gravity >= 1 for 1 prototypes"),
+for train_type, count in pairs({locomotive = 1, ["cargo-wagon"] = 3, ["fluid-wagon"] = 1}) do
+	check(contains(logs, "razi-protocol: yi_railway: " .. train_type .. ": gravity >= 1 for " .. count .. " prototypes"),
 		train_type .. " change count is logged")
+end
+for _, name in ipairs({"z_yira_4a_cw_energy", "bioluminescent-z_yira_4a_cw_eb1"}) do
+	local wagon = raw["cargo-wagon"][name] --[[@as table]]
+	local gravity = find_condition(wagon.surface_conditions, "gravity")
+	check(gravity and gravity.min == 1, "the YIR addon wagon " .. name .. " gets the gravity minimum")
 end
 
 -- Nuclear-steps mode copies the vanilla tile rule and leaves the prototype's surface conditions alone.

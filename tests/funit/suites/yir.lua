@@ -6,6 +6,8 @@ local yir_name_patterns = {
 	"^y_",
 	"^bioluminescent%-yir_",
 	"^bioluminescent%-y_",
+	"^z_yira_",
+	"^bioluminescent%-z_yira_",
 }
 
 local function is_yir_train(name)
