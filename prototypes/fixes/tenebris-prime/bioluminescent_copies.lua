@@ -1,5 +1,63 @@
 local bioluminescent_copies = {}
 
+-- These are the only copied machine bases whose generated bioinfusion recipes stay available.
+local KEEP = {
+	["transport-belt"] = true,
+	["fast-transport-belt"] = true,
+	["express-transport-belt"] = true,
+	["turbo-transport-belt"] = true,
+	["cargo-wagon"] = true,
+	["fluid-wagon"] = true,
+	["locomotive"] = true,
+	["constant-combinator"] = true,
+	["arithmetic-combinator"] = true,
+	["decider-combinator"] = true,
+	["selector-combinator"] = true,
+	["inserter"] = true,
+	["fast-inserter"] = true,
+	["long-handed-inserter"] = true,
+	["bulk-inserter"] = true,
+	["stack-inserter"] = true,
+	["burner-mining-drill"] = true,
+	["electric-mining-drill"] = true,
+	["big-mining-drill"] = true,
+	["pumpjack"] = true,
+	["assembling-machine-1"] = true,
+	["assembling-machine-2"] = true,
+	["assembling-machine-3"] = true,
+	["chemical-plant"] = true,
+	["oil-refinery"] = true,
+	["centrifuge"] = true,
+	["electric-furnace"] = true,
+	["foundry"] = true,
+	["electromagnetic-plant"] = true,
+	["cryogenic-plant"] = true,
+	["biochamber"] = true,
+	["agricultural-tower"] = true,
+	["recycler"] = true,
+	["roboport"] = true,
+	["rocket-silo"] = true,
+	["kr-superior-transport-belt"] = true,
+	["kr-superior-inserter"] = true,
+	["kr-superior-long-inserter"] = true,
+	["kr-electric-mining-drill-mk2"] = true,
+	["kr-quarry-drill"] = true,
+	["kr-advanced-assembling-machine"] = true,
+	["kr-advanced-chemical-plant"] = true,
+	["kr-advanced-furnace"] = true,
+	["kr-atmospheric-condenser"] = true,
+	["kr-electrolysis-plant"] = true,
+	["kr-filtration-plant"] = true,
+	["kr-fuel-refinery"] = true,
+	["kr-research-server"] = true,
+	["kr-air-purifier"] = true,
+	["kr-crusher"] = true,
+	["kr-flare-stack"] = true,
+	["kr-big-roboport"] = true,
+	["kr-small-roboport"] = true,
+}
+local ITEM_TYPES = { "item", "item-with-entity-data" }
+
 -- Tenebris Prime makes a bioluminescent copy of each machine (prototypes/bioluminescent.lua): no energy needed,
 -- pressure exactly 3000, so it works on Tenebris only. The copies are made in its data stage and fall behind the
 -- later changes of other mods. Tenebris repairs the two faults below itself in
@@ -29,6 +87,10 @@ local bioluminescent_copies = {}
 --    data-updates, Muluna the assembling machines 3 and 4 in data-final-fixes, where it also adds their data ports and
 --    the fluid box of the rocket silo: the copies of those machines could not be mirrored, and the bioluminescent
 --    rocket silo could not make the rocket parts that take a fluid. Every copy takes both from its base.
+--
+-- 5. Tenebris copies machines from every mod (Tenebris Prime/prototypes/bioluminescent.lua:127-137). Generated
+--    bioinfusion recipes for bases in KEEP stay available; other copies keep their item and entity for existing saves
+--    and recycling, but their recipe and Factoriopedia entries are hidden. Hand-written recipes stay as they are.
 
 local function property_value(tenebris, property)
 	local own = tenebris.surface_properties and tenebris.surface_properties[property]
@@ -168,6 +230,57 @@ function bioluminescent_copies.data_final_fixes()
 		end
 	end
 
+	local kept_recipes = 0
+	local hidden_copy_recipes = 0
+	local selection_changed = false
+	for type_name, entries in pairs(data.raw) do
+		for name, copy in pairs(entries) do
+			local base_name = type(copy) == "table" and copy.bioluminescent
+				and name:match("^bioluminescent%-(.+)$")
+			if base_name then
+				local recipe = data.raw.recipe and data.raw.recipe[name]
+				local bioinfusion = false
+				for _, category in pairs(recipe and recipe.categories or {}) do
+					bioinfusion = bioinfusion or category == "bioinfusion"
+				end
+
+				if KEEP[base_name] then
+					if bioinfusion then
+						kept_recipes = kept_recipes + 1
+					end
+				else
+					local changed = false
+					if bioinfusion then
+						hidden_copy_recipes = hidden_copy_recipes + 1
+						hidden_recipes[name] = true
+						if recipe.hidden ~= true or recipe.enabled ~= false then
+							recipe.hidden = true
+							recipe.enabled = false
+							changed = true
+						end
+					end
+
+					if copy.hidden_in_factoriopedia ~= true then
+						copy.hidden_in_factoriopedia = true
+						changed = true
+					end
+					for _, item_type in ipairs(ITEM_TYPES) do
+						local item = data.raw[item_type] and data.raw[item_type][name]
+						if item and item.place_result == name and item.hidden_in_factoriopedia ~= true then
+							item.hidden_in_factoriopedia = true
+							changed = true
+						end
+					end
+
+					if changed then
+						selection_changed = true
+						log("razi-protocol: " .. type_name .. "/" .. name .. " is hidden because its base is not in KEEP")
+					end
+				end
+			end
+		end
+	end
+
 	for _, technology in pairs(data.raw.technology or {}) do
 		local effects = technology.effects or {}
 		for index = #effects, 1, -1 do
@@ -176,6 +289,10 @@ function bioluminescent_copies.data_final_fixes()
 				table.remove(effects, index)
 			end
 		end
+	end
+
+	if selection_changed then
+		log("razi-protocol: bioluminescent copy recipes: " .. kept_recipes .. " kept, " .. hidden_copy_recipes .. " hidden")
 	end
 end
 

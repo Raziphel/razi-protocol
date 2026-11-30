@@ -30,7 +30,7 @@ Your 2.x save keeps working in 3.0. You don't need a new map, and nothing you ha
   - quantum processors, fusion reactors and fusion generators on Arig, which has too much dust for them: machines there lose these recipes;
   - matter to quartz, matter to bones and hot hydrogen from ammonia, which are hidden while Recipe loops is on Closed (the default on Normal);
   - the Krastorio 2 crusher recipes that destroy an item which also has a real crushing recipe: bones, fossil larvae, wasp eggs, Crucible skarn, rocket chunks and four kinds of asteroid chunk;
-  - the bioluminescent copies of Tenebris: copies of machines that cannot work on Tenebris can no longer be made, and the copies you have built keep working;
+  - the bioluminescent copies of Tenebris: only copies of base game, Space Age and Krastorio 2 machines can still be made; a bioinfusor set to another copy stops, and the copies you have built keep working;
   - Solar Halo charged recipes now open with the Module specialization technology; charged copies of Ferrum dock, module-upgrade and Panglia hidden modules are hidden, and machines set to them stop;
   - the Moshine magnet is cast in a foundry; an electromagnetic plant can no longer make it.
 - **System tech cards** now also need Krastorio 2 research data. Start making it.
