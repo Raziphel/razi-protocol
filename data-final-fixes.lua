@@ -323,6 +323,7 @@ require("prototypes.compatibility.248k-Redux.purifier_nauvis").data_final_fixes(
 require("prototypes.compatibility.248k-Redux.robo_ports").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.white_hole").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.power_caps").data_final_fixes()
+require("prototypes.compatibility.exotic-space-industries-razi.power_caps").data_final_fixes()
 require("prototypes.compatibility.VehicleWagon2.winch").data_final_fixes()
 
 -- Yuoki Industries Railway: its trains and their Tenebris copies go only where the vanilla ones go, and its
