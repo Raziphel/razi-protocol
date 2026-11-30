@@ -82,6 +82,11 @@ local pinned_bool_settings = {
 	-- Default true: zircon is used in the stone furnace and other early recipes. False moves its use until after logistic
 	-- science (bzzirconium/zirconium-recipe-updates.lua:32-34).
 	["bzzirconium-early"] = false,
+	-- Default true: Exotic Space Industries stops every assembler, furnace, lab, silo and drill of the pack that more than
+	-- four beacons reach (exotic-space-industries-razi/scripts/control/beacon_overload.lua:4-23, 95-104).
+	["ei-beacon-overload"] = false,
+	-- Default true: Gaia freezes as its author designed (exotic-space-industries-razi/prototypes/alien_structures/gaia-planet.lua:16-18).
+	["ei-gaia-freezing"] = true,
 	-- RSC makes every stage non-minable immediately after placement when enabled, so the site cannot be dismantled for
 	-- its stage materials (Rocket-Silo-Construction/control.lua:217, 377).
 	["rsc-st-not-removable-site"] = true,

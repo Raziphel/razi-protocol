@@ -19,10 +19,12 @@ M.rank = {
 
 -- Each name belongs to its original mod. Moshine's thermodynamics lab gives the middle pair
 -- its own tier; if it is absent, K2SO's advanced lab takes that tier instead of a new machine.
+-- Exotic Space Industries' big lab is a tier-2 lab (exotic-space-industries-razi/prototypes/computer_age/big-lab.lua:9,82).
 M.native = {
 	["lab"] = 1, ["biolab"] = 2, ["kr-advanced-lab"] = 2,
 	["thermodynamics-lab"] = 3,
-	["pressure-lab"] = 4, ["kr-singularity-lab"] = 4, ["omega-lab"] = 5
+	["pressure-lab"] = 4, ["kr-singularity-lab"] = 4, ["omega-lab"] = 5,
+	["ei-big-lab"] = 2,
 }
 
 -- Lab order for the fallback in restore_science (native lab names only).
