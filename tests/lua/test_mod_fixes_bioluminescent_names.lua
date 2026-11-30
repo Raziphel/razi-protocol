@@ -83,11 +83,16 @@ check(items["bioluminescent-flare-stack"].hidden_in_factoriopedia == true
 	and machines["bioluminescent-flare-stack"].hidden_in_factoriopedia == true,
 	"The copy of a hidden item leaves Factoriopedia with its entity")
 check(machines["bioluminescent-heat-inserter"].hidden_in_factoriopedia == nil, "A copy of a visible item stays")
-check(items["bioluminescent-foundry-x"].localised_name[1] == "razi-bioluminescent.f",
-	"The item copy of a feminine name takes the feminine template")
-check(assemblers["bioluminescent-foundry-x"].localised_name[1] == "razi-bioluminescent.f",
-	"The entity copy of a feminine name takes the feminine template")
-check((assemblers["bioluminescent-foundry-x-mode"].localised_name[2] --[[@as table]])[1] == "razi-bioluminescent.f",
+-- The gendered template is Russian only; other languages fall back to the Tenebris template.
+local function feminine(name)
+	return name[1] == "?" and name[2][1] == "razi-bioluminescent.f" and name[3][1] == TEMPLATE
+		and name[2][2][1] == "entity-name.foundry-x" and name[3][2][1] == "entity-name.foundry-x"
+end
+check(feminine(items["bioluminescent-foundry-x"].localised_name),
+	"The item copy of a feminine name takes the feminine template, with Tenebris' as the fallback")
+check(feminine(assemblers["bioluminescent-foundry-x"].localised_name),
+	"The entity copy of a feminine name takes the feminine template, with Tenebris' as the fallback")
+check(feminine(assemblers["bioluminescent-foundry-x-mode"].localised_name[2] --[[@as table]]),
 	"A wrapped name takes the feminine template inside")
 check(assemblers["bioluminescent-heat-inserter-x"].localised_name[1] == TEMPLATE, "A masculine name keeps Tenebris' template")
 check(#logs == 6, "Every change is logged")
