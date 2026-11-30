@@ -2,6 +2,7 @@
 """Mod and game versions for the load check (tests/load/run.sh). Standard library only.
 
   mods.py versions                          game versions of the stable and experimental headless builds, as a CI matrix
+  mods.py optional-list --file FILE         optional mod names as a JSON matrix
   mods.py resolve --info info.json --game 2.1.24 --out mods.lock [--pool DIR ...] [--extra-mod NAME ...]
                   [--optional-mod NAME ...] [--optional-mods FILE]
   mods.py fetch   --lock mods.lock --dir CACHE          download what CACHE lacks (needs the portal account, see below)
@@ -99,6 +100,14 @@ def cmd_versions(args):
         builds.setdefault(version, []).append(channel)
     include = [{"version": version, "channels": " and ".join(channels)} for version, channels in sorted(builds.items())]
     print("matrix=" + json.dumps({"include": include}, separators=(",", ":")))
+    print("stable=" + data["stable"]["headless"])
+    return 0
+
+
+def cmd_optional_list(args):
+    with open(args.file) as file:
+        names = [line.strip() for line in file if line.strip() and not line.lstrip().startswith("#")]
+    print("matrix=" + json.dumps(names, separators=(",", ":")))
     return 0
 
 
@@ -343,6 +352,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("versions").set_defaults(run=cmd_versions)
+    optional_list = sub.add_parser("optional-list")
+    optional_list.add_argument("--file", required=True)
+    optional_list.set_defaults(run=cmd_optional_list)
     resolve = sub.add_parser("resolve")
     resolve.add_argument("--info", required=True)
     resolve.add_argument("--game", required=True)
