@@ -136,6 +136,17 @@ function M.data_final_fixes()
 			end
 
 			balance_resistances(armor, base_armor, tier.name, raw)
+
+			-- Maraxsis copies every armor into a hidden <name>-maraxsis-swimming before this runs and swaps it in while the
+			-- player is under water (maraxsis/prototypes/swimming.lua:13-31, scripts/swimming.lua); the copy keeps the
+			-- grid by name but has its own inventory and resistances.
+			local swimming_name = tier.name .. "-maraxsis-swimming"
+			local swimming = armors[swimming_name]
+			if swimming then
+				swimming.inventory_size_bonus = armor.inventory_size_bonus
+				swimming.resistances = table.deepcopy(armor.resistances)
+				note(swimming_name .. " takes the inventory and resistances of " .. tier.name)
+			end
 		end
 	end
 end

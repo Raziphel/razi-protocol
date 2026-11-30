@@ -200,6 +200,12 @@ local function make_world(options)
 	if options.no_mk4 then
 		armors["mech-armor-mk4"] = nil
 	end
+	-- Maraxsis copies the armors for swimming before razi changes them.
+	for _, name in ipairs({ "mech-armor-mk2", "mech-armor-mk4" }) do
+		if armors[name] then
+			armors[name .. "-maraxsis-swimming"] = deep_copy(armors[name])
+		end
+	end
 
 	local damage_types = { toxic = {} }
 	if options.no_toxic then
@@ -228,6 +234,7 @@ local function make_world(options)
 	local logs = {}
 	rawset(_G, "data", { raw = raw })
 	rawset(_G, "mods", options.no_mod and {} or { ["mech-armor-expanded"] = "1.2.1" })
+	rawset(table, "deepcopy", deep_copy)
 	rawset(_G, "log", function(message)
 		logs[#logs + 1] = message
 	end)
@@ -397,6 +404,11 @@ for _, name in ipairs({ "mech-armor-mk2", "mech-armor-mk3", "mech-armor-mk4" }) 
 	end
 	check(has_radioactive, name .. " keeps kr-radioactive")
 	check_resistances(armor.resistances, expected_resistances[name], name)
+	local swimming = full.raw.armor[name .. "-maraxsis-swimming"]
+	if swimming then
+		check(swimming.inventory_size_bonus == dimensions.inventory, name .. " swimming copy inventory bonus")
+		check_resistances(swimming.resistances, expected_resistances[name], name .. " swimming copy")
+	end
 
 	local categories = grid.equipment_categories
 	check(deep_equal(categories, { "armor", "maraxsis-armor-category", "flying" }), name .. " equipment categories")
@@ -452,6 +464,8 @@ end
 local no_mk4 = make_world({ no_mk4 = true })
 apply_modules()
 check(no_mk4.raw.armor["mech-armor-mk4"] == nil, "missing MK4 armor is skipped")
+check(full.raw.armor["mech-armor-mk2-maraxsis-swimming"] and full.raw.armor["mech-armor-mk4-maraxsis-swimming"],
+	"the swimming copies are in the test world")
 check(no_mk4.raw.technology["mech-armor-mk4"] == nil, "missing MK4 technology is skipped")
 check(ingredient_totals(no_mk4.raw.technology["mech-armor-mk2"], "vibrant-tech-card") == 1, "MK2 still processes when MK4 is absent")
 check(ingredient_totals(no_mk4.raw.technology["mech-armor-mk3"], "beetlejuice-tech-card") == 1, "MK3 still processes when MK4 is absent")
