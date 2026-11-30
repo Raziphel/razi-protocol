@@ -5,8 +5,11 @@ local M = {}
 -- and gives that layer to space-platform-foundation only (:22-27). Platform tiles from other mods (Muluna, Rabbasca) get
 -- the layer here too. Clearing the conditions also drops gravity >= 1, which kept trains off Cerys; Cerys relaxes gravity
 -- for cars, tanks and spidertrons but not trains (prototypes/override-final/entity.lua:35-46), so trains get their own
--- cerys-ambient-radiation <= 300 condition (common.lua:11), which is 10 everywhere but Cerys. The ±0.4 area of the rule
--- is left as Nuclear Steps wrote it.
+-- cerys-ambient-radiation < 400 condition: Cerys has 400 (prototypes/planet/planet.lua:56), other worlds 10, and Nulla
+-- 320, which puts it under the Cerys machine limit of 300 (common.lua:11; nulla/prototypes/compat/cerys-ambient-radiation.lua:34)
+-- but must keep its trains. The ±0.4 area of the rule is left as Nuclear Steps wrote it.
+local TRAIN_RADIATION_MAX = 399
+
 local item_types = {
 	"item",
 	"tool",
@@ -102,7 +105,7 @@ local function keep_trains_off_cerys()
 				entity.surface_conditions = entity.surface_conditions or {}
 				entity.surface_conditions[#entity.surface_conditions + 1] = {
 					property = "cerys-ambient-radiation",
-					max = 300,
+					max = TRAIN_RADIATION_MAX,
 				}
 				changed = changed + 1
 			end

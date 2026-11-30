@@ -208,13 +208,18 @@ for _, item_type in ipairs({ "tool", "capsule", "module", "ammo", "item-with-ent
 		"empty-space item type " .. item_type .. " is scanned")
 end
 
+-- Cerys has 400 and Nulla 320: the condition keeps trains off Cerys and on Nulla.
+local function off_cerys_on_nulla(condition)
+	return condition ~= nil and condition.max ~= nil and condition.max < 400 and condition.max >= 320
+end
+
 local entities = world.raw
 local locomotive = entities.locomotive
 local vanilla_radiation = has_condition(locomotive.locomotive.surface_conditions, "cerys-ambient-radiation")
-check(vanilla_radiation and vanilla_radiation.max == 300,
+check(off_cerys_on_nulla(vanilla_radiation),
 	"the vanilla locomotive gets the Cerys condition")
 local yir_radiation = has_condition(locomotive.yir_loco_fut_red.surface_conditions, "cerys-ambient-radiation")
-check(yir_radiation and yir_radiation.max == 300
+check(off_cerys_on_nulla(yir_radiation)
 	and has_condition(locomotive.yir_loco_fut_red.surface_conditions, "rubia-wind-speed"),
 	"YIR locomotives keep their other condition and gain the Cerys condition")
 check(has_condition(locomotive.with_gravity.surface_conditions, "cerys-ambient-radiation") == nil,
@@ -227,7 +232,7 @@ check(#rail_rules == 2 and rail_rules[1] == nuclear_rule and rail_rules[2].is_ma
 	"Nuclear Steps and Maraxsis tile rules stay intact")
 local rail_radiation = has_condition(entities["straight-rail"]["straight-rail"].surface_conditions,
 	"cerys-ambient-radiation")
-check(rail_radiation and rail_radiation.max == 300, "the straight rail gets the Cerys condition")
+check(off_cerys_on_nulla(rail_radiation), "the straight rail gets the Cerys condition")
 check(has_condition(entities["cargo-wagon"]["space-cargo-wagon"].surface_conditions,
 	"cerys-ambient-radiation") == nil, "a cargo wagon with gravity stays unchanged")
 check(has_condition(entities["elevated-straight-rail"]["elevated-straight-rail"].surface_conditions,
@@ -246,7 +251,7 @@ for _, entity_type in ipairs({
 		error("missing test prototype for " .. entity_type, 2)
 	end
 	local condition = has_condition(entity.surface_conditions, "cerys-ambient-radiation")
-	check(condition and condition.max == 300,
+	check(off_cerys_on_nulla(condition),
 		"Nuclear Steps prototype type " .. entity_type .. " gets the Cerys condition")
 end
 
