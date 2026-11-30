@@ -50,7 +50,27 @@ if recipes > 65535 then
 	problems[#problems + 1] = "recipes: " .. recipes .. " of 65535"
 end
 
-log("razi-load-check: tile effects " .. tile_effects .. " of " .. tile_effect_limit .. ", recipes " .. recipes .. " of 65535, labs " .. count(data.raw.lab))
+-- Every visible route end with zero pull leaves platforms without a stopping point.
+local routes = data.raw["space-connection"] or {}
+local planets = data.raw.planet or {}
+local locations = data.raw["space-location"] or {}
+local checked_routes = 0
+local reported_locations = {}
+for connection_name, connection in pairs(routes) do
+	if not connection.hidden then
+		checked_routes = checked_routes + 1
+		for _, endpoint in ipairs({connection.from, connection.to}) do
+			local location = planets[endpoint] or locations[endpoint]
+			if location and not location.hidden and (location.gravity_pull or 0) == 0
+				and not reported_locations[endpoint] then
+				problems[#problems + 1] = "space location " .. endpoint .. " ends route " .. connection_name .. " with gravity_pull 0"
+				reported_locations[endpoint] = true
+			end
+		end
+	end
+end
+
+log("razi-load-check: tile effects " .. tile_effects .. " of " .. tile_effect_limit .. ", recipes " .. recipes .. " of 65535, labs " .. count(data.raw.lab) .. ", routes " .. checked_routes)
 
 if mods["Smart_Inserters"] then
 	local startup = settings and settings.startup or {}
