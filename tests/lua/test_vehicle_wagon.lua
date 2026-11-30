@@ -56,7 +56,12 @@ local spiders = {
 	array_placeable = { weight = 1, placeable_by = { { item = "x", count = 1 } } },
 	already_heavy = { weight = 100000 },
 }
-local cars = { no_item_car = { weight = 1 } }
+local cars = {
+	no_item_car = { weight = 1 },
+	["long-range-delivery-drone"] = { weight = 100, consumption = "150kW" },
+	["medium-trashsteroid"] = { weight = 0.01, consumption = "150kW", effectivity = 0 },
+	zero_watt_car = { weight = 50, consumption = "0W" },
+}
 rawset(_G, "data", { raw = {
 	["spider-vehicle"] = spiders,
 	car = cars,
@@ -69,8 +74,11 @@ no_item_spiders.data_final_fixes()
 check(spiders.no_item.weight == 75001 and spiders.default_weight.weight == 75001, "unplaceable spiders must exceed the wagon limit")
 check(spiders.item_backed.weight == 1, "an item with entity data must protect its spider")
 check(spiders.single_placeable.weight == 1 and spiders.array_placeable.weight == 1, "placeable_by must protect single and array forms")
-check(spiders.already_heavy.weight == 100000 and cars.no_item_car.weight == 1, "heavy spiders and cars must stay untouched")
-check(#logs == 2, "each adjusted spider must be logged")
+check(spiders.already_heavy.weight == 100000 and cars.no_item_car.weight == 1, "heavy spiders and physics-driven cars must stay untouched")
+check(cars["long-range-delivery-drone"].weight == 75001, "script-driven itemless delivery drone must exceed the wagon limit")
+check(cars["medium-trashsteroid"].weight == 0.01 and cars.zero_watt_car.weight == 50,
+	"unlisted itemless cars with zero effectivity or consumption must stay untouched")
+check(#logs == 3, "each adjusted spider and listed itemless car must be logged")
 
 local no_mod_spider = { weight = 1 }
 rawset(_G, "data", { raw = { ["spider-vehicle"] = { no_mod = no_mod_spider } } })

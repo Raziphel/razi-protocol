@@ -2,7 +2,7 @@ local M = {}
 
 -- The furnace selects an enabled category recipe by input; 248k generates a
 -- recipe that doubles every stackable item (248k-Redux/scripts/gravitation/gr_make_white_hole_recipes.lua:5-31).
--- Saves that already had 248k have these recipes disabled for each force on load; no migration is needed.
+-- Saves that already had 248k have these recipes disabled by migrations/248k-white-hole-disable.lua.
 -- Disabled recipes need an unlock to run. The furnace and separate gr_white recipe remain available
 -- (248k-Redux/prototypes/gravitation/gr_white_hole.lua:24-40; 248k-Redux/prototypes/gr_recipes.lua:574-588).
 local recipe_prefix = "gr_white_hole_cycle_"

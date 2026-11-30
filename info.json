@@ -124,7 +124,7 @@
     "+ Quality-Asteroids-Expanded >= 1.2.5",
     "? spiderbots-21 >= 0.3.3",
     "? Tenebris_plants_retexture-Updated >= 1.1.0",
-    "+ factory-palette",
+    "? factory-palette",
     "+ Mined-Inserters-Dont-Leave-Items",
     "+ BarrelFluidIcons",
     "+ dynamic_platform_lighting",
