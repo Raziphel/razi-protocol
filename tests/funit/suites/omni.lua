@@ -145,12 +145,17 @@ return function(runner)
 		local biofix = prototypes.recipe.biofix
 		runner.assert(biofix and not condition_for(biofix, "PlanetsLib-is-OMNI"),
 			"biofix is unexpectedly restricted to OMNI")
+		local copies = 0
 		for _, name in pairs(SCIENCE_RECIPES) do
 			local copy = prototypes.recipe["igrys-" .. name .. "-enhanced"]
 			if copy then
+				copies = copies + 1
 				runner.assert(has_condition(copy, "PlanetsLib-is-OMNI", 1, 1),
 					"igrys-" .. name .. "-enhanced is not restricted to OMNI")
 			end
+		end
+		if settings.startup["igrys-enhance-modded-science-packs"].value == true then
+			runner.assert(copies > 0, "no Igrys enhanced science recipe copies were found")
 		end
 	end)
 
