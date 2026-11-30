@@ -5,6 +5,12 @@ local no_item_spiders = {}
 -- item crashes when getVehicleItem reads minable_properties
 -- (script/getVehicleItem.lua:19, called by script/loadVehicleWagon.lua:108). A
 -- spider above the limit is left out of the map; its weight does not affect its movement.
+-- Cars whose speed is set by script (long-range-delivery-drone) can also be raised
+-- above the limit safely.
+local script_driven_cars = {
+	["long-range-delivery-drone"] = true,
+}
+
 local item_types = {
 	"item",
 	"ammo",
@@ -69,6 +75,15 @@ function no_item_spiders.data_final_fixes()
 	for name, spider in pairs(data.raw["spider-vehicle"] or {}) do
 		if not place_results[name] and not has_placeable_by(spider) and (spider.weight or 1) <= limit then
 			spider.weight = limit + 1
+			log("razi-protocol: VehicleWagon2: " .. name .. " has no item and weighs " .. (limit + 1)
+				.. ", above the wagon limit")
+		end
+	end
+
+	for name, car in pairs(data.raw.car or {}) do
+		if script_driven_cars[name] and not place_results[name] and not has_placeable_by(car)
+			and (car.weight or 1) <= limit then
+			car.weight = limit + 1
 			log("razi-protocol: VehicleWagon2: " .. name .. " has no item and weighs " .. (limit + 1)
 				.. ", above the wagon limit")
 		end
