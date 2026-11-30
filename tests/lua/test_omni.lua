@@ -155,11 +155,23 @@ local function install(options)
 	end)
 	rawset(_G, "PlanetsLib", {
 		restrict_to_planet = function(recipe, planet)
-			check(planet == "OMNI", "only OMNI is a valid restriction target")
-			recipe.surface_conditions = recipe.surface_conditions or {}
-			recipe.surface_conditions[#recipe.surface_conditions + 1] = {
-				property = "PlanetsLib-is-OMNI", min = 1, max = 1,
+			assert(recipe, "PlanetsLib.restrict_to_planet(): Recipe_or_entity is a nil value.")
+			if not raw.planet or not raw.planet[planet] then
+				error("PlanetsLib.restrict_to_planet(): planet not found: " .. tostring(planet))
+			end
+			local surface_conditions = recipe.surface_conditions or {}
+			for _, condition in ipairs(surface_conditions) do
+				if condition.property == "PlanetsLib-is-" .. planet then
+					condition.min = 1
+					condition.max = 1
+					recipe.surface_conditions = surface_conditions
+					return
+				end
+			end
+			surface_conditions[#surface_conditions + 1] = {
+				property = "PlanetsLib-is-" .. planet, min = 1, max = 1,
 			}
+			recipe.surface_conditions = surface_conditions
 		end,
 	})
 	package.loaded[module_name] = nil
@@ -201,8 +213,8 @@ check(synthesis and same(unlocked(synthesis), expected_synthesis),
 check(synthesis.unit.count == 1000 and synthesis.unit.time == 60
 	and same(synthesis.prerequisites, {"planet-discovery-OMNI"}),
 	"the synthesis research has its cost and discovery prerequisite")
-check(same(synthesis.unit.ingredients, original_ingredients) and synthesis.unit.ingredients ~= original_ingredients
-	and synthesis.unit.ingredients[1] ~= original_ingredients[1],
+check(same(synthesis.unit.ingredients, original_ingredients) and synthesis.unit.ingredients ~= discovery.unit.ingredients
+	and synthesis.unit.ingredients[1] ~= discovery.unit.ingredients[1],
 	"the synthesis research receives a deep copy of the discovery ingredients")
 check(same(synthesis.icons, discovery.icons) and synthesis.icons ~= discovery.icons
 	and synthesis.icons[1] ~= discovery.icons[1] and synthesis.icon_size == discovery.icon_size,
@@ -215,7 +227,8 @@ check(science.unit.count == 1500 and science.unit.time == 60
 	and same(science.prerequisites, {"planet-discovery-OMNI"}),
 	"the science research has its cost and discovery prerequisite")
 check(same(science.unit.ingredients, original_ingredients)
-	and science.unit.ingredients ~= discovery.unit.ingredients,
+	and science.unit.ingredients ~= discovery.unit.ingredients
+	and science.unit.ingredients[1] ~= discovery.unit.ingredients[1],
 	"the science research has independent copies of the discovery ingredients")
 
 local restricted_count = 0
