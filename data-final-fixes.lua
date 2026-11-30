@@ -350,6 +350,8 @@ require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
 -- above change research by name.
 require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
 
+require("prototypes.compatibility.aai-loaders.planet_tiers").data_final_fixes()
+
 -- The prototypes of nexus-bosses (copies of enemies, the nests of Nexus, the routes of the warp drive behind the trials), as the
 -- very last step: they see our final enemies and the final technologies of Nexus (data.lua says why we make them).
 if mods["nexus-bosses"] then require("__nexus-bosses__/prototypes/init") end

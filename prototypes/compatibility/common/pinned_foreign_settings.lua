@@ -114,6 +114,10 @@ local pinned_string_settings = {
 	-- Default "equal" gives every inserter a reach of 3; "inserter" caps each at its own reach
 	-- (Smart_Inserters/scripts/inserter_functions.lua:433-459).
 	["si-range-adder"] = "inserter",
+	-- Default "lubricated" gives every AAI loader a hidden tank and an on_tick lubricant check
+	-- (aai-loaders/prototypes/phase-1/combined/loaders.lua:468-470, scripts/loader.lua:456-458). "expensive" drops both;
+	-- the loaders that stay take electricity like the Krastorio 2 loaders (prototypes/compatibility/aai-loaders/planet_tiers.lua).
+	["aai-loaders-mode"] = "expensive",
 	["bzlead-recipe-bypass"] = bz_recipe_bypass,
 	["bztitanium-recipe-bypass"] = bz_recipe_bypass,
 	["bztin-recipe-bypass"] = bz_recipe_bypass,
