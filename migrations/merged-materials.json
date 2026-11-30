@@ -1,0 +1,13 @@
+{
+  "fluid": [
+    ["fu_hydrogen", "kr-hydrogen"],
+    ["fu_oxygen", "kr-oxygen"]
+  ],
+  "item": [
+    ["fu_hydrogen-barrel", "kr-hydrogen-barrel"],
+    ["fu_oxygen-barrel", "kr-oxygen-barrel"],
+    ["el_ceramic", "ceramic"],
+    ["fi_crushed_stone", "stone-crushed"],
+    ["ske_graphite", "graphite"]
+  ]
+}
