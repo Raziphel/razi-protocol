@@ -90,6 +90,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+      - name: Test mod resolver
+        run: python3 -I tests/load/test_mods.py
       - name: Resolve stable and experimental
         id: versions
         run: python3 -I tests/load/mods.py versions >> "$GITHUB_OUTPUT"
@@ -276,9 +278,67 @@ jobs:
           # .load-one is a hidden folder, and upload-artifact skips hidden files by default
           include-hidden-files: true
 
+  load-easy-hard:
+    name: load Easy and Hard
+    if: github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      FACTORIO_USERNAME: ${{ vars.FACTORIO_USERNAME || 'Raziphel' }}
+      FACTORIO_TOKEN: ${{ secrets.FACTORIO_PLAYER_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+      - name: Load the game
+        run: tests/load/run.sh --difficulty "easy hard"
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load-easy-hard-logs
+          path: |
+            .load/run-*/*.txt
+            .load/run-*/*.log
+            .load/run-*/factorio-current.log
+          retention-days: 7
+          include-hidden-files: true
+
+  load-required-only:
+    name: load required mods only
+    needs: versions
+    if: github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      FACTORIO_USERNAME: ${{ vars.FACTORIO_USERNAME || 'Raziphel' }}
+      FACTORIO_TOKEN: ${{ secrets.FACTORIO_PLAYER_TOKEN }}
+      GAME_VERSION: ${{ needs.versions.outputs.stable }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+      - name: Resolve the required mods
+        run: python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load/mods.lock --required-only
+      - name: Load the game
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-funit
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load-required-only-logs
+          path: |
+            .load/run-*/*.txt
+            .load/run-*/*.log
+            .load/run-*/factorio-current.log
+          retention-days: 7
+          include-hidden-files: true
+
   report:
     name: report nightly load
-    needs: [versions, load, load-optional, optional-list, load-each-optional]
+    needs: [versions, load, load-optional, optional-list, load-each-optional, load-easy-hard, load-required-only]
     if: github.event_name == 'schedule' && always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -293,7 +353,9 @@ jobs:
       LOAD_OPTIONAL_JOB_RESULT: ${{ needs['load-optional'].result }}
       OPTIONAL_LIST_JOB_RESULT: ${{ needs['optional-list'].result }}
       LOAD_EACH_OPTIONAL_JOB_RESULT: ${{ needs['load-each-optional'].result }}
-      LOAD_RESULT: ${{ needs.versions.result == 'failure' && 'failure' || needs.load.result == 'failure' && 'failure' || needs['load-optional'].result == 'failure' && 'failure' || needs['optional-list'].result == 'failure' && 'failure' || needs['load-each-optional'].result == 'failure' && 'failure' || needs.load.result == 'success' && 'success' || needs['load-each-optional'].result }}
+      LOAD_EASY_HARD_JOB_RESULT: ${{ needs['load-easy-hard'].result }}
+      LOAD_REQUIRED_ONLY_JOB_RESULT: ${{ needs['load-required-only'].result }}
+      LOAD_RESULT: ${{ needs.versions.result == 'failure' && 'failure' || needs.load.result == 'failure' && 'failure' || needs['load-optional'].result == 'failure' && 'failure' || needs['optional-list'].result == 'failure' && 'failure' || needs['load-each-optional'].result == 'failure' && 'failure' || needs['load-easy-hard'].result == 'failure' && 'failure' || needs['load-required-only'].result == 'failure' && 'failure' || needs.load.result == 'success' && 'success' || needs['load-easy-hard'].result == 'success' && 'success' || needs['load-required-only'].result == 'success' && 'success' || needs['load-each-optional'].result }}
       MATRIX_JSON: ${{ needs.versions.outputs.matrix }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
@@ -308,6 +370,8 @@ jobs:
           [[ "$LOAD_OPTIONAL_JOB_RESULT" == failure ]] && failed_jobs+=(load-optional)
           [[ "$OPTIONAL_LIST_JOB_RESULT" == failure ]] && failed_jobs+=(optional-list)
           [[ "$LOAD_EACH_OPTIONAL_JOB_RESULT" == failure ]] && failed_jobs+=(load-each-optional)
+          [[ "$LOAD_EASY_HARD_JOB_RESULT" == failure ]] && failed_jobs+=(load-easy-hard)
+          [[ "$LOAD_REQUIRED_ONLY_JOB_RESULT" == failure ]] && failed_jobs+=(load-required-only)
           failed_job_list="${failed_jobs[*]:-unknown}"
 
           gh label create nightly-load --color d73a4a --description "Nightly load failures" || true

@@ -179,7 +179,11 @@
     "(?) pelagos",
     "(?) z_yira_american",
     "(?) z_yira_UP",
-    "(?) z_yira_yuokirails"
+    "(?) z_yira_yuokirails",
+    "(?) RenaiTransportation",
+    "(?) minimalist-rails",
+    "(?) ArcanyxContainment",
+    "(?) advanced_target_priorities"
   ],
   "quality_required": true,
   "rail_bridges_required": true,

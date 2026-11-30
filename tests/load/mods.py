@@ -4,6 +4,7 @@
   mods.py versions                          game versions of the stable and experimental headless builds, as a CI matrix
   mods.py optional-list --file FILE         optional mod names as a JSON matrix
   mods.py resolve --info info.json --game 2.1.24 --out mods.lock [--pool DIR ...] [--extra-mod NAME ...]
+                  [--required-only]
                   [--optional-mod NAME ...] [--optional-mods FILE]
   mods.py fetch   --lock mods.lock --dir CACHE          download what CACHE lacks (needs the portal account, see below)
   mods.py key     --lock mods.lock                       hash of the resolved versions, for the cache key
@@ -14,6 +15,8 @@ portal release built for the game's major.minor version. A "+" dependency withou
 warning, as the game loads without it; a required one fails. With --pool the mods come from zips in those folders instead
 of the portal (newest of each name), which needs no account. The lock file lists name, version and sha1 of every mod; a
 cache keyed by its hash downloads nothing when no version changed.
+
+--required-only leaves out "+" dependencies of info.json and of every mod it resolves.
 
 --optional-mod NAME and --optional-mods FILE add optional mods and their dependencies to the load set; they are not
 marked "extra". The file has one mod name per line; blank lines and lines starting with # are ignored.
@@ -153,7 +156,10 @@ class Pool:
         self.mods = {}
         for folder in folders:
             for path in glob.glob(os.path.join(folder, "*.zip")):
-                match = None if os.path.islink(path) else ZIP_NAME.match(os.path.basename(path))
+                if os.path.islink(path):
+                    print("skipped symlink", path, file=sys.stderr)
+                    continue
+                match = ZIP_NAME.match(os.path.basename(path))
                 if not match:
                     continue
                 name, version = match.groups()
@@ -187,7 +193,7 @@ def cmd_resolve(args):
                     continue
                 chosen[name] = release
                 for prefix, dependency, _, _ in dependencies_of({"dependencies": release["dependencies"]}):
-                    if prefix in ("!", "?", "(?)") or dependency in BUILTIN:
+                    if prefix in ("!", "?", "(?)") or dependency in BUILTIN or (args.required_only and prefix == "+"):
                         continue
                     if prefix != "+":
                         required.add(dependency)
@@ -203,7 +209,7 @@ def cmd_resolve(args):
                     optional.add(name)
     roots = set()
     for prefix, name, _, _ in dependencies_of(info):
-        if prefix not in ("!", "?", "(?)") and name not in BUILTIN:
+        if prefix not in ("!", "?", "(?)") and name not in BUILTIN and not (args.required_only and prefix == "+"):
             roots.add(name)
             if prefix != "+":
                 required.add(name)
@@ -363,6 +369,7 @@ def main():
     resolve.add_argument("--extra-mod", action="append")
     resolve.add_argument("--optional-mod", action="append")
     resolve.add_argument("--optional-mods")
+    resolve.add_argument("--required-only", action="store_true")
     resolve.set_defaults(run=cmd_resolve)
     fetch = sub.add_parser("fetch")
     fetch.add_argument("--lock", required=True)
