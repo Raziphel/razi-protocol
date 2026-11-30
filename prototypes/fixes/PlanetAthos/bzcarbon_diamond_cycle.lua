@@ -46,7 +46,11 @@ function M.data_updates()
 		return
 	end
 	data.raw["mod-data"][saved_name] = nil
-	local saved = mod_data.data.prerequisites or {}
+	local saved = mod_data.data.prerequisites
+	if type(saved) ~= "table" then
+		saved = {}
+	end
+	---@cast saved string[]
 	local technology = data.raw.technology and data.raw.technology[name]
 	if not technology then
 		return
