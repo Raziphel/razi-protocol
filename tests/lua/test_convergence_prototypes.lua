@@ -72,6 +72,22 @@ end
 
 local convergence = require("prototypes.technology.endgame.convergence")
 convergence.data_final_fixes()
+check(not technologies[convergence.commission]
+	and not technologies[convergence.authorization]
+	and not technologies[convergence.ignition],
+	"Convergence must not use a fallback science source")
+technologies["razi-stable-intergalactic-singularity"] = {
+	icon = "__base__/graphics/technology/automation.png",
+	icon_size = 256,
+	prerequisites = {},
+	unit = {count = 2100, ingredients = {
+		{"calidus-tech-card", 1}, {"solaris-tech-card", 1},
+		{"nyxaris-tech-card", 1}, {"vibrant-tech-card", 1},
+		{"vespera-tech-card", 1}, {"beetlejuice-tech-card", 3},
+		{"umbra-tech-card", 3},
+	}, time = 60},
+}
+convergence.data_final_fixes()
 require("prototypes.technology.endgame.convergence_witness").data_final_fixes()
 
 local commission = assert(technologies[convergence.commission], "missing first Convergence technology")
@@ -103,6 +119,16 @@ check(has(witness.prerequisites, convergence.authorization), "witness milestone 
 check(commission.unit.count == 2400 and synchronization.unit.count == 4200
 	and ignition.unit.count == 5000 and witness.unit.count == 3200,
 	"Convergence research costs changed")
+local system_cards=technologies["razi-stable-intergalactic-singularity"].unit.ingredients
+for _,prototype in ipairs({commission,synchronization,ignition}) do
+	check(#prototype.unit.ingredients==#system_cards,
+		prototype.name.." must use the seven system cards")
+	for index,ingredient in ipairs(system_cards) do
+		check(prototype.unit.ingredients[index][1]==ingredient[1]
+			and prototype.unit.ingredients[index][2]==ingredient[2],
+			prototype.name.." must copy system-card costs from the stable singularity")
+	end
+end
 for _, prototype in ipairs({commission, synchronization, ignition, witness}) do
 	check(#prototype.effects == 0, prototype.name .. " must not add effects")
 	check(prototype.essential == true, prototype.name .. " must be marked essential")

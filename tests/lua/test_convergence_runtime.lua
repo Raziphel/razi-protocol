@@ -177,8 +177,13 @@ local worlds={
 for _,world in ipairs(worlds) do
  game.surfaces[#game.surfaces+1]={
   planet={name=world[1]},
+  count_entities_filtered=function(spec)
+   check(spec.type=="radar" and spec.force==force and spec.limit==1,
+    "Witness census should count radar prototypes by type")
+   return 1
+  end,
   find_entities_filtered=function(spec)
-   if spec.name=="radar" then
+   if spec.type=="radar" and spec.force==force and spec.limit==nil then
     return {{valid=true,energy=1500000}}
    end
    return {}
@@ -194,16 +199,16 @@ check(message=="convergence-need-deep-expedition" and used==0,
  "The final Mandate cannot be submitted without in-person travel to every reachable deep-space stop")
 local expedition=require("scripts.convergence.deep_space_expedition")
 local _,required,stops,chart_ready=expedition.status(force)
-check(chart_ready and required==5,
- "Connected mandatory destinations include distant Oort and Sol routes")
+check(chart_ready and required==3,
+ "Connected mandatory destinations exclude optional Oort and Sol routes")
 for _,stop in ipairs(stops) do
  player.character.surface.platform.space_location.name=stop.id
  check(expedition.observe(player),
    "A real crew member physically arriving must register each required stop")
 end
 player.character.surface.platform.space_location.name="solar-system-edge"
-check(select(1,expedition.status(force))==5,
- "All five physical expedition arrivals must persist")
+check(select(1,expedition.status(force))==required,
+	"All required physical expedition arrivals must persist")
 message,used=m.deliver(player,"ignition")
 check(message=="convergence-need-receiver" and used==0
  and inventory.items[m.stages[5].item]==m.stages[5].count,

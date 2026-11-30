@@ -61,8 +61,6 @@ local function science_unit(source, count)
 end
 local function tech(name,source,prereqs,count)
   local unit=science_unit(source,count)
-    or science_unit("slp-dyson-sphere",count)
-    or science_unit("planet-discovery-aquilo",count)
   local art=icon_from("promethium-science-pack")
   if not (unit and art) then return end
   local result={
@@ -95,11 +93,11 @@ function M.data_final_fixes()
       end
     end
   end
-  local begin=tech(M.commission,"stellar-discovery-solar-system-edge",
+  local begin=tech(M.commission,"razi-stable-intergalactic-singularity",
     {"stellar-discovery-solar-system-edge"},2400)
-  local sync=tech(M.authorization,"stellar-discovery-solar-system-edge",
+  local sync=tech(M.authorization,"razi-stable-intergalactic-singularity",
     {M.commission},4200)
-  local ignition=tech(M.ignition,"stellar-discovery-solar-system-edge",
+  local ignition=tech(M.ignition,"razi-stable-intergalactic-singularity",
     {M.authorization},5000)
   if not (begin and sync and ignition) then return end
   data:extend({begin,sync,ignition})
