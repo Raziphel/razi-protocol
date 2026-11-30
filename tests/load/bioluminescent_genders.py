@@ -18,7 +18,7 @@ import re
 
 PREFIX = "bioluminescent-"
 WORD = re.compile(r"[A-Za-zА-Яа-яЁё]+(?:[-‑][A-Za-zА-Яа-яЁё]+)*")
-PREFIXES = ("гипер", "турбо", "нано", "мусоро", "робо", "супер", "мега", "микро", "электро")
+PREFIXES = ("гипер", "турбо", "нано", "мусоро", "робо", "супер", "мега", "микро", "электро", "омега")
 ADJECTIVE = (("ый", "m"), ("ий", "m"), ("ой", "m"), ("ая", "f"), ("яя", "f"), ("ое", "n"), ("ее", "n"),
              ("ые", "p"), ("ие", "p"))
 SOFT_FEMININE = ("печь", "дрель", "сталь", "цель", "мель", "дверь", "кровь", "соль", "ось", "сеть")
@@ -30,6 +30,9 @@ def gender(name):
         return "m"
     parts = re.split("[-‑]", words[0].lower())
     word = parts[-1] if len(parts) > 1 and (parts[0] in PREFIXES or parts[-1].endswith(tuple(e for e, _ in ADJECTIVE))) else parts[0]
+    # a reflexive participle takes the gender of its ending without -ся ("Вращающийся кальцинатор")
+    if word.endswith("ся") and word[:-2].endswith(tuple(e for e, _ in ADJECTIVE)):
+        word = word[:-2]
     if word.endswith(("ние", "тие", "ье")):
         return "n"
     for ending, result in ADJECTIVE:
