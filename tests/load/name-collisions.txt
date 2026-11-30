@@ -4,11 +4,33 @@
 # One material in Nexus and Lignumis, to be merged into one once the author of Nexus agrees.
 item:gold-cable item:gold-wire  # Gold cable / Золотой кабель
 
-# The same isotopes in Skewer, Cerys and 248k Redux, and two diesel fuel units for trains: one name is right.
+# The same isotope names across mods, and diesel fuel units from three mods: one name is right.
 item:plutonium-238 item:ske_plutonium_238  # Plutonium-238 / Плутоний-238
-item:fi_plutonium239 item:plutonium-239 item:ske_plutonium_239  # Plutonium-239 / Плутоний-239
-item:fi_uranium233 item:ske_uranium_233  # Uranium-233 / Уран-233
-item:el_train_fuel_diesel item:yir_fuel_fluid_u2  # Diesel fuel unit
+item:fi_plutonium239 item:plutonium-239 item:ske_plutonium_239 item:ei-plutonium-239  # Plutonium-239 / Плутоний-239
+item:fi_uranium233 item:ske_uranium_233 item:ei-uranium-233  # Uranium-233 / Уран-233
+item:el_train_fuel_diesel item:yir_fuel_fluid_u2 item:ei-diesel-fuel-unit  # Diesel fuel unit
+
+# The same substance in Exotic Space Industries and another mod: one name is right.
+item:ei-thorium-232 item:fi_thorium232  # Thorium-232 / Торий-232
+fluid:ei-tritium item:kr-tritium  # Tritium / Тритий
+item:ei-sand item:kr-sand  # Sand / Песок
+item:ei-fluorite item:fluorite  # Fluorite / Флюорит
+fluid:ei-liquid-nitrogen fluid:ske_liquid_nitrogen  # Liquid nitrogen / Жидкий азот
+fluid:ei-uranium-hexafluorite fluid:uranium-hexafluoride  # Uranium hexafluoride / —
+fluid:ei-kerosene fluid:el_kerosene  # Kerosene / Керосин
+fluid:ei-hydrofluoric-acid fluid:fi_strong_acid  # Hydrofluoric acid / Плавиковая кислота
+fluid:ei-molten-iron fluid:molten-iron  # Molten iron / Расплавленное железо
+fluid:ei-molten-copper fluid:molten-copper  # Molten copper / Расплавленная медь
+fluid:ei-dirty-water fluid:kr-dirty-water  # Dirty water / Грязная вода
+fluid:ei-acidic-water fluid:el_acidic_water  # Acidic water / Кислая вода
+item:ei-crushed-coal item:fi_crushed_coal  # Crushed coal / —
+fluid:ei-critical-steam fluid:fu_hot_steam  # Critical steam / Критический пар
+fluid:ei-cold-coolant fluid:fu_lead_fluid_cold  # Liquid lead coolant / —
+item:ceramic item:ei-ceramic  # Ceramic / Керамика
+item:ei-glass item:fi_glass  # Industrial glass / Промышленное стекло
+item:ei-pure-iron item:el_pure_iron  # Pure iron / —
+item:ei-pure-copper item:el_pure_copper  # Pure copper / —
+item:ei-nuclear-waste item:fi_waste  # Nuclear waste / Ядерные отходы
 
 # Nexus next to Krastorio 2, corrundum and PlanetAthos: different things under one name; the new Nexus names are for its author.
 item:graphit item:graphite  # Graphite / Графит
