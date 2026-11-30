@@ -77,7 +77,7 @@ fix.data_final_fixes()
 -- moves the technology behind golden science only.
 local function hyper_world(golden_prerequisites, ingredients)
 	logs = {}
-	local technologies = {
+	local tree = {
 		["planet-discovery-secretas"] = {prerequisites = {}},
 		["golden-science-pack"] = {prerequisites = golden_prerequisites or {}},
 		["kr-singularity-tech-card"] = {prerequisites = {}},
@@ -85,13 +85,13 @@ local function hyper_world(golden_prerequisites, ingredients)
 		["hyper-inserter"] = {prerequisites = {"planet-discovery-secretas", "golden-science-pack"}},
 	}
 	rawset(_G, "data", {raw = {
-		technology = technologies,
+		technology = tree,
 		recipe = {["hyper-inserter"] = {ingredients = ingredients or {
 			{type = "item", name = "gold-plate", amount = 10},
 			{type = "item", name = "kr-superior-inserter", amount = 1},
 		}}},
 	}})
-	return technologies
+	return tree
 end
 
 technologies = hyper_world()
