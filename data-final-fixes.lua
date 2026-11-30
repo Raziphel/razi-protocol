@@ -319,6 +319,7 @@ require("prototypes.difficulty.biological_machines_difficulty").data_final_fixes
 require("prototypes.difficulty.razi_map_preset").data_final_fixes()
 
 -- Repairs of mistakes in other mods, as the last step: they see the final prototypes of every pass above.
+require("prototypes.compatibility.Moshine.magnet_foundry").data_final_fixes()
 require("prototypes.fixes.init").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.purifier_nauvis").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.robo_ports").data_final_fixes()
