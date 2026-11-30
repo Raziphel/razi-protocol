@@ -22,8 +22,7 @@ item:fu_space_probe_science item:fu_space_probe_science_item_1  # Exotic science
 item:z_yira_4a_cw_eb1 item:z_yira_4a_cw_energy  # Open Cargo Transport
 
 # Technologies of one name that unlock the same buildings or recipes or give the same bonus: Foliax repeats the base
-# technologies for its own planet. Also the loader technologies above.
-technology:aai-loader technology:aai-obsidiax-loader  # Loader / —
+# technologies for its own planet.
 technology:efficiency-module-2 technology:foliax-efficiency-module-two  # Efficiency module 2 / Модуль эффективности 2
 technology:foliax-adv-assembler technology:kr-automation  # Advanced assembling machine / —
 technology:foliax-adv-beacon technology:kr-singularity-beacon  # Singularity beacon / Сингулярный маяк

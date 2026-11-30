@@ -152,6 +152,23 @@ local function new_data(missing_kr_hyper)
 		hidden = true,
 		ingredients = { { type = "item", name = "aai-fast-loader", amount = 4 } },
 	}
+	recipes["aai-promethium-loader-recycling"] = {
+		name = "aai-promethium-loader-recycling",
+		categories = { "recycling" },
+		hidden = true,
+		ingredients = { { type = "item", name = "aai-promethium-loader", amount = 1 } },
+		results = {
+			{ type = "item", name = "aai-turbo-loader", amount = 0, extra_count_fraction = 0.25 },
+			{ type = "item", name = "quantum-processor", amount = 1, extra_count_fraction = 0.25 },
+		},
+	}
+	recipes["aai-fast-loader-recycling"] = {
+		name = "aai-fast-loader-recycling",
+		categories = { "recycling" },
+		hidden = true,
+		ingredients = { { type = "item", name = "aai-fast-loader", amount = 1 } },
+		results = { { type = "item", name = "aai-loader", amount = 0, extra_count_fraction = 0.25 } },
+	}
 	recipes["missing-pair-recipe"] = {
 		name = "missing-pair-recipe",
 		ingredients = { { type = "item", name = "aai-hyper-loader", amount = 1 } },
@@ -230,6 +247,12 @@ end
 check(merged_count == 1, "replacement did not merge into one ingredient")
 local replaced = data.raw.recipe["planet-recipe"].ingredients[1]
 check(replaced.name == "kr-fast-loader", "duplicate ingredient was not replaced")
+local promethium_recycling = data.raw.recipe["aai-promethium-loader-recycling"].results
+check(promethium_recycling[1].name == "kr-advanced-loader" and promethium_recycling[1].extra_count_fraction == 0.25
+	and promethium_recycling[2].name == "quantum-processor",
+	"recycling a kept planet loader still returns the hidden AAI tier")
+check(data.raw.recipe["aai-fast-loader-recycling"].results[1].name == "aai-loader",
+	"recycling of a hidden AAI tier was changed")
 check(data.raw.recipe["hidden-other-recipe"].ingredients[1].name == "aai-fast-loader",
 	"hidden recipe ingredient was changed")
 

@@ -18,5 +18,15 @@
     ["aai-kr-advanced-loader", "kr-advanced-loader"],
     ["aai-hyper-loader", "kr-hyper-loader"],
     ["aai-kr-superior-loader", "kr-superior-loader"]
+  ],
+  "recipe": [
+    ["aai-wood-loader", "kr-loader"],
+    ["aai-loader", "kr-loader"],
+    ["aai-fast-loader", "kr-fast-loader"],
+    ["aai-express-loader", "kr-express-loader"],
+    ["aai-turbo-loader", "kr-advanced-loader"],
+    ["aai-kr-advanced-loader", "kr-advanced-loader"],
+    ["aai-hyper-loader", "kr-hyper-loader"],
+    ["aai-kr-superior-loader", "kr-superior-loader"]
   ]
 }
