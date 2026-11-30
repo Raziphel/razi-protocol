@@ -36,7 +36,7 @@ local fuel, logs = run("35MJ")
 check(fuel ~= nil and fuel.fuel_value == "20MJ", "35 MJ YIR coke is capped at 20 MJ")
 check(logs[1] == "razi-protocol: yi_railway: yir_fuel_coks fuel_value 35MJ -> 20MJ", "the coke balance is logged")
 
-fuel, logs = run("30MJ")
+fuel = run("30MJ")
 check(fuel ~= nil and fuel.fuel_value == "20MJ", "any value above 20 MJ is capped")
 
 fuel, logs = run("16MJ")
