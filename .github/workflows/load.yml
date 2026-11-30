@@ -9,6 +9,7 @@ name: Load
 # The nightly and manually dispatched runs also load the optional worlds and compatibilities from
 # tests/load/optional-mods.txt on Normal. The optional job restores the mod cache but does not save another copy: the
 # cache is about 7 GB in a repository with a 10 GB limit.
+# Once a week, each optional mod is loaded on its own with its dependencies on the stable game build.
 #
 # The mods come from the mod portal with the secret FACTORIO_PLAYER_TOKEN (a player token, not the API key of the
 # release) and the account it belongs to, Raziphel unless the variable FACTORIO_USERNAME says otherwise. A pull request from a fork gets no
@@ -22,6 +23,7 @@ name: Load
 on:
   schedule:
     - cron: "0 2 * * *"
+    - cron: "0 4 * * 0"
   pull_request:
     paths:
       - .github/workflows/load.yml
@@ -60,6 +62,12 @@ on:
       - tests/load/**
       - util.lua
   workflow_dispatch:
+    inputs:
+      each-optional:
+        description: Load each optional mod separately
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -76,6 +84,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.versions.outputs.matrix }}
+      stable: ${{ steps.versions.outputs.stable }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,6 +108,7 @@ jobs:
   load:
     name: load, Factorio ${{ matrix.version }} (${{ matrix.channels }})
     needs: versions
+    if: github.event_name != 'schedule' || github.event.schedule != '0 4 * * 0'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -154,7 +164,7 @@ jobs:
   load-optional:
     name: load with optional mods, Factorio ${{ matrix.version }}
     needs: versions
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !(github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -197,9 +207,78 @@ jobs:
           # .load-optional is a hidden folder, and upload-artifact skips hidden files by default
           include-hidden-files: true
 
+  optional-list:
+    name: list optional mods
+    if: (github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0') || (github.event_name == 'workflow_dispatch' && inputs['each-optional'])
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.optional-list.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+      - name: Read the optional mod list
+        id: optional-list
+        run: python3 -I tests/load/mods.py optional-list --file tests/load/optional-mods.txt >> "$GITHUB_OUTPUT"
+
+  load-each-optional:
+    name: load ${{ matrix.mod }}, Factorio ${{ matrix.version }}
+    needs: [versions, optional-list]
+    if: (github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0') || (github.event_name == 'workflow_dispatch' && inputs['each-optional'])
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        mod: ${{ fromJSON(needs.optional-list.outputs.matrix) }}
+        version: ["${{ needs.versions.outputs.stable }}"]
+    env:
+      FACTORIO_USERNAME: ${{ vars.FACTORIO_USERNAME || 'Raziphel' }}
+      FACTORIO_TOKEN: ${{ secrets.FACTORIO_PLAYER_TOKEN }}
+      GAME_VERSION: ${{ matrix.version }}
+      OPTIONAL_MOD: ${{ matrix.mod }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+      - name: Set artifact name
+        id: artifact
+        run: echo "name=$(printf '%s' "$OPTIONAL_MOD" | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+      - name: Resolve the mods
+        id: mods
+        run: |
+          python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load-one/mods.lock --optional-mod "$OPTIONAL_MOD" --extra-mod funit
+          echo "key=$(python3 -I tests/load/mods.py key --lock .load-one/mods.lock)" >> "$GITHUB_OUTPUT"
+      - name: Restore the mod cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load-one/mods-cache
+          key: mods-${{ steps.mods.outputs.key }}
+          restore-keys: mods-
+      - name: Download the mods that are not cached
+        run: python3 -I tests/load/mods.py fetch --lock .load-one/mods.lock --dir .load-one/mods-cache
+      - name: Load the game
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-one --difficulty normal
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load-one-logs-${{ steps.artifact.outputs.name }}
+          path: |
+            .load-one/run-*/*.txt
+            .load-one/run-*/*.log
+            .load-one/run-*/factorio-current.log
+          retention-days: 7
+          # .load-one is a hidden folder, and upload-artifact skips hidden files by default
+          include-hidden-files: true
+
   report:
     name: report nightly load
-    needs: [versions, load, load-optional]
+    needs: [versions, load, load-optional, optional-list, load-each-optional]
     if: github.event_name == 'schedule' && always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -212,7 +291,9 @@ jobs:
       VERSIONS_RESULT: ${{ needs.versions.result }}
       LOAD_JOB_RESULT: ${{ needs.load.result }}
       LOAD_OPTIONAL_JOB_RESULT: ${{ needs['load-optional'].result }}
-      LOAD_RESULT: ${{ needs.versions.result == 'failure' && 'failure' || needs.load.result == 'failure' && 'failure' || needs['load-optional'].result == 'failure' && 'failure' || needs.load.result }}
+      OPTIONAL_LIST_JOB_RESULT: ${{ needs['optional-list'].result }}
+      LOAD_EACH_OPTIONAL_JOB_RESULT: ${{ needs['load-each-optional'].result }}
+      LOAD_RESULT: ${{ needs.versions.result == 'failure' && 'failure' || needs.load.result == 'failure' && 'failure' || needs['load-optional'].result == 'failure' && 'failure' || needs['optional-list'].result == 'failure' && 'failure' || needs['load-each-optional'].result == 'failure' && 'failure' || needs.load.result == 'success' && 'success' || needs['load-each-optional'].result }}
       MATRIX_JSON: ${{ needs.versions.outputs.matrix }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
@@ -225,6 +306,8 @@ jobs:
           [[ "$VERSIONS_RESULT" == failure ]] && failed_jobs+=(versions)
           [[ "$LOAD_JOB_RESULT" == failure ]] && failed_jobs+=(load)
           [[ "$LOAD_OPTIONAL_JOB_RESULT" == failure ]] && failed_jobs+=(load-optional)
+          [[ "$OPTIONAL_LIST_JOB_RESULT" == failure ]] && failed_jobs+=(optional-list)
+          [[ "$LOAD_EACH_OPTIONAL_JOB_RESULT" == failure ]] && failed_jobs+=(load-each-optional)
           failed_job_list="${failed_jobs[*]:-unknown}"
 
           gh label create nightly-load --color d73a4a --description "Nightly load failures" || true
