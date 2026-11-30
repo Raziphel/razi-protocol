@@ -123,7 +123,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-title]` | `fuel` | quest name in the list and the dossier heading; chapter `fleet` | quest opens with research `rocket-fuel`, after quests `chemical-science` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `frames` | quest name in the list and the dossier heading; chapter `fleet` | quest opens with research `low-density-structure`, after quests `chemical-science` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `rocket-silo` | quest name in the list and the dossier heading; chapter `fleet` | quest opens with research `rocket-silo`, after quests `chemical-science` | 60 |
-| story-quests.cfg `[razi-story-quest-title]` | `interstellar-science` | quest name in the list and the dossier heading; chapter `fleet` | quest opens with research `interstellar-science-pack`, after quests `muluna` | 60 |
+| story-quests.cfg `[razi-story-quest-title]` | `interstellar-science` | quest name in the list and the dossier heading; chapter `fleet` | quest opens with research `interstellar-science-pack`, after quests `muluna`, `fulgora` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `advanced-space` | quest name in the list and the dossier heading; chapter `fleet` | quest opens with research `advanced-space-science-pack`, after quests `interstellar-science` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `asteroid-processing` | quest name in the list and the dossier heading; chapter `fleet` | quest opens with research `advanced-asteroid-processing`, after quests `platform` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `asteroid-reprocessing` | quest name in the list and the dossier heading; chapter `fleet` | quest opens with research `asteroid-reprocessing`, after quests `asteroid-processing` | 60 |
@@ -357,7 +357,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest]` | `fuel` | quest dossier, story block; chapter `fleet` | quest opens with research `rocket-fuel`, after quests `chemical-science` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `frames` | quest dossier, story block; chapter `fleet` | quest opens with research `low-density-structure`, after quests `chemical-science` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `rocket-silo` | quest dossier, story block; chapter `fleet` | quest opens with research `rocket-silo`, after quests `chemical-science` | 900 |
-| story-quests.cfg `[razi-story-quest]` | `interstellar-science` | quest dossier, story block; chapter `fleet` | quest opens with research `interstellar-science-pack`, after quests `muluna` | 900 |
+| story-quests.cfg `[razi-story-quest]` | `interstellar-science` | quest dossier, story block; chapter `fleet` | quest opens with research `interstellar-science-pack`, after quests `muluna`, `fulgora` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `advanced-space` | quest dossier, story block; chapter `fleet` | quest opens with research `advanced-space-science-pack`, after quests `interstellar-science` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `asteroid-processing` | quest dossier, story block; chapter `fleet` | quest opens with research `advanced-asteroid-processing`, after quests `platform` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `asteroid-reprocessing` | quest dossier, story block; chapter `fleet` | quest opens with research `asteroid-reprocessing`, after quests `asteroid-processing` | 900 |
@@ -591,7 +591,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-tip]` | `fuel` | quest dossier, field note; chapter `fleet` | quest opens with research `rocket-fuel`, after quests `chemical-science` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `frames` | quest dossier, field note; chapter `fleet` | quest opens with research `low-density-structure`, after quests `chemical-science` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `rocket-silo` | quest dossier, field note; chapter `fleet` | quest opens with research `rocket-silo`, after quests `chemical-science` | 400 |
-| story-quests.cfg `[razi-story-quest-tip]` | `interstellar-science` | quest dossier, field note; chapter `fleet` | quest opens with research `interstellar-science-pack`, after quests `muluna` | 400 |
+| story-quests.cfg `[razi-story-quest-tip]` | `interstellar-science` | quest dossier, field note; chapter `fleet` | quest opens with research `interstellar-science-pack`, after quests `muluna`, `fulgora` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `advanced-space` | quest dossier, field note; chapter `fleet` | quest opens with research `advanced-space-science-pack`, after quests `interstellar-science` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `asteroid-processing` | quest dossier, field note; chapter `fleet` | quest opens with research `advanced-asteroid-processing`, after quests `platform` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `asteroid-reprocessing` | quest dossier, field note; chapter `fleet` | quest opens with research `asteroid-reprocessing`, after quests `asteroid-processing` | 400 |

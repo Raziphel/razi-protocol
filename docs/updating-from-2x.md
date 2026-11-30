@@ -33,6 +33,7 @@ Your 2.x save keeps working in 3.0. You don't need a new map, and nothing you ha
   - the bioluminescent copies of Tenebris: only copies of base game, Space Age and Krastorio 2 machines can still be made; a bioinfusor set to another copy stops, and the copies you have built keep working;
   - Solar Halo charged recipes now open with the Module specialization technology; charged copies of Ferrum dock, module-upgrade and Panglia hidden modules are hidden, and machines set to them stop;
   - the 248k white hole can no longer be researched or built; white holes you have built stay idle, and their item-doubling recipes are off;
+  - some modded roboports now need at least 5 pressure, like the vanilla roboport, so they cannot be placed on space platforms; roboports already built there stay in the save;
   - the Moshine magnet is cast in a foundry; an electromagnetic plant can no longer make it.
 - **System tech cards** now also need Krastorio 2 research data. Start making it.
 - **Asteroid collectors** without a filter also pick up the new kinds of asteroid chunks. Set filters.

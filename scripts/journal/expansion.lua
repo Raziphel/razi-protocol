@@ -22,7 +22,7 @@ return {
   {id="fuel",chapter="fleet",tech="rocket-fuel",requires={"chemical-science"}},
   {id="frames",chapter="fleet",tech="low-density-structure",requires={"chemical-science"}},
   {id="rocket-silo",chapter="fleet",tech="rocket-silo",requires={"chemical-science"}},
-  {id="interstellar-science",chapter="fleet",tech="interstellar-science-pack",requires={"muluna"}},
+  {id="interstellar-science",chapter="fleet",tech="interstellar-science-pack",requires={"muluna","fulgora"}},
   {id="advanced-space",chapter="fleet",tech="advanced-space-science-pack",requires={"interstellar-science"}},
   {id="asteroid-processing",chapter="fleet",tech="advanced-asteroid-processing",requires={"platform"}},
   {id="asteroid-reprocessing",chapter="fleet",tech="asteroid-reprocessing",requires={"asteroid-processing"}},

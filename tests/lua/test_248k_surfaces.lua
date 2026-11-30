@@ -46,18 +46,6 @@ local function make_world(options)
 			},
 			unrelated_assembler = { crafting_categories = { "crafting" } },
 		},
-		roboport = {
-			fi_robo_port = { surface_conditions = { { property = "pressure", max = 50000 } } },
-			fi_robo_charger = {},
-			["bioluminescent-fi_robo_port"] = {
-				surface_conditions = { { property = "pressure", min = 7, max = 50000 } },
-			},
-			fi_robo_x = { surface_conditions = { { property = "pressure", min = 10 } } },
-			["harene-infused-fi_robo_charger"] = {
-				surface_conditions = { { property = "pressure", min = 0, max = 50000 } },
-			},
-			roboport = { surface_conditions = { { property = "pressure", min = 5 } } },
-		},
 		recipe = {
 			["gr_white_hole_cycle_iron-plate_recipe"] = { enabled = true, hidden = false },
 			gr_white = { enabled = false, hidden = false },
@@ -85,13 +73,11 @@ local function make_world(options)
 		logs[#logs + 1] = message
 	end)
 	package.loaded["prototypes.compatibility.248k-Redux.purifier_nauvis"] = nil
-	package.loaded["prototypes.compatibility.248k-Redux.robo_ports"] = nil
 	package.loaded["prototypes.compatibility.248k-Redux.white_hole"] = nil
 	return { raw = raw, logs = logs }
 end
 
 local purifier = require("prototypes.compatibility.248k-Redux.purifier_nauvis")
-local robo_ports = require("prototypes.compatibility.248k-Redux.robo_ports")
 local white_hole = require("prototypes.compatibility.248k-Redux.white_hole")
 
 -- Purifier machines receive Nauvis's exact planet-str and keep other conditions.
@@ -125,28 +111,6 @@ purifier.data_final_fixes()
 check(count_conditions(world.raw["assembling-machine"].el_purifier.surface_conditions, "planet-str") == 0,
 	"purifiers stay unchanged when Nauvis is absent")
 
--- Every 248k roboport is kept off zero-pressure platforms; other roboports stay unchanged.
-world = make_world()
-robo_ports.data_final_fixes()
-local roboports = world.raw.roboport
-local port_pressure = find_condition(roboports.fi_robo_port.surface_conditions, "pressure")
-check(port_pressure and port_pressure.min == 5 and port_pressure.max == 50000,
-	"fi_robo_port gets minimum pressure without changing its maximum")
-local charger_pressure = find_condition(roboports.fi_robo_charger.surface_conditions, "pressure")
-check(charger_pressure and charger_pressure.min == 5 and charger_pressure.max == nil,
-	"fi_robo_charger gets a pressure condition")
-check(find_condition(roboports["bioluminescent-fi_robo_port"].surface_conditions, "pressure").min == 7,
-	"existing pressure minimum above 5 stays")
-check(find_condition(roboports.fi_robo_x.surface_conditions, "pressure").min == 10,
-	"fi_robo_x with pressure minimum 10 stays unchanged")
-local infused_pressure = find_condition(roboports["harene-infused-fi_robo_charger"].surface_conditions, "pressure")
-check(infused_pressure.min == 5 and infused_pressure.max == 50000, "copy pressure minimum is raised to 5")
-check(roboports.roboport.surface_conditions[1].min == 5, "generic roboport stays unchanged")
-check(#world.logs == 3, "only modified 248k roboports are logged")
-for _, message in ipairs(world.logs) do
-	check(not message:find("fi_robo_x", 1, true), "unchanged fi_robo_x is not logged")
-end
-
 -- Disable every generated white-hole cycle recipe and remove its unlock effects.
 world = make_world()
 white_hole.data_final_fixes()
@@ -176,17 +140,14 @@ white_hole.data_final_fixes()
 check(world.raw.technology.gr_data_tech.prerequisites[1] == "gr_white_hole_tech",
 	"a cyclic charger replacement leaves the original data prerequisite")
 
--- All three passes are inert when 248k is absent.
+-- Both 248k compatibility passes are inert when 248k is absent.
 world = make_world({ no_mod = true })
 purifier.data_final_fixes()
-robo_ports.data_final_fixes()
 white_hole.data_final_fixes()
 check(count_conditions(world.raw["assembling-machine"].el_purifier.surface_conditions, "planet-str") == 0,
 	"no-mod purifier stays unchanged")
-local no_mod_roboports = world.raw.roboport
 local no_mod_recipes = world.raw.recipe
 local no_mod_effects = world.raw.technology.first.effects
-check(no_mod_roboports.fi_robo_charger.surface_conditions == nil, "no-mod roboport stays unchanged")
 check(no_mod_recipes["gr_white_hole_cycle_iron-plate_recipe"].enabled == true
 	and no_mod_recipes["gr_white_hole_cycle_iron-plate_recipe"].hidden == false,
 	"no-mod white-hole recipe stays unchanged")

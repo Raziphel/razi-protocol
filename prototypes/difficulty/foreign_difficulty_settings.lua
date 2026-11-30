@@ -18,26 +18,18 @@ local M={}
 
 -- The values stay inside the limits of each setting:
 --   space-science-pack-output                 int    1..10
---   muluna-interstellar-science-pack-packs-required   int >= 1
---   ...-dynamic-packs-required-percentage-required    double 1..100
 --   rubia-tech-cost-multiplier                int    1..69420
 M.profiles={
  easy={
   ["space-science-pack-output"]=4,
-  ["muluna-interstellar-science-pack-packs-required"]=1,
-  ["muluna-interstellar-science-pack-dynamic-packs-required-percentage-required"]=25,
   ["rubia-tech-cost-multiplier"]=1,
  },
  hard={
   ["space-science-pack-output"]=1,
-  ["muluna-interstellar-science-pack-packs-required"]=3,
-  ["muluna-interstellar-science-pack-dynamic-packs-required-percentage-required"]=65,
   ["rubia-tech-cost-multiplier"]=2,
  },
  nightmare={
   ["space-science-pack-output"]=1,
-  ["muluna-interstellar-science-pack-packs-required"]=4,
-  ["muluna-interstellar-science-pack-dynamic-packs-required-percentage-required"]=85,
   ["rubia-tech-cost-multiplier"]=3,
  },
 }
@@ -47,8 +39,6 @@ M.profiles={
 -- toggles, recipe reverts) are never touched.
 M.owners={
  ["space-science-pack-output"]="planet-muluna",
- ["muluna-interstellar-science-pack-packs-required"]="planet-muluna",
- ["muluna-interstellar-science-pack-dynamic-packs-required-percentage-required"]="planet-muluna",
  ["rubia-tech-cost-multiplier"]="rubia",
 }
 

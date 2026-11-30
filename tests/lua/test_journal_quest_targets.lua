@@ -85,6 +85,7 @@ local expected_requires={
  ["nauvis-fluid-handling"]={"steel"},
  ["platform"]={"chemical-science"},
  ["rocket-silo"]={"chemical-science"},
+ ["interstellar-science"]={"muluna","fulgora"},
  ["military-2"]={"green-science"},
  ["robot-logistics"]={"chemical-science"},
 }

@@ -72,6 +72,7 @@ local repairs = {
 	require("prototypes.fixes.common.dead_recipes"),
 	require("prototypes.fixes.planet-ferrum.fabricator_modules"),
 	require("prototypes.fixes.biological-machines-planet-balack.beacon_modules"),
+	require("prototypes.fixes.common.roboport_space"),
 	-- Last: the repairs above may hide technologies too.
 	require("prototypes.fixes.common.hidden_prerequisites"),
 }
