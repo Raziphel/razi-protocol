@@ -3,6 +3,7 @@
 moon-eneas
 assets-eneas
 lignumis
+aai-loaders
 Solar-Halo
 nuclear-steps
 Cerys-Moon-of-Fulgora
