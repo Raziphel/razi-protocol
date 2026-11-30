@@ -2,15 +2,17 @@ local M = {}
 
 -- Chapter references from the 248k-Redux 2.1.51 measurement: fission uses nuclear-reactor (250 MW),
 -- fusion uses kr-advanced-steam-turbine (200 MW), and gravitation uses kr-antimatter-reactor (3 GW).
--- The black-hole interface gets script-controlled production, so its output flow is capped at that gravitation reference
--- (248k-Redux/prototypes/gravitation/gr_black_hole.lua:64-78; 248k-Redux/scripts/gravitation/gr_black_hole_script.lua:327-341).
+-- The black-hole interface gets script-controlled production, stability^3 * 1.152 MW up to 1.15 TW at stability 100
+-- (248k-Redux/prototypes/gravitation/gr_black_hole.lua:64-78; 248k-Redux/scripts/gravitation/gr_black_hole_script.lua:
+-- 308-341). It is capped at two antimatter reactors, 6 GW: the black hole costs far more to build than one reactor, and
+-- the cap is reached at a stability of about 17.3, which consumes about 17 items of matter a second.
 local caps = {
 	{
 		type = "electric-energy-interface",
 		name = "gr_black_hole_energy",
 		path = "energy_source.output_flow_limit",
 		from = nil,
-		to = "3GW",
+		to = "6GW",
 	},
 }
 

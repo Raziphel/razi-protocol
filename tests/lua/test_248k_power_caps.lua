@@ -33,8 +33,8 @@ local power_caps = require("prototypes.compatibility.248k-Redux.power_caps")
 -- The missing nested field matches the measured source value and receives the chapter cap.
 local world = make_world()
 power_caps.data_final_fixes()
-check(world.interface.energy_source.output_flow_limit == "3GW", "black-hole output flow is capped at 3GW")
-check(world.logs[1] == "razi-protocol: 248k: set gr_black_hole_energy energy_source.output_flow_limit to 3GW",
+check(world.interface.energy_source.output_flow_limit == "6GW", "black-hole output flow is capped at 6GW")
+check(world.logs[1] == "razi-protocol: 248k: set gr_black_hole_energy energy_source.output_flow_limit to 6GW",
 	"setting the cap is logged")
 
 -- An existing value from another mod is kept and reported.
