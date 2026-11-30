@@ -38,9 +38,15 @@ local raw, compat = setup(skewer)
 compat.data_final_fixes()
 local location = raw["space-location"]["shattered-planet"]
 local technology = raw.technology["bm-planet-discovery-shattered-planet"]
-check(location.localised_name[1] == "space-location-name.razi-shattered-approach", "the location is the approach")
-check(technology.localised_name[1] == "technology-name.razi-shattered-approach-discovery",
-	"the Balack technology opens the approach")
+-- The approach names are Russian only; other languages keep the names of Skewer, Balack and Space Age.
+local function falls_back(name, key, fallback)
+	return name[1] == "?" and name[2][1] == key and name[3][1] == fallback
+end
+check(falls_back(location.localised_name, "space-location-name.razi-shattered-approach",
+	"space-location-name.shattered-planet"), "the location is the approach, with its own name as the fallback")
+check(falls_back(technology.localised_name, "technology-name.razi-shattered-approach-discovery",
+	"technology-name.bm-planet-discovery-shattered-planet"),
+	"the Balack technology opens the approach, with its own name as the fallback")
 check(logged == 2, "every change is logged")
 
 -- A second pass changes nothing.
@@ -71,17 +77,20 @@ rawset(_G, "data", {raw = {}})
 package.loaded[module_name] = nil
 require(module_name).data_final_fixes()
 
--- The keys are in both languages.
-for _, language in ipairs({"en", "ru"}) do
-	local file = assert(io.open("locale/" .. language .. "/distinct-names.cfg", "r"))
-	local source = file:read("*a")
-	file:close()
-	check(source:find("\nrazi-shattered-approach=", 1, true), language .. " names the approach")
-	check(source:find("\nrazi-shattered-approach-discovery=", 1, true), language .. " names its discovery")
-end
+-- The keys are in Russian only: an English key would win over the fallback in every other language.
+local file = assert(io.open("locale/ru/skewer_shattered_planet.cfg", "r"))
+local russian = file:read("*a")
+file:close()
+check(russian:find("\nrazi-shattered-approach=", 1, true), "ru names the approach")
+check(russian:find("\nrazi-shattered-approach-discovery=", 1, true), "ru names its discovery")
+check(io.open("locale/en/skewer_shattered_planet.cfg", "r") == nil, "en has no file of the approach names")
+file = assert(io.open("locale/en/distinct-names.cfg", "r"))
+local english = file:read("*a")
+file:close()
+check(not english:find("razi-shattered-approach", 1, true), "en has no approach keys")
 
 -- The entrypoint runs it.
-local file = assert(io.open("data-final-fixes.lua", "r"))
+file = assert(io.open("data-final-fixes.lua", "r"))
 local source = file:read("*a")
 file:close()
 check(source:find('require("' .. module_name .. '").data_final_fixes()', 1, true), "data-final-fixes.lua calls the names")

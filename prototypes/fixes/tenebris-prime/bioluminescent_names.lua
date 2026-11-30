@@ -66,13 +66,27 @@ local function regender(name, gender)
 	if type(name) ~= "table" then
 		return false
 	end
-	local changed = false
-	if name[1] == TEMPLATE then
-		name[1] = "razi-bioluminescent." .. gender
-		changed = true
+	if name[1] == "?" and type(name[2]) == "table" and type(name[2][1]) == "string"
+		and name[2][1]:sub(1, #"razi-bioluminescent.") == "razi-bioluminescent." then
+		return false
 	end
+	local changed = false
 	for index = 2, #name do
 		changed = regender(name[index], gender) or changed
+	end
+	if name[1] == TEMPLATE then
+		-- The gendered keys are in locale/ru only: other languages fall back to the Tenebris template, which Tenebris
+		-- translates (tenebris-prime/locale/*/tenebris.cfg).
+		local gendered = table.deepcopy(name)
+		gendered[1] = "razi-bioluminescent." .. gender
+		local original = table.deepcopy(name)
+		for index = #name, 1, -1 do
+			name[index] = nil
+		end
+		name[1] = "?"
+		name[2] = gendered
+		name[3] = original
+		changed = true
 	end
 
 	return changed
