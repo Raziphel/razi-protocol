@@ -16,6 +16,10 @@ local k2so_tech_card_cooling = {}
 --    the menus but can never run (K2SO issue #150). A cooling recipe that no
 --    machine of its category can make on any surface is hidden and loses its
 --    unlock.
+--
+-- 3. The visible kr- cooling recipes belong to the quantum computer. Their
+--    unlocks are moved there from other technologies, while cubic and hidden
+--    recipes keep their existing unlocks.
 local cooling_category = "kr-tech-cards-cooling"
 
 local function property_value(surface, property)
@@ -88,6 +92,69 @@ local function products_by_name(recipe)
 	return by_name
 end
 
+local function has_unlock(technology, recipe_name)
+	for _, effect in pairs(technology.effects or {}) do
+		if effect and effect.type == "unlock-recipe" and effect.recipe == recipe_name then
+			return true
+		end
+	end
+	return false
+end
+
+local function move_kr_cooling_unlocks(recipes, technologies)
+	local quantum_computer = technologies["kr-quantum-computer"]
+	if not quantum_computer then
+		return
+	end
+
+	local technology_names = {}
+	for name in pairs(technologies) do
+		technology_names[#technology_names + 1] = name
+	end
+	table.sort(technology_names)
+
+	local names = {}
+	for name, recipe in pairs(recipes) do
+		if name:match("^kr%-") and not name:match("%-cubic$") and not recipe.hidden
+			and has_category(recipe, cooling_category, "categories") then
+			names[#names + 1] = name
+		end
+	end
+	table.sort(names)
+
+	for _, recipe_name in ipairs(names) do
+		local moved_from = {}
+		local moved_effect
+		for _, technology_name in ipairs(technology_names) do
+			if technology_name ~= "kr-quantum-computer" then
+				local technology = technologies[technology_name]
+				local effects = technology.effects or {}
+				local removed = false
+				for index = #effects, 1, -1 do
+					local effect = effects[index]
+					if effect and effect.type == "unlock-recipe" and effect.recipe == recipe_name then
+						moved_effect = moved_effect or effect
+						table.remove(effects, index)
+						removed = true
+					end
+				end
+				if removed then
+					moved_from[#moved_from + 1] = technology_name
+				end
+			end
+		end
+
+		if not has_unlock(quantum_computer, recipe_name) then
+			quantum_computer.effects = quantum_computer.effects or {}
+			table.insert(quantum_computer.effects, moved_effect or {type = "unlock-recipe", recipe = recipe_name})
+		end
+		for _, technology_name in ipairs(moved_from) do
+			log("[Razi Protocol/k2so-tech-card-cooling] moved unlock-recipe for " .. recipe_name
+				.. " from " .. technology_name .. " to kr-quantum-computer")
+		end
+	end
+end
+
 function k2so_tech_card_cooling.data_final_fixes()
 	if not mods["Krastorio2-spaced-out"] then
 		return
@@ -132,6 +199,8 @@ function k2so_tech_card_cooling.data_final_fixes()
 			end
 		end
 	end
+
+	move_kr_cooling_unlocks(recipes, data.raw.technology or {})
 end
 
 return k2so_tech_card_cooling
