@@ -17,6 +17,10 @@ local stages = {
 		prefix = "gr_",
 		card = "deep-space-tech-card",
 		gate = "razi-singularity-theory",
+		-- gr_red_tech … gr_white_tech take only the gravitation packs, which only gr_lab accepts
+		-- (248k-Redux/prototypes/248k_techs.lua:3560-3780, prototypes/gravitation/gr_lab.lua:52-60); a card would leave
+		-- no lab that takes all their packs. The gate still holds them back.
+		own_lab = "gr_lab",
 	},
 }
 
@@ -69,6 +73,24 @@ local function has_ingredient(ingredients, name)
 	return false
 end
 
+-- True when every pack of the technology is an input of the lab: research that only this lab can do.
+local function only_in_lab(ingredients, lab_name)
+	local lab = lab_name and (data.raw.lab or {})[lab_name]
+	if not (lab and ingredients and #ingredients > 0) then
+		return false
+	end
+	local inputs = {}
+	for _, input in ipairs(lab.inputs or {}) do
+		inputs[input] = true
+	end
+	for _, ingredient in ipairs(ingredients) do
+		if not inputs[ingredient.name or ingredient[1]] then
+			return false
+		end
+	end
+	return true
+end
+
 local function add_gate(technology_name, gate_name)
 	local technology = technologies()[technology_name]
 	local gate = technologies()[gate_name]
@@ -114,7 +136,9 @@ local function process_stage(stage)
 	local new_gates = {}
 	for _, name in ipairs(names) do
 		local technology = techs[name]
-		if technology.unit then
+		if technology.unit and only_in_lab(technology.unit.ingredients, stage.own_lab) then
+			note(name .. " keeps its packs: only " .. stage.own_lab .. " researches it")
+		elseif technology.unit then
 			technology.unit.ingredients = technology.unit.ingredients or {}
 			Science.add_pack(technology.unit.ingredients, stage.card, 1)
 			if has_ingredient(technology.unit.ingredients, stage.card) then

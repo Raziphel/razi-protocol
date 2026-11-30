@@ -59,6 +59,10 @@ local function make_world(options)
 			prerequisites = { "gr_stage_tech" },
 			unit = { ingredients = { { "automation-science-pack", 1 } } },
 		},
+		["gr_red_tech"] = {
+			prerequisites = { "gr_stage_tech" },
+			unit = { ingredients = { { "gr_red_pack", 1 }, { "gr_green_pack", 1 } } },
+		},
 		["el_unchanged"] = {
 			prerequisites = {},
 			unit = { ingredients = { { "automation-science-pack", 1 } } },
@@ -79,7 +83,7 @@ local function make_world(options)
 		["kr-singularity-lab"] = { inputs = {} },
 		["lab"] = { inputs = {} },
 		["fu_lab"] = { inputs = {} },
-		["gr_lab"] = { inputs = {} },
+		["gr_lab"] = { inputs = { "gr_red_pack", "gr_green_pack" } },
 	}
 	if options.no_thermodynamics_lab then
 		labs["thermodynamics-lab"] = nil
@@ -145,6 +149,8 @@ check(ingredient_count(techs["fu_ki_tech"], "vibrant-tech-card") == 1, "fusion c
 check(ingredient_count(techs["fu_x"], "vibrant-tech-card") == 1, "existing fusion card is not duplicated")
 check(has_prerequisite(techs["gr_stage_tech"], "razi-singularity-theory"), "gravitation root follows singularity theory")
 check(ingredient_count(techs["gr_stage_tech"], "deep-space-tech-card") == 1, "gravitation card added")
+check(ingredient_count(techs["gr_red_tech"], "deep-space-tech-card") == 0,
+	"research that only the gravitation lab takes gets no card")
 check(not has_prerequisite(techs["el_unchanged"], "planet-discovery-castra"), "electronic technology stays unchanged")
 check(ingredient_count(techs["el_unchanged"], "solaris-tech-card") == 0, "electronic cost stays unchanged")
 check(ingredient_count(techs["fi_research_trigger"], "solaris-tech-card") == 0, "research trigger is not changed")
