@@ -9,6 +9,13 @@ end
 
 local module_name = "prototypes.balance.yi_railway.coke_fuel"
 
+package.preload["__core__.lualib.util"] = function()
+	return {parse_energy = function(text)
+		local number, unit = text:match("^([%d.]+)(%a+)$")
+		return (tonumber(number) or 0) * (({J = 1, kJ = 1e3, MJ = 1e6, GJ = 1e9})[unit] or 0)
+	end}
+end
+
 local function run(fuel_value, options)
 	options = options or {}
 	local fuel
@@ -29,10 +36,16 @@ local fuel, logs = run("35MJ")
 check(fuel ~= nil and fuel.fuel_value == "20MJ", "35 MJ YIR coke is capped at 20 MJ")
 check(logs[1] == "razi-protocol: yi_railway: yir_fuel_coks fuel_value 35MJ -> 20MJ", "the coke balance is logged")
 
-fuel, logs = run("30MJ")
-check(fuel ~= nil and fuel.fuel_value == "30MJ", "a changed upstream value is left alone")
-check(logs[1] == "razi-protocol: yi_railway: yir_fuel_coks fuel_value is 30MJ, expected 35MJ, left as is",
-	"a changed upstream value is logged")
+fuel = run("30MJ")
+check(fuel ~= nil and fuel.fuel_value == "20MJ", "any value above 20 MJ is capped")
+
+fuel, logs = run("16MJ")
+check(fuel ~= nil and fuel.fuel_value == "16MJ", "the 16 MJ of yi_railway 1.4.1 is left alone")
+check(logs[1] == "razi-protocol: yi_railway: yir_fuel_coks fuel_value is 16MJ, not above 20MJ, left as is",
+	"a value at or below the cap is logged")
+
+fuel = run("20MJ")
+check(fuel ~= nil and fuel.fuel_value == "20MJ", "exactly 20 MJ is left alone")
 
 fuel, logs = run(false)
 check(fuel == nil and #logs == 0, "a missing coke item is skipped quietly")
