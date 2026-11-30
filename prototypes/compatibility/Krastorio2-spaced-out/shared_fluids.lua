@@ -6,6 +6,14 @@
 -- fluid turret, fluid box, tile, resource and research trigger takes K2's fluid instead of Muria's, as K2SO does
 -- for its list, and Muria's fluid is hidden. A save keeps the fluid in its pipes: migrations/shared-fluids.json.
 --
+-- 248k Redux has its own hydrogen and oxygen (fu_hydrogen, fu_oxygen: prototypes/248k_elements.lua:12, :27). With K2
+-- its electrolysis recipes already make K2's gases (scripts/krastorio2/data-final-fixes.lua:22-163), but the output
+-- pipes of its boiler and charger still filter its own (prototypes/fusion/fu_boiler.lua:81, :93,
+-- prototypes/electronic/el_charger.lua:74, :88, :102), and its burner still takes its own oxygen
+-- (prototypes/fu_burner_fluid_recipes.lua:15). They take K2's gases here too, and the 248k gases are retired. Neither
+-- K2 gas has a fuel value, and the 248k burner is an electric furnace that only voids its input, so no gas starts to
+-- burn anywhere. A save keeps them in its pipes: migrations/merged-materials.json.
+--
 -- A retired fluid (Muria's hydrogen chloride, and the chlorine and other materials K2SO hid) keeps the recipes other
 -- mods generate for every fluid: flaring (Flare Stack), the outlet (Linox), voiding (Maraxsis), burning (K2), and
 -- its barrels with everything made of them (filling, emptying, crushing, recycling). Nothing makes the fluid any
@@ -15,6 +23,8 @@ local shared_fluids = {}
 -- Retired fluid -> the fluid that replaces it.
 local merged = {
 	["hydrogen-chloride"] = "kr-hydrogen-chloride",
+	["fu_hydrogen"] = "kr-hydrogen",
+	["fu_oxygen"] = "kr-oxygen",
 }
 
 -- Materials K2SO renames to kr-<name> and hides (enforce-k2-items.lua:3-12).

@@ -167,4 +167,37 @@ raw.recipe["chlorine-from-salt"] = recipe("chlorine-from-salt", {item("lead")}, 
 compat.data_final_fixes()
 check(not raw.recipe["chlorine-flaring"].hidden, "chlorine still made by a recipe keeps its flare recipe")
 
+-- 248k's hydrogen and oxygen: its recipes already make K2's gases, its boiler pipes and burner take them now.
+raw = world()
+raw.fluid.fu_hydrogen = {name = "fu_hydrogen"}
+raw.fluid.fu_oxygen = {name = "fu_oxygen"}
+raw.fluid["kr-hydrogen"] = {name = "kr-hydrogen"}
+raw.fluid["kr-oxygen"] = {name = "kr-oxygen"}
+raw.item["fu_hydrogen-barrel"] = {name = "fu_hydrogen-barrel"}
+raw.recipe.fu_boiler_hydrogen_oxygen = recipe("fu_boiler_hydrogen_oxygen", {fluid("water", 150)},
+	{fluid("kr-hydrogen", 100), fluid("kr-oxygen", 50)}, {main_product = "kr-hydrogen"})
+raw.recipe.fu_burn_oxygen = recipe("fu_burn_oxygen", {fluid("fu_oxygen", 60)}, {}, {hidden = true})
+raw.recipe["fu_hydrogen-barrel"] = recipe("fu_hydrogen-barrel", {fluid("fu_hydrogen", 50), item("barrel")},
+	{item("fu_hydrogen-barrel")})
+raw.recipe["fu_oxygen-flaring"] = recipe("fu_oxygen-flaring", {fluid("fu_oxygen")}, {})
+raw["assembling-machine"].fu_boiler = {name = "fu_boiler", fluid_boxes = {
+	{filter = "water"}, {filter = "fu_hydrogen"}, {filter = "fu_oxygen"},
+}}
+raw["assembling-machine"].el_charger = {name = "el_charger", fluid_boxes = {
+	{}, {filter = "fu_oxygen"}, {filter = "fu_hydrogen"}, {filter = "fu_hydrogen"},
+}}
+compat.data_final_fixes()
+local boiler = raw["assembling-machine"].fu_boiler.fluid_boxes
+check(boiler[1].filter == "water" and boiler[2].filter == "kr-hydrogen" and boiler[3].filter == "kr-oxygen",
+	"the 248k boiler's pipes let out K2's gases")
+local charger = raw["assembling-machine"].el_charger.fluid_boxes
+check(charger[2].filter == "kr-oxygen" and charger[3].filter == "kr-hydrogen" and charger[4].filter == "kr-hydrogen",
+	"the 248k charger's pipes let out K2's gases")
+check(names(raw.recipe.fu_burn_oxygen.ingredients) == "kr-oxygen", "the 248k burner takes K2's oxygen")
+check(names(raw.recipe.fu_boiler_hydrogen_oxygen.results) == "kr-hydrogen,kr-oxygen", "248k's K2 recipes stay")
+check(raw.fluid.fu_hydrogen.hidden and raw.fluid.fu_oxygen.hidden, "248k's gases are hidden")
+check(raw.item["fu_hydrogen-barrel"].hidden and raw.recipe["fu_hydrogen-barrel"].hidden, "248k's barrels are hidden")
+check(names(raw.recipe["fu_hydrogen-barrel"].ingredients) == "fu_hydrogen,barrel", "and not turned into K2's barrels")
+check(raw.recipe["fu_oxygen-flaring"].hidden, "248k's oxygen flaring is hidden")
+
 print("shared fluids: ok")
