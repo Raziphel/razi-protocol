@@ -1,3 +1,4 @@
+---@diagnostic disable: undefined-field
 -- Research gates of the seven systems (technology/seven_system_gates.lua, technology/system_gate_links.lua) on a mocked data.raw.
 -- Run from the mod root with the library bootstrap:
 --   LUA_INIT=@tests/lua/razi_lib_bootstrap.lua RAZI_LIB_PATH=<RaziLib> lua5.2 tests/lua/test_seven_system_gates.lua
@@ -14,6 +15,13 @@ local function contains(list, value)
 		if entry == value then
 			return true
 		end
+	end
+	return false
+end
+
+local function has_pack(ingredients, name)
+	for _, ingredient in ipairs(ingredients or {}) do
+		if (ingredient.name or ingredient[1]) == name then return true end
 	end
 	return false
 end
@@ -42,6 +50,9 @@ local function build(list, recipes)
 	local raw = {technology = {}, item = {}, recipe = recipes or {}}
 	for _, card in ipairs(cards) do
 		raw.item[card] = {type = "item", name = card}
+	end
+	for _, pack in ipairs({"agricultural-science-pack", "cryogenic-science-pack"}) do
+		raw.item[pack] = {type = "item", name = pack}
 	end
 	for _, definition in ipairs(list) do
 		raw.technology[definition.name] = definition
@@ -247,5 +258,38 @@ for _, message in ipairs(logged) do
 		and string.find(message, "loop-research", 1, true) ~= nil)
 end
 check(reported_error, "The cycle that is left is logged as an error with its chain")
+
+-- (j) Late planet discoveries cost the cards of their system without changing their native prerequisites.
+techs = build({
+	technology("space-science-pack"),
+	technology("planet-discovery-athos", {"athos-native"}, nil, {"space-science-pack"}),
+	technology("planet-discovery-nulla", {"nulla-native"}, nil, {"space-science-pack"}),
+	technology("planet-discovery-arcanyx", {"arcanyx-native"}, nil, {"space-science-pack"}),
+	technology("planet-discovery-obsidiax", {"obsidiax-native"}, nil, {"space-science-pack"}),
+	technology("planet-discovery-carna", {"carna-native"}, nil, {"space-science-pack"}),
+})
+local late_discoveries = {
+	["planet-discovery-athos"] = {"calidus-tech-card", "solaris-tech-card", "nyxaris-tech-card"},
+	["planet-discovery-nulla"] = {
+		"calidus-tech-card", "solaris-tech-card", "nyxaris-tech-card", "cryogenic-science-pack"
+	},
+	["planet-discovery-arcanyx"] = {"vibrant-tech-card", "vespera-tech-card"},
+	["planet-discovery-obsidiax"] = {"vibrant-tech-card", "vespera-tech-card"},
+	["planet-discovery-carna"] = {
+		"vibrant-tech-card", "vespera-tech-card", "agricultural-science-pack"
+	},
+}
+for name, expected_packs in pairs(late_discoveries) do
+	local discovery = assert(techs[name], name .. " exists in the fixture")
+	local unit = assert(discovery.unit, name .. " has a research unit")
+	check(unit.count == 1100, name .. " costs 1100 research units")
+	check(unit.time == 60, name .. " uses the standard research time")
+	check(#unit.ingredients == #expected_packs, name .. " has exactly its system packs")
+	for _, pack in ipairs(expected_packs) do
+		check(has_pack(unit.ingredients, pack), name .. " costs " .. pack)
+	end
+	check(#discovery.prerequisites == 1 and contains(discovery.prerequisites, name:gsub("planet%-discovery%-", "") .. "-native"),
+		name .. " keeps its original prerequisite")
+end
 
 print("test_seven_system_gates: ok")

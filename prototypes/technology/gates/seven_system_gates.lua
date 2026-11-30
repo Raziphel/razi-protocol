@@ -78,10 +78,28 @@ local function replace_requirements(name, prerequisites, science_packs, count)
 	end
 end
 
+local function set_cards(name, science_packs, count)
+	local t = tech(name)
+	if not t then
+		return
+	end
+
+	local packs = ingredients_of(science_packs)
+	if #packs == 0 then
+		return
+	end
+	t.research_trigger = nil
+	t.unit = {
+		count = count or (t.unit and t.unit.count) or 1000,
+		time = 60,
+		ingredients = packs
+	}
+end
+
 -- Planet Athos remains source-owned, but its discovery is now a
 -- Vespera expedition. Resolve the actual unlock effect instead of
--- guessing the source technology name. Preserve science cost, trigger,
--- recipes, Athos's particulate technologies and unrelated prerequisites.
+-- guessing the source technology name. Preserve its research prerequisites
+-- and effects; set_cards below owns its science unit.
 local function rehome_athos_discovery()
 	if not (mods and mods["PlanetAthos"]) or not tech("planet-discovery-muria") then return end
 	for name, source in pairs(data.raw.technology or {}) do
@@ -147,6 +165,15 @@ local function with_gate(gate, other)
 		list[#list + 1] = name
 	end
 	return list
+end
+
+local function with_pack(packs, pack)
+	local result = {}
+	for _, name in ipairs(packs) do
+		result[#result + 1] = name
+	end
+	result[#result + 1] = pack
+	return result
 end
 
 -- The Calidus slipstream is shared by both opening expeditions.
@@ -292,6 +319,14 @@ function gates.data_final_fixes()
 		{"razi-outer-frontier-mastery"})
 	add_existing_prerequisites("promethium-science-pack",
 		{"razi-outer-frontier-mastery"})
+
+	-- These late discoveries use the same system cards as their neighbouring gateways.
+	-- Their source-defined prerequisite trees remain intact.
+	set_cards("planet-discovery-athos", frontier, 1100)
+	set_cards("planet-discovery-nulla", with_pack(frontier, "cryogenic-science-pack"), 1100)
+	set_cards("planet-discovery-arcanyx", outer, 1100)
+	set_cards("planet-discovery-obsidiax", outer, 1100)
+	set_cards("planet-discovery-carna", with_pack(outer, "agricultural-science-pack"), 1100)
 
 	-- Old saves retain their original tech IDs; Nexus and Void remain optional
 	-- endgame branches, not prerequisites for the seven-system campaign.
