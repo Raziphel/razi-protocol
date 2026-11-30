@@ -12,6 +12,7 @@ space-route-overlay
 advanced_target_priorities
 Flare Stack
 248k-Redux
+exotic-space-industries-razi
 mech-armor-expanded
 Smart_Inserters
 bzlead

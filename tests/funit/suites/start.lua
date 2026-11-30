@@ -6,9 +6,11 @@ local LIGNUMIS = "lignumis"
 -- Recommended mods that keep a service surface of their own from on_init: AAI Signal Transmission a 1x1 "aai-signals"
 -- (aai-signal-transmission/control.lua:447), the Krastorio 2 air purifier helper a lab-tile surface of its planet
 -- (kr-air-purifier-helper-updated/control.lua:48).
+-- Exotic Space Industries creates the surface of its planet Gaia in on_init (exotic-space-industries-razi/control.lua:263-265).
 local SERVICE_SURFACES = {
 	["aai-signal-transmission"] = "aai-signals",
 	["kr-air-purifier-helper-updated"] = "kr-air-purifier-helper-updated",
+	["exotic-space-industries-razi"] = "Gaia",
 }
 -- Even Distribution Fork researches its hidden "enable-logistics-tab" so the logistics tab shows before logistic
 -- robots (even-distribution-fork/scripts/setup.lua:323-327).

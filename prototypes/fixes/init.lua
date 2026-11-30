@@ -20,6 +20,7 @@ local repairs = {
 	require("prototypes.fixes.moon-eneas.lignumis_robotics"),
 	require("prototypes.fixes.moon-eneas.lignumis_iron_processing"),
 	require("prototypes.fixes.Cerys-Moon-of-Fulgora.roboport_pressure"),
+	require("prototypes.fixes.Krastorio2.roboport_mode_conditions"),
 	require("prototypes.fixes.Krastorio2.loader_insert_limits"),
 	require("prototypes.fixes.planetaris-arig.surface_conditions"),
 	require("prototypes.fixes.Krastorio2-spaced-out.void_crushing"),

@@ -58,7 +58,7 @@ package.loaded["prototypes.world.routes.route_icons"]={
   assign=function(route) return route end
 }
 local planets={}
-for _,name in ipairs({"nauvis","muluna","vulcanus","castra",
+for _,name in ipairs({"nauvis","muluna","vulcanus","castra","Gaia",
   "fulgora","aquilo","ferrum","tenebris","carna","arcanyx","vesta","obsidiax","athos",
   "muria","paracelsin","shchierbin","abacayba","crucible","eneas",
   "child-moon","remote-nexus","gleba","asteroid-0","asteroid-1"}) do
@@ -99,6 +99,7 @@ local roads={
   ["native-moon"]=moon,
   ["dyson-lane"]=dyson,
   ["nauvis-eneas"]=route("nauvis-eneas","nauvis","eneas",8000),
+  ["nauvis-gaia"]=route("nauvis-gaia","nauvis","Gaia",100000),
   ["native-crucible"]=route("native-crucible","crucible-orbit","crucible",5000),
   ["source-moon"]=route("source-moon","nauvis","child-moon",5000),
   ["nexus-calidus"]=route("nexus-calidus","nauvis","remote-nexus",3000),
@@ -168,6 +169,11 @@ check(roads["dyson-lane"]==dyson,"Dyson station connection was lost")
 check(roads["source-moon"]~=nil,"Child moon cannot be stranded")
 check(roads["native-crucible"]~=nil,"Crucible access was lost")
 check(roads["nauvis-eneas"]~=nil,"Eneas must stay connected to Nauvis")
+check(roads["razi-curated-Gaia-fulgora"]
+  and roads["razi-curated-Gaia-fulgora"].length==20000,
+  "Gaia must use its planned side route from Fulgora")
+check(roads["nauvis-gaia"]==nil,"Gaia must not keep its source shortcut from Nauvis")
+check(members.Gaia=="calidus","Gaia must have its planned Calidus membership")
 check(roads["nexus-solaris"]~=nil,"External boss world lost its lifeline")
 check(roads["external-internal"]==internal,
   "Source-only special network was destroyed")

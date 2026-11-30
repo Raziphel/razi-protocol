@@ -115,6 +115,7 @@ require("prototypes.technology.gates.regional_research_bridges").data_final_fixe
 require("prototypes.technology.gates.galactic_mod_research").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.chapter_gates").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.lab_inputs").data_final_fixes()
+require("prototypes.compatibility.exotic-space-industries-razi.chapter_gates").data_final_fixes()
 require("prototypes.compatibility.mech-armor-expanded.chapter_gates").data_final_fixes()
 require("prototypes.compatibility.mech-armor-expanded.base_armor_links").data_final_fixes()
 require("prototypes.compatibility.orbital-cannon.orbital_catapult").data_final_fixes()
@@ -226,6 +227,8 @@ require("prototypes.fixes.corrundum-krastorio-compatibility-plus.corrundum_compa
 -- Late-stage source recipes and research are final now. Keep optional bulk card manufacture,
 -- then tier the system cards across the EXISTING laboratories of other mods (no new labs).
 require("prototypes.industry.cards.system_card_manufacturing").data_final_fixes()
+require("prototypes.compatibility.exotic-space-industries-razi.lab_inputs").data_final_fixes()
+require("prototypes.compatibility.exotic-space-industries-razi.metal_bridge").data_final_fixes()
 require("prototypes.industry.cards.system_card_laboratories").data_final_fixes()
 
 require("prototypes.technology.endgame.convergence").data_final_fixes()
@@ -321,6 +324,7 @@ require("prototypes.compatibility.248k-Redux.purifier_nauvis").data_final_fixes(
 require("prototypes.compatibility.248k-Redux.robo_ports").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.white_hole").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.power_caps").data_final_fixes()
+require("prototypes.compatibility.exotic-space-industries-razi.power_caps").data_final_fixes()
 require("prototypes.compatibility.VehicleWagon2.winch").data_final_fixes()
 
 -- Yuoki Industries Railway: its trains and their Tenebris copies go only where the vanilla ones go, and its

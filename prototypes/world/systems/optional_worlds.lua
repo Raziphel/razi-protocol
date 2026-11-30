@@ -47,6 +47,11 @@ M.worlds = {
 		reason = "a side trip from Gleba; the mod is unfinished and locks its later discoveries"},
 	{mod = "omni", locations = {"OMNI"}, packs = {},
 		reason = "a side branch at the solar system edge; its discovery takes the promethium science pack"},
+	{mod = "exotic-space-industries-razi", locations = {"Gaia"},
+		packs = {"ei-alien-computer-age-tech", "ei-quantum-age-tech", "ei-fusion-quantum-age-tech",
+			"ei-imersite-quantum-age-tech", "ei-matter-quantum-age-tech", "ei-exotic-age-tech",
+			"ei-black-hole-exotic-age-tech"},
+		reason = "a side trip of Vibrant from Fulgora; the alien and later age packs need Gaia"},
 }
 
 return M

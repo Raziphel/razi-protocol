@@ -389,6 +389,69 @@ raw = fresh()
 roboport_pressure.data_final_fixes()
 check(next(raw) == nil and #logs == 0, "Something changed without roboports")
 
+-- Krastorio2 roboport_mode_conditions
+local roboport_mode_conditions = require("prototypes.fixes.Krastorio2.roboport_mode_conditions")
+local function pressure_roboport(min, max, extra)
+	local conditions = {{property = "pressure", min = min, max = max}}
+	for _, condition in ipairs(extra or {}) do
+		conditions[#conditions + 1] = condition
+	end
+	return {surface_conditions = conditions}
+end
+local function mode_conditions_data()
+	local result = fresh()
+	result.roboport = {
+		["ei-advanced-port"] = pressure_roboport(5, 50000),
+		["ei-advanced-port-logistic-mode"] = pressure_roboport(nil, 50000, {{property = "gravity", min = 1}}),
+		["ei-advanced-port-construction-mode"] = pressure_roboport(nil, 50000),
+		["other-roboport"] = pressure_roboport(5, 50000),
+		["other-roboport-logistic-mode"] = pressure_roboport(nil, 50000),
+		["other-roboport-construction-mode"] = pressure_roboport(nil, 50000),
+	}
+	return result
+end
+raw = mode_conditions_data()
+---@type any
+local mode_roboports = raw.roboport or {}
+roboport_mode_conditions.data_final_fixes()
+for _, name in ipairs({"ei-advanced-port-logistic-mode", "ei-advanced-port-construction-mode"}) do
+	local condition = mode_roboports[name].surface_conditions[1]
+	check(condition.min == 5 and condition.max == 50000, "The K2 mode copy did not inherit the pressure minimum: " .. name)
+	check(logged("razi-protocol: " .. name .. " pressure min nil -> 5") == 1, "Expected one line for " .. name)
+end
+check(mode_roboports["ei-advanced-port-logistic-mode"].surface_conditions[2].property == "gravity",
+	"Another surface condition was changed")
+for _, name in ipairs({"other-roboport-logistic-mode", "other-roboport-construction-mode"}) do
+	local condition = mode_roboports[name].surface_conditions[1]
+	check(condition.min == nil and condition.max == 50000, "A different roboport was changed: " .. name)
+end
+check(#logs == 2, "An unchanged roboport was logged")
+roboport_mode_conditions.data_final_fixes()
+check(#logs == 2, "The repeated run logged again")
+raw = mode_conditions_data()
+mode_roboports = raw.roboport or {}
+mode_roboports["ei-advanced-port-construction-mode"].surface_conditions[1].min = 7
+roboport_mode_conditions.data_final_fixes()
+check(mode_roboports["ei-advanced-port-logistic-mode"].surface_conditions[1].min == 5
+	and mode_roboports["ei-advanced-port-construction-mode"].surface_conditions[1].min == 7 and #logs == 1,
+	"A copy with a minimum above the base minimum was changed")
+raw = mode_conditions_data()
+mode_roboports = raw.roboport or {}
+mode_roboports["ei-advanced-port"] = nil
+roboport_mode_conditions.data_final_fixes()
+check(mode_roboports["ei-advanced-port-logistic-mode"].surface_conditions[1].min == nil
+	and mode_roboports["ei-advanced-port-construction-mode"].surface_conditions[1].min == nil and #logs == 0,
+	"A copy changed without its base")
+raw = mode_conditions_data()
+mode_roboports = raw.roboport or {}
+mode_roboports["ei-advanced-port-logistic-mode"] = nil
+mode_roboports["ei-advanced-port-construction-mode"] = nil
+roboport_mode_conditions.data_final_fixes()
+check(#logs == 0, "Something was logged without copies")
+raw = fresh()
+roboport_mode_conditions.data_final_fixes()
+check(next(raw) == nil and #logs == 0, "Something changed without roboports")
+
 -- moon-eneas construction_drone
 local construction_drone = require("prototypes.fixes.moon-eneas.construction_drone")
 local function drone_data()
