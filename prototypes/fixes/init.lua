@@ -70,6 +70,8 @@ local repairs = {
 	require("prototypes.fixes.upgraded-rocket-turrets.mk4_upgrade"),
 	require("prototypes.fixes.Solar-Halo.charged_recipes"),
 	require("prototypes.fixes.common.dead_recipes"),
+	require("prototypes.fixes.planet-ferrum.fabricator_modules"),
+	require("prototypes.fixes.biological-machines-planet-balack.beacon_modules"),
 	-- Last: the repairs above may hide technologies too.
 	require("prototypes.fixes.common.hidden_prerequisites"),
 }

@@ -283,6 +283,8 @@ require("prototypes.balance.common.promethium_research_data").data_final_fixes()
 -- The metallurgic science pack research also unlocks the oxide asteroid crushing, so calcite comes from orbit at home
 -- once the player has been to Vulcanus. After the gates, which may move unlocks, before the menu pass.
 require("prototypes.balance.space-age.space_calcite").data_final_fixes()
+require("prototypes.balance.ribbonia.beacon").data_final_fixes()
+require("prototypes.balance.planetaris-arig.solar_power").data_final_fixes()
 
 -- Mech Armor Expanded: its three tiers get grids, inventory and resistances between mech armor and the armor of the
 -- pack. After every mod that changes armor resistances (Krastorio 2 Spaced Out, cr-extras, maraxsis).
