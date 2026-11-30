@@ -6,6 +6,8 @@
   "item": [
     ["fu_hydrogen-barrel", "kr-hydrogen-barrel"],
     ["fu_oxygen-barrel", "kr-oxygen-barrel"],
+    ["fu_hydrogen-titanium-barrel", "kr-hydrogen-titanium-barrel"],
+    ["fu_oxygen-titanium-barrel", "kr-oxygen-titanium-barrel"],
     ["el_ceramic", "ceramic"],
     ["fi_crushed_stone", "stone-crushed"],
     ["ske_graphite", "graphite"]
