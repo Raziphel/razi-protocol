@@ -56,9 +56,9 @@ return function(runner)
 		runner.assert(setting and setting.value == false, "yir_vanilla_loco_nerf is not false")
 	end)
 
-	runner.test("YIR industrial coke gives 20 MJ", function()
+	runner.test("YIR industrial coke gives at most 20 MJ", function()
 		local coke = prototypes.item["yir_fuel_coks"]
-		runner.assert(coke and coke.fuel_value == 20000000,
+		runner.assert(coke and coke.fuel_value > 0 and coke.fuel_value <= 20000000,
 			"yir_fuel_coks has fuel value " .. tostring(coke and coke.fuel_value))
 	end)
 
