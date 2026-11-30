@@ -1,14 +1,6 @@
 # Accepted name collisions for tests/load/names.py: the prototype ids of one collision per line, then # and the
 # names. A collision passes when all of its prototypes are on one line. Remove a line once the names differ.
 
-# Loaders of aai-loaders next to the loaders of Krastorio 2 (and of Arig, Obsidiax, Foliax): which set a player gets is open.
-item:aai-express-loader item:kr-express-loader  # Express loader / Экспресс-погрузчик
-item:aai-fast-loader item:kr-fast-loader  # Fast loader / Быстрый погрузчик
-item:aai-foliax-loader item:aai-loader item:aai-obsidiax-loader item:kr-loader  # Loader / Погрузчик
-item:aai-hyper-loader item:kr-hyper-loader  # Hyper loader / Гипер-погрузчик
-item:aai-kr-superior-loader item:kr-superior-loader  # Superior loader / Превосходный погрузчик
-item:aai-turbo-loader item:kr-advanced-loader  # Turbo loader / Турбо-погрузчик
-
 # One material in Nexus and Lignumis, to be merged into one once the author of Nexus agrees.
 item:gold-cable item:gold-wire  # Gold cable / Золотой кабель
 
