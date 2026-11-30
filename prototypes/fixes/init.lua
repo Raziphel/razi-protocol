@@ -25,6 +25,7 @@ local repairs = {
 	require("prototypes.fixes.Krastorio2-spaced-out.void_crushing"),
 	require("prototypes.fixes.Krastorio2-spaced-out.piercing_shotgun"),
 	require("prototypes.fixes.tenebris-prime.bioluminescent_copies"),
+	require("prototypes.fixes.tenebris-prime.bioluminescent_names"),
 	require("prototypes.fixes.tenebris-prime.vehicle_wagon_copy"),
 	require("prototypes.fixes.Krastorio2.construction_roboport"),
 	require("prototypes.fixes.Krastorio2.artillery_range"),

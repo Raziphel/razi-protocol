@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Loads razi-protocol and the mods it needs in a real headless game, as a player gets it: a new map, then some ticks,
 # for each difficulty. A prototype error, a Lua error at start or a bad number in the data (see check-mod/) fails it.
+# After the first new map the game writes the names of the prototypes in English and Russian, and two items, fluids,
+# resources or map generator controls with one name fail it (tests/load/names.py, accepted ones in name-collisions.txt).
 # Then the tests of tests/funit run in the same game with the FUnit mod; a failed test, a missing report or a suite that
 # ran no test fails it too.
 # Optional dependencies ("?") stay off unless --optional-mods names them. Needs bash, python3 and curl; downloading the
@@ -19,6 +21,7 @@
 #   --resolved            <work>/mods.lock was made by the caller (mods.py resolve): do not resolve again
 #   --tree                load the working tree; by default the committed tree as `git archive` packs it, like a release
 #   --no-funit            do not run the FUnit tests (tests/funit); the load check alone
+#   --no-names            do not look for two prototypes with one name (tests/load/names.py)
 #
 # The mods are resolved with tests/load/mods.py (portal API, newest release for the game version), cached in
 # <work>/mods-cache and linked into one folder per difficulty. FUnit is resolved with them, but only the folder of the
@@ -36,6 +39,7 @@ ticks=60
 tree=0
 resolved=0
 funit=1
+check_names=1
 pools=()
 optional_mods=()
 while [ $# -gt 0 ]; do
@@ -50,6 +54,7 @@ while [ $# -gt 0 ]; do
     --resolved) resolved=1; shift ;;
     --tree) tree=1; shift ;;
     --no-funit) funit=0; shift ;;
+    --no-names) check_names=0; shift ;;
     -h|--help) sed -n '2,/^set -uo/p' "$0" | sed '$d' | cut -c3-; exit 0 ;;
     *) echo "error: unknown argument $1" >&2; exit 2 ;;
   esac
@@ -114,6 +119,7 @@ fi
 # --- one difficulty -----------------------------------------------------------------------------------------------
 failed=0
 summary=""
+names=$check_names
 run_level() {
   local level="$1" dir="$work/run-$1" step started
   rm -rf "$dir"; mkdir -p "$dir/config" || return 1
@@ -142,8 +148,39 @@ run_level() {
     summary="$summary| $level | $step | ok | $(( $(date +%s) - started )) s |"$'\n'
   done
   grep -h "razi-load-check:" "$dir/create.txt" | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1
+  if [ "$names" -eq 1 ]; then
+    names=0
+    run_names "$level" || return 1
+  fi
   [ "$funit" -eq 1 ] && { run_funit "$level" || return 1; }
   return 0
+}
+
+# Two prototypes with one name (tests/load/names.py): the check mod wrote the prototypes when the map was created, the
+# game writes their names in English and in Russian. Once per run: the names do not depend on the difficulty.
+run_names() {
+  local level="$1" dir="$work/run-$1" language started code
+  started=$(date +%s)
+  for language in en ru; do
+    rm -rf "$dir/names-$language"
+    { cat "$dir/config.ini"; printf '[general]\nlocale=%s\n' "$language"; } > "$dir/config-$language.ini"
+    if ! limit 1500 "$bin" -c "$dir/config-$language.ini" --dump-prototype-locale < /dev/null > "$dir/names-$language.txt" 2>&1; then
+      echo "::error title=razi-protocol does not load ($level, names $language)::see $dir/names-$language.txt"
+      tail -20 "$dir/names-$language.txt" | cut -c1-700
+      summary="$summary| $level | names | FAILED, no $language names |  |"$'\n'
+      return 1
+    fi
+    mkdir -p "$dir/names-$language" && mv "$dir"/script-output/*-locale.json "$dir/names-$language/" || return 1
+  done
+  py names.py --names "$dir/script-output/razi-load-check/names.json" --locale "en=$dir/names-en" \
+    --locale "ru=$dir/names-ru" --allow "$here/name-collisions.txt" | tee "$dir/names.txt"
+  code=${PIPESTATUS[0]}
+  if [ "$code" -ne 0 ]; then
+    summary="$summary| $level | names | FAILED, see the log |  |"$'\n'
+    return 1
+  fi
+  echo "ok   $level names ($(( $(date +%s) - started )) s)"
+  summary="$summary| $level | names | ok | $(( $(date +%s) - started )) s |"$'\n'
 }
 
 # The tests of tests/funit: the scenario starts a new map with a player, runs the tests and ends the game with exit code
