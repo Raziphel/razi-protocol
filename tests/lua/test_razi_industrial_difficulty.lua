@@ -96,14 +96,23 @@ for _,level in ipairs({"easy","hard","nightmare"}) do
  check(data_raw.turret.gun.max_health==400,level..": turrets are never edited")
  local silo=data_raw["rocket-silo"].silo
  check(silo.crafting_speed==1 and silo.max_health==5000,level..": silo scaled here")
- check(count.skipped==4,level..": 4 machines left out, got "..count.skipped)
+ if level=="easy" then
+  check(count.skipped==4,"Easy: 4 machines left out, got "..count.skipped)
+ else
+  check(count.factories==0 and count.skipped==0,
+   level..": factory throughput must stay Normal")
+  check(m.assembler.crafting_speed==1.25 and m.k2.crafting_speed==3
+   and data_raw.furnace.kiln.crafting_speed==2,
+   level..": named level changed factory speed")
+ end
 end
 
 -- A second call never compounds; a later level reads the first value.
 selected("hard")
 data_raw=raw()
 engine.apply(data_raw,resolver)
-check(near(data_raw["assembling-machine"].k2.crafting_speed,2.76),"Hard: k2 speed")
+check(data_raw["assembling-machine"].k2.crafting_speed==3,
+ "Hard: factory speed stays Normal")
 check(data_raw.wall.hardened.max_health==900,"Hard: modded wall")
 check(data_raw.gate.bridge.max_health==900,"Hard: a hidden gate that an item places")
 count=engine.apply(data_raw,resolver)
@@ -111,7 +120,8 @@ check(count.factories==0 and count.defenses==0,"A second call must not compound"
 selected("nightmare")
 engine.apply(data_raw,resolver)
 check(data_raw.wall.hardened.max_health==780,"Nightmare reads the first health")
-check(near(data_raw.furnace.kiln.crafting_speed,1.64),"Nightmare reads the first speed")
+check(data_raw.furnace.kiln.crafting_speed==2,
+ "Nightmare leaves the Normal factory speed")
 
 -- Each lever by hand; a missing table does not fail.
 selected("normal",{["razi-factory-throughput"]="strained"})
@@ -136,7 +146,8 @@ data_raw=with_cube()
 engine.apply(data_raw,resolver)
 check(data_raw["assembling-machine"].cube.crafting_speed==1,
  "Hard: the bio fabricator follows Balack's setting only")
-check(near(data_raw["assembling-machine"].k2.crafting_speed,2.76),"Hard: other machines still scale")
+check(data_raw["assembling-machine"].k2.crafting_speed==3,
+ "Hard: other machines keep Normal speed")
 selected("custom",{["razi-factory-throughput"]="strained"})
 data_raw=with_cube()
 engine.apply(data_raw,resolver)
@@ -146,7 +157,7 @@ rawset(_G,"mods",{})
 selected("hard")
 data_raw=with_cube()
 engine.apply(data_raw,resolver)
-check(near(data_raw["assembling-machine"].cube.crafting_speed,.92),
- "Without Balack the machine is an ordinary factory")
+check(data_raw["assembling-machine"].cube.crafting_speed==1,
+ "Hard: an ordinary factory keeps Normal speed without Balack")
 rawset(_G,"mods",nil)
 print("Factory speed and wall strength passed")
