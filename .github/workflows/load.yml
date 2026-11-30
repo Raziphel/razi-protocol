@@ -145,6 +145,7 @@ jobs:
           name: load-logs-${{ matrix.version }}
           path: |
             .load/run-*/*.txt
+            .load/run-*/*.log
             .load/run-*/factorio-current.log
           retention-days: 7
           # .load is a hidden folder, and upload-artifact skips hidden files by default
@@ -190,6 +191,7 @@ jobs:
           name: load-optional-logs-${{ matrix.version }}
           path: |
             .load-optional/run-*/*.txt
+            .load-optional/run-*/*.log
             .load-optional/run-*/factorio-current.log
           retention-days: 7
           # .load-optional is a hidden folder, and upload-artifact skips hidden files by default
