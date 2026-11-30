@@ -11,9 +11,8 @@ local module_name = "prototypes.balance.yi_railway.coke_fuel"
 
 package.preload["__core__.lualib.util"] = function()
 	return {parse_energy = function(text)
-		local number = tonumber(text:match("^[%d.]+"))
-		local unit = text:match("^[%d.]+(%a+)$")
-		return number * ({J = 1, kJ = 1e3, MJ = 1e6, GJ = 1e9})[unit]
+		local number, unit = text:match("^([%d.]+)(%a+)$")
+		return (tonumber(number) or 0) * (({J = 1, kJ = 1e3, MJ = 1e6, GJ = 1e9})[unit] or 0)
 	end}
 end
 
