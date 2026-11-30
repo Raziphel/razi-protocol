@@ -115,6 +115,7 @@ require("prototypes.technology.gates.regional_research_bridges").data_final_fixe
 require("prototypes.technology.gates.galactic_mod_research").data_final_fixes()
 require("prototypes.compatibility.foliax.chapter_gates").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.chapter_gates").data_final_fixes()
+require("prototypes.compatibility.248k-Redux.machine_prerequisites").data_final_fixes()
 require("prototypes.compatibility.Krastorio2-spaced-out.fusion_gate").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.lab_inputs").data_final_fixes()
 require("prototypes.compatibility.exotic-space-industries-razi.chapter_gates").data_final_fixes()
@@ -322,6 +323,7 @@ require("prototypes.difficulty.razi_map_preset").data_final_fixes()
 
 -- Repairs of mistakes in other mods, as the last step: they see the final prototypes of every pass above.
 require("prototypes.compatibility.Moshine.magnet_foundry").data_final_fixes()
+require("prototypes.compatibility.nuclear-steps.impossible_discoveries").data_final_fixes()
 require("prototypes.fixes.init").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.purifier_nauvis").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.robo_ports").data_final_fixes()
