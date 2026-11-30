@@ -35,6 +35,15 @@ local function ingredient_is_item(ingredient)
 	return ingredient.type == "item"
 end
 
+local function is_recycling(recipe)
+	for _, category in ipairs(recipe.categories or {}) do
+		if category == "recycling" then
+			return true
+		end
+	end
+	return false
+end
+
 local function copy_if_present(value)
 	if value == nil then
 		return nil
@@ -138,6 +147,37 @@ function M.data_final_fixes()
 					local duplicate = ingredient.name
 					replace_ingredient(recipe.ingredients, index, replacement)
 					log("razi-protocol: aai-loaders: " .. name .. " uses " .. replacement .. " instead of " .. duplicate)
+				end
+			end
+		end
+	end
+
+	-- Quality builds recycling recipes in data-updates, before this runs, so recycling a kept planet loader would return
+	-- the hidden AAI tier it was made from (quality/data-updates.lua; aai-promethium-loader-recycling returns
+	-- aai-turbo-loader). Return the K2 loader instead.
+	for name, recipe in pairs(data.raw.recipe or {}) do
+		local recycled = recipe.ingredients and recipe.ingredients[1]
+		if is_recycling(recipe) and recipe.results and recycled and not processed[recycled.name] then
+			for index = #recipe.results, 1, -1 do
+				local result = recipe.results[index]
+				local replacement = ingredient_is_item(result) and processed[result.name] and k2_for[result.name]
+				if replacement and data.raw.item and data.raw.item[replacement] then
+					local duplicate = result.name
+					local existing
+					for _, candidate in ipairs(recipe.results) do
+						if candidate ~= result and ingredient_is_item(candidate) and candidate.name == replacement then
+							existing = candidate
+							break
+						end
+					end
+					if existing then
+						existing.amount = (existing.amount or 0) + (result.amount or 0)
+						existing.extra_count_fraction = (existing.extra_count_fraction or 0) + (result.extra_count_fraction or 0)
+						table.remove(recipe.results, index)
+					else
+						result.name = replacement
+					end
+					log("razi-protocol: aai-loaders: " .. name .. " returns " .. replacement .. " instead of " .. duplicate)
 				end
 			end
 		end
