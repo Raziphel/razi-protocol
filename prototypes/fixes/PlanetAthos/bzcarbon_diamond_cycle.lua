@@ -7,7 +7,7 @@ local M = {}
 -- diamond-processing has no prerequisites from our data.lua until the start of our data-updates, which puts them back;
 -- compatibility/bzcarbon/diamond_processing.lua then moves bzcarbon's technologies onto razi-bz-diamond-processing.
 local name = "diamond-processing"
-local saved_field = "razi_saved_prerequisites"
+local saved_name = "razi-saved-diamond-processing-prerequisites"
 
 local function note(message)
 	if log then
@@ -33,15 +33,22 @@ function M.data()
 		return
 	end
 
-	technology[saved_field] = technology.prerequisites
+	data:extend({
+		{ type = "mod-data", name = saved_name, data = { prerequisites = technology.prerequisites } },
+	})
 	technology.prerequisites = {}
 	note(name .. " has no prerequisites until our data-updates, so bzcarbon makes no loop before Athos walks the tree")
 end
 
 function M.data_updates()
+	local mod_data = data.raw["mod-data"] and data.raw["mod-data"][saved_name]
+	if not mod_data then
+		return
+	end
+	data.raw["mod-data"][saved_name] = nil
+	local saved = mod_data.data.prerequisites or {}
 	local technology = data.raw.technology and data.raw.technology[name]
-	local saved = technology and technology[saved_field]
-	if not saved then
+	if not technology then
 		return
 	end
 
@@ -55,7 +62,6 @@ function M.data_updates()
 		end
 	end
 	technology.prerequisites = prerequisites
-	technology[saved_field] = nil
 	note(name .. " has its prerequisites back: " .. table.concat(prerequisites, ", "))
 end
 

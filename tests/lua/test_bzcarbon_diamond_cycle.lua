@@ -1,4 +1,4 @@
----@diagnostic disable: lowercase-global
+---@diagnostic disable: lowercase-global, need-check-nil
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local function check(ok, message)
@@ -11,7 +11,13 @@ local module_name = "prototypes.fixes.PlanetAthos.bzcarbon_diamond_cycle"
 
 local function load(active_mods, prerequisites)
 	local technology = prerequisites and {name = "diamond-processing", prerequisites = prerequisites}
-	rawset(_G, "data", {raw = {technology = {["diamond-processing"] = technology}}})
+	local raw = {technology = {["diamond-processing"] = technology}}
+	rawset(_G, "data", {raw = raw, extend = function(_, prototypes)
+		for _, prototype in ipairs(prototypes) do
+			raw[prototype.type] = raw[prototype.type] or {}
+			raw[prototype.type][prototype.name] = prototype
+		end
+	end})
 	rawset(_G, "mods", active_mods)
 	rawset(_G, "log", function() end)
 	package.loaded[module_name] = nil
@@ -27,7 +33,7 @@ table.insert(technology.prerequisites, "added-meanwhile")
 fix.data_updates()
 check(table.concat(technology.prerequisites, ",") == "atomacer,ionit-liquefaction,added-meanwhile",
 	"our data-updates puts the prerequisites back and keeps the ones added meanwhile")
-check(technology.razi_saved_prerequisites == nil, "the saved list leaves the prototype")
+check(next(data.raw["mod-data"]) == nil, "the saved list leaves the prototypes")
 
 fix, technology = load(all, {"advanced-material-processing-2"})
 fix.data()
