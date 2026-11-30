@@ -228,6 +228,7 @@ require("prototypes.fixes.corrundum-krastorio-compatibility-plus.corrundum_compa
 -- then tier the system cards across the EXISTING laboratories of other mods (no new labs).
 require("prototypes.industry.cards.system_card_manufacturing").data_final_fixes()
 require("prototypes.compatibility.exotic-space-industries-razi.lab_inputs").data_final_fixes()
+require("prototypes.compatibility.exotic-space-industries-razi.metal_bridge").data_final_fixes()
 require("prototypes.industry.cards.system_card_laboratories").data_final_fixes()
 
 require("prototypes.technology.endgame.convergence").data_final_fixes()
