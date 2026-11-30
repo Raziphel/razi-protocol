@@ -34,6 +34,8 @@ require("prototypes.fixes.planetaris-arig.lead_expansion_bolt").data()
 -- data-updates.lua runs before ours, and its recursive GetAllDescendants cannot walk a cyclic prerequisite graph.
 -- Break the cycles Athos owns (or the two known bootstrap loops) now, after our technologies are registered.
 require("prototypes.fixes.PlanetAthos.athos_cycle_guard").repair("before-athos-data-updates")
+-- bzcarbon makes a loop through the Nexus diamond-processing in its data-updates, after the guard above has run.
+require("prototypes.fixes.PlanetAthos.bzcarbon_diamond_cycle").data()
 
 -- nexus-bosses loads before Nexus, which lists it as an optional dependency, and so before us. Its prototypes must see our
 -- final enemies and the final technologies of Nexus: the last step of our data-final-fixes makes them, and this mod-data

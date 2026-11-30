@@ -8,6 +8,7 @@ require("prototypes.compatibility.Fulgora_Replicators.fulgora_replicators")
 require("prototypes.compatibility.Toxic_biters.toxic_biters")
 -- Run source shims before the optional mods' data-final-fixes scripts.
 require("prototypes.fixes.nulla.nulla_guard").data_updates()
+require("prototypes.fixes.PlanetAthos.bzcarbon_diamond_cycle").data_updates()
 require("prototypes.fixes.PlanetAthos.athos_cycle_guard").repair()
 require("prototypes.compatibility.science-tab.science_tab").data_updates()
 require("prototypes.fixes.common.k2so_tweaks").data_updates()
