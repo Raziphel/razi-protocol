@@ -22,6 +22,12 @@ See [Releases in the README](README.md#releases):
 3. Change the English locale, translations and tests together with the code.
 4. Run the tests: `tests/run.sh`, with RaziLib next to this folder and Lua 5.2 from `lua/setup.sh` of [factorio-mod-tools](https://github.com/GreenTech-Solutions/factorio-mod-tools). For changes to prototypes, the tech tree, the starmap or the UI, also load the game with the full mod set and an existing save.
 
+## Before a release
+
+1. Land big changes, such as new chapters, compatibility modules or reworks of progression or the starmap, in `dev` at least a day before the release pull request. After that, merge fixes only.
+2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. Run both checks on that exact commit.
+3. Load a hotfix that goes straight into `main` on an existing save before merging it. A pull request from `main` into `dev` brings the release commits back.
+
 ## Where a file goes
 
 | Folder | What goes there |
