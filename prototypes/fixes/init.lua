@@ -40,6 +40,7 @@ local repairs = {
 	require("prototypes.fixes.Aircraft-space-age.vehicle_fuel"),
 	require("prototypes.fixes.planet-muluna.hard_drive_time"),
 	require("prototypes.fixes.planetaris-arig.rail_support_description"),
+	require("prototypes.fixes.planetaris-arig.advanced_solar_prerequisites"),
 	require("prototypes.fixes.common.factoriopedia_enemies"),
 	require("prototypes.fixes.RenaiTransportation.thrower_ranges"),
 	require("prototypes.fixes.planet-muluna.burner_roboport_minable"),

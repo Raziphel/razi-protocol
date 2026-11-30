@@ -1,13 +1,8 @@
 # Accepted name collisions for tests/load/names.py: the prototype ids of one collision per line, then # and the
 # names. A collision passes when all of its prototypes are on one line. Remove a line once the names differ.
 
-# One material in two mods, to be merged into one (a separate change with the recipes and a migration).
-fluid:fu_hydrogen fluid:kr-hydrogen  # Hydrogen / Водород
-fluid:fu_oxygen fluid:kr-oxygen  # Oxygen / Кислород
-item:ceramic item:el_ceramic  # Ceramic / Керамика
-item:fi_crushed_stone item:stone-crushed  # Crushed stone
+# One material in Nexus and Lignumis, to be merged into one once the author of Nexus agrees.
 item:gold-cable item:gold-wire  # Gold cable / Золотой кабель
-item:graphit item:graphite item:ske_graphite  # Graphite / Графит
 
 # The same isotopes in Skewer, Cerys and 248k Redux, and two diesel fuel units for trains: one name is right.
 item:plutonium-238 item:ske_plutonium_238  # Plutonium-238 / Плутоний-238
@@ -15,7 +10,8 @@ item:fi_plutonium239 item:plutonium-239 item:ske_plutonium_239  # Plutonium-239 
 item:fi_uranium233 item:ske_uranium_233  # Uranium-233 / Уран-233
 item:el_train_fuel_diesel item:yir_fuel_fluid_u2  # Diesel fuel unit
 
-# Nexus next to Krastorio 2 and corrundum: different things under one name; the new Nexus names are for its author.
+# Nexus next to Krastorio 2, corrundum and PlanetAthos: different things under one name; the new Nexus names are for its author.
+item:graphit item:graphite  # Graphite / Графит
 item:kr-matter-stabilizer item:matter-stabilizer  # Matter stabilizer / Стабилизатор материи
 item:platin-ore item:platinum-ore  # Platinum ore / Платиновая руда
 item:platin-plate item:platinum-plate  # Platinum plate / Платиновая плита

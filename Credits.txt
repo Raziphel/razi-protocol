@@ -74,6 +74,7 @@ Thanks to the authors of these mods for compatibility ideas, balance references,
 - cargo-bay-inserters
 - kr-air-purifier-helper
 - rubia-minus-memes
+- solar-tech-chain (Kryzeth)
 
 
 Endgame inspiration
