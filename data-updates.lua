@@ -28,6 +28,8 @@ require("prototypes.world.systems.abacayba_integration").data_updates()
 require("prototypes.world.starmap.galaxy_layout").data_updates()
 -- Nuclear Steps orbits Gleba, which galaxy_layout has just placed.
 require("prototypes.compatibility.nuclear-steps.asteroid_field").data_updates()
+-- Exotic Space Industries' Gaia orbits Fulgora, which galaxy_layout has just placed.
+require("prototypes.compatibility.exotic-space-industries-razi.gaia_orbit").data_updates()
 -- Source starfields must be positioned before PlanetsLib's irreversible
 -- sprite-only star cleanup; the Aegis orbit artwork is kept.
 require("prototypes.world.systems.bellicos").data_updates()
