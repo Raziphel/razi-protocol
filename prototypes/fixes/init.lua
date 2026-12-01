@@ -30,6 +30,7 @@ local repairs = {
 	require("prototypes.fixes.tenebris-prime.vehicle_wagon_copy"),
 	require("prototypes.fixes.Krastorio2.construction_roboport"),
 	require("prototypes.fixes.Krastorio2.artillery_range"),
+	require("prototypes.fixes.Krastorio2.rocket_silo_rocket_fuel"),
 	require("prototypes.fixes.apia.nutrients_refresh"),
 	require("prototypes.fixes.Big-Monsters.boss_spidertrons"),
 	require("prototypes.fixes.minimalist-rails.hidden_poles"),
