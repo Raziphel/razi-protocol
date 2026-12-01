@@ -26,8 +26,9 @@ local side_routes={
   -- Nuclear Steps: the asteroid field orbits Gleba (compatibility/nuclear-steps/asteroid_field.lua); the source's
   -- gleba-to-asteroid-0 keeps its length and asteroids, the bodies behind the field keep their own routes.
   {"asteroid-0","gleba",15000,"biological"},
-  -- Exotic Space Industries: Gaia is a side trip of Vibrant that starts at Fulgora
-  -- (compatibility/exotic-space-industries-razi/gaia_orbit.lua); its source route from Nauvis is not approved.
+  -- Exotic Space Industries: Gaia branches from Fulgora within Vibrant; its
+  -- route has the same danger as its neighbor. Its Nauvis shortcut is not
+  -- approved (compatibility/exotic-space-industries-razi/gaia_orbit.lua).
   {"Gaia","fulgora",20000,"first_crossing"},
   -- OMNI: the source's solar-system-edge-OMNI keeps its asteroids; razi sets it
   -- to 300 000 km (compatibility/omni/omni.lua), like the Nexus approach.
@@ -54,7 +55,7 @@ if moon_id and (data.raw.planet or {}).vesta then
   member[moon_id]="umbra"
   side_routes[#side_routes+1]={moon_id,"vesta",10000,"outer_void"}
 end
-if (data.raw.planet or {}).Gaia then member["Gaia"]="calidus" end
+if (data.raw.planet or {}).Gaia then member["Gaia"]="vibrant" end
 -- Source-authored orbital links, not speculative Razi shortcuts.
 local native_pairs={
   {"nauvis","muluna"},

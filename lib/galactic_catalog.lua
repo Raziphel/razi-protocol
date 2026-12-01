@@ -15,7 +15,7 @@ local groups={
   aegis={"calidus-bellicos-stargate-calidus",
          "aegis-inner-edge","aegis-outer-edge","aegis-warden",
          "bellicos-orbit"},
-  vibrant={"sye-vibrant","fulgora","cerys","ribbonia",
+  vibrant={"sye-vibrant","fulgora","cerys","Gaia","ribbonia",
            "paracelsin","shchierbin","alchemy-planet",
            "asteroid-belt-inner-edge","asteroid-belt-outer-edge"},
   vespera={"sye-vespera","muria","athos","aquilo","nulla","rubia","maraxsis",
