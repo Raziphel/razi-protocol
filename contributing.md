@@ -20,7 +20,8 @@ See [Releases in the README](README.md#releases):
 1. Use the real prototype IDs, dependencies and callers of the source mods.
 2. Keep saves working: no renamed settings, quest IDs, technologies or locations without a migration.
 3. Change the English locale, translations and tests together with the code.
-4. Run the tests: `tests/run.sh`, with RaziLib next to this folder and Lua 5.2 from `lua/setup.sh` of [factorio-mod-tools](https://github.com/GreenTech-Solutions/factorio-mod-tools). For changes to prototypes, the tech tree, the starmap or the UI, also load the game with the full mod set and an existing save.
+4. Describe a new field of `storage` in `tools/types/storage.lua`: the check reads its type from there.
+5. Run the tests: `tests/run.sh`, with RaziLib next to this folder and Lua 5.2 from `lua/setup.sh` of [factorio-mod-tools](https://github.com/GreenTech-Solutions/factorio-mod-tools). For changes to prototypes, the tech tree, the starmap or the UI, also load the game with the full mod set and an existing save.
 
 ## Before a release
 
