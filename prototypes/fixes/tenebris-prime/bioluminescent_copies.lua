@@ -91,6 +91,12 @@ local ITEM_TYPES = { "item", "item-with-entity-data" }
 -- 5. Tenebris copies machines from every mod (Tenebris Prime/prototypes/bioluminescent.lua:127-137). Generated
 --    bioinfusion recipes for bases in KEEP stay available; other copies keep their item and entity for existing saves
 --    and recycling, but their recipe and Factoriopedia entries are hidden. Hand-written recipes stay as they are.
+--
+-- 6. A copy that no visible recipe makes also hides its item, so the ~480 copies leave the filter, signal and
+--    logistic request pickers (and Renai Transportation's throwers of them follow, see
+--    RenaiTransportation/thrower_hidden_base.lua). The game refuses a hidden item only as the item that builds the
+--    target of a next_upgrade; mining into a hidden item is allowed. So such a copy loses its next_upgrade, and
+--    nothing upgrades into it any more. Built copies keep working, and their items stay in chests and recipes.
 
 local function property_value(tenebris, property)
 	local own = tenebris.surface_properties and tenebris.surface_properties[property]
@@ -326,6 +332,68 @@ function bioluminescent_copies.data_final_fixes()
 	if selection_changed then
 		log("razi-protocol: bioluminescent copy recipes: " .. kept_recipes .. " kept, " .. hidden_copy_recipes .. " hidden")
 	end
+
+	bioluminescent_copies.hide_unmade_items()
+end
+
+-- Items that a visible recipe makes, recycling included: recycling gives back what the player already had. A visible
+-- recipe with the name of the item counts too.
+local function items_made_by_visible_recipes()
+	local made = {}
+	for recipe_name, recipe in pairs(data.raw.recipe or {}) do
+		if not recipe.hidden then
+			made[recipe_name] = true
+			for _, result in pairs(recipe.results or {}) do
+				if result.type ~= "fluid" and result.name then
+					made[result.name] = true
+				end
+			end
+		end
+	end
+	return made
+end
+
+-- Point 6: the item of a copy that no visible recipe makes is hidden; the copy and everything that upgraded into it
+-- lose that next_upgrade, which the game would refuse.
+function bioluminescent_copies.hide_unmade_items()
+	local made = items_made_by_visible_recipes()
+	local hidden_items = {}
+	local count = 0
+
+	-- hide the placing item of every copy that cannot be made
+	for _, entries in pairs(data.raw) do
+		for name, copy in pairs(entries) do
+			if type(copy) == "table" and copy.bioluminescent and name:match("^bioluminescent%-") and not made[name] then
+				for _, item_type in ipairs(ITEM_TYPES) do
+					local item = data.raw[item_type] and data.raw[item_type][name]
+					if item and item.place_result == name and item.hidden ~= true then
+						item.hidden = true
+						item.hidden_in_factoriopedia = true
+						hidden_items[name] = true
+						count = count + 1
+					end
+				end
+			end
+		end
+	end
+	if count == 0 then
+		return
+	end
+
+	-- the game needs a visible item for every next_upgrade target, and a hidden copy should not be an upgrade either
+	local cleared = 0
+	for type_name, entries in pairs(data.raw) do
+		for name, prototype in pairs(entries) do
+			if type(prototype) == "table" and prototype.next_upgrade
+				and (hidden_items[prototype.next_upgrade] or hidden_items[name]) then
+				log("razi-protocol: " .. type_name .. "/" .. name .. " no longer upgrades to " .. prototype.next_upgrade)
+				prototype.next_upgrade = nil
+				cleared = cleared + 1
+			end
+		end
+	end
+	log("razi-protocol: " .. count .. " items of bioluminescent copies that nothing makes are hidden, "
+		.. cleared .. " upgrades removed")
 end
 
 return bioluminescent_copies
