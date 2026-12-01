@@ -2,9 +2,11 @@ local pinned_foreign_settings = {}
 
 -- Startup settings of the Arcanyx family (Arcanyx, IridescentIndustry, Voidcraft), Balack, Nulla and Crushing Industry
 -- (which PlanetAthos requires) whose default or opt-in value rewrites vanilla, Krastorio 2 or Space Age progression, or
--- removes what Razi Protocol relies on, of Rigor Module (which Planet Crucible requires) whose default would push
--- the recipe count past the engine limit, and of Renai Transportation, whose parts Ribbonia needs. Each is pinned and hidden; a missing mod or setting is skipped.
--- Crushing Industry's coal-crushing default is kept separately in default_only_bool_settings, where only its default changes.
+-- removes what Razi Protocol relies on, of Rigor Module (which Planet Crucible requires) whose default would push the
+-- recipe count past the engine limit, of Renai Transportation, whose parts Ribbonia needs, of Yuoki Industries Railway,
+-- whose default weakens the vanilla locomotive, and of omni, whose signals are named after its authors. Each is pinned
+-- and hidden; a missing mod or setting is skipped.
+-- Settings where only the default changes and the player keeps the choice are in default_only_bool_settings.
 local pinned_bool_settings = {
 	-- Default true: IridescentIndustry makes nuclear-power require s6x-mythril, which sits behind
 	-- planet-discovery-arcanyx and umbra-discovery. Nuclear power, Cerys, K2 fusion and spidertron would move to the
@@ -69,12 +71,72 @@ local pinned_bool_settings = {
 	["RTThrowersSetting"] = true,
 	["RTBounceSetting"] = true,
 	["RTTrainRampSetting"] = true,
+	-- Smart_Inserters 2.1.0: range, diagonal and offset technologies stay off so vectors work from the start on
+	-- Lignumis; long inserters and their power use stay enabled. Belt chasing stays on; false disables it for every inserter.
+	["si-disable-inserters-consumption"] = false,
+	["si-disable-long-inserters"] = false,
+	["si-range-technologies"] = false,
+	["si-diagonal-technologies"] = false,
+	["si-offset-technologies"] = false,
+	["si-inserters-chase-belt-items"] = true,
+	-- Default true: zircon is used in the stone furnace and other early recipes. False moves its use until after logistic
+	-- science (bzzirconium/zirconium-recipe-updates.lua:32-34).
+	["bzzirconium-early"] = false,
+	-- Default true: Exotic Space Industries stops every assembler, furnace, lab, silo and drill of the pack that more than
+	-- four beacons reach (exotic-space-industries-razi/scripts/control/beacon_overload.lua:4-23, 95-104).
+	["ei-beacon-overload"] = false,
+	-- Default true: Gaia freezes as its author designed (exotic-space-industries-razi/prototypes/alien_structures/gaia-planet.lua:16-18).
+	["ei-gaia-freezing"] = true,
+	-- RSC makes every stage non-minable immediately after placement when enabled, so the site cannot be dismantled for
+	-- its stage materials (Rocket-Silo-Construction/control.lua:217, 377).
+	["rsc-st-not-removable-site"] = true,
+	-- Default true: Vehicle Wagon 2 only checks its maximum vehicle weight when this is on (script/makeGlobalMaps.lua:21-22).
+	-- The spider weight workaround in prototypes/fixes/VehicleWagon2/no_item_spiders.lua would
+	-- stop excluding vehicles without an item if that check were disabled; loading one of those
+	-- vehicles crashes in VehicleWagon2/script/getVehicleItem.lua:19.
+	["vehicle-wagon-use-custom-weights"] = true,
+	-- Default true: Yuoki Industries Railway cuts the vanilla locomotive to 900 kW and speed 0.9 so that its own
+	-- engines look stronger (yi_railway settings.lua:3-8, data-updates.lua:3-19). Razi Protocol balances the vanilla and
+	-- Krastorio 2 locomotive itself, so the cut is pinned off.
+	["yir_vanilla_loco_nerf"] = false,
+	-- Default true: omni adds four virtual signals named after its authors and their channel, with joke descriptions
+	-- (omni/settings.lua:11-17, data.lua:1). Pinned off.
+	["omni-signals"] = false,
 }
+
+-- These recipes are left untouched by BZ. bypass() is global in each mod's data-util.lua, so the last loaded mod
+-- provides the function and its recipe list applies to all six (bzlead/data-util.lua:110; bztitanium/data-util.lua:110;
+-- bztin/data-util.lua:110; bzzirconium/data-util.lua:110; bzcarbon/data-util.lua:110; bzsilicon/data-util.lua:110).
+-- For scrap-recycling, BZ sets independent_probability on existing shared_probability
+-- (bzcarbon/data-util.lua:1181; bzlead/lead-recipe-updates.lua:8-12; bztin/tin-recipe-updates.lua:13-15;
+-- bzcarbon/carbon-recipe-updates.lua:53-55).
+local bz_recipe_bypass = "pipe,pipe-to-ground,electronic-circuit,advanced-circuit,processing-unit,steel-plate,space-platform-foundation,sulfuric-acid,plastic-bar,scrap-recycling"
 
 -- Default "ii": IridescentIndustry deletes the Krastorio 2 air purifier, pollution filter and air cleaning recipes
 -- and hides the kr-air-purification technology. "kr" keeps Krastorio 2 and adds no second purifier ("both" would).
 local pinned_string_settings = {
 	["s6x-ii-krastorio-overlap-tech"] = "kr",
+	-- Default "equal" gives every inserter a reach of 3; "inserter" caps each at its own reach
+	-- (Smart_Inserters/scripts/inserter_functions.lua:433-459).
+	["si-range-adder"] = "inserter",
+	-- Default "lubricated" gives every AAI loader a hidden tank and an on_tick lubricant check
+	-- (aai-loaders/prototypes/phase-1/combined/loaders.lua:468-470, scripts/loader.lua:456-458). "expensive" drops both;
+	-- the loaders that stay take electricity like the Krastorio 2 loaders (prototypes/compatibility/aai-loaders/planet_tiers.lua).
+	["aai-loaders-mode"] = "expensive",
+	["bzlead-recipe-bypass"] = bz_recipe_bypass,
+	["bztitanium-recipe-bypass"] = bz_recipe_bypass,
+	["bztin-recipe-bypass"] = bz_recipe_bypass,
+	["bzzirconium-recipe-bypass"] = bz_recipe_bypass,
+	["bzcarbon-recipe-bypass"] = bz_recipe_bypass,
+	["bzsilicon-recipe-bypass"] = bz_recipe_bypass,
+}
+
+-- The stage power draw is 150 MW times this multiplier (Rocket-Silo-Construction/prototypes/entities.lua:7).
+-- The cost multiplier applies to ingredients of stages 2, 4, 5 and 6
+-- (Rocket-Silo-Construction/prototypes/recipe.lua:93-123, 269-276).
+local pinned_double_settings = {
+	["rsc-st-power-mp"] = 0.5,
+	["rsc-st-cost-mp"] = 1,
 }
 
 -- Crushing Industry's coal setting replaces coal in recipes at crushing-industry_0.6.9/base-data-updates.lua:83-94.
@@ -84,6 +146,14 @@ local pinned_string_settings = {
 local default_only_bool_settings = {
 	["crushing-industry-coal"] = false,
 	["nexus-limit-frame-in-hand-only"] = true,
+	-- Default false: 248k Redux shares KI channels across surfaces; one KI core feeds modules to beacons on every planet
+	-- and platform (248k-Redux/scripts/electronic/el_ki_script.lua:414-422). With true, a beacon takes modules only from a
+	-- core on its own surface. The setting stays visible, so the map admin can switch it.
+	["el_ki_same_surface"] = true,
+	-- Default true: Real Smoke 1.0.22 puts smoke on every death near a player, and its skip list has no asteroid
+	-- (real-smoke/control.lua:166-184), so every asteroid shot near a platform leaves black smoke in space. Off by
+	-- default; the player can still turn it on.
+	["real-smoke-events"] = false,
 }
 
 -- Big-Monsters 2.2.1: changing either per-player camera setting ends the game with a non-recoverable error. The handler
@@ -113,8 +183,29 @@ function pinned_foreign_settings.settings_final_fixes()
 		end
 	end
 
+	-- Krastorio 2 2.1.4 enables kr-loaders by default (settings.lua:18). With AAI Loaders present, Razi keeps only the
+	-- K2 loaders (prototypes/compatibility/aai-loaders/planet_tiers.lua), and migrations/aai-loaders-to-krastorio.json
+	-- converts AAI loaders in every save to kr-*; without K2 loaders those saves would point to missing prototypes.
+	if mods and mods["aai-loaders"] then
+		local kr_loaders = data.raw["bool-setting"] and data.raw["bool-setting"]["kr-loaders"]
+		if kr_loaders then
+			kr_loaders.default_value = true
+			kr_loaders.forced_value = true
+			kr_loaders.hidden = true
+		end
+	end
+
 	for name, value in pairs(pinned_string_settings) do
 		local setting = data.raw["string-setting"] and data.raw["string-setting"][name]
+		if setting then
+			setting.default_value = value
+			setting.allowed_values = { value }
+			setting.hidden = true
+		end
+	end
+
+	for name, value in pairs(pinned_double_settings) do
+		local setting = data.raw["double-setting"] and data.raw["double-setting"][name]
 		if setting then
 			setting.default_value = value
 			setting.allowed_values = { value }

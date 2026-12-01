@@ -8,7 +8,10 @@ local nexus_visibility_technologies = {
 	"rare-metal-refining",
 	"nexus-sand-processing",
 	"promethium-882-research",
+	-- Nexus renames this technology (author branch: fix/diamond-processing-name).
+	-- Keep the old name for Nexus versions from before the rename.
 	"diamond-processing",
+	"nexus-diamond-processing",
 	"omega-components",
 	"singularity-crystal-assembling",
 	"photon-electronics",

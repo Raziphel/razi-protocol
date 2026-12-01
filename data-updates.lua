@@ -8,13 +8,21 @@ require("prototypes.compatibility.Fulgora_Replicators.fulgora_replicators")
 require("prototypes.compatibility.Toxic_biters.toxic_biters")
 -- Run source shims before the optional mods' data-final-fixes scripts.
 require("prototypes.fixes.nulla.nulla_guard").data_updates()
+require("prototypes.fixes.PlanetAthos.bzcarbon_diamond_cycle").data_updates()
 require("prototypes.fixes.PlanetAthos.athos_cycle_guard").repair()
 require("prototypes.compatibility.science-tab.science_tab").data_updates()
 require("prototypes.fixes.common.k2so_tweaks").data_updates()
+-- Rigor Module reads machine categories in its data-final-fixes, before Muluna creates this one.
+require("prototypes.fixes.Krastorio2-spaced-out.muluna_data_category").data_updates()
 -- Module Category Defaults reads its list of ordinary categories in its own data-final-fixes.
 require("prototypes.fixes.Voidcraft.module_category_defaults").data_updates()
 
 require("prototypes.fixes.tenebris-prime.bioluminescent_references").data_updates()
+-- Eneas replaces the unlocks of iron-processing in its data-final-fixes; note them first.
+require("prototypes.fixes.moon-eneas.lignumis_iron_processing").data_updates()
+
+-- BZ Carbon redefines the PlanetsLib oxygen property and its planet values in its data stage.
+require("prototypes.compatibility.bzcarbon.oxygen").data_updates()
 
 -- Star images are rendered and sprite_only parents deleted during PlanetsLib
 -- data-final-fixes. Position them BEFORE that irreversible rendering pass.
@@ -23,6 +31,10 @@ require("prototypes.world.systems.abacayba_integration").data_updates()
 require("prototypes.world.starmap.galaxy_layout").data_updates()
 -- Nuclear Steps orbits Gleba, which galaxy_layout has just placed.
 require("prototypes.compatibility.nuclear-steps.asteroid_field").data_updates()
+-- Exotic Space Industries' Gaia orbits Fulgora, which galaxy_layout has just placed.
+require("prototypes.compatibility.exotic-space-industries-razi.gaia_orbit").data_updates()
 -- Source starfields must be positioned before PlanetsLib's irreversible
 -- sprite-only star cleanup; the Aegis orbit artwork is kept.
 require("prototypes.world.systems.bellicos").data_updates()
+-- Run before Smart_Inserters' data-final-fixes, which doubles speed and merges the long-handed group.
+require("prototypes.compatibility.Smart_Inserters.smart_inserters").data_updates()

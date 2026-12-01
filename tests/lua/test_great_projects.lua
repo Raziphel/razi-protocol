@@ -23,7 +23,7 @@ local surface={}
 local ark_qualification_queries=0
 function surface.count_entities_filtered(q)
   ark_qualification_queries=ark_qualification_queries+1
-  if q.name=="thruster" then return 3 end
+  if q.type=="thruster" then return 3 end
   if q.type=="ammo-turret" then return 4 end
   if q.type=="assembling-machine" then return 2 end
   return 1
@@ -31,8 +31,9 @@ end
 local force={index=1,platforms={}}
 game={planets={nauvis={surface=surface},fulgora={surface=surface}},surfaces={}}
 local m=require("scripts.projects.great_projects")
+check(m.ark_weight==1000000,"Ark minimum platform weight remains 1000000 kg")
 local start={valid=true,hub={valid=true},index=101,force=force,name="Beltwright",
-  scheduled_for_deletion=0,weight=1250000,surface=surface,
+  scheduled_for_deletion=0,weight=1000000,surface=surface,
   completed_trips=5,last_visited_space_location={name="asteroid-belt-inner-edge"},
   space_connection={from={name="asteroid-belt-inner-edge"},
     to={name="asteroid-belt-outer-edge"}}}
@@ -40,7 +41,7 @@ force.platforms[1]=start
 check(not m.observe(start),"Departure must not imply successful crossing")
 local captured=ark_qualification_queries
 check(captured==3,"New departure must sample the three Ark entity groups")
-for i=1,20 do -- luacheck: ignore 213
+for _=1,20 do
   check(not m.observe(start),"Same crossing must remain pending")
 end
 check(ark_qualification_queries==captured,
@@ -132,4 +133,37 @@ check(select(1,m.ark(destination_force))==1
   and select(1,m.beltbreaker(destination_force))==2
   and m.recovered(destination_force)==3,
   "Merging forces must preserve all permanent achievements")
+
+local captions={}
+local parent={add=function(spec)
+  captions[#captions+1]=spec.caption
+  return {style={}}
+end}
+require("scripts.journal.project_readers").great(parent,nil,300,"ark",{0,0})
+local ark_requirements
+for _,caption in ipairs(captions) do
+  if type(caption)=="table" and caption[1]=="journal-ui.project-ark-requirements" then
+    ark_requirements=caption
+  end
+end
+check(ark_requirements and ark_requirements[2]=="1000",
+  "The Ark journal should display the 1000000 kg threshold as 1000 tonnes")
+local function locale_value(path,key)
+  local file=assert(io.open(path,"r"))
+  local contents=file:read("*a")
+  file:close()
+  for line in contents:gmatch("[^\r\n]+") do
+    local found,value=line:match("^([^=]+)=(.*)$")
+    if found==key then return value end
+  end
+end
+local english=assert(locale_value("locale/en/razi_journal_interface.cfg",
+  "project-ark-requirements"))
+local russian=assert(locale_value("locale/ru/razi_journal_interface.cfg",
+  "project-ark-requirements"))
+check(english:find("__1__ t",1,true) and russian:find("__1__ т",1,true),
+  "Ark threshold locales should label the displayed value in tonnes")
+check(not english:find("Deep Space Edge",1,true)
+  and not russian:find("Краю глубокого космоса",1,true),
+  "Ark guidance must list only destinations accepted by the code")
 print("Great Projects: catapult evidence, belt routes, Ark and archive passed")

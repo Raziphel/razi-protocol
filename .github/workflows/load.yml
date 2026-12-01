@@ -9,6 +9,7 @@ name: Load
 # The nightly and manually dispatched runs also load the optional worlds and compatibilities from
 # tests/load/optional-mods.txt on Normal. The optional job restores the mod cache but does not save another copy: the
 # cache is about 7 GB in a repository with a 10 GB limit.
+# Once a week, each optional mod is loaded on its own with its dependencies on the stable game build.
 #
 # The mods come from the mod portal with the secret FACTORIO_PLAYER_TOKEN (a player token, not the API key of the
 # release) and the account it belongs to, Raziphel unless the variable FACTORIO_USERNAME says otherwise. A pull request from a fork gets no
@@ -22,6 +23,7 @@ name: Load
 on:
   schedule:
     - cron: "0 2 * * *"
+    - cron: "0 4 * * 0"
   pull_request:
     paths:
       - .github/workflows/load.yml
@@ -60,6 +62,12 @@ on:
       - tests/load/**
       - util.lua
   workflow_dispatch:
+    inputs:
+      each-optional:
+        description: Load each optional mod separately
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -76,11 +84,14 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.versions.outputs.matrix }}
+      stable: ${{ steps.versions.outputs.stable }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+      - name: Test mod resolver
+        run: python3 -I tests/load/test_mods.py
       - name: Resolve stable and experimental
         id: versions
         run: python3 -I tests/load/mods.py versions >> "$GITHUB_OUTPUT"
@@ -99,6 +110,7 @@ jobs:
   load:
     name: load, Factorio ${{ matrix.version }} (${{ matrix.channels }})
     needs: versions
+    if: github.event_name != 'schedule' || github.event.schedule != '0 4 * * 0'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -145,13 +157,16 @@ jobs:
           name: load-logs-${{ matrix.version }}
           path: |
             .load/run-*/*.txt
+            .load/run-*/*.log
             .load/run-*/factorio-current.log
           retention-days: 7
+          # .load is a hidden folder, and upload-artifact skips hidden files by default
+          include-hidden-files: true
 
   load-optional:
     name: load with optional mods, Factorio ${{ matrix.version }}
     needs: versions
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !(github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -188,12 +203,142 @@ jobs:
           name: load-optional-logs-${{ matrix.version }}
           path: |
             .load-optional/run-*/*.txt
+            .load-optional/run-*/*.log
             .load-optional/run-*/factorio-current.log
           retention-days: 7
+          # .load-optional is a hidden folder, and upload-artifact skips hidden files by default
+          include-hidden-files: true
+
+  optional-list:
+    name: list optional mods
+    if: (github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0') || (github.event_name == 'workflow_dispatch' && inputs['each-optional'])
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.optional-list.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+      - name: Read the optional mod list
+        id: optional-list
+        run: python3 -I tests/load/mods.py optional-list --file tests/load/optional-mods.txt >> "$GITHUB_OUTPUT"
+
+  load-each-optional:
+    name: load ${{ matrix.mod }}, Factorio ${{ matrix.version }}
+    needs: [versions, optional-list]
+    if: (github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0') || (github.event_name == 'workflow_dispatch' && inputs['each-optional'])
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        mod: ${{ fromJSON(needs.optional-list.outputs.matrix) }}
+        version: ["${{ needs.versions.outputs.stable }}"]
+    env:
+      FACTORIO_USERNAME: ${{ vars.FACTORIO_USERNAME || 'Raziphel' }}
+      FACTORIO_TOKEN: ${{ secrets.FACTORIO_PLAYER_TOKEN }}
+      GAME_VERSION: ${{ matrix.version }}
+      OPTIONAL_MOD: ${{ matrix.mod }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+      - name: Set artifact name
+        id: artifact
+        run: echo "name=$(printf '%s' "$OPTIONAL_MOD" | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+      - name: Resolve the mods
+        id: mods
+        run: |
+          python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load-one/mods.lock --optional-mod "$OPTIONAL_MOD" --extra-mod funit
+          echo "key=$(python3 -I tests/load/mods.py key --lock .load-one/mods.lock)" >> "$GITHUB_OUTPUT"
+      - name: Restore the mod cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load-one/mods-cache
+          key: mods-${{ steps.mods.outputs.key }}
+          restore-keys: mods-
+      - name: Download the mods that are not cached
+        run: python3 -I tests/load/mods.py fetch --lock .load-one/mods.lock --dir .load-one/mods-cache
+      - name: Load the game
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-one --difficulty normal
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load-one-logs-${{ steps.artifact.outputs.name }}
+          path: |
+            .load-one/run-*/*.txt
+            .load-one/run-*/*.log
+            .load-one/run-*/factorio-current.log
+          retention-days: 7
+          # .load-one is a hidden folder, and upload-artifact skips hidden files by default
+          include-hidden-files: true
+
+  load-easy-hard:
+    name: load Easy and Hard
+    if: github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      FACTORIO_USERNAME: ${{ vars.FACTORIO_USERNAME || 'Raziphel' }}
+      FACTORIO_TOKEN: ${{ secrets.FACTORIO_PLAYER_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+      - name: Load the game
+        run: tests/load/run.sh --difficulty "easy hard"
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load-easy-hard-logs
+          path: |
+            .load/run-*/*.txt
+            .load/run-*/*.log
+            .load/run-*/factorio-current.log
+          retention-days: 7
+          include-hidden-files: true
+
+  load-required-only:
+    name: load required mods only
+    needs: versions
+    if: github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      FACTORIO_USERNAME: ${{ vars.FACTORIO_USERNAME || 'Raziphel' }}
+      FACTORIO_TOKEN: ${{ secrets.FACTORIO_PLAYER_TOKEN }}
+      GAME_VERSION: ${{ needs.versions.outputs.stable }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+      - name: Resolve the required mods
+        run: python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load/mods.lock --required-only
+      - name: Load the game
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-funit
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load-required-only-logs
+          path: |
+            .load/run-*/*.txt
+            .load/run-*/*.log
+            .load/run-*/factorio-current.log
+          retention-days: 7
+          include-hidden-files: true
 
   report:
     name: report nightly load
-    needs: [versions, load, load-optional]
+    needs: [versions, load, load-optional, optional-list, load-each-optional, load-easy-hard, load-required-only]
     if: github.event_name == 'schedule' && always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -206,23 +351,52 @@ jobs:
       VERSIONS_RESULT: ${{ needs.versions.result }}
       LOAD_JOB_RESULT: ${{ needs.load.result }}
       LOAD_OPTIONAL_JOB_RESULT: ${{ needs['load-optional'].result }}
-      LOAD_RESULT: ${{ needs.versions.result == 'failure' && 'failure' || needs.load.result == 'failure' && 'failure' || needs['load-optional'].result == 'failure' && 'failure' || needs.load.result }}
+      OPTIONAL_LIST_JOB_RESULT: ${{ needs['optional-list'].result }}
+      LOAD_EACH_OPTIONAL_JOB_RESULT: ${{ needs['load-each-optional'].result }}
+      LOAD_EASY_HARD_JOB_RESULT: ${{ needs['load-easy-hard'].result }}
+      LOAD_REQUIRED_ONLY_JOB_RESULT: ${{ needs['load-required-only'].result }}
+      LOAD_RESULT: ${{ needs.versions.result == 'failure' && 'failure' || needs.versions.result == 'cancelled' && 'failure' || needs.load.result == 'failure' && 'failure' || needs.load.result == 'cancelled' && 'failure' || needs['load-optional'].result == 'failure' && 'failure' || needs['load-optional'].result == 'cancelled' && 'failure' || needs['optional-list'].result == 'failure' && 'failure' || needs['optional-list'].result == 'cancelled' && 'failure' || needs['load-each-optional'].result == 'failure' && 'failure' || needs['load-each-optional'].result == 'cancelled' && 'failure' || needs['load-easy-hard'].result == 'failure' && 'failure' || needs['load-easy-hard'].result == 'cancelled' && 'failure' || needs['load-required-only'].result == 'failure' && 'failure' || needs['load-required-only'].result == 'cancelled' && 'failure' || needs.load.result == 'success' && 'success' || needs['load-easy-hard'].result == 'success' && 'success' || needs['load-required-only'].result == 'success' && 'success' || needs['load-each-optional'].result }}
       MATRIX_JSON: ${{ needs.versions.outputs.matrix }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Report the scheduled load result
         shell: bash
+        env:
+          WEEKLY_RUN: ${{ github.event.schedule == '0 4 * * 0' }}
         run: |
           set -euo pipefail
 
+          # The weekly run skips load and load-optional and runs its own jobs. Its success says nothing about the nightly
+          # load result, and nightly success says nothing about the weekly result; each run manages its own issue.
+          if [[ "$WEEKLY_RUN" == true ]]; then
+            label=weekly-load
+            title="Weekly load failed"
+            description="Weekly load failures"
+          else
+            label=nightly-load
+            title="Nightly load failed"
+            description="Nightly load failures"
+          fi
+
           failed_jobs=()
           [[ "$VERSIONS_RESULT" == failure ]] && failed_jobs+=(versions)
+          [[ "$VERSIONS_RESULT" == cancelled ]] && failed_jobs+=("versions (cancelled)")
           [[ "$LOAD_JOB_RESULT" == failure ]] && failed_jobs+=(load)
+          [[ "$LOAD_JOB_RESULT" == cancelled ]] && failed_jobs+=("load (cancelled)")
           [[ "$LOAD_OPTIONAL_JOB_RESULT" == failure ]] && failed_jobs+=(load-optional)
+          [[ "$LOAD_OPTIONAL_JOB_RESULT" == cancelled ]] && failed_jobs+=("load-optional (cancelled)")
+          [[ "$OPTIONAL_LIST_JOB_RESULT" == failure ]] && failed_jobs+=(optional-list)
+          [[ "$OPTIONAL_LIST_JOB_RESULT" == cancelled ]] && failed_jobs+=("optional-list (cancelled)")
+          [[ "$LOAD_EACH_OPTIONAL_JOB_RESULT" == failure ]] && failed_jobs+=(load-each-optional)
+          [[ "$LOAD_EACH_OPTIONAL_JOB_RESULT" == cancelled ]] && failed_jobs+=("load-each-optional (cancelled)")
+          [[ "$LOAD_EASY_HARD_JOB_RESULT" == failure ]] && failed_jobs+=(load-easy-hard)
+          [[ "$LOAD_EASY_HARD_JOB_RESULT" == cancelled ]] && failed_jobs+=("load-easy-hard (cancelled)")
+          [[ "$LOAD_REQUIRED_ONLY_JOB_RESULT" == failure ]] && failed_jobs+=(load-required-only)
+          [[ "$LOAD_REQUIRED_ONLY_JOB_RESULT" == cancelled ]] && failed_jobs+=("load-required-only (cancelled)")
           failed_job_list="${failed_jobs[*]:-unknown}"
 
-          gh label create nightly-load --color d73a4a --description "Nightly load failures" || true
-          issue_number="$(gh issue list --label nightly-load --state open --limit 1 --json number --jq ".[0].number // empty")"
+          gh label create "$label" --color d73a4a --description "$description" || true
+          issue_number="$(gh issue list --label "$label" --state open --limit 1 --json number --jq ".[0].number // empty")"
 
           if [[ "$LOAD_RESULT" == failure ]]; then
             versions="$(python3 -I - <<'PY'
@@ -244,50 +418,87 @@ jobs:
               versions="unavailable (the versions job did not produce a matrix)"
             fi
 
-            artifact_dir="$RUNNER_TEMP/nightly-load-artifacts"
-            mkdir -p "$artifact_dir"
-            gh run download "$GITHUB_RUN_ID" --dir "$artifact_dir" >/dev/null 2>&1 || true
-            first_error="$(python3 -I - "$artifact_dir" <<'PY'
+            # The first error of each failed job comes from its log, which every job has, so the report does not
+            # depend on the step that uploads the logs of a failure; those artifacts are only the fallback.
+            report_dir="$RUNNER_TEMP/nightly-load-report"
+            mkdir -p "$report_dir/artifacts" "$report_dir/job-logs"
+            gh run download "$GITHUB_RUN_ID" --dir "$report_dir/artifacts" >/dev/null 2>&1 || true
+            gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "\(.id)\t\(.name)"' > "$report_dir/failed-jobs.tsv" || true
+            while IFS=$'\t' read -r job_id _; do
+              # curl, not gh api: gh refuses to print a response with terminal escape sequences, and logs have colors
+              curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GH_REPO/actions/jobs/$job_id/logs" \
+                -o "$report_dir/job-logs/$job_id.log" || true
+            done < "$report_dir/failed-jobs.tsv"
+            first_error="$(python3 -I - "$report_dir" <<'PY'
           from pathlib import Path
           import re
           import sys
 
           root = Path(sys.argv[1])
           error = re.compile(r"Failed to load| Error |^error:|FAILED\b|__FUNIT__.*(?:FAILURE|ERROR)__", re.IGNORECASE)
-          for path in sorted(root.rglob("*")):
-              if not path.is_file():
-                  continue
+          timestamp = re.compile(r"^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ?")
+          generic = re.compile(r"exit code \d+|^FAILED$")
+
+
+          def read(path):
               try:
-                  lines = path.read_text(errors="replace").splitlines()
+                  return [timestamp.sub("", line).strip() for line in path.read_text(errors="replace").splitlines()]
               except OSError:
-                  continue
+                  return []
+
+
+          def from_job_log(lines):
+              # lines echoed from a step's script are marked with the color code [36;1m
+              lines = [line for line in lines if "[36;1m" not in line]
               for line in lines:
-                  if error.search(line):
-                      print(f"{path.relative_to(root)}: {line.strip()[:500]}")
-                      raise SystemExit
+                  if error.search(line) and not generic.search(line):
+                      return line
+              for line in lines:
+                  if line.startswith("##[error]") and not generic.search(line):
+                      return line.removeprefix("##[error]")
+              return None
+
+
+          found = []
+          jobs = root / "failed-jobs.tsv"
+          for row in jobs.read_text().splitlines() if jobs.is_file() else []:
+              job_id, _, name = row.partition("\t")
+              line = from_job_log(read(root / "job-logs" / f"{job_id}.log"))
+              if line:
+                  found.append(f"{name}: {line[:500]}")
+          if not found:
+              for path in sorted((root / "artifacts").rglob("*")):
+                  if path.is_file():
+                      line = next((line for line in read(path) if error.search(line)), None)
+                      if line:
+                          found.append(f"{path.relative_to(root / 'artifacts')}: {line[:500]}")
+                          break
+          print("\n".join(found[:10]))
           PY
           )"
 
             body_file="$(mktemp)"
             {
-              printf 'Nightly load failed: %s\n\n' "$RUN_URL"
+              printf '%s: %s\n\n' "$title" "$RUN_URL"
               printf 'Failed job(s): %s\n' "$failed_job_list"
               printf 'Factorio version(s): %s\n' "$versions"
               if [[ -n "$first_error" ]]; then
-                printf '\nFirst error from the uploaded load artifact:\n%s\n' "$first_error"
+                fence='```'
+                printf '\nFirst error:\n%stext\n%s\n%s\n' "$fence" "$first_error" "$fence"
               else
-                printf '\nFirst error: unavailable in the uploaded load artifacts.\n'
+                printf '\nFirst error: not found in the job logs or the uploaded load artifacts.\n'
               fi
             } > "$body_file"
 
             if [[ -n "$issue_number" ]]; then
               gh issue comment "$issue_number" --body-file "$body_file"
             else
-              gh issue create --title "Nightly load failed" --label nightly-load --body-file "$body_file"
+              gh issue create --title "$title" --label "$label" --body-file "$body_file"
             fi
           elif [[ "$LOAD_RESULT" == success && -n "$issue_number" ]]; then
             gh issue comment "$issue_number" --body "passes again: $RUN_URL"
             gh issue close "$issue_number"
           else
-            echo "The load result was $LOAD_RESULT; no nightly-load issue change is needed."
+            echo "The $label result was $LOAD_RESULT; no issue change is needed."
           fi

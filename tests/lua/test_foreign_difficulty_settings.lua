@@ -15,8 +15,6 @@ local bio=require("prototypes.difficulty.biological_machines_difficulty")
 -- Rubia 0.69.161, Cerys 4.24.18, Balack 1.1.2).
 local limits={
  ["space-science-pack-output"]={integer=true,min=1,max=10},
- ["muluna-interstellar-science-pack-packs-required"]={integer=true,min=1},
- ["muluna-interstellar-science-pack-dynamic-packs-required-percentage-required"]={min=1,max=100},
  ["rubia-tech-cost-multiplier"]={integer=true,min=1,max=69420},
  ["space-science-pack-energy"]={min=.01,max=60},
  ["muluna-balance-exploration-science-data-cost"]={min=1,max=100},
@@ -49,8 +47,7 @@ for name,count in pairs(seen) do
  check(count==3,name.." must be in exactly one module, once per level")
 end
 -- Easy is easier than Normal, Normal than Hard, Hard than Nightmare in every
--- number. The defaults of the mods: Muluna 2/2/50/7/10/100, Rubia 1, Cerys
--- 1, Balack 1/10000 (a higher "multiplier" of Cerys is easier).
+-- number. Cerys's undo-marathon multiplier is easier when higher.
 local easier_when_higher={["space-science-pack-output"]=true,["cerys-undo-marathon-multiplier"]=true,["bm-cube-speed"]=true}
 for _,module in ipairs({bridge,stage,bio}) do
  for name in pairs(module.profiles.hard) do
@@ -67,8 +64,6 @@ end
 -- no level uses.
 local saved_value={
  ["space-science-pack-output"]=7,
- ["muluna-interstellar-science-pack-packs-required"]=6,
- ["muluna-interstellar-science-pack-dynamic-packs-required-percentage-required"]=55,
  ["rubia-tech-cost-multiplier"]=5,
 }
 local enabled={["planet-muluna"]="2.7.44",rubia="0.69.161",["Krastorio2-spaced-out"]="2.0.17"}
@@ -96,7 +91,7 @@ for _,level in ipairs(levels) do
   check(bridge.owners[name],name.." has no owner")
  end
 end
-check(count==4,"four settings are in reach of Razi's data.lua")
+check(count==2,"two settings are in reach of Razi's data.lua")
 
 for _,level in ipairs(levels) do
  local saved=startup()

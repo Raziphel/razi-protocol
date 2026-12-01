@@ -6,7 +6,26 @@ local science_ingredients = helpers.science_ingredients
 
 local nanofoamed_polymers_gate = {}
 
+local function disable_muluna_dynamic_unlock()
+	local mod_data = data and data.raw and data.raw["mod-data"]
+	local prototype = mod_data and mod_data["muluna-interstellar-science-pack-conditions"]
+	local conditions = prototype and prototype.data
+	if type(conditions) ~= "table" or conditions.required_science_packs == 0 then
+		return
+	end
+
+	local previous = conditions.required_science_packs
+	conditions.required_science_packs = 0
+	if log then
+		log("razi-protocol: muluna-interstellar-science-pack-conditions required_science_packs "
+			.. tostring(previous) .. " -> 0")
+	end
+end
+
 function nanofoamed_polymers_gate.data_final_fixes()
+	-- Muluna's script grants the technology from this pack count (scripts/interstellar-science-pack.lua:52-109).
+	disable_muluna_dynamic_unlock()
+
 	local green_plastic = technology("muluna-nanofoamed-polymers")
 	if not green_plastic then
 		return

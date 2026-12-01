@@ -15,7 +15,7 @@ local groups={
   aegis={"calidus-bellicos-stargate-calidus",
          "aegis-inner-edge","aegis-outer-edge","aegis-warden",
          "bellicos-orbit"},
-  vibrant={"sye-vibrant","fulgora","cerys","ribbonia",
+  vibrant={"sye-vibrant","fulgora","cerys","Gaia","ribbonia",
            "paracelsin","shchierbin","alchemy-planet",
            "asteroid-belt-inner-edge","asteroid-belt-outer-edge"},
   vespera={"sye-vespera","muria","athos","aquilo","nulla","rubia","maraxsis",
@@ -27,7 +27,7 @@ local groups={
          "carna","arcanyx","obsidiax","abacayba"},
   ["deep-space"]={"solar-system-edge","razi-deep-space-edge","shattered-planet",
                   "nexus","black-hole","black-hole-approach","oort-cloud",
-                  "sol","skewer_shattered_planet","skewer_lost_beyond"}
+                  "sol","skewer_shattered_planet","skewer_lost_beyond","OMNI"}
 }
 for group,names in pairs(groups) do
   for _,name in ipairs(names) do members[name]=group end

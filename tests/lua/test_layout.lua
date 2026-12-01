@@ -25,7 +25,7 @@ local FOLDERS = {
 	},
 	scripts = {
 		asteroids = true, cargo = true, commands = true, compatibility = true, convergence = true, dyson = true, enemies = true,
-		events = true, journal = true, migration = true, projects = true, story = true,
+		difficulty = true, events = true, journal = true, migration = true, projects = true, story = true,
 	},
 }
 

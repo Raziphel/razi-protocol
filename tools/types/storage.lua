@@ -1,0 +1,45 @@
+---@meta _
+-- Types of the fields razi keeps in `storage`, for emmylua_check only: the game never loads this file
+-- and the release zip leaves tools/ out. Without them emmylua infers the type of a field from whichever
+-- assignment it reads first, files are read in parallel, and the result changes from run to run.
+-- A new field in storage needs a line here.
+
+---@class RaziJournalSearchEntry
+---@field stamp string locale and writer mode the names were translated for
+---@field names table<string, string> folded translated names by quest id
+---@field pending table<integer, string> quest id by translation request id
+
+---@class RaziWriterMode
+---@field on boolean?
+---@field keys boolean?
+---@field records boolean?
+
+---@class RaziStorage
+---@field castra_expansion_nests_cleared boolean? whether the Castra expansion nest cleanup has run
+---@field razi_archive_relay_refresh_pending boolean
+---@field razi_cargo_orders table<integer, table> cargo order drafts by player index
+---@field razi_chapter_completion_times table<integer, table> first-clear times by force index
+---@field razi_cheat_jobs table<string, table> /razi-cheat research jobs by force name
+---@field razi_cheat_last_warning table<integer, integer> tick of the last warning by player index
+---@field razi_cheat_tip_seen table<integer, boolean> by player index
+---@field razi_convergence table<integer, table> Convergence deliveries and victory by force index
+---@field razi_convergence_pending table<integer, boolean> by force index
+---@field razi_convergence_witness table<integer, table> witness status cache by force index
+---@field razi_deep_space_visits table<integer, table> visited destinations by force index
+---@field razi_dyson_status table<integer|string, table> receiver status cache by force index
+---@field razi_expedition_journal table<integer, table> Journal state by player index
+---@field razi_great_projects table<integer, RaziGreatProjectsRecord> by force index
+---@field razi_journal_pending_forces table<string, table|boolean> deferred Journal refreshes by force name
+---@field razi_journal_search_names table<integer, RaziJournalSearchEntry> by player index
+---@field razi_prepare_3 table state saved by /razi-prepare-3 in a 2.x save
+---@field razi_project_milestones table<integer, table> platform milestones by force index
+---@field razi_rubia_spoiler_pending table<integer, integer> due tick by force index
+---@field razi_spoiler_technologies table
+---@field razi_story_pending table<integer, table> story messages waiting to be sent by force index
+---@field razi_story_sent table<integer, table> sent story ids by force index
+---@field razi_victory_guard table
+---@field razi_welcome table
+---@field razi_writer table<integer, RaziWriterMode> writer mode by player index
+
+---@type RaziStorage
+storage = {}

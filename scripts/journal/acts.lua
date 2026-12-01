@@ -16,13 +16,14 @@ M.chapters={
   },
   ["nyxaris"]={
     {id="seed",missions={"gleba","moshine","apia"}},
-    {id="panglia",missions={"panglia","panglia-panglite","panglia-glass","panglia-timewarp","panglia-dna-optics"}},
-    {id="genetics",missions={"panglia-fish-dna","panglia-biter-dna","panglia-demolisher-dna","panglia-pentapod-dna","panglia-dna"}},
-    {id="awakening",missions={"panglia-simulation","panglia-matrix","panglia-sentient"}},
+    {id="panglia",missions={"panglia","panglia-panglite","panglia-timewarp"}},
   },
   ["vibrant"]={
     {id="arrival",missions={"vibrant-gate","fulgora","cerys"}},
     {id="belt",missions={"ribbonia","asteroid-belt","paracelsin"}},
+    {id="panglia-glass",missions={"panglia-glass","panglia-dna-optics"}},
+    {id="genetics",missions={"panglia-fish-dna","panglia-biter-dna","panglia-demolisher-dna","panglia-pentapod-dna","panglia-dna"}},
+    {id="awakening",missions={"panglia-simulation","panglia-matrix","panglia-sentient"}},
   },
   ["vespera"]={
     {id="frontier",missions={"vespera-gate","muria","athos","athos-particulate","rubia"}},

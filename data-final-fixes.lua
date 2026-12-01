@@ -1,5 +1,12 @@
 require("util")
 
+require("prototypes.compatibility.Smart_Inserters.smart_inserters").data_final_fixes()
+-- BZ Carbon against PlanetAthos and Nexus, before every Razi pass over technologies and before the Athos cycle guard.
+require("prototypes.compatibility.bzcarbon.diamond_processing").data_final_fixes()
+require("prototypes.compatibility.bzcarbon.vulcanus_diamond").data_final_fixes()
+require("prototypes.compatibility.bzcarbon.flake_graphite").data_final_fixes()
+require("prototypes.compatibility.bzcarbon.graphite_prerequisites").data_final_fixes()
+
 require("prototypes.industry.cards.lab_cards").data_final_fixes()
 require("prototypes.compatibility.Cerys-Moon-of-Fulgora.cerys_cards").data_final_fixes()
 require("prototypes.fixes.Moshine.moshine_datacells").data_final_fixes()
@@ -12,6 +19,7 @@ require("prototypes.compatibility.science-tab.science_tab").data_final_fixes()
 require("prototypes.fixes.Krastorio2-spaced-out.renamed_research_triggers").data_final_fixes()
 require("prototypes.fixes.common.k2so_tweaks").data_final_fixes()
 require("prototypes.fixes.skewer_shattered_planet.skewer_shattered_unlocks").data_final_fixes()
+require("prototypes.fixes.skewer_shattered_planet.shattered_approach_names").data_final_fixes()
 require("prototypes.fixes.Krastorio2-spaced-out.k2so_tech_card_cooling").data_final_fixes()
 require("prototypes.fixes.maraxsis.maraxsis_k2so_collision").data_final_fixes()
 require("prototypes.fixes.maraxsis.maraxsis_trench_wind").data_final_fixes()
@@ -28,6 +36,7 @@ require("prototypes.fixes.common.furnace_result_slots").data_final_fixes()
 require("prototypes.fixes.moon-eneas.eneas_gantry").data_final_fixes()
 require("prototypes.fixes.common.variant_surface_conditions").data_final_fixes()
 require("prototypes.compatibility.Igrys.igrys_accumulators").data_final_fixes()
+require("prototypes.compatibility.heavy-trucks-autopilot.swim_water").data_final_fixes()
 
 -- Old interstellar shortcuts go before the route reconciler runs.
 require("prototypes.world.routes.legacy_routes").data_final_fixes()
@@ -61,6 +70,11 @@ require("prototypes.world.systems.planet_descriptions").data_final_fixes()
 require("prototypes.compatibility.Krastorio2-spaced-out.k2so_planet_integration").data_final_fixes()
 -- The integration renames recipe products; repoint the research triggers that still name the old ones.
 require("prototypes.fixes.Krastorio2-spaced-out.renamed_research_triggers").data_final_fixes()
+-- One fluid per substance: Muria's hydrogen chloride and 248k's hydrogen and oxygen become K2's, retired fluids lose
+-- their barrels and flare recipes.
+require("prototypes.compatibility.Krastorio2-spaced-out.shared_fluids").data_final_fixes()
+-- One item per material: the ceramic, crushed stone and graphite of 248k and Skewer become those of Vesta, Muluna, Athos.
+require("prototypes.compatibility.common.shared_items").data_final_fixes()
 
 -- Set the campaign gates after the earlier compatibility passes: each system's discovery follows the
 -- previous tier and costs its cards.
@@ -100,7 +114,21 @@ require("prototypes.industry.exchanges.modded_planet_exchanges").data_final_fixe
 -- Handoffs between neighbouring systems, then placement of two mod technologies.
 require("prototypes.technology.gates.regional_research_bridges").data_final_fixes()
 require("prototypes.technology.gates.galactic_mod_research").data_final_fixes()
+require("prototypes.compatibility.foliax.chapter_gates").data_final_fixes()
+require("prototypes.compatibility.248k-Redux.chapter_gates").data_final_fixes()
+require("prototypes.compatibility.248k-Redux.machine_prerequisites").data_final_fixes()
+require("prototypes.compatibility.Krastorio2-spaced-out.fusion_gate").data_final_fixes()
+require("prototypes.compatibility.248k-Redux.lab_inputs").data_final_fixes()
+require("prototypes.compatibility.exotic-space-industries-razi.chapter_gates").data_final_fixes()
+require("prototypes.compatibility.mech-armor-expanded.chapter_gates").data_final_fixes()
+require("prototypes.compatibility.mech-armor-expanded.base_armor_links").data_final_fixes()
 require("prototypes.compatibility.orbital-cannon.orbital_catapult").data_final_fixes()
+
+-- Rocket-Silo Construction: fixed stage materials, the silo's surface conditions on every stage, and the regular silo
+-- recipe from Space platform on, so only the first silo is built in stages.
+require("prototypes.compatibility.Rocket-Silo-Construction.stage_ingredients").data_final_fixes()
+require("prototypes.compatibility.Rocket-Silo-Construction.surface_conditions").data_final_fixes()
+require("prototypes.compatibility.Rocket-Silo-Construction.first_silo").data_final_fixes()
 
 -- Recheck after the research weaving above; only Athos-owned cyclic arrows (and the known bootstrap loops) are removed.
 require("prototypes.fixes.PlanetAthos.athos_cycle_guard").repair()
@@ -153,6 +181,9 @@ require("prototypes.world.asteroids.belt_expeditions").data_final_fixes()
 require("prototypes.compatibility.Imersite-Asteroids.imersite_aquilo_routes").data_final_fixes()
 
 -- Calibrate severe source-native 1,000 km shortcuts after the route reconciliation.
+-- omni: the approach to OMNI is as long as the one to Nexus. Before the distance balance, which would raise the
+-- source 10 000 km to its span minimum.
+require("prototypes.compatibility.omni.omni").data_final_fixes()
 require("prototypes.world.routes.route_distance_balance").data_final_fixes()
 -- Only existing source-mod asteroid families are distributed on the final approved routes.
 require("prototypes.world.asteroids.modded_asteroid_distribution").data_final_fixes()
@@ -200,6 +231,8 @@ require("prototypes.fixes.corrundum-krastorio-compatibility-plus.corrundum_compa
 -- Late-stage source recipes and research are final now. Keep optional bulk card manufacture,
 -- then tier the system cards across the EXISTING laboratories of other mods (no new labs).
 require("prototypes.industry.cards.system_card_manufacturing").data_final_fixes()
+require("prototypes.compatibility.exotic-space-industries-razi.lab_inputs").data_final_fixes()
+require("prototypes.compatibility.exotic-space-industries-razi.metal_bridge").data_final_fixes()
 require("prototypes.industry.cards.system_card_laboratories").data_final_fixes()
 
 require("prototypes.technology.endgame.convergence").data_final_fixes()
@@ -244,13 +277,19 @@ require("prototypes.balance.space-age.nauvis_comfort_recipes").data_final_fixes(
 -- while leaving its separate crushing and enrichment routes available, before the crafting-menu pass.
 require("prototypes.balance.crushing-industry.ore_recipes").data_final_fixes()
 
--- Hyarion and Foliax make promethium research data instead of cards, so every card takes a blank tech card like the Krastorio 2 chain.
+-- Hyarion, Foliax and omni make promethium research data instead of cards, so every card takes a blank tech card like the Krastorio 2 chain.
 -- After recipe-copying passes (Igrys), before the menu pass.
 require("prototypes.balance.common.promethium_research_data").data_final_fixes()
 
 -- The metallurgic science pack research also unlocks the oxide asteroid crushing, so calcite comes from orbit at home
 -- once the player has been to Vulcanus. After the gates, which may move unlocks, before the menu pass.
 require("prototypes.balance.space-age.space_calcite").data_final_fixes()
+require("prototypes.balance.ribbonia.beacon").data_final_fixes()
+require("prototypes.balance.planetaris-arig.solar_power").data_final_fixes()
+
+-- Mech Armor Expanded: its three tiers get grids, inventory and resistances between mech armor and the armor of the
+-- pack. After every mod that changes armor resistances (Krastorio 2 Spaced Out, cr-extras, maraxsis).
+require("prototypes.balance.mech-armor-expanded.armor_tiers").data_final_fixes()
 
 -- Razi Rocket Reusability: three optional bulk tiers of rocket chunk processing. They copy the final results of
 -- rocket-chunk-processing (the mod loads before Razi, so its Krastorio 2 Spaced Out pass has run) and the research price of
@@ -286,7 +325,19 @@ require("prototypes.difficulty.biological_machines_difficulty").data_final_fixes
 require("prototypes.difficulty.razi_map_preset").data_final_fixes()
 
 -- Repairs of mistakes in other mods, as the last step: they see the final prototypes of every pass above.
+require("prototypes.compatibility.Moshine.magnet_foundry").data_final_fixes()
+require("prototypes.compatibility.nuclear-steps.impossible_discoveries").data_final_fixes()
+require("prototypes.compatibility.248k-Redux.purifier_nauvis").data_final_fixes()
 require("prototypes.fixes.init").data_final_fixes()
+require("prototypes.compatibility.248k-Redux.white_hole").data_final_fixes()
+require("prototypes.compatibility.248k-Redux.power_caps").data_final_fixes()
+require("prototypes.compatibility.exotic-space-industries-razi.power_caps").data_final_fixes()
+require("prototypes.compatibility.VehicleWagon2.winch").data_final_fixes()
+
+-- Yuoki Industries Railway: its trains and their Tenebris copies go only where the vanilla ones go, and its
+-- coke gives no more energy than the coal it is made of. After the repairs, which see every copy.
+require("prototypes.compatibility.yi_railway.surface_conditions").data_final_fixes()
+require("prototypes.balance.yi_railway.coke_fuel").data_final_fixes()
 
 -- Recipe loops, as the level of razi-resource-loops decides: after the repairs, which they see in their final state.
 require("prototypes.balance.resource_loops").data_final_fixes()
@@ -303,13 +354,25 @@ require("prototypes.balance.xy-k2so-enhancements-nulls-fork.electrochemical_plan
 -- longer burn the biomass their driver carries. After the repairs and every pass that adds a burner.
 require("prototypes.balance.Krastorio2.biomass_fuel").data_final_fixes()
 
+-- Nuclear Steps: rails and trains in space need its heavy foundation on the platform tiles of every mod, and stay off
+-- Cerys. After every pass that adds trains (the YIR rolling stock among them).
+require("prototypes.compatibility.nuclear-steps.space_trains").data_final_fixes()
+
 -- Planetaris Dyes: dyeing 5 stone walls makes 5 colored walls, not 10.
 require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
 
 -- Infinite research continues on system cards after its fifth level. The last pass: it copies research, and the repairs
 -- above change research by name.
 require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
+require("prototypes.industry.cards.deep_space_nexus_gate").data_final_fixes()
+
+require("prototypes.compatibility.aai-loaders.planet_tiers").data_final_fixes()
+-- After planet_tiers: the iridescent loader runs on power only from there.
+require("prototypes.balance.IridescentIndustry.loader_recipe").data_final_fixes()
 
 -- The prototypes of nexus-bosses (copies of enemies, the nests of Nexus, the routes of the warp drive behind the trials), as the
 -- very last step: they see our final enemies and the final technologies of Nexus (data.lua says why we make them).
 if mods["nexus-bosses"] then require("__nexus-bosses__/prototypes/init") end
+
+require("prototypes.difficulty.short_spoilage").data_final_fixes()
+require("prototypes.difficulty.save_settings").data_final_fixes()

@@ -59,6 +59,10 @@ local function files(directory)
   return result
 end
 
+-- A key in two files of one language: the game keeps the one of the file read last (by name), and the other one
+-- silently does nothing. Each key lives in one file.
+local duplicates={}
+
 local function locale_keys(directory)
   local found={}
   for _,path in ipairs(files(directory)) do
@@ -75,6 +79,10 @@ local function locale_keys(directory)
           local name,text=value:match("^([^=]+)=(.*)$")
           if name and section then
             local key=section.."."..trim(name)
+            local earlier=found[key]
+            if earlier and earlier.path~=path then
+              duplicates[#duplicates+1]=key.." ("..earlier.path:match("([^/]+)$").." and "..path:match("([^/]+)$")..")"
+            end
             found[key]={value=text,path=path,line=line_number}
           end
         end
@@ -157,6 +165,7 @@ for key,entry in pairs(english) do
 end
 
 table.sort(extra)
+table.sort(duplicates)
 table.sort(missing)
 table.sort(placeholder_mismatches)
 table.sort(markup_mismatches)
@@ -172,6 +181,7 @@ local function brief(values)
   return table.concat(shown,", ")
 end
 
+check(#duplicates==0,"Locale keys defined in two files: "..brief(duplicates))
 check(#extra==0,"Russian locale has keys absent from English: "..brief(extra))
 check(#missing==0,"English player-facing keys are missing in Russian: "..brief(missing))
 check(#placeholder_mismatches==0,"Placeholder mismatch: "..brief(placeholder_mismatches))

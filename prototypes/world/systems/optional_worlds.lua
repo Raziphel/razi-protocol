@@ -42,9 +42,16 @@ M.worlds = {
 		reason = "its discovery waits for the transceiver signal"},
 	{mod = "Solar-Halo", locations = {"halo-solar-orbit", "halo-solar-station"}, packs = {"halo-science-pack"},
 		reason = "a side branch at the Dyson sphere: supercomputers and charged electrolyte"},
-	{mod = "nuclear-steps", locations = {"asteroid-0", "asteroid-1", "mesnard-black-hole"},
-		packs = {"mesnard-radio-science-pack", "deep-space-exploration-science-pack", "impossible-science-pack"},
+	{mod = "nuclear-steps", locations = {"asteroid-0", "gargante-black-hole", "nuclear-steps-white-hole"},
+		packs = {"nuclear-steps-radio-science-pack", "space-gravimetry-science-pack", "impossible-science-pack"},
 		reason = "a side trip from Gleba; the mod is unfinished and locks its later discoveries"},
+	{mod = "omni", locations = {"OMNI"}, packs = {},
+		reason = "a side branch at the solar system edge; its discovery takes the promethium science pack"},
+	{mod = "exotic-space-industries-razi", locations = {"Gaia"},
+		packs = {"ei-alien-computer-age-tech", "ei-quantum-age-tech", "ei-fusion-quantum-age-tech",
+			"ei-imersite-quantum-age-tech", "ei-matter-quantum-age-tech", "ei-exotic-age-tech",
+			"ei-black-hole-exotic-age-tech"},
+		reason = "a side trip of Vibrant from Fulgora; the alien and later age packs need Gaia"},
 }
 
 return M
