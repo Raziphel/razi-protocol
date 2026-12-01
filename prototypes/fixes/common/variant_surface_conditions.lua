@@ -30,7 +30,9 @@ local function same(left, right)
 	return left and right and left.min == right.min and left.max == right.max
 end
 
-local function sync(copy, base)
+-- The copy takes the conditions of its base; conditions on properties the base does not limit stay. Also used by
+-- prototypes/fixes/planet-rabbasca/ears_surface_conditions.lua.
+function variant_surface_conditions.sync(copy, base)
 	if not copy or not base or not base.surface_conditions then
 		return
 	end
@@ -69,14 +71,14 @@ local function sync_roboports()
 	for name, roboport in pairs(data.raw.roboport or {}) do
 		local base_name = base_name_of(name)
 		if base_name ~= name and roboports[base_name] then
-			sync(roboport, data.raw.roboport[base_name])
+			variant_surface_conditions.sync(roboport, data.raw.roboport[base_name])
 		end
 	end
 end
 
 local function sync_rigor_recyclers()
 	for _, name in pairs({"recycler", "steam-recycler"}) do
-		sync(
+		variant_surface_conditions.sync(
 			data.raw["assembling-machine"] and data.raw["assembling-machine"][name .. "__rigor-module"],
 			data.raw.furnace and data.raw.furnace[name]
 		)
@@ -89,7 +91,7 @@ local function sync_minimal_rails()
 			for name, rail in pairs(prototypes) do
 				local base_name = name:match("^(.+)%-minimal$")
 				if base_name and base_name ~= name and prototypes[base_name] then
-					sync(rail, prototypes[base_name])
+					variant_surface_conditions.sync(rail, prototypes[base_name])
 				end
 			end
 		end

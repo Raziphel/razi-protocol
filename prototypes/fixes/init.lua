@@ -72,6 +72,8 @@ local repairs = {
 	require("prototypes.fixes.planet-ferrum.fabricator_modules"),
 	require("prototypes.fixes.biological-machines-planet-balack.beacon_modules"),
 	require("prototypes.fixes.common.roboport_space"),
+	-- After every repair that adds a surface condition to a machine: the E.A.R.S. copies take the final ones.
+	require("prototypes.fixes.planet-rabbasca.ears_surface_conditions"),
 	-- Last: the repairs above may hide technologies too.
 	require("prototypes.fixes.common.hidden_prerequisites"),
 }
