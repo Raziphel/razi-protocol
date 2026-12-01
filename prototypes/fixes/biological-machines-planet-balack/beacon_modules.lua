@@ -1,7 +1,8 @@
 -- biological-machines-planet-balack/data.lua:49 defines bm-ai; module-category-defaults/autodetect.lua:72-76
 -- makes otherwise unclaimed module categories available as defaults for module-enabled prototypes.
 -- tenebris-prime/prototypes/entity/entities.lua:3-6 copies the vanilla beacon and gives the copy productivity effects.
--- This fix removes bm-ai from every beacon because Balack AI blocks are not intended for beacons. If biobeacon allows productivity, it copies the vanilla beacon's allowed effects so it cannot transfer productivity.
+-- This fix removes bm-ai from every beacon because Balack AI blocks are not intended for beacons.
+-- The tenebris-allow-quality-modules-in-biobeacon setting lets the player choose quality for biobeacon (tenebris-prime_1.3.22/prototypes/entity/entities.lua:42-44), so only productivity is removed and other effects stay.
 local beacon_modules = {}
 
 local function remove_category(categories, name)
@@ -20,23 +21,6 @@ local function remove_category(categories, name)
 	return changed
 end
 
-local function contains(list, value)
-	for _, entry in ipairs(list or {}) do
-		if entry == value then
-			return true
-		end
-	end
-	return false
-end
-
-local function copy_list(list)
-	local copy = {}
-	for index, value in ipairs(list) do
-		copy[index] = value
-	end
-	return copy
-end
-
 function beacon_modules.data_final_fixes()
 	local raw = data and data.raw or {}
 	local beacons = raw.beacon
@@ -51,13 +35,8 @@ function beacon_modules.data_final_fixes()
 	end
 
 	local biobeacon = beacons.biobeacon
-	local vanilla_beacon = beacons.beacon
-	if biobeacon and vanilla_beacon
-		and type(biobeacon.allowed_effects) == "table"
-		and contains(biobeacon.allowed_effects, "productivity")
-		and type(vanilla_beacon.allowed_effects) == "table" then
-		biobeacon.allowed_effects = copy_list(vanilla_beacon.allowed_effects)
-		log("razi-protocol: copied beacon allowed_effects to biobeacon")
+	if biobeacon and remove_category(biobeacon.allowed_effects, "productivity") then
+		log("razi-protocol: removed productivity from biobeacon allowed_effects")
 	end
 end
 
