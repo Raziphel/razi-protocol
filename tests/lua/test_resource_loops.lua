@@ -86,4 +86,43 @@ for _, name in ipairs({ "water-electrolysis-shchierbin", "ske_h2o", "ske_water_e
 		"Closed: " .. name .. " does not log without a change")
 end
 
+rawset(_G, "mods", { ["exotic-space-industries-razi"] = "3.2.1" })
+local function esi_fixture()
+	return {
+		["ei-crushed-brick"] = { ingredients = { { type = "item", name = "stone-brick", amount = 1 } } },
+		["ei-copper-mechanical-parts"] = {},
+		["ei-molten-copper-mechanical-parts"] = {},
+		["ei-acidic-water-crushed-sulfur"] = {},
+		["ei-acidic-water-sulfur"] = {},
+		["ei-gear-to-plates"] = { ingredients = { { type = "item", name = "iron-gear-wheel", amount = 2 } } },
+	}
+end
+
+support.level("normal", "closed")
+raw = support.install(esi_fixture())
+loops.data_final_fixes()
+for _, name in ipairs({
+	"ei-crushed-brick",
+	"ei-copper-mechanical-parts",
+	"ei-molten-copper-mechanical-parts",
+	"ei-acidic-water-crushed-sulfur",
+	"ei-acidic-water-sulfur",
+}) do
+	check(raw.recipe[name].maximum_productivity == 0, "Normal closes ESI loop " .. name)
+end
+check(raw.recipe["ei-gear-to-plates"].maximum_productivity == nil,
+	"Normal leaves strict ESI loops open")
+check(raw.recipe["ei-gear-to-plates"].ingredients[1].amount == 2,
+	"Normal leaves the strict ESI recipe amount unchanged")
+
+support.level("hard", "closed")
+raw = support.install(esi_fixture())
+loops.data_final_fixes()
+check(raw.recipe["ei-crushed-brick"].maximum_productivity == 0,
+	"Strict keeps the closed ESI loops closed")
+check(raw.recipe["ei-gear-to-plates"].maximum_productivity == 0,
+	"Strict closes strict ESI loops")
+check(raw.recipe["ei-gear-to-plates"].ingredients[1].amount == 4,
+	"Strict applies the strict ESI recipe amount")
+
 print("test_resource_loops: ok")

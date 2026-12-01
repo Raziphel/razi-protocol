@@ -52,30 +52,64 @@ local function amount(entries, name)
 end
 
 local loops = require("prototypes.balance.exotic-space-industries-razi.loops")
-local world = make_world()
-local recipes = world.recipes
-loops.data_final_fixes()
+local closed_recipes = {
+	"ei-crushed-brick",
+	"ei-copper-mechanical-parts",
+	"ei-molten-copper-mechanical-parts",
+	"ei-acidic-water-crushed-sulfur",
+	"ei-acidic-water-sulfur",
+}
+local strict_recipes = {
+	"ei-gear-to-plates",
+	"ei-lube-destilation",
+	"ei-iron-stick-to-iron-parts",
+	"ei-iron-mechanical-parts",
+	"ei-steel-mechanical-parts",
+	"ei-molten-iron-mechanical-parts",
+	"ei-molten-steel-mechanical-parts",
+	"ei-bio-magnet",
+	"ei-bio-electronic-parts",
+}
 
-check(amount(recipes["ei-gear-to-plates"].ingredients, "iron-gear-wheel") == 4,
-	"gear-to-plates requires four gear wheels")
-check(amount(recipes["ei-crushed-brick"].ingredients, "stone-brick") == 5,
-	"crushed brick requires five stone bricks")
-check(amount(recipes["ei-lube-destilation"].results, "heavy-oil") == 5,
-	"lube distillation yields five heavy oil")
-check(amount(recipes["ei-iron-stick-to-iron-parts"].ingredients, "iron-stick") == 4,
-	"mechanical parts require four iron sticks")
-for name, recipe_value in pairs(recipes) do
-	if name:sub(1, 3) == "ei-" and name ~= "ei-gear-to-plates" then
-		check(recipe_value.maximum_productivity == 0, name .. " has no recipe productivity")
-	end
+local closed = make_world()
+loops.closed_data_final_fixes()
+for _, name in ipairs(closed_recipes) do
+	check(closed.recipes[name].maximum_productivity == 0, name .. " is closed at the base productivity")
 end
-check(recipes["ei-gear-to-plates"].maximum_productivity == 0, "gear-to-plates has no recipe productivity")
-check(amount(recipes["stone-bricks-stone-crushed"].ingredients, "stone-brick") == 1,
+for _, name in ipairs(strict_recipes) do
+	check(closed.recipes[name].maximum_productivity == nil, name .. " stays open at the base productivity")
+end
+check(amount(closed.recipes["ei-crushed-brick"].ingredients, "stone-brick") == 5,
+	"crushed brick requires five stone bricks")
+check(amount(closed.recipes["ei-copper-mechanical-parts"].ingredients, "copper-plate") == 1,
+	"the copper parts recipe amount is unchanged")
+check(amount(closed.recipes["ei-gear-to-plates"].ingredients, "iron-gear-wheel") == 2,
+	"gear-to-plates stays unchanged at the base productivity")
+check(amount(closed.recipes["stone-bricks-stone-crushed"].ingredients, "stone-brick") == 1,
 	"recipes from other mods are not changed")
-check(#world.logs == 14, "each changed ESI recipe is logged once")
+check(#closed.logs == 5, "each changed closed ESI recipe is logged once")
+
+loops.closed_data_final_fixes()
+check(#closed.logs == 5, "a second closed pass makes no changes")
+
+local strict = make_world()
+loops.data_final_fixes()
+for _, name in ipairs(strict_recipes) do
+	check(strict.recipes[name].maximum_productivity == 0, name .. " is closed at strict")
+end
+for _, name in ipairs(closed_recipes) do
+	check(strict.recipes[name].maximum_productivity == nil, name .. " is left to the closed pass")
+end
+check(amount(strict.recipes["ei-gear-to-plates"].ingredients, "iron-gear-wheel") == 4,
+	"gear-to-plates requires four gear wheels")
+check(amount(strict.recipes["ei-lube-destilation"].results, "heavy-oil") == 5,
+	"lube distillation yields five heavy oil")
+check(amount(strict.recipes["ei-iron-stick-to-iron-parts"].ingredients, "iron-stick") == 4,
+	"mechanical parts require four iron sticks")
+check(#strict.logs == 9, "each changed strict ESI recipe is logged once")
 
 loops.data_final_fixes()
-check(#world.logs == 14, "a second pass makes no changes")
+check(#strict.logs == 9, "a second strict pass makes no changes")
 
 local changed_source = make_world({ changed_source = true })
 loops.data_final_fixes()
@@ -85,6 +119,7 @@ check(changed_source.recipes["ei-gear-to-plates"].maximum_productivity == 0.5,
 	"a changed source productivity limit is left alone")
 
 local vanilla = make_world({ no_mod = true })
+loops.closed_data_final_fixes()
 loops.data_final_fixes()
 check(amount(vanilla.recipes["ei-gear-to-plates"].ingredients, "iron-gear-wheel") == 2,
 	"no ESI mod leaves recipe amounts unchanged")
