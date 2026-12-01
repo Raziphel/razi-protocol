@@ -355,27 +355,48 @@ jobs:
       LOAD_EACH_OPTIONAL_JOB_RESULT: ${{ needs['load-each-optional'].result }}
       LOAD_EASY_HARD_JOB_RESULT: ${{ needs['load-easy-hard'].result }}
       LOAD_REQUIRED_ONLY_JOB_RESULT: ${{ needs['load-required-only'].result }}
-      LOAD_RESULT: ${{ needs.versions.result == 'failure' && 'failure' || needs.load.result == 'failure' && 'failure' || needs['load-optional'].result == 'failure' && 'failure' || needs['optional-list'].result == 'failure' && 'failure' || needs['load-each-optional'].result == 'failure' && 'failure' || needs['load-easy-hard'].result == 'failure' && 'failure' || needs['load-required-only'].result == 'failure' && 'failure' || needs.load.result == 'success' && 'success' || needs['load-easy-hard'].result == 'success' && 'success' || needs['load-required-only'].result == 'success' && 'success' || needs['load-each-optional'].result }}
+      LOAD_RESULT: ${{ needs.versions.result == 'failure' && 'failure' || needs.versions.result == 'cancelled' && 'failure' || needs.load.result == 'failure' && 'failure' || needs.load.result == 'cancelled' && 'failure' || needs['load-optional'].result == 'failure' && 'failure' || needs['load-optional'].result == 'cancelled' && 'failure' || needs['optional-list'].result == 'failure' && 'failure' || needs['optional-list'].result == 'cancelled' && 'failure' || needs['load-each-optional'].result == 'failure' && 'failure' || needs['load-each-optional'].result == 'cancelled' && 'failure' || needs['load-easy-hard'].result == 'failure' && 'failure' || needs['load-easy-hard'].result == 'cancelled' && 'failure' || needs['load-required-only'].result == 'failure' && 'failure' || needs['load-required-only'].result == 'cancelled' && 'failure' || needs.load.result == 'success' && 'success' || needs['load-easy-hard'].result == 'success' && 'success' || needs['load-required-only'].result == 'success' && 'success' || needs['load-each-optional'].result }}
       MATRIX_JSON: ${{ needs.versions.outputs.matrix }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Report the scheduled load result
         shell: bash
+        env:
+          WEEKLY_RUN: ${{ github.event.schedule == '0 4 * * 0' }}
         run: |
           set -euo pipefail
 
+          # The weekly run skips load and load-optional and runs its own jobs. Its success says nothing about the nightly
+          # load result, and nightly success says nothing about the weekly result; each run manages its own issue.
+          if [[ "$WEEKLY_RUN" == true ]]; then
+            label=weekly-load
+            title="Weekly load failed"
+            description="Weekly load failures"
+          else
+            label=nightly-load
+            title="Nightly load failed"
+            description="Nightly load failures"
+          fi
+
           failed_jobs=()
           [[ "$VERSIONS_RESULT" == failure ]] && failed_jobs+=(versions)
+          [[ "$VERSIONS_RESULT" == cancelled ]] && failed_jobs+=("versions (cancelled)")
           [[ "$LOAD_JOB_RESULT" == failure ]] && failed_jobs+=(load)
+          [[ "$LOAD_JOB_RESULT" == cancelled ]] && failed_jobs+=("load (cancelled)")
           [[ "$LOAD_OPTIONAL_JOB_RESULT" == failure ]] && failed_jobs+=(load-optional)
+          [[ "$LOAD_OPTIONAL_JOB_RESULT" == cancelled ]] && failed_jobs+=("load-optional (cancelled)")
           [[ "$OPTIONAL_LIST_JOB_RESULT" == failure ]] && failed_jobs+=(optional-list)
+          [[ "$OPTIONAL_LIST_JOB_RESULT" == cancelled ]] && failed_jobs+=("optional-list (cancelled)")
           [[ "$LOAD_EACH_OPTIONAL_JOB_RESULT" == failure ]] && failed_jobs+=(load-each-optional)
+          [[ "$LOAD_EACH_OPTIONAL_JOB_RESULT" == cancelled ]] && failed_jobs+=("load-each-optional (cancelled)")
           [[ "$LOAD_EASY_HARD_JOB_RESULT" == failure ]] && failed_jobs+=(load-easy-hard)
+          [[ "$LOAD_EASY_HARD_JOB_RESULT" == cancelled ]] && failed_jobs+=("load-easy-hard (cancelled)")
           [[ "$LOAD_REQUIRED_ONLY_JOB_RESULT" == failure ]] && failed_jobs+=(load-required-only)
+          [[ "$LOAD_REQUIRED_ONLY_JOB_RESULT" == cancelled ]] && failed_jobs+=("load-required-only (cancelled)")
           failed_job_list="${failed_jobs[*]:-unknown}"
 
-          gh label create nightly-load --color d73a4a --description "Nightly load failures" || true
-          issue_number="$(gh issue list --label nightly-load --state open --limit 1 --json number --jq ".[0].number // empty")"
+          gh label create "$label" --color d73a4a --description "$description" || true
+          issue_number="$(gh issue list --label "$label" --state open --limit 1 --json number --jq ".[0].number // empty")"
 
           if [[ "$LOAD_RESULT" == failure ]]; then
             versions="$(python3 -I - <<'PY'
@@ -403,7 +424,7 @@ jobs:
             mkdir -p "$report_dir/artifacts" "$report_dir/job-logs"
             gh run download "$GITHUB_RUN_ID" --dir "$report_dir/artifacts" >/dev/null 2>&1 || true
             gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
-              --jq '.jobs[] | select(.conclusion == "failure") | "\(.id)\t\(.name)"' > "$report_dir/failed-jobs.tsv" || true
+              --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "\(.id)\t\(.name)"' > "$report_dir/failed-jobs.tsv" || true
             while IFS=$'\t' read -r job_id _; do
               # curl, not gh api: gh refuses to print a response with terminal escape sequences, and logs have colors
               curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GH_REPO/actions/jobs/$job_id/logs" \
@@ -459,7 +480,7 @@ jobs:
 
             body_file="$(mktemp)"
             {
-              printf 'Nightly load failed: %s\n\n' "$RUN_URL"
+              printf '%s: %s\n\n' "$title" "$RUN_URL"
               printf 'Failed job(s): %s\n' "$failed_job_list"
               printf 'Factorio version(s): %s\n' "$versions"
               if [[ -n "$first_error" ]]; then
@@ -473,11 +494,11 @@ jobs:
             if [[ -n "$issue_number" ]]; then
               gh issue comment "$issue_number" --body-file "$body_file"
             else
-              gh issue create --title "Nightly load failed" --label nightly-load --body-file "$body_file"
+              gh issue create --title "$title" --label "$label" --body-file "$body_file"
             fi
           elif [[ "$LOAD_RESULT" == success && -n "$issue_number" ]]; then
             gh issue comment "$issue_number" --body "passes again: $RUN_URL"
             gh issue close "$issue_number"
           else
-            echo "The load result was $LOAD_RESULT; no nightly-load issue change is needed."
+            echo "The $label result was $LOAD_RESULT; no issue change is needed."
           fi
