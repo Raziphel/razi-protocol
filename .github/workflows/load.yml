@@ -3,12 +3,11 @@ name: Load
 # Loads razi-protocol and the mods it needs in a real headless Factorio (tests/load/run.sh): a new map and some ticks
 # on Normal and on Nightmare, so a prototype error or a bad number in the data stops a pull request before it reaches
 # a player. Then the in-game tests of tests/funit run in the same game (the FUnit mod is one more mod of the cache).
-# It runs apart from `check` (release.yml) because the mods are about 7 GB to download.
+# It runs apart from `check` (release.yml) because the mods are about 10 GB to download.
 # The daily schedule checks dev against the current Factorio builds and mod dependencies. GitHub reads scheduled
 # workflows from the default branch (main), so it starts after the next release includes this file.
 # The nightly and manually dispatched runs also load the optional worlds and compatibilities from
-# tests/load/optional-mods.txt on Normal. The optional job restores the mod cache but does not save another copy: the
-# cache is about 7 GB in a repository with a 10 GB limit.
+# tests/load/optional-mods.txt on Normal. The optional job restores the mod cache but does not save another copy.
 # Once a week, each optional mod is loaded on its own with its dependencies on the stable game build.
 #
 # The mods come from the mod portal with the secret FACTORIO_PLAYER_TOKEN (a player token, not the API key of the
@@ -16,9 +15,10 @@ name: Load
 # secrets: it is skipped with a note instead of failing. The Factorio builds are the `stable` and `experimental`
 # headless ones from factorio.com; when both are the same version, one job is enough.
 #
-# The mod cache is about 7 GB and a repository holds 10 GB, and a pull request can only use caches of its own branch
-# and of its base branch. A run on main or dev (push, workflow_dispatch, or schedule) saves the cache; a pull request
-# restores it and downloads whatever has a newer version. Run it by hand after the mods have changed a lot:
+# The cache keeps the mods with their images and sounds emptied (tests/load/mods.py strip_media), about 0.4 GB instead
+# of 10; a repository holds 10 GB. The key starts with mods-slim-, so a cache of whole zips is never restored. A pull
+# request can only use caches of its own branch and of its base branch. A run on main or dev (push, workflow_dispatch,
+# or schedule) saves the cache; a pull request restores it and downloads whatever has a newer version. Run it by hand after the mods have changed a lot:
 # gh workflow run load.yml --ref dev
 on:
   schedule:
@@ -138,8 +138,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .load/mods-cache
-          key: mods-${{ steps.mods.outputs.key }}
-          restore-keys: mods-
+          key: mods-slim-${{ steps.mods.outputs.key }}
+          restore-keys: mods-slim-
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load/mods.lock --dir .load/mods-cache
       - name: Save the mod cache
@@ -147,7 +147,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .load/mods-cache
-          key: mods-${{ steps.mods.outputs.key }}
+          key: mods-slim-${{ steps.mods.outputs.key }}
       - name: Load the game
         run: tests/load/run.sh --game "$GAME_VERSION" --resolved
       - name: Keep the logs of a failure
@@ -190,8 +190,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .load-optional/mods-cache
-          key: mods-${{ steps.mods.outputs.key }}
-          restore-keys: mods-
+          key: mods-slim-${{ steps.mods.outputs.key }}
+          restore-keys: mods-slim-
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load-optional/mods.lock --dir .load-optional/mods-cache
       - name: Load the game
@@ -259,8 +259,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .load-one/mods-cache
-          key: mods-${{ steps.mods.outputs.key }}
-          restore-keys: mods-
+          key: mods-slim-${{ steps.mods.outputs.key }}
+          restore-keys: mods-slim-
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load-one/mods.lock --dir .load-one/mods-cache
       - name: Load the game
