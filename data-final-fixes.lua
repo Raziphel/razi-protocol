@@ -238,6 +238,8 @@ require("prototypes.fixes.corrundum-krastorio-compatibility-plus.corrundum_compa
 require("prototypes.industry.cards.system_card_manufacturing").data_final_fixes()
 require("prototypes.compatibility.exotic-space-industries-razi.lab_inputs").data_final_fixes()
 require("prototypes.compatibility.exotic-space-industries-razi.metal_bridge").data_final_fixes()
+-- Remove Nauvis deposits only when their replacements survive the ESI bridge; do this before razi_map_preset reads planet controls.
+require("prototypes.compatibility.common.nauvis_resources").data_final_fixes()
 require("prototypes.industry.cards.system_card_laboratories").data_final_fixes()
 
 require("prototypes.technology.endgame.convergence").data_final_fixes()
