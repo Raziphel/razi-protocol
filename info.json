@@ -110,6 +110,7 @@
     "? LtnManager >= 0.6.0",
     "? NapalmArtillery >= 2.1.0",
     "? Noxys_Swimming-Updated >= 0.6.0",
+    "? heavy-trucks-autopilot >= 1.1.0",
     "? bullet-trails >= 0.8.0",
     "+ even-distribution-fork >= 2.1.7",
     "? squeak-through-2 >= 0.2.1",
