@@ -47,29 +47,30 @@ local function setup(biobeacon_effects, include_bm_ai)
 		biobeacon = {allowed_module_categories = biobeacon_categories, allowed_effects = biobeacon_effects},
 		["other-beacon"] = {allowed_module_categories = other_beacon_categories},
 	}
-	local vanilla_effects = {"consumption", "speed", "pollution"}
-	beacons.beacon.allowed_effects = vanilla_effects
+	beacons.beacon.allowed_effects = {"consumption", "speed", "pollution"}
 	rawset(_G, "data", {raw = {beacon = beacons}})
-	return beacons, biobeacon_categories, vanilla_effects
+	return beacons, biobeacon_categories
 end
 
-local beacons, biobeacon_categories, vanilla_effects = setup({"consumption", "speed", "pollution", "productivity"})
+local beacons, biobeacon_categories = setup({"speed", "productivity", "quality", "consumption"})
 fix.data_final_fixes()
 for name, beacon in pairs(beacons) do
 	check(not has(beacon.allowed_module_categories, "bm-ai"), name .. " no longer accepts bm-ai")
 end
 check(same_list(biobeacon_categories, {"speed", "productivity"}), "other biobeacon categories stay in their order")
-check(same_list(beacons.biobeacon.allowed_effects, vanilla_effects), "biobeacon effects match the vanilla beacon")
-check(beacons.biobeacon.allowed_effects ~= vanilla_effects, "the copied effects have their own table")
+check(same_list(beacons.biobeacon.allowed_effects, {"speed", "quality", "consumption"}),
+	"biobeacon keeps its effects except productivity")
 check(not has(beacons.biobeacon.allowed_effects, "productivity"), "biobeacon no longer accepts productivity")
 check(#logs == 4, "each changed beacon and the biobeacon effects change are logged")
+check(logs[4] == "razi-protocol: removed productivity from biobeacon allowed_effects",
+	"biobeacon productivity removal is logged")
 
 fix.data_final_fixes()
 check(#logs == 4, "running the fix twice does not log a second change")
 
-beacons = setup({"consumption", "speed", "pollution"}, false)
+beacons = setup({"speed", "quality", "consumption"}, false)
 fix.data_final_fixes()
-check(same_list(beacons.biobeacon.allowed_effects, {"consumption", "speed", "pollution"}),
+check(same_list(beacons.biobeacon.allowed_effects, {"speed", "quality", "consumption"}),
 	"biobeacon effects without productivity are left alone")
 check(#logs == 0, "unchanged beacon lists and effects are not logged")
 
