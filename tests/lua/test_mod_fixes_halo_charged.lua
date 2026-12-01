@@ -28,6 +28,8 @@ local function world(installed)
 		["halo-charged-mupgrade-module-speed-macerating"] = {},
 		["halo-charged-panglia_hidden_beacon_module"] = {},
 		["halo-charged-panglia_hidden_beacon_module-recycling"] = {},
+		["halo-charged-rabbasca-pylon-speedup-module-1"] = {},
+		["halo-charged-speed-module"] = {},
 		["halo-charged-ordinary-module"] = {},
 		["ordinary-recipe"] = {enabled = true},
 		["ferrum-fabricator-dock-speed-module"] = {},
@@ -43,13 +45,22 @@ local function world(installed)
 			{type = "unlock-recipe", recipe = "halo-charged-mupgrade-module-speed-macerating"},
 			{type = "unlock-recipe", recipe = "halo-charged-panglia_hidden_beacon_module"},
 			{type = "unlock-recipe", recipe = "halo-charged-panglia_hidden_beacon_module-recycling"},
+			{type = "unlock-recipe", recipe = "halo-charged-rabbasca-pylon-speedup-module-1"},
+			{type = "unlock-recipe", recipe = "halo-charged-speed-module"},
 			{type = "unlock-recipe", recipe = "halo-charged-ordinary-module"},
 			{type = "unlock-recipe", recipe = "ferrum-fabricator-dock-speed-module"},
 			{type = "unlock-recipe", recipe = "unrelated-recipe"},
 		}},
 	}
 	rawset(_G, "mods", installed and {["Solar-Halo"] = "1.2.3"} or {})
-	rawset(_G, "data", {raw = {recipe = recipes, technology = technology}})
+	rawset(_G, "data", {raw = {
+		recipe = recipes,
+		module = {
+			["rabbasca-pylon-speedup-module-1"] = {hidden = true},
+			["speed-module"] = {},
+		},
+		technology = technology,
+	}})
 	return recipes, technology
 end
 
@@ -76,6 +87,10 @@ check(recipes["halo-charged-panglia_hidden_beacon_module"].hidden,
 	"charged Panglia beacon module copy is hidden")
 check(not recipes["halo-charged-panglia_hidden_beacon_module-recycling"].hidden,
 	"Panglia derivative is left alone")
+check(recipes["halo-charged-rabbasca-pylon-speedup-module-1"].hidden,
+	"charged copy of a hidden Rabbasca module is hidden")
+check(not recipes["halo-charged-speed-module"].hidden,
+	"charged copy of a visible module stays visible")
 check(recipes["halo-charged-ordinary-module"].enabled == false,
 	"ordinary charged module is disabled")
 check(not recipes["halo-charged-ordinary-module"].hidden,
@@ -108,6 +123,9 @@ check(not unlocked["halo-charged-panglia_hidden_beacon_module"],
 	"hidden charged Panglia copy unlock is removed")
 check(unlocked["halo-charged-panglia_hidden_beacon_module-recycling"],
 	"Panglia derivative unlock stays")
+check(not unlocked["halo-charged-rabbasca-pylon-speedup-module-1"],
+	"hidden Rabbasca module copy unlock is removed")
+check(unlocked["halo-charged-speed-module"], "visible module copy unlock stays")
 check(unlocked["ferrum-fabricator-dock-speed-module"], "unprefixed Ferrum unlock stays")
 check(#logs == 2, "charged recipes and module copies are logged once each")
 
@@ -118,6 +136,6 @@ recipes, technologies = world(false)
 fix.data_final_fixes()
 check(recipes["halo-charged-enabled"].enabled == true, "without Solar Halo recipes stay unchanged")
 check(not recipes["ferrum-fabricator-dock-speed-module"].hidden, "without Solar Halo copies stay unchanged")
-check(#technologies["halo-module"].effects == 11, "without Solar Halo unlocks stay unchanged")
+check(#technologies["halo-module"].effects == 13, "without Solar Halo unlocks stay unchanged")
 
 print("test_mod_fixes_halo_charged: ok")
