@@ -64,7 +64,6 @@ local repairs = {
 	require("prototypes.fixes.bzzirconium.lava_zircon"),
 	require("prototypes.fixes.PlanetsLib.vehicle_variant_items"),
 	require("prototypes.fixes.VehicleWagon2.no_item_spiders"),
-	require("prototypes.fixes.yi_railway.fuel_fluid_results"),
 	require("prototypes.fixes.planet-rabbasca.ears_lab_inputs"),
 	require("prototypes.fixes.common.machine_prerequisites"),
 	require("prototypes.fixes.upgraded-rocket-turrets.mk4_upgrade"),
