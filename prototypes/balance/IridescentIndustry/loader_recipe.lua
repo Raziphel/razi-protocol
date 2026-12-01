@@ -72,7 +72,8 @@ function M.data_final_fixes()
 	end
 	local loader = data.raw["loader-1x1"] and data.raw["loader-1x1"]["aai-iridescent-loader"]
 	local recipe = data.raw.recipe and data.raw.recipe["aai-iridescent-loader"]
-	if not (loader and recipe) or loader.hidden or (loader.energy_source and loader.energy_source.type == "void") then
+	-- A loader without an energy source consumes no power, so it must keep its expensive recipe.
+	if not (loader and recipe) or loader.hidden or not loader.energy_source or loader.energy_source.type == "void" then
 		return
 	end
 	if not is_expensive(recipe) then
