@@ -11,6 +11,22 @@ end
 run({})
 run({ ["bool-setting"] = {}, ["string-setting"] = {} })
 
+local previous_mods = rawget(_G, "mods")
+rawset(_G, "mods", { ["aai-loaders"] = "0.3.0" })
+local with_aai_loaders = { ["bool-setting"] = { ["kr-loaders"] = { default_value = false } } }
+run(with_aai_loaders)
+local kr_loaders = with_aai_loaders["bool-setting"]["kr-loaders"]
+check(kr_loaders.default_value == true and kr_loaders.forced_value == true and kr_loaders.hidden == true,
+  "kr-loaders must be pinned on when AAI Loaders is installed")
+
+rawset(_G, "mods", {})
+local without_aai_loaders = { ["bool-setting"] = { ["kr-loaders"] = { default_value = false } } }
+run(without_aai_loaders)
+kr_loaders = without_aai_loaders["bool-setting"]["kr-loaders"]
+check(kr_loaders.default_value == false and kr_loaders.forced_value == nil and kr_loaders.hidden == nil,
+  "kr-loaders must stay untouched without AAI Loaders")
+rawset(_G, "mods", previous_mods)
+
 -- With the mods the settings are adjusted according to compatibility rules.
 ---@type table
 local raw = {

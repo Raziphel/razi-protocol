@@ -57,11 +57,15 @@ end
 local function run(options)
 	options = options or {}
 	local recipe = options.recipe or expensive_recipe()
+	local loader = {}
+	if not options.no_energy_source then
+		loader.energy_source = options.energy_source or { type = "electric" }
+	end
 	local recycling = { name = "aai-iridescent-loader-recycling", hidden = true, enabled = true,
 		results = { { type = "item", name = "mythril-plate", amount = 75 } } }
 	local logs = {}
 	rawset(_G, "data", { raw = {
-		["loader-1x1"] = { ["aai-iridescent-loader"] = { energy_source = options.energy_source or { type = "electric" } } },
+		["loader-1x1"] = { ["aai-iridescent-loader"] = loader },
 		recipe = { ["aai-iridescent-loader"] = recipe, ["aai-iridescent-loader-recycling"] = recycling },
 		technology = { recycling = { effects = { { type = "unlock-recipe", recipe = "other" } } } },
 	} })
@@ -97,6 +101,10 @@ check(#logs == 2, "both changes are logged")
 -- Unchanged: a loader without power, a different recipe, or without the mods.
 raw = run({ energy_source = { type = "void" } })
 check(raw.recipe["aai-iridescent-loader"].ingredients[2].amount == 300, "a loader without power keeps its recipe")
+raw, logs = run({ no_energy_source = true })
+check(raw.recipe["aai-iridescent-loader"].ingredients[2].amount == 300
+	and raw.recipe["aai-iridescent-loader"].energy_required == 10 and #logs == 0,
+	"a loader without an energy source keeps its recipe")
 local other = expensive_recipe()
 other.ingredients[2].amount = 299
 raw, logs = run({ recipe = other })

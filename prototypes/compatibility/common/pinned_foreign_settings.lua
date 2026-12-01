@@ -183,6 +183,18 @@ function pinned_foreign_settings.settings_final_fixes()
 		end
 	end
 
+	-- Krastorio 2 2.1.4 enables kr-loaders by default (settings.lua:18). With AAI Loaders present, Razi keeps only the
+	-- K2 loaders (prototypes/compatibility/aai-loaders/planet_tiers.lua), and migrations/aai-loaders-to-krastorio.json
+	-- converts AAI loaders in every save to kr-*; without K2 loaders those saves would point to missing prototypes.
+	if mods and mods["aai-loaders"] then
+		local kr_loaders = data.raw["bool-setting"] and data.raw["bool-setting"]["kr-loaders"]
+		if kr_loaders then
+			kr_loaders.default_value = true
+			kr_loaders.forced_value = true
+			kr_loaders.hidden = true
+		end
+	end
+
 	for name, value in pairs(pinned_string_settings) do
 		local setting = data.raw["string-setting"] and data.raw["string-setting"][name]
 		if setting then
