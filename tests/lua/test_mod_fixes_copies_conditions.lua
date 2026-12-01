@@ -234,6 +234,49 @@ check(recipes["bioluminescent-done"].enabled == false
 	and logged("bioluminescent-done can no longer be made") == 0,
 	"An already-hidden recipe was reported as newly blocked by its base's surface conditions")
 
+-- visible copies skip hidden copies in the upgrade chain
+local function upgrade_chain(a_upgrade, b_upgrade)
+	local world = tenebris_world()
+	world["assembling-machine"] = {
+		["assembling-machine-1"] = {},
+		["bioluminescent-assembling-machine-1"] = {bioluminescent = true, next_upgrade = a_upgrade},
+		["stone-furnace"] = {},
+		["bioluminescent-stone-furnace"] = {bioluminescent = true, next_upgrade = b_upgrade},
+		["assembling-machine-2"] = {},
+		["bioluminescent-assembling-machine-2"] = {bioluminescent = true},
+	}
+	world.recipe = {
+		["bioluminescent-assembling-machine-1"] = infusion(),
+		["bioluminescent-stone-furnace"] = infusion(),
+		["bioluminescent-assembling-machine-2"] = infusion(),
+	}
+	world.technology = {}
+	return world
+end
+
+local visible_a = "bioluminescent-assembling-machine-1"
+local hidden_b = "bioluminescent-stone-furnace"
+local visible_c = "bioluminescent-assembling-machine-2"
+raw = upgrade_chain(hidden_b, visible_c)
+copies.data_final_fixes()
+check(raw["assembling-machine"][visible_a].next_upgrade == visible_c,
+	"A visible copy still upgrades to a hidden copy instead of the next visible copy")
+check(logged("assembling-machine/" .. visible_a .. " upgrades to " .. visible_c .. " instead of " .. hidden_b) == 1,
+	"The upgrade repair was not logged")
+
+raw = upgrade_chain(hidden_b, nil)
+copies.data_final_fixes()
+check(raw["assembling-machine"][visible_a].next_upgrade == nil,
+	"A visible copy still upgrades to a hidden copy at the end of the chain")
+check(logged("assembling-machine/" .. visible_a .. " upgrades to nothing instead of " .. hidden_b) == 1,
+	"The upgrade removal was not logged")
+
+raw = upgrade_chain(visible_c, visible_c)
+copies.data_final_fixes()
+check(raw["assembling-machine"][visible_a].next_upgrade == visible_c
+	and logged("assembling-machine/" .. visible_a .. " upgrades to") == 0,
+	"A visible copy pointing to another visible copy was changed")
+
 -- only selected bases keep their bioluminescent copies
 raw = tenebris_world()
 raw["transport-belt"] = {
