@@ -5,6 +5,7 @@ local catalog=require("lib.galactic_catalog")
 
 local expected={
   ["planet-dea-dia"]="nyxaris",
+  Gaia="vibrant",
   ferrum="beetlejuice",
   ["bellicos-orbit"]="aegis",
   ["black-hole-approach"]="deep-space",

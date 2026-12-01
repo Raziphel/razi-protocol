@@ -173,7 +173,8 @@ check(roads["razi-curated-Gaia-fulgora"]
   and roads["razi-curated-Gaia-fulgora"].length==20000,
   "Gaia must use its planned side route from Fulgora")
 check(roads["nauvis-gaia"]==nil,"Gaia must not keep its source shortcut from Nauvis")
-check(members.Gaia=="calidus","Gaia must have its planned Calidus membership")
+check(members.Gaia=="vibrant",
+  "Gaia belongs to Vibrant, its route starts at Fulgora")
 check(roads["nexus-solaris"]~=nil,"External boss world lost its lifeline")
 check(roads["external-internal"]==internal,
   "Source-only special network was destroyed")
