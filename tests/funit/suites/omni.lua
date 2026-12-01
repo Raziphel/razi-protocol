@@ -101,8 +101,10 @@ return function(runner)
 		for name, values in pairs(expected) do
 			local technology = prototypes.technology[name]
 			runner.assert(technology, "no technology " .. name)
-			runner.assert(technology.research_unit_count == values.count,
-				name .. " costs " .. tostring(technology.research_unit_count) .. " units")
+			-- The difficulty level scales the price (Nightmare x1.75).
+			local planned = math.floor(values.count * game.difficulty_settings.technology_price_multiplier + 0.5)
+			runner.assert(technology.research_unit_count == planned,
+				name .. " costs " .. tostring(technology.research_unit_count) .. " units instead of " .. planned)
 			runner.assert(same_set(values.recipes, recipe_unlocks(technology)),
 				name .. " does not unlock the planned recipes")
 			local found_cards = {}
