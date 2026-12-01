@@ -35,6 +35,15 @@ local function make_world(options)
 			prerequisites = { "fi_stage_tech" },
 			unit = { ingredients = { { name = "logistic-science-pack", amount = 2 } } },
 		},
+		["fi_modules_5_tech"] = { prerequisites = {} },
+		["fi_modules_6_tech"] = {
+			prerequisites = { "fi_modules_5_tech" },
+			unit = { ingredients = { { "production-science-pack", 1 } } },
+		},
+		["fi_modules_7_tech"] = {
+			prerequisites = { "fi_modules_6_tech" },
+			unit = { ingredients = { { "production-science-pack", 1 } } },
+		},
 		["fi_ki_science"] = {
 			prerequisites = {},
 			unit = { ingredients = { { "automation-science-pack", 1 } } },
@@ -54,6 +63,10 @@ local function make_world(options)
 		["gr_stage_tech"] = {
 			prerequisites = { "el_early_tech" },
 			unit = { ingredients = { { "automation-science-pack", 1 } } },
+		},
+		["gr_compact_fusion_tech"] = {
+			prerequisites = { "gr_stage_tech" },
+			unit = { ingredients = { { "production-science-pack", 1 } } },
 		},
 		["gr_x"] = {
 			prerequisites = { "gr_stage_tech" },
@@ -144,6 +157,12 @@ check(ingredient_count(techs["fi_x"], "solaris-tech-card") == 1, "child fission 
 check(ingredient_count(techs["fi_x"], "logistic-science-pack") == 1, "named vanilla pack preserved")
 check(has_prerequisite(techs["fi_stage_tech"], "planet-discovery-castra"), "fission root follows Castra")
 check(not has_prerequisite(techs["fi_x"], "planet-discovery-castra"), "fission child keeps its stage prerequisite")
+check(has_prerequisite(techs["fi_modules_6_tech"], "gr_compact_fusion_tech"),
+	"sixth fission modules follow compact fusion")
+for _, name in ipairs({ "fi_modules_6_tech", "fi_modules_7_tech" }) do
+	check(ingredient_count(techs[name], "solaris-tech-card") == 0, name .. " with a gravitation ancestor gets no Solaris card")
+	check(not has_prerequisite(techs[name], "planet-discovery-castra"), name .. " with a gravitation ancestor gets no Castra gate")
+end
 check(has_prerequisite(techs["fu_ki_tech"], "planet-discovery-ribbonia"), "fusion root with fission prerequisite follows Ribbonia")
 check(ingredient_count(techs["fu_ki_tech"], "vibrant-tech-card") == 1, "fusion card added")
 check(ingredient_count(techs["fu_x"], "vibrant-tech-card") == 1, "existing fusion card is not duplicated")
@@ -163,6 +182,8 @@ lab_inputs.data_final_fixes()
 check(ingredient_count(techs["fi_stage_tech"], "solaris-tech-card") == 1, "second call does not duplicate fission card")
 check(ingredient_count(techs["fu_x"], "vibrant-tech-card") == 1, "second call does not duplicate fusion card")
 check(#techs["fi_stage_tech"].prerequisites == 2, "second call does not duplicate fission gate")
+check(#techs["fi_modules_6_tech"].prerequisites == 2,
+	"second call does not duplicate the compact fusion prerequisite")
 
 for _, lab_name in ipairs({ "biolab", "kr-advanced-lab", "thermodynamics-lab", "pressure-lab", "kr-singularity-lab" }) do
 	check(has_input(labs[lab_name], "fi_ki_science"), "fission KI input in " .. lab_name)

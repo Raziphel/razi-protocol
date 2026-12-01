@@ -82,28 +82,22 @@ function M.witness_status(force,refresh)
  local locations={}
  local found={}
  local total=#M.witness_systems
- local known=force and force.get_entity_count
-  and force.get_entity_count("radar")
- if known==0 then
-  for _,system in ipairs(M.witness_systems) do
-   locations[#locations+1]={system=system}
-  end
-  if cache then
-   cache[index]={tick=tick,active=0,total=total,locations=locations}
-  end
-  return 0,total,locations
- end
  for _,surface in pairs(game and game.surfaces or {}) do
   local planet=surface.planet
   local system=planet and galactic_catalog.system(planet.name)
   if system and not found[system]
+   and surface.count_entities_filtered
    and surface.find_entities_filtered then
-   for _,entity in pairs(surface.find_entities_filtered{
-     name="radar",force=force}) do
-    if entity.valid and (entity.energy or 0)>0 then
-     ---@diagnostic disable-next-line: need-check-nil
-     found[system]=planet.name
-     break
+   local count=surface.count_entities_filtered{
+    type="radar",force=force,limit=1}
+   if count~=0 then
+    for _,entity in pairs(surface.find_entities_filtered{
+      type="radar",force=force}) do
+     if entity.valid and (entity.energy or 0)>0 then
+      ---@diagnostic disable-next-line: need-check-nil
+      found[system]=planet.name
+      break
+     end
     end
    end
   end
@@ -423,6 +417,9 @@ function M.restore_pending()
  end
 end
 function M.forces_merged(event)
+ if storage and storage.razi_convergence_witness and event then
+  storage.razi_convergence_witness[event.source_index]=nil
+ end
  local saved=storage.razi_convergence
  if not saved then return end
  local source=saved[event.source_index]

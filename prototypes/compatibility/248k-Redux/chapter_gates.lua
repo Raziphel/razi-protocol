@@ -63,6 +63,27 @@ local function has_stage_prerequisite(technology, prefix)
 	return false
 end
 
+local function has_ancestor_prefix(start, prefix, seen)
+	local technology = technologies()[start]
+	if not technology then
+		return false
+	end
+
+	seen = seen or {}
+	if seen[start] then
+		return false
+	end
+	seen[start] = true
+
+	for _, prerequisite in ipairs(technology.prerequisites or {}) do
+		if prerequisite:sub(1, #prefix) == prefix or has_ancestor_prefix(prerequisite, prefix, seen) then
+			return true
+		end
+	end
+
+	return false
+end
+
 local function has_ingredient(ingredients, name)
 	for _, ingredient in ipairs(ingredients or {}) do
 		if (ingredient.name or ingredient[1]) == name then
@@ -104,6 +125,20 @@ local function add_gate(technology_name, gate_name)
 	return true
 end
 
+local function add_prerequisite(technology_name, prerequisite_name)
+	local technology = technologies()[technology_name]
+	local prerequisite = technologies()[prerequisite_name]
+	if not (technology and prerequisite)
+		or ancestor(technology_name, prerequisite_name)
+		or ancestor(prerequisite_name, technology_name) then
+		return false
+	end
+
+	technology.prerequisites = technology.prerequisites or {}
+	technology.prerequisites[#technology.prerequisites + 1] = prerequisite_name
+	return true
+end
+
 local function note(message)
 	if log then
 		log("razi-protocol: 248k: " .. message)
@@ -136,19 +171,23 @@ local function process_stage(stage)
 	local new_gates = {}
 	for _, name in ipairs(names) do
 		local technology = techs[name]
-		if technology.unit and only_in_lab(technology.unit.ingredients, stage.own_lab) then
-			note(name .. " keeps its packs: only " .. stage.own_lab .. " researches it")
-		elseif technology.unit then
-			technology.unit.ingredients = technology.unit.ingredients or {}
-			Science.add_pack(technology.unit.ingredients, stage.card, 1)
-			if has_ingredient(technology.unit.ingredients, stage.card) then
-				with_card = with_card + 1
+		if stage.prefix == "fi_" and has_ancestor_prefix(name, "gr_") then
+			note(name .. " keeps its gravitation path without " .. stage.card .. " or " .. stage.gate)
+		else
+			if technology.unit and only_in_lab(technology.unit.ingredients, stage.own_lab) then
+				note(name .. " keeps its packs: only " .. stage.own_lab .. " researches it")
+			elseif technology.unit then
+				technology.unit.ingredients = technology.unit.ingredients or {}
+				Science.add_pack(technology.unit.ingredients, stage.card, 1)
+				if has_ingredient(technology.unit.ingredients, stage.card) then
+					with_card = with_card + 1
+				end
 			end
-		end
 
-		if not has_stage_prerequisite(technology, stage.prefix)
-			and add_gate(name, stage.gate) then
-			new_gates[#new_gates + 1] = name
+			if not has_stage_prerequisite(technology, stage.prefix)
+				and add_gate(name, stage.gate) then
+				new_gates[#new_gates + 1] = name
+			end
 		end
 	end
 
@@ -160,6 +199,11 @@ end
 function M.data_final_fixes()
 	if not (mods and mods["248k-Redux"]) then
 		return
+	end
+
+	-- The sixth fission module tier needs compact fusion data (248k-Redux/prototypes/248k_techs.lua:1692,3174).
+	if add_prerequisite("fi_modules_6_tech", "gr_compact_fusion_tech") then
+		note("fi_modules_6_tech follows gr_compact_fusion_tech")
 	end
 
 	for _, stage in ipairs(stages) do

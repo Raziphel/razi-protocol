@@ -184,10 +184,10 @@ raw["assembling-machine"] = {
 	["bioluminescent-bound"] = {bioluminescent = true},
 	["gravity-bound"] = {surface_conditions = {{property = "gravity", min = 8, max = 9}}},
 	["bioluminescent-gravity-bound"] = {bioluminescent = true},
-	["near"] = {surface_conditions = {{property = "pressure", min = 1000, max = 4000}}},
-	["bioluminescent-near"] = {bioluminescent = true},
-	["free"] = {},
-	["bioluminescent-free"] = {bioluminescent = true},
+	["fast-transport-belt"] = {surface_conditions = {{property = "pressure", min = 1000, max = 4000}}},
+	["bioluminescent-fast-transport-belt"] = {bioluminescent = true},
+	["transport-belt"] = {},
+	["bioluminescent-transport-belt"] = {bioluminescent = true},
 	["agricultural"] = {surface_conditions = {{property = "gravity", min = 8, max = 9}}},
 	["bioluminescent-agricultural"] = {bioluminescent = true},
 	["done"] = {surface_conditions = {{property = "pressure", min = 800000}}},
@@ -196,8 +196,8 @@ raw["assembling-machine"] = {
 raw.recipe = {
 	["bioluminescent-bound"] = infusion(),
 	["bioluminescent-gravity-bound"] = infusion(),
-	["bioluminescent-near"] = infusion(),
-	["bioluminescent-free"] = infusion(),
+	["bioluminescent-fast-transport-belt"] = infusion(),
+	["bioluminescent-transport-belt"] = infusion(),
 	-- written by hand by Tenebris for the copy, not the bioinfusion of it
 	["bio-agricultural"] = {categories = {"crafting"}, ingredients = {}},
 	["bioluminescent-agricultural"] = {categories = {"crafting"}, ingredients = {}},
@@ -206,7 +206,7 @@ raw.recipe = {
 raw.technology = {
 	["bio-tech"] = {effects = {
 		{type = "unlock-recipe", recipe = "bioluminescent-bound"},
-		{type = "unlock-recipe", recipe = "bioluminescent-free"},
+		{type = "unlock-recipe", recipe = "bioluminescent-transport-belt"},
 		{type = "unlock-recipe", recipe = "bioluminescent-gravity-bound"},
 		{type = "unlock-recipe", recipe = "bioluminescent-agricultural"},
 		{type = "nothing"},
@@ -219,45 +219,120 @@ local recipes = raw.recipe
 check(recipes["bioluminescent-bound"].hidden == true and recipes["bioluminescent-bound"].enabled == false,
 	"The recipe of a copy whose base needs another pressure was not hidden")
 check(recipes["bioluminescent-gravity-bound"].hidden == true, "The recipe of a copy whose base needs another gravity stayed")
-check(recipes["bioluminescent-near"].hidden == nil, "A copy whose base works on Tenebris was hidden")
-check(recipes["bioluminescent-free"].hidden == nil, "A copy whose base has no conditions was hidden")
+check(recipes["bioluminescent-fast-transport-belt"].hidden == nil,
+	"A selected copy whose base works on Tenebris was hidden")
+check(recipes["bioluminescent-transport-belt"].hidden == nil,
+	"A selected copy whose base has no conditions was hidden")
 check(recipes["bioluminescent-agricultural"].hidden == nil, "A recipe written by hand for a copy was hidden")
 ---@type any
 local effects = raw.technology["bio-tech"].effects
-check(#effects == 3 and effects[1].recipe == "bioluminescent-free" and effects[2].recipe == "bioluminescent-agricultural"
+check(#effects == 3 and effects[1].recipe == "bioluminescent-transport-belt"
+	and effects[2].recipe == "bioluminescent-agricultural"
 	and effects[3].type == "nothing", "The unlocks of the hidden recipes were not removed, or others were")
 check(logged("can no longer be made: its base cannot work on Tenebris") == 2, "Expected a line for each of the two hidden recipes")
-check(logged("bioluminescent-done") == 0, "A recipe that was hidden already was logged")
+check(recipes["bioluminescent-done"].enabled == false
+	and logged("bioluminescent-done can no longer be made") == 0,
+	"An already-hidden recipe was reported as newly blocked by its base's surface conditions")
+
+-- only selected bases keep their bioluminescent copies
+raw = tenebris_world()
+raw["transport-belt"] = {
+	["transport-belt"] = {},
+	["bioluminescent-transport-belt"] = {bioluminescent = true},
+}
+raw["assembling-machine"] = {
+	["stone-furnace"] = {},
+	["bioluminescent-stone-furnace"] = {bioluminescent = true},
+	["kr-fusion-reactor"] = {},
+	["bioluminescent-kr-fusion-reactor"] = {bioluminescent = true},
+}
+raw.furnace = {
+	["ai-trainer"] = {},
+	["bioluminescent-ai-trainer"] = {bioluminescent = true},
+}
+raw.item = {
+	["bioluminescent-transport-belt"] = {place_result = "bioluminescent-transport-belt"},
+	["bioluminescent-stone-furnace"] = {place_result = "bioluminescent-stone-furnace"},
+	["bioluminescent-ai-trainer"] = {place_result = "bioluminescent-ai-trainer"},
+}
+raw["item-with-entity-data"] = {
+	["bioluminescent-kr-fusion-reactor"] = {place_result = "bioluminescent-kr-fusion-reactor"},
+}
+raw.recipe = {
+	["bioluminescent-transport-belt"] = infusion(),
+	["bioluminescent-stone-furnace"] = infusion(),
+	["bioluminescent-kr-fusion-reactor"] = infusion(),
+	["bioluminescent-ai-trainer"] = infusion(),
+	["bio-agricultural-tower"] = {categories = {"crafting"}, enabled = true},
+}
+raw.technology = {bio = {effects = {
+	{type = "unlock-recipe", recipe = "bioluminescent-transport-belt"},
+	{type = "unlock-recipe", recipe = "bioluminescent-stone-furnace"},
+	{type = "unlock-recipe", recipe = "bioluminescent-kr-fusion-reactor"},
+	{type = "unlock-recipe", recipe = "bioluminescent-ai-trainer"},
+	{type = "unlock-recipe", recipe = "bio-agricultural-tower"},
+}}}
+copies.data_final_fixes()
+recipes = raw.recipe
+---@type any
+local belt = recipes["bioluminescent-transport-belt"]
+check(belt.hidden == nil and belt.enabled == nil, "A selected base's copy recipe was changed")
+check(raw["transport-belt"]["bioluminescent-transport-belt"].hidden_in_factoriopedia == nil
+	and raw.item["bioluminescent-transport-belt"].hidden_in_factoriopedia == nil,
+	"A selected base's copy stayed visible in Factoriopedia")
+for _, name in ipairs({"stone-furnace", "kr-fusion-reactor", "ai-trainer"}) do
+	local copy_name = "bioluminescent-" .. name
+	check(recipes[copy_name].hidden == true and recipes[copy_name].enabled == false,
+		"The recipe for " .. name .. " was not hidden")
+	---@type any
+	local entity = raw["assembling-machine"][copy_name] or raw.furnace[copy_name]
+	check(entity and entity.hidden_in_factoriopedia == true, "The entity copy of " .. name .. " was removed or stayed visible")
+	---@type any
+	local item = raw.item[copy_name] or raw["item-with-entity-data"][copy_name]
+	check(item and item.hidden_in_factoriopedia == true, "The item copy of " .. name .. " was removed or stayed visible")
+end
+check(recipes["bio-agricultural-tower"].enabled == true and recipes["bio-agricultural-tower"].hidden == nil,
+	"Tenebris' hand-written bio-agricultural-tower recipe was changed")
+local selection_summary = "bioluminescent copy recipes: 1 kept, 3 hidden"
+check(logged(selection_summary) == 1, "The kept and hidden recipe counts were not logged")
+check(#raw.technology.bio.effects == 2 and raw.technology.bio.effects[1].recipe == "bioluminescent-transport-belt"
+	and raw.technology.bio.effects[2].recipe == "bio-agricultural-tower",
+	"Unlocks of hidden copies stayed, or a kept/manual unlock was removed")
+copies.data_final_fixes()
+check(logged(selection_summary) == 1, "A second pass logged a change after the copies were already hidden")
 
 -- ingredients nothing makes
 raw = tenebris_world()
 raw["assembling-machine"] = {
-	["gone"] = {}, ["bioluminescent-gone"] = {bioluminescent = true},
-	["made"] = {}, ["bioluminescent-made"] = {bioluminescent = true},
-	["shown"] = {}, ["bioluminescent-shown"] = {bioluminescent = true},
-	["wet"] = {}, ["bioluminescent-wet"] = {bioluminescent = true},
+	["transport-belt"] = {}, ["bioluminescent-transport-belt"] = {bioluminescent = true},
+	["fast-transport-belt"] = {}, ["bioluminescent-fast-transport-belt"] = {bioluminescent = true},
+	["express-transport-belt"] = {}, ["bioluminescent-express-transport-belt"] = {bioluminescent = true},
+	["cargo-wagon"] = {}, ["bioluminescent-cargo-wagon"] = {bioluminescent = true},
 }
 raw.item = {
 	gone = {hidden = true}, made = {hidden = true}, shown = {}, wet = {hidden = true},
 }
 raw.recipe = {
-	["bioluminescent-gone"] = infusion({{type = "item", name = "gone", amount = 1}}),
-	["bioluminescent-made"] = infusion({{type = "item", name = "made", amount = 1}}),
-	["bioluminescent-shown"] = infusion({{type = "item", name = "shown", amount = 1}}),
-	["bioluminescent-wet"] = infusion({{type = "fluid", name = "wet", amount = 1}}),
+	["bioluminescent-transport-belt"] = infusion({{type = "item", name = "gone", amount = 1}}),
+	["bioluminescent-fast-transport-belt"] = infusion({{type = "item", name = "made", amount = 1}}),
+	["bioluminescent-express-transport-belt"] = infusion({{type = "item", name = "shown", amount = 1}}),
+	["bioluminescent-cargo-wagon"] = infusion({{type = "fluid", name = "wet", amount = 1}}),
 	["make-made"] = {results = {{type = "item", name = "made", amount = 1}}},
 	["hidden-make-gone"] = {hidden = true, results = {{type = "item", name = "gone", amount = 1}}},
 	["fluid-gone"] = {results = {{type = "fluid", name = "gone", amount = 1}}},
 }
-raw.technology = {["t"] = {effects = {{type = "unlock-recipe", recipe = "bioluminescent-gone"}}}}
+raw.technology = {["t"] = {effects = {{type = "unlock-recipe", recipe = "bioluminescent-transport-belt"}}}}
 copies.data_final_fixes()
 recipes = raw.recipe
-check(recipes["bioluminescent-gone"].hidden == true and recipes["bioluminescent-gone"].enabled == false,
+check(recipes["bioluminescent-transport-belt"].hidden == true
+	and recipes["bioluminescent-transport-belt"].enabled == false,
 	"The recipe asking for an item nothing makes was not hidden")
 check(#raw.technology["t"].effects == 0, "The unlock of the hidden recipe stayed")
-check(recipes["bioluminescent-made"].hidden == nil, "An item that a visible recipe makes counted as lost")
-check(recipes["bioluminescent-shown"].hidden == nil, "An item that is not hidden counted as lost")
-check(recipes["bioluminescent-wet"].hidden == nil, "A fluid ingredient counted as lost")
+check(recipes["bioluminescent-fast-transport-belt"].hidden == nil,
+	"An item that a visible recipe makes counted as lost")
+check(recipes["bioluminescent-express-transport-belt"].hidden == nil,
+	"An item that is not hidden counted as lost")
+check(recipes["bioluminescent-cargo-wagon"].hidden == nil, "A fluid ingredient counted as lost")
 check(logged("its ingredient gone is hidden and no recipe makes it") == 1, "Expected one line for the lost ingredient")
 
 -- no Tenebris, no copies, no tables

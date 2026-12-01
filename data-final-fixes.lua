@@ -114,7 +114,10 @@ require("prototypes.industry.exchanges.modded_planet_exchanges").data_final_fixe
 -- Handoffs between neighbouring systems, then placement of two mod technologies.
 require("prototypes.technology.gates.regional_research_bridges").data_final_fixes()
 require("prototypes.technology.gates.galactic_mod_research").data_final_fixes()
+require("prototypes.compatibility.foliax.chapter_gates").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.chapter_gates").data_final_fixes()
+require("prototypes.compatibility.248k-Redux.machine_prerequisites").data_final_fixes()
+require("prototypes.compatibility.Krastorio2-spaced-out.fusion_gate").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.lab_inputs").data_final_fixes()
 require("prototypes.compatibility.exotic-space-industries-razi.chapter_gates").data_final_fixes()
 require("prototypes.compatibility.mech-armor-expanded.chapter_gates").data_final_fixes()
@@ -281,6 +284,8 @@ require("prototypes.balance.common.promethium_research_data").data_final_fixes()
 -- The metallurgic science pack research also unlocks the oxide asteroid crushing, so calcite comes from orbit at home
 -- once the player has been to Vulcanus. After the gates, which may move unlocks, before the menu pass.
 require("prototypes.balance.space-age.space_calcite").data_final_fixes()
+require("prototypes.balance.ribbonia.beacon").data_final_fixes()
+require("prototypes.balance.planetaris-arig.solar_power").data_final_fixes()
 
 -- Mech Armor Expanded: its three tiers get grids, inventory and resistances between mech armor and the armor of the
 -- pack. After every mod that changes armor resistances (Krastorio 2 Spaced Out, cr-extras, maraxsis).
@@ -320,9 +325,10 @@ require("prototypes.difficulty.biological_machines_difficulty").data_final_fixes
 require("prototypes.difficulty.razi_map_preset").data_final_fixes()
 
 -- Repairs of mistakes in other mods, as the last step: they see the final prototypes of every pass above.
-require("prototypes.fixes.init").data_final_fixes()
+require("prototypes.compatibility.Moshine.magnet_foundry").data_final_fixes()
+require("prototypes.compatibility.nuclear-steps.impossible_discoveries").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.purifier_nauvis").data_final_fixes()
-require("prototypes.compatibility.248k-Redux.robo_ports").data_final_fixes()
+require("prototypes.fixes.init").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.white_hole").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.power_caps").data_final_fixes()
 require("prototypes.compatibility.exotic-space-industries-razi.power_caps").data_final_fixes()
@@ -358,6 +364,7 @@ require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
 -- Infinite research continues on system cards after its fifth level. The last pass: it copies research, and the repairs
 -- above change research by name.
 require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
+require("prototypes.industry.cards.deep_space_nexus_gate").data_final_fixes()
 
 require("prototypes.compatibility.aai-loaders.planet_tiers").data_final_fixes()
 -- After planet_tiers: the iridescent loader runs on power only from there.
@@ -366,3 +373,5 @@ require("prototypes.balance.IridescentIndustry.loader_recipe").data_final_fixes(
 -- The prototypes of nexus-bosses (copies of enemies, the nests of Nexus, the routes of the warp drive behind the trials), as the
 -- very last step: they see our final enemies and the final technologies of Nexus (data.lua says why we make them).
 if mods["nexus-bosses"] then require("__nexus-bosses__/prototypes/init") end
+
+require("prototypes.difficulty.short_spoilage").data_final_fixes()

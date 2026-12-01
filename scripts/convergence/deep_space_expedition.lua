@@ -7,16 +7,19 @@ local M={}
 local candidates={
   "solar-system-edge",
   "nexus","shattered-planet",
-  "black-hole-approach","black-hole","oort-cloud","sol",
+  "black-hole-approach","black-hole",
   -- Optional expedition arms. They become mandatory IF actually installed
   -- and linked to the same traversable Deep Space route graph.
-  "skewer_shattered_planet","skewer_lost_beyond",
+  "skewer_shattered_planet",
   "calidus-bellicos-stargate-calidus",
   "aegis-inner-edge","point-warden","aegis-outer-edge",
   "calidus-bellicos-stargate-bellicos"
 }
 M.candidates=candidates
 
+local excluded={
+  ["oort-cloud"]=true,sol=true,skewer_lost_beyond=true
+}
 local targets_cache
 -- Planets are space locations; LuaPrototypes has no separate planet table.
 local function location(name)
@@ -71,6 +74,7 @@ function M.targets()
   local results={}
   local included={}
   local function include(name)
+    if excluded[name] then return end
     if included[name] then return end
     local proto=location(name)
     -- Runtime LuaSpaceLocationPrototype does not expose the data-stage

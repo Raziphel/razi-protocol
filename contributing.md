@@ -56,6 +56,8 @@ Past about 500 lines a file is split by meaning. Moves and splits go in their ow
 - CI (`check`: Lua 5.2 syntax, luacheck, emmylua_check against the Factorio API, `changelog.txt` format, Lua tests) must be green before merging.
 - `Load` (`.github/workflows/load.yml`) loads the mod with its dependencies in a headless game on Normal and Nightmare when a pull request changes code, data, settings or locale; a pull request from a fork gets no mod download and skips it. It then runs the tests of `tests/funit/`. `tests/load/run.sh` runs the same checks locally and fails on new warnings in the game log; put known lines from other mods in `tests/load/log-allowed.txt` with a reason. A nightly run also loads the optional mods of `tests/load/optional-mods.txt` on Normal; once a week, each mod in that file is loaded on its own as well. Add a mod there when razi gets code for it.
 
+`pelagos` and `dea-dia-system` have no 2.1 release; their compatibility is checked only in the pack.
+
 ## Story text
 
 Story text is written in `locale/en/story-*.cfg` and tried in the game in writer mode. See [docs/writing-guide.md](docs/writing-guide.md); the list of slots is [docs/story-slots.md](docs/story-slots.md), built by `lua tools/story_slots.lua --write`.

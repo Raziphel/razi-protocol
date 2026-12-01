@@ -102,4 +102,9 @@ function M.invalidate(force)
     storage.razi_dyson_status[force.index or force.name or 0]=nil
   end
 end
+function M.forces_merged(event)
+  if storage and storage.razi_dyson_status and event then
+    storage.razi_dyson_status[event.source_index]=nil
+  end
+end
 return M

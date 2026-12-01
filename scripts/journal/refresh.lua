@@ -54,6 +54,9 @@ function M.on_removed(index)
   if storage.razi_expedition_journal then
     storage.razi_expedition_journal[index]=nil
   end
+  if storage.razi_journal_search_names then
+    storage.razi_journal_search_names[index]=nil
+  end
 end
 local function refresh_force(force)
   if not force then return end

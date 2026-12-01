@@ -77,4 +77,10 @@ check(not journal.matches_query(quest,"вулкан",names.names(1)),"Search exc
 
 names.reset()
 check(names.names(1)==nil and storage.razi_journal_search_names==nil,"Reset should clear the cache")
+storage.razi_journal_search_names={[1]={stamp="",names={},pending={}},[2]={stamp="",names={},pending={}}}
+journal.on_removed(1)
+check(storage.razi_journal_search_names[1]==nil
+	and storage.razi_journal_search_names[2]~=nil,
+	"Removing a player should clear only that player's translated-name cache")
+names.reset()
 print("journal search names ok")

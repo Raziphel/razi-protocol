@@ -209,7 +209,7 @@ local function qualified_ark(platform)
   local surface=platform.surface
   if not (surface and surface.count_entities_filtered) then return false end
   local force=platform.force
-  return surface.count_entities_filtered{name="thruster",force=force}>=3
+  return surface.count_entities_filtered{type="thruster",force=force}>=3
     and surface.count_entities_filtered{type="ammo-turret",force=force}>=4
     and surface.count_entities_filtered{type="assembling-machine",force=force}>=2
 end

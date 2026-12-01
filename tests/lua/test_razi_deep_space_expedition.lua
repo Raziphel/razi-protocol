@@ -45,8 +45,8 @@ local pilot={name="Pioneer",valid=true,force=f1,controller_type=1,
  character={valid=true,surface={platform=craft}}}
 game.connected_players={pilot}
 local done,total,stops,chart=m.status(f1) -- luacheck: ignore 311
-check(chart and total==#endpoints and done==0,
-	"All nine real connected stops, including optional branches, must be required")
+check(chart and total==#endpoints-3 and done==0,
+	"The three excluded arms must not count as required destinations")
 check(not m.observe({valid=true,force=f1,character=nil}),
  "Uncrewed travel must not record")
 pilot.controller_type=9
@@ -68,23 +68,25 @@ local other={valid=true,force=f1,name="Teammate",controller_type=1,
  character={valid=true,surface={platform=craft}}}
 for _,id in ipairs(endpoints) do
  craft.space_location={name=id}
- if id~="solar-system-edge" and id~="nexus" then
+ if id=="oort-cloud" or id=="sol" or id=="skewer_lost_beyond" then
+	check(not m.observe(other),"Excluded destination must not count: "..id)
+ elseif id~="solar-system-edge" and id~="nexus" then
   check(m.observe(other),"Team members can complete remaining stop: "..id)
  end
 end
 done,total,stops,chart=m.status(f1) -- luacheck: ignore 311
-check(done==total and total==#endpoints,
+check(done==total and total==#endpoints-3,
  "All installed connected destinations must be visited")
 for _,row in ipairs(stops) do
  check(row.visited,"Every required destination must have a permanent crew record")
 end
 check(m.status(f2)==0,"Independent force must not inherit visits")
 m.forces_merged{source_index=1,destination=f2}
-check(select(1,m.status(f2))==#endpoints,
+check(select(1,m.status(f2))==#endpoints-3,
  "Merging multiplayer forces retains all expedition receipts")
 check(storage.razi_deep_space_visits[1]==nil,
  "Source force expedition record must be removed after merge")
 craft.valid=false
-check(select(1,m.status(f2))==#endpoints,
- "Destroying a previously visited ship must not erase the expedition history")
+check(select(1,m.status(f2))==#endpoints-3,
+	"Destroying a previously visited ship must not erase the expedition history")
 print("Deep Space expedition: chart eligibility, crew, optional routes, remote view, force merge passed")

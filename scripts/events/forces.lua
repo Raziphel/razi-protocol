@@ -7,6 +7,7 @@ local story = require("lib.story")
 local story_dispatch = story.dispatch
 local spoiler_fog = require("scripts.journal.spoiler_fog")
 local convergence = require("scripts.convergence.convergence")
+local dyson_runtime = require("scripts.dyson.runtime")
 
 local forces = {}
 
@@ -31,6 +32,7 @@ function forces.register(events)
 		great_projects.forces_merged(event)
 		deep_expedition.forces_merged(event)
 		convergence.forces_merged(event)
+		dyson_runtime.forces_merged(event)
 		story_dispatch.forces_merged(event)
 		spoiler_fog.on_forces_merged(event)
 		razi_journal.forces_merged(event)

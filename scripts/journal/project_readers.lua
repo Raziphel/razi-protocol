@@ -172,7 +172,7 @@ local function great_project_reader(parent,player,width,id,status) -- luacheck: 
   else
     local candidate=parent.add{type="label",
       caption=L("project-ark-requirements",
-        tostring(great_projects.ark_weight))}
+        tostring(math.floor(great_projects.ark_weight/1000)))}
     candidate.style.single_line=false
     candidate.style.maximal_width=width
     if detail then

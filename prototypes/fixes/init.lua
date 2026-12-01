@@ -66,6 +66,13 @@ local repairs = {
 	require("prototypes.fixes.VehicleWagon2.no_item_spiders"),
 	require("prototypes.fixes.yi_railway.fuel_fluid_results"),
 	require("prototypes.fixes.planet-rabbasca.ears_lab_inputs"),
+	require("prototypes.fixes.common.machine_prerequisites"),
+	require("prototypes.fixes.upgraded-rocket-turrets.mk4_upgrade"),
+	require("prototypes.fixes.Solar-Halo.charged_recipes"),
+	require("prototypes.fixes.common.dead_recipes"),
+	require("prototypes.fixes.planet-ferrum.fabricator_modules"),
+	require("prototypes.fixes.biological-machines-planet-balack.beacon_modules"),
+	require("prototypes.fixes.common.roboport_space"),
 	-- Last: the repairs above may hide technologies too.
 	require("prototypes.fixes.common.hidden_prerequisites"),
 }

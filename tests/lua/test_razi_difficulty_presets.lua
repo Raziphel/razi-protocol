@@ -117,7 +117,7 @@ local map_levers={
   ["razi-science-demand"]={"light","normal","intensive","grueling"},
   ["razi-evolution-speed"]={"slow","normal","accelerated","runaway"},
   ["razi-rocket-launch-cost"]={"economical","normal","costly","punishing"},
-  ["razi-factory-throughput"]={"boosted","normal","constrained","strained"},
+  ["razi-factory-throughput"]={"boosted","normal","normal","normal"},
   ["razi-fortification-durability"]={"reinforced","normal","fragile","brittle"},
 }
 for name,row in pairs(map_levers) do

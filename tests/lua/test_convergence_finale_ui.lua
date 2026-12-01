@@ -32,7 +32,16 @@ rawset(_G,"remote",{interfaces={["nexus-bosses"]={get_state=true}},
 -- A powered radar in each of the seven star systems.
 local radar_surface=function(world)
   return {valid=true,planet={name=world},
-    find_entities_filtered=function() return {{valid=true,energy=1}} end}
+    count_entities_filtered=function(filter)
+      check(filter.type=="radar" and filter.force==force and filter.limit==1,
+        "The Convergence page should count radars by type")
+      return 1
+    end,
+    find_entities_filtered=function(filter)
+      check(filter.type=="radar" and filter.force==force and filter.limit==nil,
+        "The Convergence page should search radars by type")
+      return {{valid=true,energy=1}}
+    end}
 end
 game.surfaces={}
 for _,world in ipairs({"nauvis","vulcanus","gleba","fulgora","muria","cubium",

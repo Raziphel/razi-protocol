@@ -65,6 +65,11 @@ ok(queries==6,"Cache did not refresh at ten seconds")
 runtime.invalidate(force)
 runtime.snapshot(force)
 ok(queries==9,"Explicit Stellar Works refresh failed")
+ok(storage.razi_dyson_status[force.index]~=nil,
+ "A refreshed snapshot should be saved by force index")
+runtime.forces_merged({source_index=force.index,destination_index=9})
+ok(storage.razi_dyson_status[force.index]==nil,
+ "Merging forces should clear the donor's Dyson status snapshot")
 local unsupported=runtime.inspect(force,surfaces,{item={},entity={}})
 ok(not unsupported.physical_available and unsupported.receivers==nil,
  "No source receiver prototypes must mean unavailable, not zero")

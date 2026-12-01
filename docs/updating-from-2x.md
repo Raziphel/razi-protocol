@@ -30,11 +30,15 @@ Your 2.x save keeps working in 3.0. You don't need a new map, and nothing you ha
   - quantum processors, fusion reactors and fusion generators on Arig, which has too much dust for them: machines there lose these recipes;
   - matter to quartz, matter to bones and hot hydrogen from ammonia, which are hidden while Recipe loops is on Closed (the default on Normal);
   - the Krastorio 2 crusher recipes that destroy an item which also has a real crushing recipe: bones, fossil larvae, wasp eggs, Crucible skarn, rocket chunks and four kinds of asteroid chunk;
-  - the bioluminescent copies of Tenebris: copies of machines that cannot work on Tenebris can no longer be made, and the copies you have built keep working.
+  - the bioluminescent copies of Tenebris: only copies of base game, Space Age and Krastorio 2 machines can still be made; a bioinfusor set to another copy stops, and the copies you have built keep working;
+  - Solar Halo charged recipes now open with the Module specialization technology; charged copies of Ferrum dock, module-upgrade and Panglia hidden modules are hidden, and machines set to them stop;
+  - the 248k white hole can no longer be researched or built; white holes you have built stay idle, and their item-doubling recipes are off;
+  - some modded roboports now need at least 5 pressure, like the vanilla roboport, so they cannot be placed on space platforms; roboports already built there stay in the save;
+  - the Moshine magnet is cast in a foundry; an electromagnetic plant can no longer make it.
 - **System tech cards** now also need Krastorio 2 research data. Start making it.
 - **Asteroid collectors** without a filter also pick up the new kinds of asteroid chunks. Set filters.
 - **Enemies and Fulgora Replicators.** Fulgora Replicators is optional. If you add it to a save, its islands appear only in the new chunks of Fulgora. With it the Electric flying enemies leave Fulgora: the nests that already stand there stay, the new chunks get none, and Corrundum gets Electric nests on Hard and Nightmare only if its surface does not exist yet.
-- **Difficulty.** Your save plays on Normal, which adds no scaling to prices, enemies or machines. Unlike 2.x, Recipe loops is on Closed: some recipes get no productivity and a few are hidden (see Recipes above). The setting can be changed. On Hard and Nightmare, research uses cards made from science packs, so labs wait until you make the cards.
+- **Difficulty.** Your save plays on Normal, which adds no scaling to prices, enemies or machines. Unlike 2.x, Recipe loops is on Closed: some recipes get no productivity and a few are hidden (see Recipes above). The setting can be changed. Items that spoil in under 5 minutes keep their usual spoil time on levels with a spoilage modifier; their displayed time is divided by that modifier. In saves started before this update, the old map modifier remains, so these items spoil more slowly than before.
 - **New: the Expedition Journal.** Open it with the button at the top left or with Ctrl+Shift+J. It has quests and Projects and counts what you have already done.
 
 ## What the update does for you

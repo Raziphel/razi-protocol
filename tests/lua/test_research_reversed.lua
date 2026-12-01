@@ -27,15 +27,24 @@ package.loaded["scripts.journal.journal"] = {
 		on_research_calls = on_research_calls + 1
 	end,
 }
-package.loaded["scripts.projects.platform_projects"] = {}
-package.loaded["scripts.projects.great_projects"] = {}
-package.loaded["scripts.convergence.deep_space_expedition"] = {}
-package.loaded["lib.story"] = {dispatch = {}}
+package.loaded["scripts.projects.platform_projects"] = {forces_merged = function() end}
+package.loaded["scripts.projects.great_projects"] = {forces_merged = function() end}
+package.loaded["scripts.convergence.deep_space_expedition"] = {forces_merged = function() end}
+local dyson_merge_calls = 0
+package.loaded["scripts.dyson.runtime"] = {
+	forces_merged = function(event)
+		dyson_merge_calls = dyson_merge_calls + 1
+		check(event.source_index == 1, "Dyson force merge received the source index")
+	end,
+}
+package.loaded["lib.story"] = {dispatch = {forces_merged = function() end}}
 package.loaded["scripts.journal.spoiler_fog"] = {
 	sync_force = function() end,
 	defer = function() end,
+	on_forces_merged = function() end,
 }
-package.loaded["scripts.convergence.convergence"] = {}
+package.loaded["scripts.convergence.convergence"] = {forces_merged = function() end}
+package.loaded["scripts.journal.journal"].forces_merged = function() end
 
 local force = {name = "player"}
 local registry = {
@@ -52,5 +61,9 @@ reversed({research = {force = force}})
 check(#defer_calls == 1 and defer_calls[1] == force,
 	"reversing research schedules a Journal refresh for the affected force")
 check(on_research_calls == 0, "reversing research must not record a chapter completion")
+
+handlers[defines.events.on_forces_merged]({source_index = 1, destination_index = 2})
+check(dyson_merge_calls == 1,
+	"The force-merge event should clear the Dyson status cache")
 
 print("test_research_reversed: ok")

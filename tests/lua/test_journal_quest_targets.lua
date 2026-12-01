@@ -53,11 +53,58 @@ for _,quest in ipairs(data.quests) do
  end
 end
 
-print("PASS test_journal_quest_targets")
-
 -- Under Krastorio 2 the radar needs green science (kr-sentinel, 200 red + green): its milestone comes after it.
 local radar=assert(data.by_id["nauvis-radar"],"nauvis-radar is missing")
 check(radar.phase=="growth","nauvis-radar must be a growth milestone, not "..tostring(radar.phase))
 local after_green=false
 for _,id in ipairs(radar.requires) do after_green=after_green or id=="green-science" end
 check(after_green,"nauvis-radar must require green-science")
+
+local function same(actual,expected_values)
+ if #actual~=#expected_values then return false end
+ for index,value in ipairs(expected_values) do
+  if actual[index]~=value then return false end
+ end
+ return true
+end
+
+local moved={"panglia-glass","panglia-dna-optics","panglia-fish-dna",
+ "panglia-biter-dna","panglia-demolisher-dna","panglia-pentapod-dna",
+ "panglia-dna","panglia-simulation","panglia-matrix","panglia-sentient"}
+for _,id in ipairs(moved) do
+ check(data.by_id[id].chapter=="vibrant",id.." must belong to Vibrant")
+end
+for _,id in ipairs({"panglia","panglia-panglite","panglia-timewarp"}) do
+ check(data.by_id[id].chapter=="nyxaris",id.." must remain in Nyxaris")
+end
+check(same(data.by_id["panglia-glass"].requires,{"panglia-panglite","fulgora"}),
+ "Panglia glass must wait for Panglia panglite and Fulgora")
+
+local expected_requires={
+ ["muluna"]={"chemical-science"},
+ ["nauvis-fluid-handling"]={"steel"},
+ ["platform"]={"chemical-science"},
+ ["rocket-silo"]={"chemical-science"},
+ ["interstellar-science"]={"muluna","fulgora"},
+ ["military-2"]={"green-science"},
+ ["robot-logistics"]={"chemical-science"},
+}
+for id,requires in pairs(expected_requires) do
+ check(same(data.by_id[id].requires,requires),id.." has incorrect journal prerequisites")
+end
+
+local acts=require("scripts.journal.acts")
+local function assert_act(chapter,index,id,missions)
+ local act=assert(acts.chapters[chapter][index],chapter.." act "..index.." is missing")
+ check(act.id==id,chapter.." act "..index.." must be "..id)
+ check(same(act.missions,missions),chapter.."-"..id.." has the wrong quests")
+end
+assert_act("nyxaris",1,"seed",{"gleba","moshine","apia"})
+assert_act("nyxaris",2,"panglia",{"panglia","panglia-panglite","panglia-timewarp"})
+assert_act("vibrant",1,"arrival",{"vibrant-gate","fulgora","cerys"})
+assert_act("vibrant",2,"belt",{"ribbonia","asteroid-belt","paracelsin"})
+assert_act("vibrant",3,"panglia-glass",{"panglia-glass","panglia-dna-optics"})
+assert_act("vibrant",4,"genetics",{"panglia-fish-dna","panglia-biter-dna",
+ "panglia-demolisher-dna","panglia-pentapod-dna","panglia-dna"})
+assert_act("vibrant",5,"awakening",{"panglia-simulation","panglia-matrix","panglia-sentient"})
+print("PASS test_journal_quest_targets")
