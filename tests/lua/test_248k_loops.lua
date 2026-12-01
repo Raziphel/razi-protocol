@@ -41,6 +41,20 @@ local function fixture(options)
 		fu_burn_dirty_water = recipe({}, { fluid("water", 100) }),
 		fi_strong_acid = recipe({}, { fluid("el_acidic_water", 50), fluid("fi_strong_acid", 100) }),
 		el_usage_acidic_water = recipe({}, { fluid("water", 50), fluid("sulfuric-acid", 100) }),
+		fu_energy_crystal = recipe({}, {
+			item("fu_energy_crystal", 1),
+			fluid("fu_lead_fluid_hot", options.changed_hot_lead and 11 or 10),
+		}),
+		fu_laser_card = recipe({}, { fluid("fu_lead_fluid_hot", 10) }),
+		fu_plasma_card = recipe({}, { fluid("fu_lead_fluid_hot", 10) }),
+		fu_materials_magnet_card = recipe({}, { fluid("fu_lead_fluid_hot", 10) }),
+		gr_magnet = recipe({}, { fluid("fu_lead_fluid_hot", 10) }),
+		gr_plasma_cube = recipe({}, { fluid("fu_lead_fluid_hot", 10) }),
+		fu_materials_magnet = recipe({}, { fluid("fu_lead_fluid_hot", 20) }),
+		fu_exchanger_1 = recipe({}, { fluid("fu_lead_fluid_cold", 50) }),
+		fu_exchanger_2 = recipe({}, { fluid("fu_lead_fluid_cold", 100) }),
+		fu_exchanger_3 = recipe({}, { fluid("fu_lead_fluid_cold", 100) }),
+		fu_exchanger_4 = recipe({}, { fluid("fu_lead_fluid_cold", 100) }),
 		gr_kovarex = recipe({}, { item("fu_space_probe_down_matter", 9) }),
 		gr_kovarex_2 = recipe({}, { item("fu_space_probe_up_matter", 9) }),
 		fu_heat_lead = recipe({}, { fluid("fu_lead_fluid_cold", 100) }),
@@ -81,6 +95,23 @@ check(recipes.fi_strong_acid.results[1].ignored_by_productivity == 50
 check(recipes.el_usage_acidic_water.results[1].ignored_by_productivity == 50
 	and recipes.el_usage_acidic_water.results[2].ignored_by_productivity == 100,
 	"the water and sulfuric acid return stays out of productivity")
+check(recipes.fu_energy_crystal.results[2].ignored_by_productivity == 10,
+	"the energy crystal recipe keeps its returned lead coolant out of productivity")
+for name, amount in pairs({
+	fu_laser_card = 10,
+	fu_plasma_card = 10,
+	fu_materials_magnet_card = 10,
+	gr_magnet = 10,
+	gr_plasma_cube = 10,
+	fu_materials_magnet = 20,
+	fu_exchanger_1 = 50,
+	fu_exchanger_2 = 100,
+	fu_exchanger_3 = 100,
+	fu_exchanger_4 = 100,
+}) do
+	check(recipes[name].results[1].ignored_by_productivity == amount,
+		name .. " keeps its returned lead coolant out of productivity")
+end
 for _, name in ipairs({ "gr_kovarex", "gr_kovarex_2", "fu_heat_lead" }) do
 	check(recipes[name].maximum_productivity == 0, name .. " takes no productivity")
 end
@@ -89,15 +120,17 @@ check(recipes.el_purify_copper.results[2].ignored_by_productivity == nil,
 check(recipes.el_lithium_basic_battery.results[1].ignored_by_productivity == nil
 	and recipes.el_lithium_basic_battery.maximum_productivity == nil,
 	"the lithium battery recipe has no returned ingredient to close")
-check(#support.logs == 15, "each changed returned product and recipe cap is logged")
+check(#support.logs == 26, "each changed returned product and recipe cap is logged")
 
 fix.data_final_fixes()
-check(#support.logs == 15, "a second pass makes no further changes")
+check(#support.logs == 26, "a second pass makes no further changes")
 
-raw = install({ changed_copper = true }, true)
+raw = install({ changed_copper = true, changed_hot_lead = true }, true)
 fix.data_final_fixes()
 check(raw.recipe.el_purify_copper.results[1].ignored_by_productivity == nil,
 	"a changed source amount is left alone")
+check(raw.recipe.fu_energy_crystal.results[2].ignored_by_productivity == nil,
+	"a changed hot-lead amount is left alone")
 
 raw = install(nil, false)
 fix.data_final_fixes()

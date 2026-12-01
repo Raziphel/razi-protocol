@@ -4,6 +4,8 @@ local M = {}
 -- (248k-Redux/prototypes/el_recipes.lua:241-259,1097-1245,1463-1490;
 -- 248k-Redux/prototypes/fi_recipes.lua:952-966; 248k-Redux/prototypes/fu_burner_fluid_recipes.lua:56-67;
 -- 248k-Redux/prototypes/fu_recipes.lua:1730-1738).
+-- The lead-coolant returns are from 248k-Redux 2.1.53 prototypes/fu_recipes.lua:535-628,1303-1317,
+-- 1378-1395,1470-1520,1580-1592; prototypes/gr_recipes.lua:828-866.
 local products = {
 	{ recipe = "el_purify_copper", name = "el_dirty_water", amount = 50 },
 	{ recipe = "el_purify_iron", name = "el_dirty_water", amount = 50 },
@@ -17,6 +19,17 @@ local products = {
 	{ recipe = "fi_strong_acid", name = "el_acidic_water", amount = 50 },
 	{ recipe = "el_usage_acidic_water", name = "water", amount = 50 },
 	{ recipe = "el_usage_acidic_water", name = "sulfuric-acid", amount = 100 },
+	{ recipe = "fu_energy_crystal", name = "fu_lead_fluid_hot", amount = 10 },
+	{ recipe = "fu_laser_card", name = "fu_lead_fluid_hot", amount = 10 },
+	{ recipe = "fu_plasma_card", name = "fu_lead_fluid_hot", amount = 10 },
+	{ recipe = "fu_materials_magnet_card", name = "fu_lead_fluid_hot", amount = 10 },
+	{ recipe = "gr_magnet", name = "fu_lead_fluid_hot", amount = 10 },
+	{ recipe = "gr_plasma_cube", name = "fu_lead_fluid_hot", amount = 10 },
+	{ recipe = "fu_materials_magnet", name = "fu_lead_fluid_hot", amount = 20 },
+	{ recipe = "fu_exchanger_1", name = "fu_lead_fluid_cold", amount = 50 },
+	{ recipe = "fu_exchanger_2", name = "fu_lead_fluid_cold", amount = 100 },
+	{ recipe = "fu_exchanger_3", name = "fu_lead_fluid_cold", amount = 100 },
+	{ recipe = "fu_exchanger_4", name = "fu_lead_fluid_cold", amount = 100 },
 }
 
 local capped_recipes = { "gr_kovarex", "gr_kovarex_2", "fu_heat_lead" }
