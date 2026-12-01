@@ -108,7 +108,7 @@ local function briefing(player)
   say("links")
   if player.admin then say("admin") end
 end
-function M.deliver(player,early)
+function M.deliver(player,early,skip_clean)
   if not (player and player.valid) then return end
   local s=state()
   if has_seen(s,player.index) then return end
@@ -116,7 +116,9 @@ function M.deliver(player,early)
   s.pending[player.index]=nil
   -- This API clears all chat lines, not only third-party startup banners.
   -- Never use it after the first ten seconds of a newly created map.
-  if early and game.tick<=NEW_MAP_LIMIT
+  -- Cleanup also erases hints printed by other mods at the end of the intro.
+  -- Once the intro ends, leave the console intact regardless of handler order.
+  if early and not skip_clean and game.tick<=NEW_MAP_LIMIT
     and option(player,"razi-clean-startup-chat")
     and player.clear_console then
     player.clear_console()
@@ -136,6 +138,12 @@ local function greet(player)
 end
 M.on_player_created=greet
 M.on_player_joined=greet
+function M.on_cutscene_ended(player)
+  if not player then return end
+  local s=storage.razi_welcome
+  local job=s and s.pending and s.pending[player.index]
+  if job and job.early then job.skip_clean=true end
+end
 function M.flush()
   if not storage.razi_welcome then return end
   local s=state()
@@ -143,7 +151,7 @@ function M.flush()
     if game.tick>=job.tick then
       local player=game.get_player(index)
       if player and player.valid and player.connected~=false then
-        M.deliver(player,job.early)
+        M.deliver(player,job.early,job.skip_clean)
       elseif not player or not player.valid then
         s.pending[index]=nil
       end

@@ -17,6 +17,13 @@ local player={valid=true,connected=true,index=1,admin=true,
 game={tick=1,get_player=function(index)
  if index==1 then return player end end}
 local module=require("scripts.story.welcome")
+local players_file=assert(io.open("scripts/events/players.lua","r"))
+local players_source=players_file:read("*a")
+players_file:close()
+check(players_source:find("defines.events.on_cutscene_finished",1,true)
+ and players_source:find("defines.events.on_cutscene_cancelled",1,true)
+ and players_source:find("welcome.on_cutscene_ended",1,true),
+ "Cutscene end and cancel events must notify the welcome")
 module.on_player_created(player)
 module.on_player_joined(player)
 check(#received==0 and cleared==0,
@@ -146,4 +153,34 @@ check(#received==0,"Old marker counts as the story text")
 story.configure(false)
 module.on_player_joined(player)
 check(#received==0,"Old marker also covers the plain text")
+
+story.configure(true)
+module.on_player_removed(1)
+settings_map["razi-clean-startup-chat"].value=true
+settings_map["razi-show-welcome"].value=true
+player.admin=true
+received={}
+local clears_before_cutscene=cleared
+game.tick=1
+module.on_player_created(player)
+check(storage.razi_welcome.pending[1].early,
+  "New player welcome should remain pending during the intro")
+game.tick=100
+module.on_cutscene_ended(player)
+check(cleared==clears_before_cutscene and #received==0
+  and storage.razi_welcome.pending[1].skip_clean==true,
+  "Ending the intro should only mark the pending cleanup to be skipped")
+game.tick=181
+module.flush()
+check(cleared==clears_before_cutscene and #received>0,
+  "Ending the intro before cleanup must keep the welcome without clearing chat")
+
+module.on_player_removed(1)
+received={}
+game.tick=250
+module.on_cutscene_ended(player)
+check(cleared==clears_before_cutscene and #received==0
+  and storage.razi_welcome.pending[1]==nil
+  and storage.razi_welcome.seen[1]==nil,
+  "Ending an intro without a pending welcome must not change welcome state")
 print("Razi startup welcome, options, replay and existing-save safety passed")
