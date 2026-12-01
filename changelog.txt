@@ -1,4 +1,106 @@
 ---------------------------------------------------------------------------------------------------
+Version: 3.4.0
+Date: 2026-12-01
+  Info:
+    - razi needs Factorio 2.1.25, which takes 255 tile effects, so the optional reduce-tile-effects that kept it under the old limit of 32 is gone
+  Features:
+    - [compat] BZ Carbon synthetic diamonds get their own technology and Vulcanus no longer waits for a diamond ore it does not have
+    - [compat] BZ flake graphite crushes into graphite again, electronics and steel no longer wait for graphite, PlanetsLib oxygen values are back
+    - [compat] bzlead's "More entities" is the player's choice again, Foliax 3.0.13 copies the expansion bolt with its own lead
+    - [compat] Gaia of Exotic Space Industries is a side trip of Vibrant from Fulgora
+    - [compat] keep the 248k Redux purifier on Nauvis and its roboports off platforms, stop white hole duplication
+    - [compat] leave the 248k Redux Krastorio 2 end-game setting to the player
+    - [compat] omni as a side branch at the solar system edge
+    - [compat] optional 248k Redux dependency, pin its K2 endgame setting, default its KI to one surface
+    - [compat] optional BZ dependencies, pin their recipe bypass, bzlead entities and early zircon
+    - [compat] optional Vehicle Wagon 2, its winch takes own vehicles only and vehicles without an item stay off its wagons
+    - [compat] optional Yuoki Industries Railway: its trains go where the vanilla ones go, its coke gives 20 MJ, its u1 and u3 fuel recipes make their own fuel, and the vanilla locomotive keeps its stats
+    - [compat] pack gold and lead plates melt into Exotic Space Industries' molten metal, its deep-deposit metals get their own names
+    - [compat] place optional Mech Armor Expanded in the Vibrant, Beetlejuice and Deep Space chapters and fit its tiers between mech armor and the armor of the pack
+    - [compat] put the 248k Redux fission, fusion and gravitation stages behind the Solaris, Vibrant and Deep Space cards
+    - [compat] put the Exotic Space Industries ages behind the razi chapter cards and labs
+    - [compat] Real Smoke leaves death smoke off by default, as it would trail black smoke from every asteroid shot near a platform; the player can turn it on
+    - [compat] Rocket-Silo Construction builds the first rocket silo
+    - [compat] support Smart Inserters with inserter speeds, upgrades and fast-replace groups unchanged
+    - [compat] Tenebris keeps bioluminescent copies only of the vanilla, Space Age, K2 and Tenebris machines; the copies of other machines and of the power-hungry K2 machines are hidden
+    - [deps] recommended mods are the content and tools razi builds in: Cerys, Solar Halo, Eneas, Shchierbin, Terra Palus, Abacayba, Rabbasca, Nuclear Steps, 248k Redux, Fulgora Replicators, all enemy mods with their K2 bridges, Celestial Weather Next, Visible Planets, Aircraft, AAI Industry and more; Factory Palette, Belt Draw, Real Rain and other new mods are optional
+    - [difficulty] items that spoil within 5 minutes keep their spoil time on every level, Hard and Nightmare no longer slow machines, and the level tooltip explains Custom and Big Monsters
+    - one set of loaders: the Krastorio 2 loaders replace the AAI loaders of the same tiers, and the planet loaders of AAI take electricity
+  Balancing:
+    - [248k] productivity no longer multiplies the lead coolant that 248k recipes return, and the Arcanyx crushed voidstone brick takes no productivity, like crushed gold
+    - cap the 248k Redux power buildings at the razi power of their chapter
+    - cap the Exotic Space Industries power buildings at the razi power of their chapter
+    - [esi] the Exotic Space Industries loops that break even without productivity (crushed brick, copper parts, sulfur water) close on Normal like the other free loops; the loops that need modules stay on Strict
+    - Foliax K2 buildings wait for the chapter where K2 gives them, K2 fusion waits for the Solaris card, and five late planet discoveries cost system cards like their neighbours
+    - the 248k black hole gives up to 6 GW, two antimatter reactors, instead of 3 GW
+    - the Ferrum fabricator takes only the base modules and its dock modules, AI control units stay out of beacons and the biobeacon no longer passes productivity, the Ribbonia beacon gives 2 instead of 3, and the Arig advanced solar panels give 350 kW
+    - the iridescent AAI loader, which runs on power in razi, costs the normal recipe of IridescentIndustry, not the expensive one for a loader without power
+    - the road from the solar system edge to Nexus is 300,000 km instead of 2,000,000
+    - Voidcraft's safe disposal keeps the empty void-pure container out of productivity
+  Compatibility:
+    - Heavy Trucks autopilot trucks go round the water Noxys Swimming makes passable
+  Bugfixes:
+    - [compat] a save that skips the previous release still loses the vanilla nests that enemy expansion built on Castra before Castra Prime stopped it
+    - [compat] a technology whose recipe only the electromagnetic or cryogenic plant makes requires that plant; K2 card cooling opens with the quantum computer; the superior lane splitter opens with superior logistics
+    - [compat] Arig and Muria stop asking for the bzlead expansion bolt when bzlead makes none
+    - [compat] declare the Muluna data crafting category in data-updates, so Rigor Module 2.0.0 finds it on the K2 advanced assembler and the game loads
+    - [compat] Foliax' Arcane Infuser processes Nature's Bounty again, which Castra Prime left to the forge alone
+    - [compat] in old saves, machines that made the AAI loaders replaced by Krastorio 2 make the Krastorio 2 loaders
+    - [compat] in old saves, titanium barrels of 248k hydrogen and oxygen become those of Krastorio 2
+    - [compat] keep the saved diamond-processing prerequisites in a mod-data prototype instead of a field on the technology
+    - [compat] lava recipes give half of their stone as zircon again, as BZ Zirconium means them to
+    - [compat] long range delivery drones stay off Vehicle Wagon 2 wagons, as spidertrons without an item do
+    - [compat] mech armor MK2 to MK4 keep their inventory and resistances under water on Maraxsis
+    - [compat] Nexus technology visibility repair also knows nexus-diamond-processing, the new name of its diamond processing
+    - [compat] Nuclear Steps 0.4 stays off the required path under its new names, and its radioactivity property has Russian
+    - [compat] razi-protocol loads with bzcarbon alone; the Nexus diamond-processing has no prerequisites while bzcarbon and Athos run their data-updates, so Athos no longer overflows on the loop bzcarbon makes
+    - [compat] recycling a promethium loader returns the Krastorio 2 advanced loader, not the hidden AAI turbo loader
+    - [compat] require Castra Prime 0.9.5, which stops enemy expansion on Castra itself, and drop our copy of that fix
+    - [compat] require Foliax 3.0.12, whose Arcane Infuser takes Nature's Bounty under Castra Prime itself, and drop our copy of that fix
+    - [compat] research that costs the deep space card waits for the omega lab of Nexus, the 248k white hole without recipes is hidden, and the 248k loops close on Normal
+    - [compat] saves that already had 248k Redux lose the white hole recipes that double every item
+    - [compat] Solar Halo no longer unlocks charged copies of the hidden Rabbasca pylon modules, which cannot be made
+    - [compat] superior logistics requires the fluid recycler, the only machine that presses the superior lane splitter it unlocks
+    - [compat] the big cargo wagons of the YIR addon z_yira_yuokirails stay off space platforms like the other YIR trains
+    - [compat] the E.A.R.S. labs of Rabbasca take the final inputs of their labs, so they accept the system cards and the packs other mods add after Rabbasca copies them
+    - [compat] the hyper inserter of Secretas is researched after superior inserters, whose inserter its recipe takes with the K2SO enhancements
+    - [compat] the last seven 248k gravitation technologies can be researched again; they take no Deep Space card, which their lab does not accept
+    - [compat] the Moshine magnet is cast in the foundry, so the data chain of Moshine works in chapter 1; the Panglia quests that need Fulgora science belong to Vibrant, and six journal quests no longer wait for a quest researched later
+    - [compat] the Muluna script no longer grants nanofoamed polymers before Fulgora, and roboports of other mods stay off space platforms like the vanilla roboport
+    - [compat] the rocket silo is researched after rocket fuel again, which Krastorio 2 takes off its prerequisites while the rocket part still needs the fuel
+    - [compat] the Smart Inserters hint is printed once, by Smart Inserters after the intro, with the razi text, so the startup chat cleanup no longer erases it and it no longer comes twice
+    - [compat] the Tenebris biobeacon keeps quality modules when its setting allows them and loses only productivity
+    - [compat] type the saved prerequisite list for the checker
+    - [compat] visible bioluminescent copies of Tenebris no longer upgrade into copies that cannot be made
+    - [compat] with AAI Loaders the Krastorio 2 loaders stay on, so the AAI loaders of a save become K2 loaders instead of vanishing, and an iridescent loader without power keeps its recipe
+    - [compat] with Ferrum, rocket turret Mk2 to Mk4 unlock in their own chapter again, not after Ferrum
+    - [compat] with Nuclear Steps and Cerys, trains and rails can be built on Nulla again; only Cerys keeps them off
+    - [compat] with Nuclear Steps, rails and trains need heavy foundation on the platform tiles of Muluna and Rabbasca too, and stay off Cerys
+    - [compat] with Skewer Shattered Planet, the Space Age Shattered Planet and the Balack technology that opens it are named the approach
+    - [compat] with Smart Inserters a new player is told where its panel is and that its hotkeys need keys
+    - [compat] YIR heavy-oil and petroleum diesel recipes make the Diesel Fuel Unit again, as YIR means them to; its other two fuels are hidden and unnamed
+    - [compat] YIR industrial coke is capped at 20 MJ only when it gives more; yi_railway 1.4.1 lowered it to 16 MJ itself
+    - [convergence] the final Convergence research costs the system cards, the expedition skips optional far arms, the ark counts every thruster and shows its 1000 t in tonnes, non-vanilla radars count as witnesses, and player and force caches are cleared
+    - [deps] Factory Palette is optional, as the new list of optional mods meant it
+    - [deps] razi asks for Real Wind 1.0.13 or newer, which Celestial Weather Next needs
+    - [deps] razi requires LithiumBattery 8.2.2, which no longer crashes when it is added to an existing save
+    - [difficulty] a save takes the spoil time of its difficulty level when the level changes, so short spoilage keeps its compensation, and a save where the Exotic Space Industries fork resets the research price gets the price of its level back
+    - items, fluids, buildings, technologies and recipes of different mods get distinct names, and the load check fails on a new match
+    - [locale] Azoth is "алхимический азот" in the crystal growth description
+    - [locale] bioluminescent copies and the Shattered Planet approach keep their translated names in languages other than Russian
+    - [locale] Exotic Space Industries buildings, modules, intermediates and technologies get names of their own next to the same names in other mods; the same substances under one name are accepted collisions
+    - [locale] Russian bioluminescent rotary calciner, rotary trommel and Omega locomotive take the masculine form
+    - [locale] Russian names voidcraft "пустотное ремесло", MK2 in Cyrillic as the game writes it, and fixes typos in Explosive biters, Electric flying enemies and Foliax pyrite processing
+    - [locale] the names of Exotic Space Industries robots, void engine and module technologies take effect: buildings are named by their entity, technology levels by the key without the level; its modules 4 to 6 keep their number
+    - one hydrogen chloride: Muria's chains take K2's fluid, and retired fluids lose their barrels and flare recipes
+    - one material instead of two: 248k hydrogen, oxygen, ceramic and crushed stone and Skewer graphite become those of K2, Vesta, Muluna and PlanetAthos
+    - [routes] Gaia of Exotic Space Industries belongs to Vibrant, where its route from Fulgora starts, for route danger, icons and the galactic catalog
+    - [tests] omni FUnit reads technology prerequisites by name
+    - [tests] omni tests check copies, Igrys copies and PlanetsLib refusals; ru Beninium spelling
+    - the Arig advanced solar panel requires solar energy and the electromagnetic plant that its recipe needs
+    - the rocket turret Mk4 no longer upgrades to Mk1, Solar Halo charged modules open with their technology, recipes that nothing unlocks are hidden, and two Nuclear Steps discoveries that cannot be researched are hidden
+    - with Eneas' Lignumis integration on, Iron processing unlocks the iron stick, the iron steam inserters and the other recipes Eneas drops from it
+---------------------------------------------------------------------------------------------------
 Version: 3.3.0
 Date: 2026-11-23
   Features:
