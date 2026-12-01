@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 3.5.0
+Date: 2026-12-01
+  Features:
+    - [deps] razi recommends the mods it integrates: AAI Loaders, Lignumis, Rocket-Silo Construction, Mech Armor Expanded, Smart Inserters, the six BZ mods, Vehicle Wagon 2, Yuoki Industries Railway and omni
+---------------------------------------------------------------------------------------------------
 Version: 3.4.0
 Date: 2026-12-01
   Info:
