@@ -38,6 +38,7 @@ See [Releases in the README](README.md#releases):
 | `prototypes/balance/<mod>/` | Amounts, prices, productivity. A recipe loop goes under `razi-resource-loops` (`prototypes/balance/resource_loops.lua`) |
 | `prototypes/world/`, `technology/`, `industry/`, `difficulty/`, `ui/` | What this mod adds itself |
 | `scripts/<topic>/` | The control stage, by topic. `scripts/compatibility/<mod>/` for another mod. Handlers register in `scripts/events/` |
+| `scripts/world/` | Changes to existing planet and surface behavior in the control stage |
 | `scripts/difficulty/` | Difficulty settings stored in a save and synchronized when its configuration changes |
 | `lib/` | Read by both the data and the control stage |
 | `settings/` | Settings, one file per group |

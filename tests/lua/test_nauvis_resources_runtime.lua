@@ -1,0 +1,256 @@
+-- Runtime: moved resources are kept off existing Nauvis chunks and are added to their destination surfaces.
+-- Run from the mod root: lua5.2 tests/lua/test_nauvis_resources_runtime.lua
+package.path = "./?.lua;./?/init.lua;" .. package.path
+
+local function check(ok, message)
+	if not ok then error(message, 2) end
+end
+
+local function deepcopy(value)
+	if type(value) ~= "table" then return value end
+	local copy = {}
+	for key, entry in pairs(value) do
+		copy[key] = deepcopy(entry)
+	end
+	return copy
+end
+
+local function same_array(actual, expected, message)
+	check(#actual == #expected, message .. ": expected " .. #expected .. " entries, got " .. #actual)
+	for index, value in ipairs(expected) do
+		check(actual[index] == value, message .. ": unexpected entry at " .. index .. ": " .. tostring(actual[index]))
+	end
+end
+
+---@class RaziNauvisRuntimeTestSurface
+---@field name string
+---@field writes integer
+---@field settings fun(): table
+---@field set_settings fun(settings: table)
+---@return RaziNauvisRuntimeTestSurface
+local function make_surface(name, settings)
+	local writes = 0
+	local current = deepcopy(settings)
+	local object = {name = name, writes = 0}
+	setmetatable(object, {
+		__index = function(_, key)
+			if key == "map_gen_settings" then return deepcopy(current) end
+			if key == "writes" then return writes end
+		end,
+		__newindex = function(_, key, value)
+			if key == "map_gen_settings" then
+				writes = writes + 1
+				object.writes = writes
+				current = deepcopy(value)
+			else
+				rawset(object, key, value)
+			end
+		end,
+	})
+	function object.settings()
+		return deepcopy(current)
+	end
+	function object.set_settings(value)
+		writes = writes + 1
+		object.writes = writes
+		current = deepcopy(value)
+	end
+	return object
+end
+
+local resource_list = require("lib.nauvis_resources")
+local runtime = require("scripts.world.nauvis_resources")
+local resource_names = {}
+for _, entry in ipairs(resource_list.moved) do resource_names[#resource_names + 1] = entry.name end
+
+local function make_settings(names, value)
+	local entries = {}
+	for _, name in ipairs(names) do entries[name] = deepcopy(value) end
+	return entries
+end
+
+---@class RaziNauvisRuntimeTestWorld
+---@field active_mods table<string, string>
+---@field entity_prototypes table<string, table>
+---@field control_prototypes table<string, table>
+---@field logs string[]
+---@field nauvis RaziNauvisRuntimeTestSurface
+---@field fulgora RaziNauvisRuntimeTestSurface?
+---@return RaziNauvisRuntimeTestWorld
+local function prepare(options)
+	options = options or {}
+	local active_mods, entity_prototypes, recipe_prototypes, control_prototypes = {}, {}, {}, {}
+	for _, entry in ipairs(resource_list.moved) do
+		for _, mod_name in ipairs(entry.mods) do active_mods[mod_name] = "1.0.0" end
+		entity_prototypes[entry.name] = {type = "resource"}
+		if entry.recipe then
+			recipe_prototypes[entry.recipe] = {ingredients = {{type = "item", name = entry.ingredient or "test-input"}}}
+		end
+		if not (options.no_control and options.no_control[entry.name]) then
+			control_prototypes[entry.name] = {type = "autoplace-control"}
+		end
+	end
+	for _, mod_name in ipairs(options.missing_mods or {}) do active_mods[mod_name] = nil end
+	for _, name in ipairs(options.missing_entities or {}) do entity_prototypes[name] = nil end
+	for _, name in ipairs(options.missing_controls or {}) do control_prototypes[name] = nil end
+
+	local nauvis = make_surface("nauvis", {
+		seed = 1234,
+		autoplace_controls = make_settings(resource_names, {frequency = 1, size = 1, richness = 1}),
+		autoplace_settings = {entity = {settings = make_settings(resource_names, {frequency = 1, size = 1, richness = 1})},
+			tile = {settings = { ["grass-1"] = {} }}},
+	})
+	local surfaces = {}
+	if not options.no_nauvis then surfaces.nauvis = nauvis end
+	---@type RaziNauvisRuntimeTestSurface?
+	local fulgora
+	if not options.no_fulgora then
+		fulgora = make_surface("fulgora", {
+			autoplace_controls = {},
+			autoplace_settings = {entity = {settings = {}}},
+		})
+		surfaces.fulgora = fulgora
+	end
+
+	local logs = {}
+	rawset(_G, "storage", {})
+	rawset(_G, "script", {active_mods = active_mods})
+	rawset(_G, "prototypes", {
+		entity = entity_prototypes,
+		recipe = recipe_prototypes,
+		autoplace_control = control_prototypes,
+	})
+	rawset(_G, "game", {surfaces = surfaces})
+	rawset(_G, "log", function(message) logs[#logs + 1] = message end)
+	return {
+		active_mods = active_mods,
+		entity_prototypes = entity_prototypes,
+		control_prototypes = control_prototypes,
+		logs = logs,
+		nauvis = nauvis,
+		fulgora = fulgora,
+	}
+end
+
+local function entity_setting(surface, name)
+	local settings = surface.settings().autoplace_settings
+	return settings and settings.entity and settings.entity.settings and settings.entity.settings[name]
+end
+
+local function control_setting(surface, name)
+	return surface.settings().autoplace_controls[name]
+end
+
+local function check_off(setting, message)
+	check(setting and setting.frequency == 0 and setting.size == 0 and setting.richness == 0, message)
+end
+
+local function includes(values, wanted)
+	for _, value in ipairs(values) do
+		if value == wanted then return true end
+	end
+	return false
+end
+
+-- All five resources are switched off on old Nauvis and Imersite is enabled in both Fulgora tables.
+local world = prepare()
+local first_fulgora = assert(world.fulgora)
+local changed = runtime.apply()
+same_array(changed, {"nauvis", "fulgora"}, "changed surfaces")
+check(storage.razi_nauvis_resources ~= nil, "the storage table is created on first use")
+for _, name in ipairs(resource_names) do
+	check_off(entity_setting(world.nauvis, name), "Nauvis entity entry is off for " .. name)
+	check_off(control_setting(world.nauvis, name), "Nauvis control entry is off for " .. name)
+	check(storage.razi_nauvis_resources[name] and storage.razi_nauvis_resources[name].nauvis == true,
+		"Nauvis ownership is recorded for " .. name)
+end
+check(type(entity_setting(world.fulgora, "kr-imersite")) == "table"
+	and next(entity_setting(world.fulgora, "kr-imersite")) == nil, "Fulgora gets an empty entity setting for Imersite")
+check(type(control_setting(world.fulgora, "kr-imersite")) == "table"
+	and next(control_setting(world.fulgora, "kr-imersite")) == nil, "Fulgora gets an empty control setting for Imersite")
+check(storage.razi_nauvis_resources["kr-imersite"].to == true, "Fulgora ownership is recorded for Imersite")
+check(world.nauvis.writes == 1 and first_fulgora.writes == 1, "each surface is assigned once")
+check(world.nauvis.settings().seed == 1234 and world.nauvis.settings().autoplace_settings.tile.settings["grass-1"],
+	"unrelated map generation settings survive")
+check(#world.logs == 6, "each changed surface resource is logged")
+
+-- BZ's ore_fix writes an empty entry only for nil values; the zero-frequency entries stop it from restoring Nauvis.
+local after_ore_fix = world.nauvis.settings()
+for _, name in ipairs(resource_names) do
+	local entries = after_ore_fix.autoplace_settings.entity.settings
+	if entries[name] == nil then entries[name] = {} end
+	check_off(entries[name], "the BZ nil-only repair leaves OFF in place for " .. name)
+end
+
+local log_count = #world.logs
+changed = runtime.apply()
+same_array(changed, {}, "second pass changed surfaces")
+check(world.nauvis.writes == 1 and first_fulgora.writes == 1, "an idempotent pass does not reassign surfaces")
+check(#world.logs == log_count, "an idempotent pass does not log again")
+
+-- The control prototype gates all autoplace_controls writes; entity settings still receive OFF.
+world = prepare({no_control = {zircon = true}})
+runtime.apply()
+check_off(entity_setting(world.nauvis, "zircon"), "zircon entity setting is switched off without a control prototype")
+check(control_setting(world.nauvis, "zircon").frequency == 1, "zircon's control entry is untouched without its prototype")
+
+-- Fulgora may not exist in an old save; Nauvis still receives its removal settings.
+world = prepare({no_fulgora = true})
+changed = runtime.apply()
+same_array(changed, {"nauvis"}, "Nauvis-only save changed surfaces")
+for _, name in ipairs(resource_names) do check_off(entity_setting(world.nauvis, name), "Nauvis is updated without Fulgora") end
+
+-- Removing Imersite-Asteroids restores the Nauvis entry and removes the Fulgora entry owned by razi.
+world = prepare()
+local imersite_fulgora = assert(world.fulgora)
+runtime.apply()
+world.active_mods["Imersite-Asteroids"] = nil
+changed = runtime.apply()
+same_array(changed, {"nauvis", "fulgora"}, "Imersite removal changed surfaces")
+check(type(entity_setting(world.nauvis, "kr-imersite")) == "table"
+	and next(entity_setting(world.nauvis, "kr-imersite")) == nil, "Nauvis Imersite entry is restored to empty")
+check(type(control_setting(world.nauvis, "kr-imersite")) == "table"
+	and next(control_setting(world.nauvis, "kr-imersite")) == nil, "Nauvis Imersite control is restored to empty")
+check(entity_setting(imersite_fulgora, "kr-imersite") == nil and control_setting(imersite_fulgora, "kr-imersite") == nil,
+	"the Fulgora entries owned by razi are removed")
+check(storage.razi_nauvis_resources["kr-imersite"] == nil, "Imersite ownership marks are cleared")
+
+-- Removing bzzirconium also removes the saved zircon records when both prototypes disappear.
+world = prepare()
+runtime.apply()
+world.active_mods.bzzirconium = nil
+world.entity_prototypes.zircon = nil
+world.control_prototypes.zircon = nil
+changed = runtime.apply()
+check(includes(changed, "nauvis"), "Nauvis is reassigned when the removed zircon entries are cleared")
+check(entity_setting(world.nauvis, "zircon") == nil and control_setting(world.nauvis, "zircon") == nil,
+	"removed zircon prototypes leave no Nauvis settings")
+check(storage.razi_nauvis_resources.zircon == nil, "the removed zircon ownership mark is cleared")
+
+-- A resource that was not marked by razi and is not moved keeps even foreign OFF entries.
+world = prepare()
+for _, entry in ipairs(resource_list.moved) do
+	for _, mod_name in ipairs(entry.mods) do world.active_mods[mod_name] = nil end
+end
+local before = world.nauvis.settings()
+before.autoplace_settings.entity.settings.zircon = {frequency = 0, size = 0, richness = 0}
+before.autoplace_controls.zircon = {frequency = 0, size = 0, richness = 0}
+world.nauvis.set_settings(before)
+local writes_before = world.nauvis.writes
+changed = runtime.apply()
+same_array(changed, {}, "unowned entries changed surfaces")
+check(world.nauvis.writes == writes_before, "unowned entries do not trigger an assignment")
+check_off(entity_setting(world.nauvis, "zircon"), "a foreign entity OFF setting is kept")
+check_off(control_setting(world.nauvis, "zircon"), "a foreign control OFF setting is kept")
+
+-- A save started on another planet may not have Nauvis yet.
+prepare({no_nauvis = true, no_fulgora = true})
+changed = runtime.apply()
+same_array(changed, {}, "save without surfaces changed surfaces")
+
+rawset(_G, "storage", nil)
+rawset(_G, "script", nil)
+rawset(_G, "prototypes", nil)
+rawset(_G, "game", nil)
+rawset(_G, "log", nil)
+print("test_nauvis_resources_runtime: ok")

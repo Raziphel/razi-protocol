@@ -4,6 +4,7 @@ local difficulty_save_settings = require("scripts.difficulty.save_settings")
 local aai_dry_loaders = require("scripts.compatibility.aai-loaders.dry_loaders")
 local razi_prepared_2x = require("scripts.migration.prepared_2x")
 local enemy_surfaces = require("scripts.enemies.surfaces")
+local nauvis_resources = require("scripts.world.nauvis_resources")
 local razi_journal = require("scripts.journal.journal")
 local search_names = require("scripts.journal.search_names")
 local platform_projects = require("scripts.projects.platform_projects")
@@ -41,6 +42,7 @@ function lifecycle.register(events)
 	events:on_init(entities.check_existing_transceivers)
 	-- Surfaces that exist already get the switched-off nests of their planet for their new chunks.
 	events:on_init(enemy_surfaces.apply)
+	events:on_init(nauvis_resources.apply)
 	events:on_init(start_journal)
 	-- Eneas sets the starting items on init and at every configuration change; the Krastorio 2 shelter is put back after it.
 	events:on_init(eneas_starting_shelter.restore)
@@ -50,6 +52,8 @@ function lifecycle.register(events)
 		prepare_journal_state()
 		entities.check_existing_transceivers()
 		enemy_surfaces.apply()
+		-- Zero-frequency entries stop BZ's ore_fix from restoring moved resources in new Nauvis chunks (bztitanium/control-util.lua:193-215).
+		nauvis_resources.apply()
 		for _, force in pairs(game.forces) do
 			platform_projects.snapshot(force)
 		end

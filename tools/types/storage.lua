@@ -31,6 +31,7 @@
 ---@field razi_great_projects table<integer, RaziGreatProjectsRecord> by force index
 ---@field razi_journal_pending_forces table<string, table|boolean> deferred Journal refreshes by force name
 ---@field razi_journal_search_names table<integer, RaziJournalSearchEntry> by player index
+---@field razi_nauvis_resources table<string, {nauvis?: boolean, to?: boolean}> resources marked by surface name
 ---@field razi_prepare_3 table state saved by /razi-prepare-3 in a 2.x save
 ---@field razi_project_milestones table<integer, table> platform milestones by force index
 ---@field razi_rubia_spoiler_pending table<integer, integer> due tick by force index
