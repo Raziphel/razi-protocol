@@ -87,7 +87,8 @@ Thanks also to the authors of optional utility and quality-of-life mods that thi
 visible-planets, StatsGui, shield-projector, turret-activation-delay, LogisticTrainNetwork, LTN_Combinator_Modernized, LtnManager, 
 NapalmArtillery, Noxys_Swimming, bullet-trails, even-distribution, squeak-through-2, robot_attrition, CleanedConcrete, better-victory-screen, 
 Aircraft-space-age, aai-signal-transmission, aai-industry, assembler-group, AutoDeconstruct, combat-mechanics-overhaul, enemy-alert,
-and UPSFriendlyNixieTubeDisplay.
+UPSFriendlyNixieTubeDisplay, belt-visualizer, BottleneckLite, chemistry-tab, FilterHelper, GUI_Unifyer, Milestones,
+ModuleInserterSimplified, mining-patch-planner, pump, PipeVisualizer-2-1-Support, dqol-resource-monitor, factoryplanner and FNEI.
 
 
 Translations
