@@ -4,7 +4,6 @@ local razi_journal = require("scripts.journal.journal")
 local story = require("lib.story")
 local welcome = require("scripts.story.welcome")
 local cargo_orders = require("scripts.cargo.orders")
-local smart_inserters_welcome = require("scripts.compatibility.Smart_Inserters.welcome")
 
 local players = {}
 
@@ -28,7 +27,6 @@ function players.register(events)
 		if player then
 			razi_journal.sync(player)
 			welcome.on_player_created(player)
-			smart_inserters_welcome.on_player_created(player)
 		end
 	end)
 end
