@@ -123,7 +123,7 @@
     "+ AutoDeconstruct >= 1.1.2",
     "? enemy-alert >= 1.2.0",
     "? UPSFriendlyNixieTubeDisplay >= 0.4.3",
-    "+ LithiumBattery >= 8.0.6",
+    "+ LithiumBattery >= 8.2.2",
     "+ Quality-Asteroids-Expanded >= 1.2.5",
     "? spiderbots-21 >= 0.3.3",
     "? Tenebris_plants_retexture-Updated >= 1.1.0",
