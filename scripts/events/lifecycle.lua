@@ -1,5 +1,6 @@
 -- Save lifecycle: what runs when a game starts and when mods or their versions change.
 local entities = require("scripts.events.entities")
+local difficulty_save_settings = require("scripts.difficulty.save_settings")
 local razi_prepared_2x = require("scripts.migration.prepared_2x")
 local enemy_surfaces = require("scripts.enemies.surfaces")
 local razi_journal = require("scripts.journal.journal")
@@ -43,6 +44,7 @@ function lifecycle.register(events)
 	-- Eneas sets the starting items on init and at every configuration change; the Krastorio 2 shelter is put back after it.
 	events:on_init(eneas_starting_shelter.restore)
 	events:on_configuration_changed(function(event)
+		difficulty_save_settings.on_configuration_changed(event)
 		prepare_journal_state()
 		entities.check_existing_transceivers()
 		enemy_surfaces.apply()

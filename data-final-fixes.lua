@@ -375,3 +375,4 @@ require("prototypes.balance.IridescentIndustry.loader_recipe").data_final_fixes(
 if mods["nexus-bosses"] then require("__nexus-bosses__/prototypes/init") end
 
 require("prototypes.difficulty.short_spoilage").data_final_fixes()
+require("prototypes.difficulty.save_settings").data_final_fixes()

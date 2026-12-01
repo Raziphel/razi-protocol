@@ -1,0 +1,135 @@
+package.path = "./?.lua;./?/init.lua;" .. package.path
+
+local function check(ok, message)
+	if not ok then
+		error(message, 2)
+	end
+end
+
+local function run_data(map_settings)
+	local extended = {}
+	local raw = {}
+	if map_settings ~= nil then
+		raw["map-settings"] = { ["map-settings"] = map_settings }
+	end
+
+	rawset(_G, "data", {
+		raw = raw,
+		extend = function(_, prototypes)
+			for _, prototype in ipairs(prototypes) do
+				extended[prototype.name] = prototype
+			end
+		end,
+	})
+	package.loaded["prototypes.difficulty.save_settings"] = nil
+	require("prototypes.difficulty.save_settings").data_final_fixes()
+	return extended["razi-difficulty"]
+end
+
+local entry = run_data({ difficulty_settings = {
+	spoil_time_modifier = 0.65,
+	technology_price_multiplier = 2,
+} })
+check(entry and entry.type == "mod-data", "Difficulty settings must be stored in mod-data")
+check(entry.data.spoil_time_modifier == 0.65, "The save prototype must keep the spoilage modifier")
+check(entry.data.technology_price_multiplier == 2, "The save prototype must keep the research price multiplier")
+
+entry = run_data(nil)
+check(entry.data.spoil_time_modifier == 1 and entry.data.technology_price_multiplier == 1,
+	"Missing map settings must use default multipliers")
+
+entry = run_data({ difficulty_settings = { spoil_time_modifier = 0.65 } })
+check(entry.data.spoil_time_modifier == 0.65 and entry.data.technology_price_multiplier == 1,
+	"A missing research price multiplier must default to one")
+
+local module = require("scripts.difficulty.save_settings")
+
+local function run_runtime(saved_spoil, saved_price, old_version, include_fork)
+	local logs = {}
+	local printed = {}
+	rawset(_G, "prototypes", {
+		mod_data = {
+			["razi-difficulty"] = {
+				data = { spoil_time_modifier = 0.65, technology_price_multiplier = 2 },
+			},
+		},
+	})
+	rawset(_G, "game", {
+		difficulty_settings = {
+			spoil_time_modifier = saved_spoil,
+			technology_price_multiplier = saved_price,
+		},
+		print = function(message)
+			printed[#printed + 1] = message
+		end,
+	})
+	rawset(_G, "log", function(message)
+		logs[#logs + 1] = message
+	end)
+
+	local mod_changes = {}
+	if include_fork then
+		mod_changes["exotic-space-industries-razi"] = { old_version = old_version }
+	end
+	module.on_configuration_changed({ mod_changes = mod_changes })
+	return game.difficulty_settings, logs, printed
+end
+
+local saved, logs, printed = run_runtime(1, 2, nil, false)
+check(saved.spoil_time_modifier == 0.65, "The save must take the spoilage modifier of its difficulty")
+check(#logs == 1 and logs[1]:find("spoil time modifier 1 -> 0.65", 1, true),
+	"A changed spoilage modifier must be logged once")
+check(#printed == 0, "The spoilage change must not print a price message")
+
+saved, logs, printed = run_runtime(0.65, 2, nil, false)
+check(saved.spoil_time_modifier == 0.65 and #logs == 0,
+	"A matching spoilage modifier must not be rewritten or logged")
+check(#printed == 0, "A matching spoilage modifier must not print a price message")
+
+for _, old_version in ipairs({ "1.1.0", "1.1.1" }) do
+	saved, logs, printed = run_runtime(0.65, 1, old_version, true)
+	check(saved.technology_price_multiplier == 1 and #logs == 0 and #printed == 0,
+		"The fork " .. old_version .. " must keep the saved research price")
+end
+
+saved, logs, printed = run_runtime(0.65, 1, "1.0.3", true)
+check(saved.technology_price_multiplier == 2, "An older fork must restore the research price")
+check(#logs == 1 and logs[1]:find("technology price multiplier 1 -> 2", 1, true),
+	"A restored research price must be logged once")
+check(#printed == 1 and printed[1][1] == "razi-difficulty.price-restored" and printed[1][2] == 2,
+	"A restored research price must be announced in chat")
+
+saved, logs, printed = run_runtime(0.65, 1, nil, true)
+check(saved.technology_price_multiplier == 2 and #printed == 1,
+	"A newly installed fork must restore the research price")
+check(#logs == 1, "A newly installed fork must log the restored research price")
+
+saved, logs, printed = run_runtime(0.65, 1, "1.0.3", false)
+check(saved.technology_price_multiplier == 1 and #printed == 0,
+	"Without the fork in the configuration change, the saved research price must stay")
+check(#logs == 0, "Without the fork in the configuration change, the research price must not be logged")
+
+rawset(_G, "prototypes", { mod_data = {} })
+local called = false
+rawset(_G, "game", { difficulty_settings = {}, print = function() called = true end })
+rawset(_G, "log", function() called = true end)
+module.on_configuration_changed({ mod_changes = {} })
+check(not called, "Missing difficulty mod-data must leave the save alone")
+
+local file = assert(io.open("scripts/events/lifecycle.lua", "r"))
+local source = file:read("*a")
+file:close()
+check(source:find('require("scripts.difficulty.save_settings")', 1, true),
+	"The lifecycle must load the save settings module")
+check(source:find("difficulty_save_settings.on_configuration_changed(event)", 1, true),
+	"The configuration change handler must call the save settings module")
+
+for _, language in ipairs({ "en", "ru" }) do
+	file = assert(io.open("locale/" .. language .. "/map_preset.cfg", "r"))
+	source = file:read("*a")
+	file:close()
+	check(source:find("[razi-difficulty]\nprice-restored=", 1, true),
+		language .. " must have the restored research price message")
+end
+
+print("test_difficulty_save_settings: ok")
