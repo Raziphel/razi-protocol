@@ -14,7 +14,7 @@ I started this because I wanted to play with a lot of planet mods at once, and i
 ## Please read before you start
 
 * **It is long.** More than 35 worlds on top of Space Age. Nobody has finished a 3.0 game yet, so there is no real playtime figure; plan for hundreds of hours.
-* **It is big.** With the required and recommended mods you load about 210 mods and 9 GB of downloads, and the first start takes several minutes. On a graphics card with 8 GB of memory or less, read Performance below before you start.
+* **It is big.** With the required and recommended mods you load about 200 mods and 9 GB of downloads, and the first start takes several minutes. On a graphics card with 8 GB of memory or less, read Performance below before you start.
 * **It changes the game early.** Technologies unlock in a different order from regular Space Age, and later research costs system cards.
 * **Some mods do not work with it:** other route and asteroid belt overhauls (Asteroid Belt, Redrawn Space Connections), the Krastorio 2 extended endgame mods, Lignumis CF, Factorio+ and the others marked incompatible in the Dependencies tab.
 * **2.x saves can be updated.** Make a backup. Before updating, load the save in the latest 2.x, type `/razi-prepare-3` in the chat and save. Then read [the update guide](https://github.com/Raziphel/razi-protocol/blob/main/docs/updating-from-2x.md): some recipes stop accepting modules, and some researched technologies get new prerequisites.
@@ -63,10 +63,12 @@ Some recommended mods are overhauls of their own. Razi Protocol fits them into t
 
 * **248k Redux:** fission, fusion and gravitation open with the Solaris, Vibrant and Deep Space cards. Its power buildings are capped at the power of their chapter.
 * **Exotic Space Industries (Razi Protocol fork):** its ages follow the chapter cards and labs. Gaia is a side trip of Vibrant from Fulgora.
-* **BZ (lead, titanium, tin, zirconium, carbon, silicon):** new ores and the recipes that use them. Added to a running game, they change most recipes at once, and the new ores appear only in new chunks unless you run `/bz-regenerate`.
-* **Lignumis:** a new game starts on the wooden moon of Nauvis.
+Optional overhauls, not installed by default. Add them when you start a new game: in a running game they change recipes at once.
 
-Optional and not installed by default: Abacayba, Yuoki Industries Railway, Fulgora Replicators, Vehicle Wagon 2, Aircraft and Shield Projector. Razi Protocol supports them, but they carry a lot of graphics.
+* **BZ (lead, titanium, tin, zirconium, carbon, silicon):** new ores and the recipes that use them. The new ores appear only in new chunks unless you run `/bz-regenerate`.
+* **Lignumis:** a new game starts on the wooden moon of Nauvis. Its startup settings make green circuits and other early recipes take wooden parts.
+
+Also optional: Abacayba, Yuoki Industries Railway, Fulgora Replicators, Vehicle Wagon 2, Aircraft and Shield Projector. Razi Protocol supports them, but they carry a lot of graphics.
 
 # System Tech Cards
 
