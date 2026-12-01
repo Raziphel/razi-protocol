@@ -70,6 +70,14 @@ function M.data_final_fixes()
 			end
 		end
 	end
+
+	local turbine = data.raw.generator and data.raw.generator["ei-big-turbine"]
+	if turbine and turbine.max_power_output == "200MW" and turbine.scale_fluid_usage ~= true then
+		-- Without scaling, ESI's turbine consumes steam at its 400 MW rate at every output level.
+		-- Scaling fluid use makes consumption follow the capped max_power_output.
+		turbine.scale_fluid_usage = true
+		note("set ei-big-turbine scale_fluid_usage to true")
+	end
 end
 
 return M
