@@ -35,3 +35,4 @@ heavy-trucks
 Abacayba_Moon_of_Nauvis
 Fulgora_Replicators
 Aircraft-space-age
+shield-projector
