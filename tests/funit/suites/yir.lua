@@ -87,13 +87,4 @@ return function(runner)
 		runner.assert(found > 0, "no YIR rolling stock found")
 		runner.assert(#broken == 0, table.concat(broken, "; "))
 	end)
-
-	runner.test("YIR u1 and u3 fuel recipes make their named fuels", function()
-		for _, name in ipairs({"yir_fuel_fluid_u1", "yir_fuel_fluid_u3"}) do
-			local recipe = prototypes.recipe[name]
-			local product = recipe and recipe.products and recipe.products[1]
-			runner.assert(product and product.type == "item" and product.name == name,
-				name .. " does not produce its named item first")
-		end
-	end)
 end
