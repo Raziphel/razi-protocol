@@ -291,6 +291,38 @@ function bioluminescent_copies.data_final_fixes()
 		end
 	end
 
+	-- Copies outside KEEP and copies that cannot be made on Tenebris lose their recipes, but visible copies can still
+	-- lead to them in the upgrade planner.
+	for type_name, entries in pairs(data.raw) do
+		for name, copy in pairs(entries) do
+			if type(copy) == "table" and copy.bioluminescent and not hidden_recipes[name]
+				and copy.next_upgrade and hidden_recipes[copy.next_upgrade] then
+				local old_upgrade = copy.next_upgrade
+				local next_upgrade = old_upgrade
+				local visited = {[name] = true}
+
+				while next_upgrade do
+					if visited[next_upgrade] then
+						next_upgrade = nil
+						break
+					end
+					visited[next_upgrade] = true
+
+					if not hidden_recipes[next_upgrade] then
+						break
+					end
+
+					local hidden_copy = entries[next_upgrade]
+					next_upgrade = hidden_copy and hidden_copy.next_upgrade or nil
+				end
+
+				copy.next_upgrade = next_upgrade
+				log("razi-protocol: " .. type_name .. "/" .. name .. " upgrades to " .. (next_upgrade or "nothing")
+					.. " instead of " .. old_upgrade)
+			end
+		end
+	end
+
 	if selection_changed then
 		log("razi-protocol: bioluminescent copy recipes: " .. kept_recipes .. " kept, " .. hidden_copy_recipes .. " hidden")
 	end
