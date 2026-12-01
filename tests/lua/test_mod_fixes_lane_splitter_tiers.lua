@@ -35,7 +35,13 @@ local function make_world(options)
 			{type = "unlock-recipe", recipe = "yeet-item-kr-advanced-lane-splitter"},
 			{type = "unlock-recipe", recipe = "ribbonia-lane-splitter"},
 		}},
-		["kr-logistic-5"] = {effects = {{type = "give-item", item = "kr-superior-lane-splitter"}}},
+		["kr-logistic-5"] = {
+			prerequisites = options.fluid_recycler_ancestor and {"lane-balancer-tech"} or nil,
+			effects = {{type = "give-item", item = "kr-superior-lane-splitter"}},
+		},
+		["fluid-recycler"] = {
+			prerequisites = options.fluid_recycler_cycle and {"kr-logistic-5"} or nil,
+		},
 		["kr-logistic-4"] = {
 			hidden = options.hidden_logistic_4 ~= false,
 			effects = {{type = "unlock-recipe", recipe = "kr-advanced-loader"}},
@@ -43,6 +49,12 @@ local function make_world(options)
 	}
 	if options.missing_logistic_5 then
 		technologies["kr-logistic-5"] = nil
+	end
+	if options.missing_fluid_recycler then
+		technologies["fluid-recycler"] = nil
+	end
+	if options.fluid_recycler_ancestor then
+		technologies["lane-balancer-tech"] = {prerequisites = {"fluid-recycler"}}
 	end
 	rawset(_G, "data", {raw = {
 		technology = technologies,
@@ -75,12 +87,46 @@ check(not has_unlock(technologies["kr-logistic-4"], "kr-advanced-loader"),
 check(#technologies["kr-logistic-5"].effects == 4
 	and technologies["kr-logistic-5"].effects[1].type == "give-item",
 	"Superior unlocks are added without removing other effects")
-check(#logs == 6, "Each unlock transfer and removal is logged")
+check(#technologies["kr-logistic-5"].prerequisites == 1
+	and technologies["kr-logistic-5"].prerequisites[1] == "fluid-recycler",
+	"Superior logistics requires the machine that makes its splitter")
+local prerequisite_logged = false
+for _, line in ipairs(logs) do
+	if line:find("kr-logistic-5 requires fluid-recycler:", 1, true) then
+		prerequisite_logged = true
+	end
+end
+check(#logs == 7 and prerequisite_logged,
+	"Each unlock transfer, removal, and prerequisite addition is logged")
 
 local log_count = #logs
 fix.data_final_fixes()
 check(#logs == log_count and #technologies["kr-logistic-5"].effects == 4,
 	"A second run makes no further changes")
+
+technologies = make_world({fluid_recycler_ancestor = true})
+fix.data_final_fixes()
+check(#technologies["kr-logistic-5"].prerequisites == 1
+	and technologies["kr-logistic-5"].prerequisites[1] == "lane-balancer-tech"
+	and #logs == 6,
+	"An existing transitive fluid-recycler prerequisite is not duplicated")
+
+technologies = make_world({missing_fluid_recycler = true})
+fix.data_final_fixes()
+check(technologies["kr-logistic-5"].prerequisites == nil and #logs == 6,
+	"Without fluid-recycler, no machine prerequisite is added")
+
+technologies = make_world({fluid_recycler_cycle = true})
+fix.data_final_fixes()
+local cycle_logged = false
+for _, line in ipairs(logs) do
+	if line:find("would create a prerequisite cycle", 1, true) then
+		cycle_logged = true
+	end
+end
+check(technologies["kr-logistic-5"].prerequisites == nil
+	and cycle_logged,
+	"A prerequisite cycle is not introduced")
 
 technologies = make_world({missing_logistic_5 = true})
 fix.data_final_fixes()

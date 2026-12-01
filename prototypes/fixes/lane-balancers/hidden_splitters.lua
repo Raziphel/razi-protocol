@@ -3,7 +3,8 @@ local hidden_splitters = {}
 -- Krastorio 2 unlocks the superior splitter in kr-logistic-5. lane-balancers
 -- also creates a superior lane splitter and unlocks it in ribbonia-tech-lane-splitter
 -- (data.lua:201-212, generated from the splitter recipe at data.lua:27-52), so
--- its unlock and the crush/yeet recipe unlocks move to kr-logistic-5. Unlocks
+-- its unlock and the crush/yeet recipe unlocks move to kr-logistic-5. kr-logistic-5
+-- also requires fluid-recycler because that machine makes the splitter. Unlocks
 -- for the hidden advanced lane splitter are removed, as is kr-advanced-loader
 -- from hidden kr-logistic-4. The lane splitter recipe is hidden when its
 -- underlying splitter item is hidden; its upgrade chain skips that entity.
@@ -19,6 +20,53 @@ local function has_unlock(technology, recipe_name)
 		end
 	end
 	return false
+end
+
+local function ancestors(technologies, technology_name)
+	local found = {}
+	local pending = {}
+	local technology = technologies[technology_name]
+	for _, prerequisite in ipairs(technology and technology.prerequisites or {}) do
+		pending[#pending + 1] = prerequisite
+	end
+
+	local cursor = 1
+	while cursor <= #pending do
+		local prerequisite = pending[cursor]
+		cursor = cursor + 1
+		if not found[prerequisite] then
+			found[prerequisite] = true
+			local prerequisite_technology = technologies[prerequisite]
+			for _, ancestor in ipairs(prerequisite_technology and prerequisite_technology.prerequisites or {}) do
+				if not found[ancestor] then
+					pending[#pending + 1] = ancestor
+				end
+			end
+		end
+	end
+
+	return found
+end
+
+local function require_fluid_recycler(technologies)
+	local logistic_technology = technologies["kr-logistic-5"]
+	local recycler_technology = technologies["fluid-recycler"]
+	if not logistic_technology or not recycler_technology
+		or not has_unlock(logistic_technology, "kr-superior-lane-splitter") then
+		return
+	end
+
+	if ancestors(technologies, "kr-logistic-5")["fluid-recycler"] then
+		return
+	end
+	if ancestors(technologies, "fluid-recycler")["kr-logistic-5"] then
+		log("razi-protocol: kr-logistic-5 not made to require fluid-recycler: that would create a prerequisite cycle")
+		return
+	end
+
+	logistic_technology.prerequisites = logistic_technology.prerequisites or {}
+	table.insert(logistic_technology.prerequisites, "fluid-recycler")
+	log("razi-protocol: kr-logistic-5 requires fluid-recycler: its splitter recipe needs that machine")
 end
 
 local function move_unlock(technologies, source_name, target_name, recipe_name)
@@ -81,6 +129,7 @@ function hidden_splitters.data_final_fixes()
 		}) do
 			move_unlock(technologies, "ribbonia-tech-lane-splitter", "kr-logistic-5", recipe_name)
 		end
+		require_fluid_recycler(technologies)
 	end
 
 	if ribbonia then
