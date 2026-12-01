@@ -58,11 +58,13 @@ local function make_world(options)
 			gr_data_tech = { prerequisites = { "gr_white_hole_tech", "gr_black_hole_tech" } },
 			first = { effects = {
 				{ type = "unlock-recipe", recipe = "gr_white_hole_cycle_iron-plate_recipe" },
+				{ type = "change-recipe-productivity", recipe = "gr_white_hole_cycle_iron-plate_recipe", change = 0.1 },
 				{ type = "unlock-recipe", recipe = "gr_white" },
+				{ type = "change-recipe-productivity", recipe = "gr_white", change = 0.1 },
 				{ type = "unlock-space-location", space_location = "nauvis" },
 			} },
 			second = { effects = {
-				{ type = "unlock-recipe", recipe = "gr_white_hole_cycle_copper-plate_recipe" },
+				{ type = "unlock-recipe", recipe = "gr_white_hole_cycle_iron-plate_recipe" },
 			} },
 		},
 	}
@@ -111,13 +113,12 @@ purifier.data_final_fixes()
 check(count_conditions(world.raw["assembling-machine"].el_purifier.surface_conditions, "planet-str") == 0,
 	"purifiers stay unchanged when Nauvis is absent")
 
--- Disable every generated white-hole cycle recipe and remove its unlock effects.
+-- Remove every generated white-hole cycle recipe and its technology effects.
 world = make_world()
 white_hole.data_final_fixes()
 local recipes = world.raw.recipe
-check(recipes["gr_white_hole_cycle_iron-plate_recipe"].enabled == false
-	and recipes["gr_white_hole_cycle_iron-plate_recipe"].hidden == true,
-	"white-hole cycle recipe is disabled and hidden")
+check(recipes["gr_white_hole_cycle_iron-plate_recipe"] == nil,
+	"white-hole cycle recipe is removed")
 check(recipes.gr_white_hole.hidden == true, "the white-hole recipe is hidden")
 check(world.raw.technology.gr_white_hole_tech.hidden == true, "the white-hole technology is hidden")
 check(world.raw.technology.gr_data_tech.prerequisites[1] == "gr_charger_tech"
@@ -125,11 +126,13 @@ check(world.raw.technology.gr_data_tech.prerequisites[1] == "gr_charger_tech"
 	"data research follows the white-hole technology's charger prerequisite")
 check(recipes.gr_white.enabled == false and recipes.gr_white.hidden == false, "gr_white recipe stays unchanged")
 local first_effects = world.raw.technology.first.effects
-check(#first_effects == 2 and first_effects[1].recipe == "gr_white"
-	and first_effects[2].type == "unlock-space-location", "only the cycle unlock is removed")
-check(#world.raw.technology.second.effects == 0, "cycle unlocks are removed from every technology")
-check(world.logs[1] == "razi-protocol: 248k: disabled 1 white-hole cycle recipes and removed 2 unlocks",
-	"white-hole recipe and unlock counts are logged")
+check(#first_effects == 3 and first_effects[1].recipe == "gr_white"
+	and first_effects[2].recipe == "gr_white"
+	and first_effects[2].type == "change-recipe-productivity"
+	and first_effects[3].type == "unlock-space-location", "only effects for the removed recipe are removed")
+check(#world.raw.technology.second.effects == 0, "cycle effects are removed from every technology")
+check(world.logs[1] == "razi-protocol: 248k: removed 1 white-hole cycle recipes and 3 technology effects",
+	"white-hole recipe and technology-effect counts are logged")
 check(world.logs[2] == "razi-protocol: 248k: gr_white_hole_tech hidden"
 	and world.logs[3] == "razi-protocol: 248k: gr_white_hole recipe hidden"
 	and world.logs[4] == "razi-protocol: 248k: gr_data_tech replaced gr_white_hole_tech with gr_charger_tech",
@@ -154,7 +157,7 @@ check(no_mod_recipes["gr_white_hole_cycle_iron-plate_recipe"].enabled == true
 check(no_mod_recipes.gr_white_hole.hidden == false and world.raw.technology.gr_white_hole_tech.hidden == false
 	and world.raw.technology.gr_data_tech.prerequisites[1] == "gr_white_hole_tech",
 	"no-mod white-hole prototypes and prerequisites stay unchanged")
-check(#no_mod_effects == 3 and #world.logs == 0,
+check(#no_mod_effects == 5 and #world.logs == 0,
 	"no-mod technology effects and logs stay unchanged")
 
 print("test_248k_surfaces: ok")
