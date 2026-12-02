@@ -3,6 +3,7 @@ local entities = require("scripts.events.entities")
 local difficulty_save_settings = require("scripts.difficulty.save_settings")
 local aai_dry_loaders = require("scripts.compatibility.aai-loaders.dry_loaders")
 local razi_prepared_2x = require("scripts.migration.prepared_2x")
+local removed_mods = require("scripts.migration.removed_mods")
 local enemy_surfaces = require("scripts.enemies.surfaces")
 local nauvis_resources = require("scripts.world.nauvis_resources")
 local razi_journal = require("scripts.journal.journal")
@@ -53,7 +54,11 @@ function lifecycle.register(events)
 		entities.check_existing_transceivers()
 		enemy_surfaces.apply()
 		-- Zero-frequency entries stop BZ's ore_fix from restoring moved resources in new Nauvis chunks (bztitanium/control-util.lua:193-215).
-		nauvis_resources.apply()
+		local nauvis_changed = false
+		for _, name in ipairs(nauvis_resources.apply()) do
+			if name == "nauvis" then nauvis_changed = true end
+		end
+		removed_mods.on_configuration_changed(event, nauvis_changed)
 		for _, force in pairs(game.forces) do
 			platform_projects.snapshot(force)
 		end
