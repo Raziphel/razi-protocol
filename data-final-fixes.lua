@@ -379,6 +379,8 @@ require("prototypes.industry.cards.deep_space_nexus_gate").data_final_fixes()
 require("prototypes.compatibility.aai-loaders.planet_tiers").data_final_fixes()
 -- After planet_tiers: the iridescent loader runs on power only from there.
 require("prototypes.balance.IridescentIndustry.loader_recipe").data_final_fixes()
+-- Run after every pass that hides items or recipes (aai-loaders.planet_tiers is the last), so this sees their final hidden flags.
+require("prototypes.compatibility.usnr.hidden_targets").data_final_fixes()
 
 -- The prototypes of nexus-bosses (copies of enemies, the nests of Nexus, the routes of the warp drive behind the trials), as the
 -- very last step: they see our final enemies and the final technologies of Nexus (data.lua says why we make them).

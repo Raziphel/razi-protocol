@@ -1,0 +1,134 @@
+-- USNR creates a synthesis recipe for every non-hidden item in data-final-fixes.lua:293-320 (`not item.hidden`).
+-- Razi loads after USNR; its recommended Abacayba dependency itself requires `usnr`.
+-- Later-hidden AAI loaders, extra assembling-machine-4 buildings, and Tenebris copies outside KEEP therefore still get
+-- USNR recipes, including copies whose item stays visible while Razi hides only their own recipe.
+-- Remove targets when the item is hidden, or when its own recipe is hidden or locked and no other recipe makes it.
+-- Items without a same-named recipe, such as ores, mined resources, or script-created items, remain synthesizable.
+local M = {}
+
+local prefix = "usnr_aperture_control_"
+local category = "usnr_aperture_control_category"
+
+local function note(message)
+	if log then
+		log("razi-protocol: usnr: " .. message)
+	end
+end
+
+local function has_prefix(value, wanted)
+	return value:sub(1, #wanted) == wanted
+end
+
+local function has_category(recipe)
+	if recipe.category == category then
+		return true
+	end
+	for _, value in ipairs(recipe.categories or {}) do
+		if value == category then
+			return true
+		end
+	end
+	return false
+end
+
+local function item_prototype(name)
+	local item_types = defines and defines.prototypes and defines.prototypes.item or {}
+	for type_name in pairs(item_types) do
+		local prototypes = data.raw[type_name]
+		local prototype = prototypes and prototypes[name]
+		if prototype then
+			return prototype
+		end
+	end
+end
+
+function M.data_final_fixes()
+	if not (mods and mods["usnr"] and data and data.raw and data.raw.recipe) then
+		return
+	end
+
+	local recipes = data.raw.recipe
+	local unlocked = {}
+	for _, technology in pairs(data.raw.technology or {}) do
+		for _, effect in ipairs(technology.effects or {}) do
+			if effect.type == "unlock-recipe" and type(effect.recipe) == "string" then
+				unlocked[effect.recipe] = true
+			end
+		end
+	end
+
+	local function available(name)
+		local recipe = recipes[name]
+		return recipe ~= nil and recipe.hidden ~= true and (recipe.enabled ~= false or unlocked[name])
+	end
+
+	local makers = {}
+	for name, recipe in pairs(recipes) do
+		if not has_prefix(name, prefix) then
+			for _, result in ipairs(recipe.results or {}) do
+				local result_name = result.name or result.result
+				if (result.type == nil or result.type == "item") and type(result_name) == "string" then
+					makers[result_name] = makers[result_name] or {}
+					makers[result_name][#makers[result_name] + 1] = name
+				end
+			end
+		end
+	end
+
+	local target_names = {}
+	for name, recipe in pairs(recipes) do
+		if has_prefix(name, prefix) and has_category(recipe) and type(recipe.main_product) == "string" then
+			target_names[#target_names + 1] = name
+		end
+	end
+	table.sort(target_names)
+
+	local removed = {}
+	local hidden_items = 0
+	local unavailable_targets = 0
+	for _, name in ipairs(target_names) do
+		local item_name = recipes[name].main_product
+		local item = item_prototype(item_name)
+		if item and item.hidden == true then
+			removed[name] = "item " .. item_name .. " is hidden"
+			hidden_items = hidden_items + 1
+		elseif recipes[item_name] and not available(item_name) then
+			local has_available_maker = false
+			for _, maker in ipairs(makers[item_name] or {}) do
+				if available(maker) then
+					has_available_maker = true
+					break
+				end
+			end
+			if not has_available_maker then
+				removed[name] = "the recipe " .. item_name .. " is hidden or locked and no other recipe makes it"
+				unavailable_targets = unavailable_targets + 1
+			end
+		end
+	end
+
+	for _, name in ipairs(target_names) do
+		local reason = removed[name]
+		if reason then
+			recipes[name] = nil
+			note("removed " .. name .. ": " .. reason)
+		end
+	end
+
+	local removed_effects = 0
+	for _, technology in pairs(data.raw.technology or {}) do
+		local effects = technology.effects or {}
+		for index = #effects, 1, -1 do
+			local effect = effects[index]
+			if effect and effect.type == "unlock-recipe" and removed[effect.recipe] then
+				table.remove(effects, index)
+				removed_effects = removed_effects + 1
+			end
+		end
+	end
+
+	note("removed " .. hidden_items .. " targets for hidden items and " .. unavailable_targets
+		.. " targets with unavailable recipes and no other maker; removed " .. removed_effects .. " technology effects")
+end
+
+return M

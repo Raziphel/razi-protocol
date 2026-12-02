@@ -4,8 +4,9 @@ local pinned_foreign_settings = {}
 -- (which PlanetAthos requires) whose default or opt-in value rewrites vanilla, Krastorio 2 or Space Age progression, or
 -- removes what Razi Protocol relies on, of Rigor Module (which Planet Crucible requires) whose default would push the
 -- recipe count past the engine limit, of Renai Transportation, whose parts Ribbonia needs, of Yuoki Industries Railway,
--- whose default weakens the vanilla locomotive, and of omni, whose signals are named after its authors. Each is pinned
--- and hidden; a missing mod or setting is skipped.
+-- whose default weakens the vanilla locomotive, of omni, whose signals are named after its authors, and of UMR, whose
+-- second crafting machine gets +200 % productivity across every recipe category by default. Each is pinned and hidden;
+-- a missing mod or setting is skipped.
 -- Settings where only the default changes and the player keeps the choice are in default_only_bool_settings.
 local pinned_bool_settings = {
 	-- Default true: IridescentIndustry makes nuclear-power require s6x-mythril, which sits behind
@@ -102,6 +103,11 @@ local pinned_bool_settings = {
 	-- Default true: omni adds four virtual signals named after its authors and their channel, with joke descriptions
 	-- (omni/settings.lua:11-17, data.lua:1). Pinned off.
 	["omni-signals"] = false,
+	-- Default true: UMR gives umr_crafting_entity_2 every recipe category (412 with the recommended mods) with +200 %
+	-- base productivity. That also affects recipes that forbid productivity (K2 matter conversion, recycling) and recipes
+	-- meant to have no machine (cerys-no-machine), so forward and reverse recipes can make items from nothing. Off, the
+	-- machine keeps its six categories, and Tenebris copies inherit the categories of their base machine.
+	["umr_crafting_all_categories"] = false,
 }
 
 -- These recipes are left untouched by BZ. bypass() is global in each mod's data-util.lua, so the last loaded mod
