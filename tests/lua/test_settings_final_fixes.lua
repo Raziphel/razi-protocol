@@ -32,6 +32,7 @@ rawset(_G, "mods", previous_mods)
 local raw = {
   ["bool-setting"] = {
     ["s6x-arcanyx-mythril-nuclear"] = { default_value = true },
+    ["umr_crafting_all_categories"] = { default_value = true },
     ["s6x-location-unlock"] = { default_value = false },
     ["s6x-prismite-on-nauvis"] = { default_value = false },
     ["s6x-colored-concrete"] = { default_value = true },
@@ -91,7 +92,7 @@ local raw = {
   },
 }
 run(raw)
-for _, name in ipairs({ "s6x-arcanyx-mythril-nuclear", "s6x-location-unlock", "s6x-prismite-on-nauvis", "s6x-colored-concrete", "adjust-maraxsis", "bm-armored-biters-override",
+for _, name in ipairs({ "s6x-arcanyx-mythril-nuclear", "umr_crafting_all_categories", "s6x-location-unlock", "s6x-prismite-on-nauvis", "s6x-colored-concrete", "adjust-maraxsis", "bm-armored-biters-override",
   "nulla-vanila-science", "crushing-industry-k2", "crushing-industry-glass", "crushing-industry-optical-fiber", "crushing-industry-concrete-mix",
   "crushing-industry-space-crusher-quality", "yir_vanilla_loco_nerf", "omni-signals" }) do
   ---@type table
