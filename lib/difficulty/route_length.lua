@@ -6,6 +6,7 @@
 -- The base lengths are kept in a mod-data prototype, so the data stage and the
 -- control stage read the same numbers. A route that is not listed there was
 -- not scaled: its own length is its base length.
+local presets=require("lib.difficulty.presets")
 local M={}
 
 M.SETTING="razi-route-length"
@@ -15,7 +16,7 @@ M.steps={short=.5,reduced=.75,standard=1,long=1.25,extended=1.5}
 M.FIXED_UP_TO=1000
 
 function M.multiplier()
-  local value=require("lib.difficulty.presets").effective(M.SETTING,"standard")
+  local value=presets.effective(M.SETTING,"standard")
   return M.steps[value] or 1
 end
 
