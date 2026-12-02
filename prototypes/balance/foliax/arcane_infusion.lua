@@ -3,11 +3,14 @@
 -- from the start. Its technology is an ancestor of the Foliax rocket, so it cannot wait for a later chapter.
 -- Keep it up to epic: the epic-to-legendary recipes go and the rest stop at epic. Science packs (any item a
 -- technology takes in its unit) lose their infusion: a pack of higher quality holds more research.
+-- Ribbonia researches with ordinary parts in its maintenance station (ribbonia_1.1.0/data-final-fixes.lua:38):
+-- the inputs of that station are not packs and keep their infusion.
 -- Run before compatibility.common.recipe_limit, which merges the steps of each item into one recipe.
 
 local M = {}
 
 local marker = "-arcane-infusion-"
+local parts_lab = "ribbonia-maintenance-station"
 
 local function note(message)
 	if log then
@@ -24,6 +27,14 @@ local function research_items()
 				items[name] = true
 			end
 		end
+	end
+	local lab = data.raw.lab and data.raw.lab[parts_lab]
+	if lab then
+		for _, name in ipairs(lab.inputs or {}) do
+			items[name] = nil
+		end
+	else
+		note("Arcane Infuser: no lab " .. parts_lab .. ", its ordinary parts count as science packs")
 	end
 	return items
 end
