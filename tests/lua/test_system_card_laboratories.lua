@@ -30,7 +30,7 @@ local function count(lab, input)
 end
 
 ---@return table<string, table>
-local function build(with_thermodynamics)
+local function build(with_thermodynamics, with_circular_collider)
 	local tools = {}
 	for _, name in ipairs(card_names) do tools[name] = {type = "tool", name = name} end
 	for _, name in ipairs({"automation-science-pack", "chemical-science-pack", "utility-science-pack"}) do
@@ -50,6 +50,10 @@ local function build(with_thermodynamics)
 		-- A lab of an unrelated mod is never touched.
 		["foreign-lab"] = {type = "lab", name = "foreign-lab", inputs = {"automation-science-pack", "deep-space-tech-card"}}
 	}
+	if with_circular_collider then
+		labs["circular-collider-lab"] = {type = "lab", name = "circular-collider-lab",
+			inputs = {"automation-science-pack", "chemical-science-pack"}}
+	end
 	if with_thermodynamics then
 		labs["thermodynamics-lab"] = {type = "lab", name = "thermodynamics-lab",
 			inputs = {"automation-science-pack", "chemical-science-pack", "vibrant-tech-card"}}
@@ -66,7 +70,7 @@ local function build(with_thermodynamics)
 end
 
 ---@type table<string, table>
-local labs = build(true)
+local labs = build(true, true)
 local module = require("prototypes.industry.cards.system_card_laboratories")
 module.data_final_fixes()
 
@@ -88,6 +92,11 @@ check(count(labs["kr-singularity-lab"], "beetlejuice-tech-card") == 1, "No dupli
 check(not contains(labs["kr-singularity-lab"], "deep-space-tech-card"), "Singularity lab stops before Deep Space")
 check(contains(labs["omega-lab"], "deep-space-tech-card"), "Existing omega lab handles Deep Space")
 check(contains(labs["omega-lab"], "utility-science-pack"), "Native packs of a lab are kept")
+check(contains(labs["circular-collider-lab"], "beetlejuice-tech-card")
+	and contains(labs["circular-collider-lab"], "umbra-tech-card"),
+	"CircularColliderLab takes its tier-four system cards")
+check(not contains(labs["circular-collider-lab"], "deep-space-tech-card"),
+	"CircularColliderLab does not take the tier-five card")
 check(contains(labs["foreign-lab"], "deep-space-tech-card"), "Labs of other mods are not touched")
 check(not data.raw.lab["razi-astral-lab"] and not data.raw.item, "No fabricated labs or items")
 check(next(data.raw.recipe) == nil, "Lab recipes are not touched")
@@ -106,6 +115,7 @@ check(table.concat(labs["omega-lab"].inputs, ",") == snapshot, "Second pass must
 -- Without the thermodynamics lab the advanced K2SO lab takes the middle tier.
 labs = build(false)
 module.data_final_fixes()
+check(not labs["circular-collider-lab"], "No CircularColliderLab prototype is created when the mod is absent")
 check(contains(labs["kr-advanced-lab"], "vibrant-tech-card") and contains(labs["kr-advanced-lab"], "vespera-tech-card"),
 	"Advanced lab takes the middle tier when the thermodynamics lab is missing")
 check(not contains(labs["kr-advanced-lab"], "beetlejuice-tech-card"), "Advanced lab stops at the middle tier")

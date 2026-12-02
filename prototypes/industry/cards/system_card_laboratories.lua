@@ -25,6 +25,7 @@ M.native = {
 	["thermodynamics-lab"] = 3,
 	["pressure-lab"] = 4, ["kr-singularity-lab"] = 4, ["omega-lab"] = 5,
 	["ei-big-lab"] = 2,
+	["circular-collider-lab"] = 4,
 }
 
 -- Lab order for the fallback in restore_science (native lab names only).
