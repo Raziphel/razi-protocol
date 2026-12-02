@@ -15,6 +15,7 @@ optional mod removes its buildings, items, fluids, and research; machines using 
   match the loader and Tenebris copy. A player-selected 90/s speed stays unchanged.
 - E.A.R.S. electrochemical plants no longer make organic recipes. Existing plants can stop if they were using one.
   E.A.R.S. Ribbonia beacons now have the same distribution effectivity as the balanced original.
+- Nexus 1.4.1 or newer is required. Update Nexus before loading a save; its current Paracelsin compatibility handles the renamed resource keys.
 
 ### Coming from 3.5
 
