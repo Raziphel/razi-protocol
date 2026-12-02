@@ -1,6 +1,6 @@
 ---@diagnostic disable: missing-fields
 -- Lignumis is an optional start: the player picks it by enabling the mod, and without it the game starts on Nauvis as
--- before. It is a recommended dependency (never required), Lignumis CF stays incompatible (it forces
+-- before. It is an optional dependency (never required or auto-enabled), Lignumis CF stays incompatible (it forces
 -- lignumis-technology-progression, which adds the wood and steam packs to every later research), and the moon belongs
 -- to Calidus next to Nauvis: in the world roster, the Atlas groups and the route membership, and its discovery is shown
 -- with the essential research.
@@ -20,7 +20,7 @@ for entry in info:match('"dependencies"%s*:%s*(%b[])'):gmatch('"([^"]+)"') do
 	local prefix, name = entry:match("^([%?%+!~%(%)]*)%s*(%S+)")
 	dependencies[name] = prefix
 end
-check(dependencies["lignumis"] == "+", "lignumis must be a recommended dependency (+), got " .. tostring(dependencies["lignumis"]))
+check(dependencies["lignumis"] == "?", "lignumis must be an optional dependency (?), got " .. tostring(dependencies["lignumis"]))
 check(dependencies["lignumis-cf"] == "!", "lignumis-cf must stay incompatible")
 
 local roster = require("prototypes.world.systems.world_roster")

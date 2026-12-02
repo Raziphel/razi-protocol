@@ -4,8 +4,9 @@ local pinned_foreign_settings = {}
 -- (which PlanetAthos requires) whose default or opt-in value rewrites vanilla, Krastorio 2 or Space Age progression, or
 -- removes what Razi Protocol relies on, of Rigor Module (which Planet Crucible requires) whose default would push the
 -- recipe count past the engine limit, of Renai Transportation, whose parts Ribbonia needs, of Yuoki Industries Railway,
--- whose default weakens the vanilla locomotive, and of omni, whose signals are named after its authors. Each is pinned
--- and hidden; a missing mod or setting is skipped.
+-- whose default weakens the vanilla locomotive, of omni, whose signals are named after its authors, and of UMR, whose
+-- second crafting machine gets +200 % productivity across every recipe category by default. Each is pinned and hidden;
+-- a missing mod or setting is skipped.
 -- Settings where only the default changes and the player keeps the choice are in default_only_bool_settings.
 local pinned_bool_settings = {
 	-- Default true: IridescentIndustry makes nuclear-power require s6x-mythril, which sits behind
@@ -52,6 +53,14 @@ local pinned_bool_settings = {
 	-- crushed products then come out with quality on every platform, and quality items block ordinary belts,
 	-- filters and recipes. The productivity and the faster crusher of the same mod stay.
 	["crushing-industry-space-crusher-quality"] = false,
+	-- Default true: with BZ Tin, Crushing Industry adds tin ore to carbonic asteroid crushing (5) and advanced carbonic
+	-- crushing (3) and hides BZ Tin's own metallic-asteroid-crushing-tin (crushing-industry prototypes/compat/
+	-- bz-ores-updates.lua:32-59). Platforms built before BZ have no outlet for the new product and stall. Off, the
+	-- vanilla recipes keep their products and tin comes from BZ Tin's separate recipe.
+	["crushing-industry-bztin-space"] = false,
+	-- Default true: the same with BZ Carbon: flake graphite in carbonic crushing, rough diamond in advanced carbonic
+	-- crushing, and BZ Carbon's alternative-carbonic-asteroid-crushing hidden (bz-ores-updates.lua:63-78).
+	["crushing-industry-bzcarbon-space"] = false,
 	-- Default false: Rigor Module copies every recipe with a chance among its products into hidden
 	-- <recipe>__rigor_module_mod__<N> variants, one per rigor step (25 776 copies of 395 recipes in the full pack), and
 	-- the game stops at 65 535 recipes ("Reached id limit for recipe"). In compatibility mode only the vanilla recipes
@@ -102,6 +111,11 @@ local pinned_bool_settings = {
 	-- Default true: omni adds four virtual signals named after its authors and their channel, with joke descriptions
 	-- (omni/settings.lua:11-17, data.lua:1). Pinned off.
 	["omni-signals"] = false,
+	-- Default true: UMR gives umr_crafting_entity_2 every recipe category (412 with the recommended mods) with +200 %
+	-- base productivity. That also affects recipes that forbid productivity (K2 matter conversion, recycling) and recipes
+	-- meant to have no machine (cerys-no-machine), so forward and reverse recipes can make items from nothing. Off, the
+	-- machine keeps its six categories, and Tenebris copies inherit the categories of their base machine.
+	["umr_crafting_all_categories"] = false,
 }
 
 -- These recipes are left untouched by BZ. bypass() is global in each mod's data-util.lua, so the last loaded mod
@@ -129,6 +143,13 @@ local pinned_string_settings = {
 	["bzzirconium-recipe-bypass"] = bz_recipe_bypass,
 	["bzcarbon-recipe-bypass"] = bz_recipe_bypass,
 	["bzsilicon-recipe-bypass"] = bz_recipe_bypass,
+}
+
+-- Default 90: Bradythehuman's Promethium Belts move 90 items/s, the speed of the Krastorio 2 superior belt that comes
+-- long before promethium (biological-machines-promethium-belts/settings.lua:17-21). The last tier is pinned to the
+-- fastest allowed value, 120.
+local pinned_int_settings = {
+	["promethium-belt-speed"] = 120,
 }
 
 -- The stage power draw is 150 MW times this multiplier (Rocket-Silo-Construction/prototypes/entities.lua:7).
@@ -197,6 +218,15 @@ function pinned_foreign_settings.settings_final_fixes()
 
 	for name, value in pairs(pinned_string_settings) do
 		local setting = data.raw["string-setting"] and data.raw["string-setting"][name]
+		if setting then
+			setting.default_value = value
+			setting.allowed_values = { value }
+			setting.hidden = true
+		end
+	end
+
+	for name, value in pairs(pinned_int_settings) do
+		local setting = data.raw["int-setting"] and data.raw["int-setting"][name]
 		if setting then
 			setting.default_value = value
 			setting.allowed_values = { value }

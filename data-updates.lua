@@ -12,8 +12,6 @@ require("prototypes.fixes.PlanetAthos.bzcarbon_diamond_cycle").data_updates()
 require("prototypes.fixes.PlanetAthos.athos_cycle_guard").repair()
 require("prototypes.compatibility.science-tab.science_tab").data_updates()
 require("prototypes.fixes.common.k2so_tweaks").data_updates()
--- Rigor Module reads machine categories in its data-final-fixes, before Muluna creates this one.
-require("prototypes.fixes.Krastorio2-spaced-out.muluna_data_category").data_updates()
 -- Module Category Defaults reads its list of ordinary categories in its own data-final-fixes.
 require("prototypes.fixes.Voidcraft.module_category_defaults").data_updates()
 
@@ -23,6 +21,9 @@ require("prototypes.fixes.moon-eneas.lignumis_iron_processing").data_updates()
 
 -- BZ Carbon redefines the PlanetsLib oxygen property and its planet values in its data stage.
 require("prototypes.compatibility.bzcarbon.oxygen").data_updates()
+require("prototypes.compatibility.common.bz_vanilla_recipes").data_updates()
+-- With BZ Tin, Fulgora gets tin ore from scrap. Before Rigor Module copies scrap-recycling in its data-final-fixes.
+require("prototypes.compatibility.bztin.fulgora_scrap_tin").data_updates()
 
 -- Star images are rendered and sprite_only parents deleted during PlanetsLib
 -- data-final-fixes. Position them BEFORE that irreversible rendering pass.

@@ -29,6 +29,18 @@ function players.register(events)
 			welcome.on_player_created(player)
 		end
 	end)
+	events:on_event(defines.events.on_cutscene_finished, function(event)
+		local player = game.get_player(event.player_index)
+		if player then
+			welcome.on_cutscene_ended(player)
+		end
+	end)
+	events:on_event(defines.events.on_cutscene_cancelled, function(event)
+		local player = game.get_player(event.player_index)
+		if player then
+			welcome.on_cutscene_ended(player)
+		end
+	end)
 end
 
 return players

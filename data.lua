@@ -27,6 +27,11 @@ require("prototypes.compatibility.orbital-cannon.orbital_catapult").data()
 -- data stage, before the mods that copy recipes in their later stages.
 require("prototypes.compatibility.omni.omni").data()
 
+-- With bz-tabula-rasa, asteroid crushing temporarily uses lead-ore for Crushing Industry.
+-- data-updates restores the original results. The K2 kr-silicon recipe is also restored,
+-- and recipes are marked for BZ's recycling rebuild.
+require("prototypes.compatibility.common.bz_vanilla_recipes").data()
+
 -- Before quality makes the recycling recipes in data-updates.
 require("prototypes.fixes.planetaris-arig.lead_expansion_bolt").data()
 

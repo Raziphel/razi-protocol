@@ -45,6 +45,7 @@ local repairs = {
 	require("prototypes.fixes.planetaris-arig.advanced_solar_prerequisites"),
 	require("prototypes.fixes.common.factoriopedia_enemies"),
 	require("prototypes.fixes.RenaiTransportation.thrower_ranges"),
+	require("prototypes.fixes.RenaiTransportation.thrower_hidden_base"),
 	require("prototypes.fixes.planet-muluna.burner_roboport_minable"),
 	require("prototypes.fixes.common.recycling_sources"),
 	require("prototypes.fixes.Mini_Trains.entity_data_items"),
@@ -56,6 +57,7 @@ local repairs = {
 	require("prototypes.fixes.Arcanyx.crushed_creation_unlock"),
 	require("prototypes.fixes.plasma_crafter.crushed_ore_melting"),
 	require("prototypes.fixes.Voidcraft.crushed_prismite_sand"),
+	require("prototypes.fixes.IridescentIndustry.red_only_category"),
 	require("prototypes.fixes.Krastorio2-spaced-out.aai_industry_unlocks"),
 	require("prototypes.fixes.aai-industry.lignumis_burner_assembler"),
 	require("prototypes.fixes.Nexus.paracelsin_resources"),
@@ -72,6 +74,12 @@ local repairs = {
 	require("prototypes.fixes.planet-ferrum.fabricator_modules"),
 	require("prototypes.fixes.biological-machines-planet-balack.beacon_modules"),
 	require("prototypes.fixes.common.roboport_space"),
+	-- After every repair that adds a surface condition to a machine: the E.A.R.S. copies take the final ones.
+	require("prototypes.fixes.planet-rabbasca.ears_surface_conditions"),
+	-- After every repair that adds a crafting category to a machine: the E.A.R.S. copies take them too.
+	require("prototypes.fixes.planet-rabbasca.ears_crafting_categories"),
+	-- After dead_recipes: an item whose only recipe it hid has no source.
+	require("prototypes.fixes.common.orphan_items"),
 	-- Last: the repairs above may hide technologies too.
 	require("prototypes.fixes.common.hidden_prerequisites"),
 }

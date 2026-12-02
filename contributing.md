@@ -19,15 +19,17 @@ See [Releases in the README](README.md#releases):
 
 1. Use the real prototype IDs, dependencies and callers of the source mods.
 2. Keep saves working: no renamed settings, quest IDs, technologies or locations without a migration.
-3. Change the English locale, translations and tests together with the code.
-4. Describe a new field of `storage` in `tools/types/storage.lua`: the check reads its type from there.
-5. Run the tests: `tests/run.sh`, with RaziLib next to this folder and Lua 5.2 from `lua/setup.sh` of [factorio-mod-tools](https://github.com/GreenTech-Solutions/factorio-mod-tools). For changes to prototypes, the tech tree, the starmap or the UI, also load the game with the full mod set and an existing save.
+3. A change that a running save notices — `+` dependencies, minimum versions of required mods, pinned or default values of startup settings, removed recipes or crafting categories, map generation — gets a line under Unreleased in `docs/save-changes.md`, and a migration where one is possible.
+4. Change the English locale, translations and tests together with the code.
+5. Describe a new field of `storage` in `tools/types/storage.lua`: the check reads its type from there.
+6. Run the tests: `tests/run.sh`, with RaziLib next to this folder and Lua 5.2 from `lua/setup.sh` of [factorio-mod-tools](https://github.com/GreenTech-Solutions/factorio-mod-tools). For changes to prototypes, the tech tree, the starmap or the UI, also load the game with the full mod set and an existing save.
 
 ## Before a release
 
 1. Land big changes, such as new chapters, compatibility modules or reworks of progression or the starmap, in `dev` at least a day before the release pull request. After that, merge fixes only.
-2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. Run both checks on that exact commit.
-3. Load a hotfix that goes straight into `main` on an existing save before merging it. A pull request from `main` into `dev` brings the release commits back.
+2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. Run both checks on that exact commit. The release job itself waits for `Load` on the merge commit in `main` and does not publish when it fails.
+   Put the text under Unreleased in `docs/save-changes.md` into the release description.
+3. Load a hotfix that goes straight into `main` on an existing save before merging it. A pull request from `main` into `dev` brings the release commits back. That pull request renames Unreleased to the version CI gave.
 
 ## Where a file goes
 
@@ -38,6 +40,7 @@ See [Releases in the README](README.md#releases):
 | `prototypes/balance/<mod>/` | Amounts, prices, productivity. A recipe loop goes under `razi-resource-loops` (`prototypes/balance/resource_loops.lua`) |
 | `prototypes/world/`, `technology/`, `industry/`, `difficulty/`, `ui/` | What this mod adds itself |
 | `scripts/<topic>/` | The control stage, by topic. `scripts/compatibility/<mod>/` for another mod. Handlers register in `scripts/events/` |
+| `scripts/world/` | Changes to existing planet and surface behavior in the control stage |
 | `scripts/difficulty/` | Difficulty settings stored in a save and synchronized when its configuration changes |
 | `lib/` | Read by both the data and the control stage |
 | `settings/` | Settings, one file per group |
@@ -55,7 +58,7 @@ Past about 500 lines a file is split by meaning. Moves and splits go in their ow
 - The title is a conventional commit.
 - The description is a short list of what changes.
 - CI (`check`: Lua 5.2 syntax, luacheck, emmylua_check against the Factorio API, `changelog.txt` format, Lua tests) must be green before merging.
-- `Load` (`.github/workflows/load.yml`) loads the mod with its dependencies in a headless game on Normal and Nightmare when a pull request changes code, data, settings or locale; a pull request from a fork gets no mod download and skips it. It then runs the tests of `tests/funit/`. `tests/load/run.sh` runs the same checks locally and fails on new warnings in the game log; put known lines from other mods in `tests/load/log-allowed.txt` with a reason. A nightly run also loads the optional mods of `tests/load/optional-mods.txt` on Normal; once a week, each mod in that file is loaded on its own as well. Add a mod there when razi gets code for it.
+- `Load` (`.github/workflows/load.yml`) loads the mod with its dependencies in a headless game on Normal and Nightmare when a pull request changes code, data, settings or locale; a pull request from a fork gets no mod download and skips it. It then runs the tests of `tests/funit/`. `tests/load/run.sh` runs the same checks locally and fails on new warnings in the game log; put known lines from other mods in `tests/load/log-allowed.txt` with a reason. The last mod of the load, `tests/load/check-mod/`, fails it from 90 % of an engine limit (tile effects, trivial smokes, collision layers; recipes from 55000) and on the rules of `invariants.lua`: a recycling recipe built from another recipe of the item, an E.A.R.S. or Tenebris copy that lacks a crafting category, lab input or surface condition of its machine, a foundation tile that lets Nuclear Steps trains in, a visible item nothing the player unlocks makes. Accept a case in `tests/load/check-mod/exceptions.lua` with a reason. A nightly run also loads the optional mods of `tests/load/optional-mods.txt` on Normal; once a week, each mod in that file is loaded on its own as well. Add a mod there when razi gets code for it.
 
 `pelagos` and `dea-dia-system` have no 2.1 release; their compatibility is checked only in the pack.
 

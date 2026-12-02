@@ -44,7 +44,7 @@ check(entry.data.spoil_time_modifier == 0.65 and entry.data.technology_price_mul
 
 local module = require("scripts.difficulty.save_settings")
 
-local function run_runtime(saved_spoil, saved_price, old_version, include_fork)
+local function run_runtime(saved_spoil, saved_price, old_version, include_fork, original)
 	local logs = {}
 	local printed = {}
 	rawset(_G, "prototypes", {
@@ -71,6 +71,7 @@ local function run_runtime(saved_spoil, saved_price, old_version, include_fork)
 	if include_fork then
 		mod_changes["exotic-space-industries-razi"] = { old_version = old_version }
 	end
+	mod_changes["exotic-space-industries"] = original
 	module.on_configuration_changed({ mod_changes = mod_changes })
 	return game.difficulty_settings, logs, printed
 end
@@ -99,10 +100,25 @@ check(#logs == 1 and logs[1]:find("technology price multiplier 1 -> 2", 1, true)
 check(#printed == 1 and printed[1][1] == "razi-difficulty.price-restored" and printed[1][2] == 2,
 	"A restored research price must be announced in chat")
 
-saved, logs, printed = run_runtime(0.65, 1, nil, true)
+saved, logs, printed = run_runtime(0.65, 1, nil, true, { old_version = "3.0.0" })
 check(saved.technology_price_multiplier == 2 and #printed == 1,
-	"A newly installed fork must restore the research price")
-check(#logs == 1, "A newly installed fork must log the restored research price")
+	"A fork that replaces the original must restore the research price")
+check(#logs == 1, "A fork that replaces the original must log the restored research price")
+
+saved, logs, printed = run_runtime(0.65, 1, nil, true)
+check(saved.technology_price_multiplier == 1 and #logs == 0 and #printed == 0,
+	"A fork added to a save without the original resets nothing, so the price stays")
+
+saved, logs, printed = run_runtime(0.65, 1, nil, true, { old_version = "2.9.0", new_version = "3.0.0" })
+check(saved.technology_price_multiplier == 1 and #logs == 0 and #printed == 0,
+	"An original that stays in the save is not taken over, so the price stays")
+
+-- The reset leaves exactly 1; another price was chosen by the player.
+for _, case in ipairs({ { "1.0.3" }, { nil, { old_version = "3.0.0" } } }) do
+	saved, logs, printed = run_runtime(0.65, 4, case[1], true, case[2])
+	check(saved.technology_price_multiplier == 4 and #logs == 0 and #printed == 0,
+		"A price that the fork did not reset must stay")
+end
 
 saved, logs, printed = run_runtime(0.65, 1, "1.0.3", false)
 check(saved.technology_price_multiplier == 1 and #printed == 0,

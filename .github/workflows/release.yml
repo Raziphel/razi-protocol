@@ -4,6 +4,9 @@ name: Release
 # against the Factorio API, the changelog.txt format, with the settings in .luacheckrc and .emmyrc.json) and the Lua
 # tests run on every push and pull request; the release (version, changelog.txt, info.json, mod portal, GitHub release) runs on a push to
 # main that has releasable commits since the last tag. See "Releases" in README.md.
+# The release also waits for the Load workflow (load.yml) on the same commit, which the same push to main starts: a
+# release whose game load fails is not published. Load is a separate workflow, so `needs` cannot point at it; the
+# load-gate job reads its run for this commit instead. After a red Load is fixed by a rerun, rerun this workflow too.
 on:
   push:
     branches:
@@ -37,9 +40,71 @@ jobs:
           RAZI_LIB_PATH: .razi-lib
         run: tests/run.sh
 
+  load-gate:
+    name: load gate
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for the Load run of this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          # Load takes 20 to 40 minutes; give it 150. A push that changes no file Load watches (its paths filter)
+          # starts no Load run: after 10 minutes without one the gate takes the last Load push run on main instead,
+          # since the code it loaded is still the code of this release. A failed or cancelled one stops the release,
+          # one still running is waited for.
+          deadline=$((SECONDS + 150 * 60))
+          while true; do
+            runs=$(gh run list --repo "$REPOSITORY" --workflow load.yml --commit "$SHA" --event push \
+              --json status,conclusion,url --limit 5)
+            total=$(jq 'length' <<<"$runs")
+            if [ "$total" -eq 0 ]; then
+              if [ "$SECONDS" -gt 600 ]; then
+                last=$(gh run list --repo "$REPOSITORY" --workflow load.yml --branch main --event push \
+                  --json status,conclusion,url,headSha --limit 1)
+                if [ "$(jq 'length' <<<"$last")" -eq 0 ]; then
+                  echo "::error title=No Load run::No Load run for $SHA and none on main before it"
+                  exit 1
+                fi
+                last_sha=$(jq -r '.[0].headSha' <<<"$last")
+                last_url=$(jq -r '.[0].url' <<<"$last")
+                if [ "$(jq -r '.[0].status' <<<"$last")" = "completed" ]; then
+                  if [ "$(jq -r '.[0].conclusion' <<<"$last")" = "success" ]; then
+                    echo "::notice title=Load of an earlier commit::$SHA changes no file Load watches; the last Load on main ($last_sha) passed: $last_url"
+                    exit 0
+                  fi
+                  echo "::error title=Load failed::$SHA starts no Load run and the last Load on main ($last_sha) did not pass, the release is not published: $last_url"
+                  exit 1
+                fi
+              fi
+            else
+              running=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
+              if [ "$running" -eq 0 ]; then
+                failed=$(jq -r '[.[] | select(.conclusion != "success") | .url] | join(" ")' <<<"$runs")
+                if [ -z "$failed" ]; then
+                  echo "Load passed on $SHA"
+                  exit 0
+                fi
+                echo "::error title=Load failed::The game load failed on $SHA, the release is not published: $failed"
+                exit 1
+              fi
+            fi
+            if [ "$SECONDS" -gt "$deadline" ]; then
+              echo "::error title=Load did not finish::No finished Load run for $SHA after 150 minutes"
+              exit 1
+            fi
+            sleep 60
+          done
+
   release:
     name: release
-    needs: check
+    needs: [check, load-gate]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

@@ -8,6 +8,14 @@ data:extend({
 	},
 	{
 		type = "string-setting",
+		name = "razi-route-length",
+		setting_type = "startup",
+		default_value = "standard",
+		allowed_values = {"short", "reduced", "standard", "long", "extended"},
+		order = "ba[integration]-z2[route-length]"
+	},
+	{
+		type = "string-setting",
 		name = "razi-planetary-interdependence",
 		setting_type = "startup",
 		default_value = "balanced",
@@ -57,3 +65,17 @@ data:extend({
 		order = "ba[integration]-f[muluna-barrel-gates]"
 	}
 })
+
+-- All six BZ mods read this in data-util.lua: bztin, bzlead, bzcarbon, bzsilicon, bztitanium and bzzirconium.
+-- None of them declares it, so Razi owns the setting. Keep this exact name; BZ looks it up directly.
+if mods and (mods.bztin or mods.bzlead or mods.bzcarbon or mods.bzsilicon or mods.bztitanium or mods.bzzirconium) then
+	data:extend({
+		{
+			type = "bool-setting",
+			name = "bz-tabula-rasa",
+			setting_type = "startup",
+			default_value = false,
+			order = "ba[integration]-g[bz-tabula-rasa]"
+		}
+	})
+end

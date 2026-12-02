@@ -252,7 +252,9 @@ local function research_model()
   end
   return model
 end
--- Technologies that the gateway needs, itself included.
+-- Technologies that the gateway surely needs, itself included. The unlock of a pack recipe counts only
+-- when the recipe is locked and one technology alone unlocks it: a recipe enabled from the start (copper
+-- cable, unlocked again by Foliax motors) needs no unlock, and of several unlocks any one is enough.
 local function required_by(gate,model)
   local seen,seen_pack={},{}
   local queue={{"tech",gate}}
@@ -275,7 +277,7 @@ local function required_by(gate,model)
       seen_pack[name]=true
       local recipe,taken,makers=model.recipe(name)
       if recipe then
-        for _,unlocker in ipairs(makers) do queue[#queue+1]={"tech",unlocker} end
+        if recipe.enabled==false and #makers==1 then queue[#queue+1]={"tech",makers[1]} end
         for _,pack in ipairs(taken) do queue[#queue+1]={"pack",pack} end
       end
     end
@@ -374,6 +376,8 @@ local function weave_phase(phase,model,sources,producers,unlockers)
             if #(node.prerequisites or {})>before then
               note(gateway.." now requires "..candidate.." ("..name..")")
             end
+          else
+            note(gateway.." already requires "..candidate.." ("..name..")")
           end
         end
       else

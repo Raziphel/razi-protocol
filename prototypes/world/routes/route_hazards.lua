@@ -38,9 +38,10 @@ function M.kind(route)
   return "local"
 end
 
--- Freight scale is derived from the real connection length; not an ETA.
+-- Freight scale is derived from the connection length before the route-length
+-- lever (lib/difficulty/route_length.lua); not an ETA.
 function M.haul_class(route)
-  local length=route and route.length
+  local length=require("lib.difficulty.route_length").base_length(route)
   if type(length)~="number" or length<=75000 then return nil end
   if length<=150000 then return "long-haul" end
   return "expedition"

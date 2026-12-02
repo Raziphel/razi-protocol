@@ -1,8 +1,13 @@
 -- Save lifecycle: what runs when a game starts and when mods or their versions change.
 local entities = require("scripts.events.entities")
 local difficulty_save_settings = require("scripts.difficulty.save_settings")
+local aai_dry_loaders = require("scripts.compatibility.aai-loaders.dry_loaders")
 local razi_prepared_2x = require("scripts.migration.prepared_2x")
+local removed_mods = require("scripts.migration.removed_mods")
+local returned_technologies = require("scripts.migration.returned_technologies")
+local bztin_separation = require("scripts.compatibility.bztin.separation_recipes")
 local enemy_surfaces = require("scripts.enemies.surfaces")
+local nauvis_resources = require("scripts.world.nauvis_resources")
 local razi_journal = require("scripts.journal.journal")
 local search_names = require("scripts.journal.search_names")
 local platform_projects = require("scripts.projects.platform_projects")
@@ -40,14 +45,24 @@ function lifecycle.register(events)
 	events:on_init(entities.check_existing_transceivers)
 	-- Surfaces that exist already get the switched-off nests of their planet for their new chunks.
 	events:on_init(enemy_surfaces.apply)
+	events:on_init(nauvis_resources.apply)
 	events:on_init(start_journal)
 	-- Eneas sets the starting items on init and at every configuration change; the Krastorio 2 shelter is put back after it.
 	events:on_init(eneas_starting_shelter.restore)
 	events:on_configuration_changed(function(event)
 		difficulty_save_settings.on_configuration_changed(event)
+		aai_dry_loaders.on_configuration_changed(event)
 		prepare_journal_state()
 		entities.check_existing_transceivers()
 		enemy_surfaces.apply()
+		-- Zero-frequency entries stop BZ's ore_fix from restoring moved resources in new Nauvis chunks (bztitanium/control-util.lua:193-215).
+		local nauvis_changed = false
+		for _, name in ipairs(nauvis_resources.apply()) do
+			if name == "nauvis" then nauvis_changed = true end
+		end
+		removed_mods.on_configuration_changed(event, nauvis_changed)
+		returned_technologies.on_configuration_changed()
+		bztin_separation.restore_all()
 		for _, force in pairs(game.forces) do
 			platform_projects.snapshot(force)
 		end

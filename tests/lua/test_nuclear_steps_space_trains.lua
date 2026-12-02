@@ -23,16 +23,6 @@ local function has_log(logs, expected)
 	return false
 end
 
-local function count_logs(logs, expected)
-	local count = 0
-	for _, message in ipairs(logs) do
-		if message == expected then
-			count = count + 1
-		end
-	end
-	return count
-end
-
 local function space_item(result)
 	return {
 		place_as_tile = {
@@ -114,23 +104,6 @@ local function make_world(options)
 		},
 	}
 
-	local item_types = {
-		"item",
-		"tool",
-		"capsule",
-		"module",
-		"ammo",
-		"item-with-entity-data",
-		"rail-planner",
-		"repair-tool",
-	}
-	for _, item_type in ipairs(item_types) do
-		raw[item_type] = raw[item_type] or {}
-		local tile_name = "tile-from-" .. item_type
-		raw.tile[tile_name] = { collision_mask = { layers = { ground_tile = true } } }
-		raw[item_type]["item-from-" .. item_type] = space_item(tile_name)
-	end
-
 	local entity_types = {
 		"locomotive",
 		"cargo-wagon",
@@ -158,7 +131,7 @@ local function make_world(options)
 
 	local logs = {}
 	rawset(_G, "data", { raw = raw })
-	rawset(_G, "mods", options.no_mod and {} or { ["nuclear-steps"] = "0.4.1" })
+	rawset(_G, "mods", options.no_mod and {} or { ["nuclear-steps"] = "0.4.3" })
 	rawset(_G, "log", function(message)
 		logs[#logs + 1] = message
 	end)
@@ -173,40 +146,14 @@ end
 local world = make_world()
 run()
 
+-- Nuclear Steps 0.4.3 gives the platform tiles of every mod its layer itself; this pass leaves tiles alone.
 local tiles = world.raw.tile
+check(tiles["low-density-space-platform-foundation"].collision_mask.layers.forbid_space_train == nil,
+	"platform tiles of other mods are left to Nuclear Steps")
+check(tiles["haronite-plate"].collision_mask.layers.forbid_space_train == nil,
+	"the Rabbasca platform tile is left to Nuclear Steps")
 check(tiles["space-platform-foundation"].collision_mask.layers.forbid_space_train == true,
-	"space-platform-foundation keeps its existing train-forbid layer")
-check(tiles["low-density-space-platform-foundation"].collision_mask.layers.forbid_space_train == true,
-	"low-density foundation gains forbid_space_train")
-check(tiles["low-density-space-platform-foundation"].collision_mask.layers.custom_layer == true,
-	"existing low-density foundation layers stay")
-check(tiles["haronite-plate"].collision_mask.layers.forbid_space_train == true,
-	"Rabbasca platform tile gains forbid_space_train")
-check(tiles["heavy-space-platform-foundation"].collision_mask.layers.forbid_space_train == nil,
-	"heavy foundation placement condition is not treated as empty space")
-check(tiles.landfill.collision_mask.layers.forbid_space_train == nil,
-	"landfill's legacy tile condition is not treated as empty space")
-check(tiles["tile-with-default-mask"].collision_mask == nil, "a tile without collision_mask stays unchanged")
-check(has_log(world.logs,
-	"razi-protocol: nuclear-steps: tile low-density-space-platform-foundation forbids trains without heavy foundation"),
-	"the low-density foundation change is logged")
-check(has_log(world.logs,
-	"razi-protocol: nuclear-steps: tile tile-with-default-mask has the default collision mask, left as is"),
-	"a tile with no collision mask is logged")
-check(not has_log(world.logs,
-	"razi-protocol: nuclear-steps: tile space-platform-foundation forbids trains without heavy foundation"),
-	"an existing layer does not produce a change log")
-check(count_logs(world.logs,
-	"razi-protocol: nuclear-steps: tile low-density-space-platform-foundation forbids trains without heavy foundation") == 1,
-	"a tile referenced by multiple items is changed and logged once")
-
-for _, item_type in ipairs({ "tool", "capsule", "module", "ammo", "item-with-entity-data", "rail-planner", "repair-tool" }) do
-	local tile_name = "tile-from-" .. item_type
-	local tile = tiles[tile_name]
-	check(tile and tile.collision_mask and tile.collision_mask.layers
-		and tile.collision_mask.layers.forbid_space_train == true,
-		"empty-space item type " .. item_type .. " is scanned")
-end
+	"the vanilla foundation keeps its layer")
 
 -- Cerys has 400 and Nulla 320: the condition keeps trains off Cerys and on Nulla.
 local function off_cerys_on_nulla(condition)
@@ -255,11 +202,9 @@ for _, entity_type in ipairs({
 		"Nuclear Steps prototype type " .. entity_type .. " gets the Cerys condition")
 end
 
--- Without Cerys, foundation tiles are still fixed and train surface conditions stay untouched.
+-- Without Cerys, train surface conditions stay untouched.
 world = make_world({ no_cerys = true })
 run()
-check(world.raw.tile["low-density-space-platform-foundation"].collision_mask.layers.forbid_space_train == true,
-	"foundation tiles are fixed without Cerys")
 check(has_condition(world.raw.locomotive.locomotive.surface_conditions, "cerys-ambient-radiation") == nil,
 	"train surface conditions stay unchanged without Cerys")
 check(not has_log(world.logs, "razi-protocol: nuclear-steps: locomotive: off Cerys for 2 prototypes"),

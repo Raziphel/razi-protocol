@@ -33,14 +33,24 @@ local function version_less_than(version, target)
 	return patch < target_patch
 end
 
-local function should_restore_price(event)
-	local changes = event and event.mod_changes
-	local change = changes and changes["exotic-space-industries-razi"]
-	if not change then
+-- The fork resets the price only in a save that has the old scaling state: the fork was older than 1.1.0, or it takes
+-- over from the original in this change (a replaced mod stays in mod_changes, as removed). It leaves exactly 1, so any
+-- other price is the player's.
+local function fork_reset_price(event, price)
+	if price ~= 1 then
 		return false
 	end
+	local changes = event and event.mod_changes
+	local fork = changes and changes["exotic-space-industries-razi"]
+	if not fork then
+		return false
+	end
+	if fork.old_version then
+		return version_less_than(fork.old_version, "1.1.0")
+	end
 
-	return change.old_version == nil or version_less_than(change.old_version, "1.1.0")
+	local original = changes["exotic-space-industries"]
+	return original ~= nil and original.old_version ~= nil and original.new_version == nil
 end
 
 function M.on_configuration_changed(event)
@@ -60,7 +70,7 @@ function M.on_configuration_changed(event)
 		log("razi-protocol: spoil time modifier " .. tostring(old_value) .. " -> " .. tostring(spoil_time_modifier))
 	end
 
-	if should_restore_price(event) then
+	if fork_reset_price(event, saved_difficulty.technology_price_multiplier) then
 		local technology_price_multiplier = entry.data.technology_price_multiplier
 		if type(technology_price_multiplier) == "number"
 			and saved_difficulty.technology_price_multiplier ~= technology_price_multiplier then

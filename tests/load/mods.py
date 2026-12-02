@@ -4,15 +4,18 @@
   mods.py versions                          game versions of the stable and experimental headless builds, as a CI matrix
   mods.py optional-list --file FILE         optional mod names as a JSON matrix
   mods.py resolve --info info.json --game 2.1.24 --out mods.lock [--pool DIR ...] [--extra-mod NAME ...]
+                  [--released-before ISO-8601]
                   [--required-only]
                   [--optional-mod NAME ...] [--optional-mods FILE]
-  mods.py fetch   --lock mods.lock --dir CACHE          download what CACHE lacks (needs the portal account, see below)
+  mods.py fetch   --lock mods.lock --dir CACHE [--keep-unused]
+                                                       download what CACHE lacks (needs the portal account, see below)
   mods.py key     --lock mods.lock                       hash of the resolved versions, for the cache key
   mods.py link    --lock mods.lock --dir CACHE --out MODS --razi-zip FILE|--razi-dir DIR [--extra DIR ...] [--with-extra-mods]
 
 resolve follows the dependencies of info.json (required, "~" and "+", recursively; "?" and "!" are off) to the newest
 portal release built for the game's major.minor version. A "+" dependency without such a release is left out with a
-warning, as the game loads without it; a required one fails. With --pool the mods come from zips in those folders instead
+warning, as the game loads without it; a required one fails. So is a "+" dependency of another mod that is incompatible
+("!") with a mod of the set: the game does not load both. With --pool the mods come from zips in those folders instead
 of the portal (newest of each name), which needs no account. The lock file lists name, version and sha1 of every mod; a
 cache keyed by its hash downloads nothing when no version changed.
 
@@ -21,14 +24,22 @@ cache keyed by its hash downloads nothing when no version changed.
 --optional-mod NAME and --optional-mods FILE add optional mods and their dependencies to the load set; they are not
 marked "extra". The file has one mod name per line; blank lines and lines starting with # are ignored.
 
+--released-before ISO-8601 leaves out portal releases published after the given date. A release without a publication
+date is left out with a warning. The date and publication times are compared as UTC instants.
+
 --extra-mod NAME adds a mod that the game does not need (the test framework funit) and what it needs besides. The lock
 marks them "extra": link leaves them out unless --with-extra-mods is given, so the load check runs without them.
 
+--keep-unused leaves files not named in the lock in the download cache. This is useful when several locks share one
+cache; without it, fetch deletes files unused by its lock.
+
 fetch reads the account from FACTORIO_USERNAME and FACTORIO_TOKEN (the player token of that account). They never appear
-in the output.
+in the output. It stores every downloaded zip with its images and sounds emptied (strip_media): the headless game never
+reads them, and they are 96 % of the bytes, so the cache is about 0.4 GB instead of 10.
 """
 import argparse
 import concurrent.futures
+from datetime import datetime, timezone
 import glob
 import hashlib
 import json
@@ -47,10 +58,25 @@ BUILTIN = {"base", "space-age", "quality", "elevated-rails", "recycler"}
 # a mod name may contain spaces ("Flare Stack"): it ends at the version comparison
 DEPENDENCY = re.compile(r"^\s*(!|\?|\(\?\)|~|\+)?\s*(.+?)\s*(?:(<=|>=|<|>|=)\s*([\d.]+)\s*)?$")
 ZIP_NAME = re.compile(r"^(.+)_(\d+\.\d+\.\d+)\.zip$")
+# Images and sounds: the headless build of the game has no graphics of its own and loads none from mods.
+MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".dds", ".ogg", ".wav", ".mp3")
 
 
 def version_key(text):
     return tuple(int(part) for part in text.split("."))
+
+
+def parse_iso_datetime(value):
+    """Parse an ISO 8601 timestamp and normalize it to UTC."""
+    if isinstance(value, datetime):
+        result = value
+    else:
+        if value.endswith("Z"):
+            value = value[:-1] + "+00:00"
+        result = datetime.fromisoformat(value)
+    if result.tzinfo is None:
+        result = result.replace(tzinfo=timezone.utc)
+    return result.astimezone(timezone.utc)
 
 
 def fail(message):
@@ -129,9 +155,10 @@ def sha1_of(path):
 
 
 class Portal:
-    def __init__(self, game):
+    def __init__(self, game, released_before=None):
         self.game = game
         self.minor = ".".join(game.split(".")[:2])
+        self.released_before = parse_iso_datetime(released_before) if released_before else None
         self.cache = {}
 
     def newest(self, name):
@@ -142,6 +169,18 @@ class Portal:
                 info = release.get("info_json", {})
                 if info.get("factorio_version") != self.minor or not game_accepts(list(dependencies_of(info)), self.game):
                     continue
+                if self.released_before is not None:
+                    released_at = release.get("released_at")
+                    if not released_at:
+                        sys.stderr.write("warning: %s %s has no released_at, left out\n" % (name, release["version"]))
+                        continue
+                    try:
+                        release_date = parse_iso_datetime(released_at)
+                    except (TypeError, ValueError):
+                        sys.stderr.write("warning: %s %s has an invalid released_at, left out\n" % (name, release["version"]))
+                        continue
+                    if release_date > self.released_before:
+                        continue
                 if best is None or version_key(release["version"]) > version_key(best["version"]):
                     best = release
             self.cache[name] = None if best is None else {
@@ -176,30 +215,7 @@ class Pool:
 def cmd_resolve(args):
     with open(args.info) as file:
         info = json.load(file)
-    source = Pool(args.pool) if args.pool else Portal(args.game)
-    # A "+" dependency is optional to the game ("optional but recommended"), so one without a release for the game
-    # is left out with a warning; a missing mod fails only when something requires it.
-    chosen, missing, required = {}, set(), set()
-
-    def walk(wave):
-        while wave:
-            # one wave at a time so the portal can be asked in parallel
-            with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-                found = dict(zip(sorted(wave), pool.map(source.newest, sorted(wave))))
-            wave = set()
-            for name, release in found.items():
-                if release is None:
-                    missing.add(name)
-                    continue
-                chosen[name] = release
-                for prefix, dependency, _, _ in dependencies_of({"dependencies": release["dependencies"]}):
-                    if prefix in ("!", "?", "(?)") or dependency in BUILTIN or (args.required_only and prefix == "+"):
-                        continue
-                    if prefix != "+":
-                        required.add(dependency)
-                    if dependency not in chosen and dependency not in missing:
-                        wave.add(dependency)
-
+    source = Pool(args.pool) if args.pool else Portal(args.game, args.released_before)
     optional = set(args.optional_mod or [])
     if args.optional_mods:
         with open(args.optional_mods) as file:
@@ -207,23 +223,71 @@ def cmd_resolve(args):
                 name = line.strip()
                 if name and not name.startswith("#"):
                     optional.add(name)
-    roots = set()
+    asked = {name for name in optional if name not in BUILTIN}
+    # A "+" dependency is optional to the game ("optional but recommended"), so one without a release for the game
+    # is left out with a warning; a missing mod fails only when something requires it.
+    roots, root_required = set(asked), set(asked)
     for prefix, name, _, _ in dependencies_of(info):
         if prefix not in ("!", "?", "(?)") and name not in BUILTIN and not (args.required_only and prefix == "+"):
             roots.add(name)
             if prefix != "+":
-                required.add(name)
-    asked = {name for name in optional if name not in BUILTIN}
-    roots.update(asked)
-    required.update(asked)
-    walk(roots)
-    needed = set(chosen)
-    extra = {name for name in args.extra_mod or [] if name not in chosen}
-    required.update(extra)
-    walk(extra)
+                root_required.add(name)
+
+    def closure(excluded):
+        chosen, missing, required = {}, set(), set(root_required)
+
+        def walk(wave):
+            while wave:
+                # one wave at a time so the portal can be asked in parallel
+                with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+                    found = dict(zip(sorted(wave), pool.map(source.newest, sorted(wave))))
+                wave = set()
+                for name, release in found.items():
+                    if release is None:
+                        missing.add(name)
+                        continue
+                    chosen[name] = release
+                    for prefix, dependency, _, _ in dependencies_of({"dependencies": release["dependencies"]}):
+                        if prefix in ("!", "?", "(?)") or dependency in BUILTIN or (args.required_only and prefix == "+"):
+                            continue
+                        if prefix != "+":
+                            required.add(dependency)
+                        elif dependency in excluded:
+                            continue
+                        if dependency not in chosen and dependency not in missing:
+                            wave.add(dependency)
+
+        walk(set(roots))
+        needed = set(chosen)
+        extra = {name for name in args.extra_mod or [] if name not in chosen}
+        required.update(extra)
+        walk(extra)
+        return chosen, missing, required, needed
+
+    def conflict(chosen, required):
+        """A recommended mod of another mod that cannot be loaded with the rest, and the mod it conflicts with."""
+        pairs = [(name, other) for name in sorted(chosen)
+                 for prefix, other, _, _ in dependencies_of({"dependencies": chosen[name]["dependencies"]})
+                 if prefix == "!" and other in chosen]
+        pairs += [(name, info["name"]) for prefix, name, _, _ in dependencies_of(info) if prefix == "!" and name in chosen]
+        for declaring, other in pairs:
+            for name, against in ((declaring, other), (other, declaring)):
+                if name in chosen and name not in roots and name not in required:
+                    return name, against
+        return None
+
+    excluded = {}
+    while True:
+        chosen, missing, required, needed = closure(excluded)
+        found = conflict(chosen, required)
+        if found is None:
+            break
+        excluded[found[0]] = found[1]
     for name in chosen:
         if name not in needed:
             chosen[name]["extra"] = True
+    for name in sorted(excluded):
+        sys.stderr.write("warning: the recommended %s is incompatible with %s, left out\n" % (name, excluded[name]))
     if missing & required:
         fail("no release for game %s of: %s" % (args.game, ", ".join(sorted(missing & required))))
     for name in sorted(missing):
@@ -242,6 +306,22 @@ def read_lock(path):
         return json.load(file)
 
 
+def strip_media(path):
+    """Rewrite the zip at path with every image and sound emptied. The files stay, so every path a prototype names
+    still exists."""
+    slim = path + ".slim"
+    try:
+        with zipfile.ZipFile(path) as source, zipfile.ZipFile(slim, "w", zipfile.ZIP_DEFLATED) as target:
+            for info in source.infolist():
+                data = b"" if info.filename.lower().endswith(MEDIA) else source.read(info)
+                target.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
+    except Exception:
+        if os.path.exists(slim):
+            os.remove(slim)
+        raise
+    os.replace(slim, path)
+
+
 def download(entry, target, username, token):
     query = urllib.parse.urlencode({"username": username, "token": token})
     url = PORTAL + entry["download_url"] + "?" + query
@@ -257,6 +337,11 @@ def download(entry, target, username, token):
                         file.write(block)
             if entry.get("sha1") and sha1_of(target + ".part") != entry["sha1"]:
                 last = "sha1 does not match"
+                continue
+            try:
+                strip_media(target + ".part")
+            except zipfile.BadZipFile:
+                last = "not a zip"
                 continue
             os.replace(target + ".part", target)
             return None
@@ -276,9 +361,10 @@ def cmd_fetch(args):
     lock = read_lock(args.lock)
     os.makedirs(args.dir, exist_ok=True)
     wanted = {entry["file_name"] for entry in lock["mods"]}
-    for path in glob.glob(os.path.join(args.dir, "*")):
-        if os.path.basename(path) not in wanted:
-            os.remove(path)  # a version that is not in use any more: keeps the cache from growing
+    if not args.keep_unused:
+        for path in glob.glob(os.path.join(args.dir, "*")):
+            if os.path.basename(path) not in wanted:
+                os.remove(path)  # a version that is not in use any more: keeps the cache from growing
     todo = [entry for entry in lock["mods"] if not os.path.exists(os.path.join(args.dir, entry["file_name"]))]
     print("%d of %d mods in the cache, %d to download" % (len(lock["mods"]) - len(todo), len(lock["mods"]), len(todo)))
     if not todo:
@@ -366,6 +452,7 @@ def main():
     resolve.add_argument("--game", required=True)
     resolve.add_argument("--out", required=True)
     resolve.add_argument("--pool", action="append")
+    resolve.add_argument("--released-before", type=parse_iso_datetime)
     resolve.add_argument("--extra-mod", action="append")
     resolve.add_argument("--optional-mod", action="append")
     resolve.add_argument("--optional-mods")
@@ -374,6 +461,7 @@ def main():
     fetch = sub.add_parser("fetch")
     fetch.add_argument("--lock", required=True)
     fetch.add_argument("--dir", required=True)
+    fetch.add_argument("--keep-unused", action="store_true")
     fetch.set_defaults(run=cmd_fetch)
     key = sub.add_parser("key")
     key.add_argument("--lock", required=True)

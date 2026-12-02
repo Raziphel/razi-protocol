@@ -7,6 +7,11 @@ require("prototypes.compatibility.bzcarbon.vulcanus_diamond").data_final_fixes()
 require("prototypes.compatibility.bzcarbon.flake_graphite").data_final_fixes()
 require("prototypes.compatibility.bzcarbon.graphite_prerequisites").data_final_fixes()
 
+-- Nauvis resource replacement recipes and research triggers follow removal of graphite-processing from steel-processing.
+require("prototypes.compatibility.bzzirconium.zircon_from_sand").data_final_fixes()
+require("prototypes.compatibility.bzcarbon.graphite_from_coke").data_final_fixes()
+require("prototypes.compatibility.Krastorio2-spaced-out.mineral_water_recipe").data_final_fixes()
+
 require("prototypes.industry.cards.lab_cards").data_final_fixes()
 require("prototypes.compatibility.Cerys-Moon-of-Fulgora.cerys_cards").data_final_fixes()
 require("prototypes.fixes.Moshine.moshine_datacells").data_final_fixes()
@@ -32,6 +37,8 @@ require("prototypes.compatibility.common.enemy_homes").data_final_fixes()
 require("prototypes.compatibility.common.enemy_planet_pollution").data_final_fixes()
 require("prototypes.compatibility.common.redundant_progression").data_final_fixes()
 require("prototypes.ui.logistics_cleanup").data_final_fixes()
+require("prototypes.ui.renai_throwers").data_final_fixes()
+require("prototypes.ui.inserter_rows").data_final_fixes()
 require("prototypes.fixes.common.furnace_result_slots").data_final_fixes()
 require("prototypes.fixes.moon-eneas.eneas_gantry").data_final_fixes()
 require("prototypes.fixes.common.variant_surface_conditions").data_final_fixes()
@@ -115,6 +122,7 @@ require("prototypes.industry.exchanges.modded_planet_exchanges").data_final_fixe
 require("prototypes.technology.gates.regional_research_bridges").data_final_fixes()
 require("prototypes.technology.gates.galactic_mod_research").data_final_fixes()
 require("prototypes.compatibility.foliax.chapter_gates").data_final_fixes()
+require("prototypes.compatibility.foliax.research_gates").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.chapter_gates").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.machine_prerequisites").data_final_fixes()
 require("prototypes.compatibility.Krastorio2-spaced-out.fusion_gate").data_final_fixes()
@@ -185,6 +193,9 @@ require("prototypes.compatibility.Imersite-Asteroids.imersite_aquilo_routes").da
 -- source 10 000 km to its span minimum.
 require("prototypes.compatibility.omni.omni").data_final_fixes()
 require("prototypes.world.routes.route_distance_balance").data_final_fixes()
+-- Difficulty level: the travel length of the routes, after the last pass that sets a length. Danger levels, freight
+-- classes and icons below keep reading the length before it (lib/difficulty/route_length.lua).
+require("prototypes.difficulty.route_length").data_final_fixes()
 -- Only existing source-mod asteroid families are distributed on the final approved routes.
 require("prototypes.world.asteroids.modded_asteroid_distribution").data_final_fixes()
 -- Guard against later integrations adding a second named connection between
@@ -233,6 +244,8 @@ require("prototypes.fixes.corrundum-krastorio-compatibility-plus.corrundum_compa
 require("prototypes.industry.cards.system_card_manufacturing").data_final_fixes()
 require("prototypes.compatibility.exotic-space-industries-razi.lab_inputs").data_final_fixes()
 require("prototypes.compatibility.exotic-space-industries-razi.metal_bridge").data_final_fixes()
+-- Remove Nauvis deposits only when their replacements survive the ESI bridge; do this before razi_map_preset reads planet controls.
+require("prototypes.compatibility.common.nauvis_resources").data_final_fixes()
 require("prototypes.industry.cards.system_card_laboratories").data_final_fixes()
 
 require("prototypes.technology.endgame.convergence").data_final_fixes()
@@ -276,6 +289,9 @@ require("prototypes.balance.space-age.nauvis_comfort_recipes").data_final_fixes(
 -- Crushing Industry rewrites ore recipes in data-updates; restore their ore inputs after recipe-copying passes,
 -- while leaving its separate crushing and enrichment routes available, before the crafting-menu pass.
 require("prototypes.balance.crushing-industry.ore_recipes").data_final_fixes()
+-- With BZ Lead, Crushing Industry hides the metallic asteroid crushing that keeps iron; show it again.
+require("prototypes.compatibility.bzlead.asteroid_iron").data_final_fixes()
+require("prototypes.compatibility.common.bz_vanilla_recipes").data_final_fixes()
 
 -- Hyarion, Foliax and omni make promethium research data instead of cards, so every card takes a blank tech card like the Krastorio 2 chain.
 -- After recipe-copying passes (Igrys), before the menu pass.
@@ -286,10 +302,12 @@ require("prototypes.balance.common.promethium_research_data").data_final_fixes()
 require("prototypes.balance.space-age.space_calcite").data_final_fixes()
 require("prototypes.balance.ribbonia.beacon").data_final_fixes()
 require("prototypes.balance.planetaris-arig.solar_power").data_final_fixes()
+require("prototypes.balance.foliax.rocket_silo").data_final_fixes()
 
 -- Mech Armor Expanded: its three tiers get grids, inventory and resistances between mech armor and the armor of the
 -- pack. After every mod that changes armor resistances (Krastorio 2 Spaced Out, cr-extras, maraxsis).
 require("prototypes.balance.mech-armor-expanded.armor_tiers").data_final_fixes()
+require("prototypes.balance.foliax.equipment").data_final_fixes()
 
 -- Razi Rocket Reusability: three optional bulk tiers of rocket chunk processing. They copy the final results of
 -- rocket-chunk-processing (the mod loads before Razi, so its Krastorio 2 Spaced Out pass has run) and the research price of
@@ -330,6 +348,11 @@ require("prototypes.compatibility.nuclear-steps.impossible_discoveries").data_fi
 require("prototypes.compatibility.248k-Redux.purifier_nauvis").data_final_fixes()
 require("prototypes.fixes.init").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.white_hole").data_final_fixes()
+-- The Arcane Infuser stops at epic and leaves science packs alone; before recipe_limit merges its steps.
+require("prototypes.balance.foliax.arcane_infusion").data_final_fixes()
+-- Generator recipes that can never run, and one arcane infusion recipe per item: the recipe ids are 16 bit. After the
+-- repairs and the merged items, before the loops and the research copies, which read recipes and their effects.
+require("prototypes.compatibility.common.recipe_limit").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.power_caps").data_final_fixes()
 require("prototypes.compatibility.exotic-space-industries-razi.power_caps").data_final_fixes()
 require("prototypes.compatibility.VehicleWagon2.winch").data_final_fixes()
@@ -338,6 +361,9 @@ require("prototypes.compatibility.VehicleWagon2.winch").data_final_fixes()
 -- coke gives no more energy than the coal it is made of. After the repairs, which see every copy.
 require("prototypes.compatibility.yi_railway.surface_conditions").data_final_fixes()
 require("prototypes.balance.yi_railway.coke_fuel").data_final_fixes()
+
+-- UMR production machines and their Tenebris copies lose their base productivity (owner decision 2026-12-02).
+require("prototypes.balance.umrFixed.base_productivity").data_final_fixes()
 
 -- Recipe loops, as the level of razi-resource-loops decides: after the repairs, which they see in their final state.
 require("prototypes.balance.resource_loops").data_final_fixes()
@@ -354,8 +380,8 @@ require("prototypes.balance.xy-k2so-enhancements-nulls-fork.electrochemical_plan
 -- longer burn the biomass their driver carries. After the repairs and every pass that adds a burner.
 require("prototypes.balance.Krastorio2.biomass_fuel").data_final_fixes()
 
--- Nuclear Steps: rails and trains in space need its heavy foundation on the platform tiles of every mod, and stay off
--- Cerys. After every pass that adds trains (the YIR rolling stock among them).
+-- Nuclear Steps: rails and trains stay off Cerys, also on tiles a player lays there. After every pass that adds trains
+-- (the YIR rolling stock among them).
 require("prototypes.compatibility.nuclear-steps.space_trains").data_final_fixes()
 
 -- Planetaris Dyes: dyeing 5 stone walls makes 5 colored walls, not 10.
@@ -366,9 +392,13 @@ require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
 require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
 require("prototypes.industry.cards.deep_space_nexus_gate").data_final_fixes()
 
+-- Foliax belts and its loader slow to the turbo speed before planet_tiers powers the loader by its speed.
+require("prototypes.balance.foliax.belts").data_final_fixes()
 require("prototypes.compatibility.aai-loaders.planet_tiers").data_final_fixes()
 -- After planet_tiers: the iridescent loader runs on power only from there.
 require("prototypes.balance.IridescentIndustry.loader_recipe").data_final_fixes()
+-- Run after every pass that hides items or recipes (aai-loaders.planet_tiers is the last), so this sees their final hidden flags.
+require("prototypes.compatibility.usnr.hidden_targets").data_final_fixes()
 
 -- The prototypes of nexus-bosses (copies of enemies, the nests of Nexus, the routes of the warp drive behind the trials), as the
 -- very last step: they see our final enemies and the final technologies of Nexus (data.lua says why we make them).

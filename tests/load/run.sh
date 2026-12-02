@@ -24,6 +24,12 @@
 #   --no-funit            do not run the FUnit tests (tests/funit); the load check alone
 #   --no-names            do not look for two prototypes with one name (tests/load/names.py)
 #   --no-log-scan         do not scan the game logs for warnings and errors (tests/load/log_scan.py)
+#   --ref REF             pack this git ref instead of HEAD; use it with --released-before to resolve its mods
+#   --released-before DATE resolve portal releases no later than this ISO 8601 date
+#   --no-check-mod        do not load the current check-mod or read razi-load-check from the game output
+#   --map-out PATH        copy the created map to PATH after its first create step
+#   --map-in PATH         load PATH instead of creating a map, then run the ticks check
+#   --keep-unused         leave other locks' files in the shared mods cache
 #
 # The mods are resolved with tests/load/mods.py (portal API, newest release for the game version), cached in
 # <work>/mods-cache and linked into one folder per difficulty. FUnit is resolved with them, but only the folder of the
@@ -43,6 +49,12 @@ resolved=0
 funit=1
 check_names=1
 check_log_scan=1
+check_mod=1
+keep_unused=0
+ref=""
+released_before=""
+map_out=""
+map_in=""
 pools=()
 optional_mods=()
 while [ $# -gt 0 ]; do
@@ -54,17 +66,33 @@ while [ $# -gt 0 ]; do
     --optional-mods) optional_mods=(--optional-mods "$2"); shift 2 ;;
     --ticks) ticks="$2"; shift 2 ;;
     --work) work="$2"; shift 2 ;;
+    --ref) ref="$2"; shift 2 ;;
+    --released-before) released_before="$2"; shift 2 ;;
+    --map-out) map_out="$2"; shift 2 ;;
+    --map-in) map_in="$2"; shift 2 ;;
     --resolved) resolved=1; shift ;;
     --tree) tree=1; shift ;;
     --no-funit) funit=0; shift ;;
     --no-names) check_names=0; shift ;;
     --no-log-scan) check_log_scan=0; shift ;;
+    --no-check-mod) check_mod=0; shift ;;
+    --keep-unused) keep_unused=1; shift ;;
     -h|--help) sed -n '2,/^set -uo/p' "$0" | sed '$d' | cut -c3-; exit 0 ;;
     *) echo "error: unknown argument $1" >&2; exit 2 ;;
   esac
 done
+if [ -n "$ref" ] && [ "$tree" -eq 1 ]; then
+  echo "error: --ref and --tree cannot be used together" >&2
+  exit 2
+fi
 mkdir -p "$work" || exit 2
 work="$(cd "$work" && pwd)"
+
+info_file="$root/info.json"
+if [ -n "$ref" ]; then
+  info_file="$work/info.json"
+  git -C "$root" show "$ref:info.json" > "$info_file" || exit 2
+fi
 
 py() { python3 -I "$here/$1" "${@:2}"; }
 # limit <seconds> <command...>: macOS has no timeout
@@ -97,11 +125,19 @@ game="$built"
 echo "Factorio $game"
 
 # --- the mods ---------------------------------------------------------------------------------------------------
+extra_mod=()
+[ "$funit" -eq 1 ] && extra_mod=(--extra-mod funit)
+released_before_arg=()
+[ -n "$released_before" ] && released_before_arg=(--released-before "$released_before")
 if [ "$resolved" -eq 0 ]; then
-  py mods.py resolve --info "$root/info.json" --game "$game" --out "$work/mods.lock" --extra-mod funit ${pools[@]+"${pools[@]}"} ${optional_mods[@]+"${optional_mods[@]}"} || exit 1
+  py mods.py resolve --info "$info_file" --game "$game" --out "$work/mods.lock" ${extra_mod[@]+"${extra_mod[@]}"} ${released_before_arg[@]+"${released_before_arg[@]}"} ${pools[@]+"${pools[@]}"} ${optional_mods[@]+"${optional_mods[@]}"} || exit 1
 fi
 if [ ${#pools[@]} -eq 0 ]; then
-  py mods.py fetch --lock "$work/mods.lock" --dir "$work/mods-cache" || exit 1
+  keep_unused_arg=()
+  [ "$keep_unused" -eq 1 ] && keep_unused_arg=(--keep-unused)
+  py mods.py fetch --lock "$work/mods.lock" --dir "$work/mods-cache" ${keep_unused_arg[@]+"${keep_unused_arg[@]}"} || exit 1
+elif [ "$keep_unused" -eq 1 ]; then
+  echo "warning: --keep-unused has no effect with --pool" >&2
 fi
 
 if [ "$funit" -eq 1 ] && ! grep -q '"name": "funit"' "$work/mods.lock"; then
@@ -109,14 +145,15 @@ if [ "$funit" -eq 1 ] && ! grep -q '"name": "funit"' "$work/mods.lock"; then
 fi
 
 # the mod as a release packs it (files marked export-ignore left out), or the working tree
-version="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$root/info.json")"
+version="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$info_file")"
 razi=()
 if [ "$tree" -eq 1 ]; then
   razi=(--razi-dir "$root")
 else
   git -C "$root" diff --quiet HEAD -- . 2> /dev/null || echo "note: uncommitted changes are not loaded (--tree loads them)"
   rm -f "$work"/razi-protocol_*.zip
-  git -C "$root" archive --format=zip --prefix="razi-protocol_$version/" -o "$work/razi-protocol_$version.zip" HEAD || exit 1
+  archive_ref="${ref:-HEAD}"
+  git -C "$root" archive --format=zip --prefix="razi-protocol_$version/" -o "$work/razi-protocol_$version.zip" "$archive_ref" || exit 1
   razi=(--razi-zip "$work/razi-protocol_$version.zip")
 fi
 
@@ -124,16 +161,24 @@ fi
 failed=0
 summary=""
 names=$check_names
+map_written=0
 run_level() {
-  local level="$1" dir="$work/run-$1" step started code
+  local level="$1" dir="$work/run-$1" step started code check_line recipes
   rm -rf "$dir"; mkdir -p "$dir/config" || return 1
-  py mods.py link --lock "$work/mods.lock" --dir "$work/mods-cache" --out "$dir/mods" ${razi[@]+"${razi[@]}"} --extra "$here/check-mod" > /dev/null || return 1
+  check_mod_arg=()
+  [ "$check_mod" -eq 1 ] && check_mod_arg=(--extra "$here/check-mod")
+  py mods.py link --lock "$work/mods.lock" --dir "$work/mods-cache" --out "$dir/mods" ${razi[@]+"${razi[@]}"} ${check_mod_arg[@]+"${check_mod_arg[@]}"} > /dev/null || return 1
   py mod_settings.py write "$dir/mods/mod-settings.dat" --game "$game" "razi-difficulty-preset=$level" || return 1
   local readdata="__PATH__system-read-data__"
   [ -d "$(dirname "$bin")/../../data/base" ] && readdata="__PATH__executable__/../../data"
   printf '[path]\nread-data=%s\nwrite-data=%s\n[other]\nenable-new-mods=false\n' "$readdata" "$dir" > "$dir/config.ini"
 
-  for step in create ticks; do
+  steps=(create ticks)
+  if [ -n "$map_in" ]; then
+    cp "$map_in" "$dir/map.zip" || return 1
+    steps=(ticks)
+  fi
+  for step in "${steps[@]}"; do
     started=$(date +%s)
     if [ "$step" = create ]; then
       limit 1500 "$bin" -c "$dir/config.ini" --create "$dir/map.zip" < /dev/null > "$dir/$step.txt" 2>&1
@@ -151,11 +196,21 @@ run_level() {
     fi
     echo "ok   $level $step ($(( $(date +%s) - started )) s)"
     summary="$summary| $level | $step | ok | $(( $(date +%s) - started )) s |"$'\n'
+    if [ "$step" = create ] && [ -n "$map_out" ] && [ "$map_written" -eq 0 ]; then
+      mkdir -p "$(dirname "$map_out")" || return 1
+      cp "$dir/map.zip" "$map_out" || return 1
+      map_written=1
+    fi
   done
   if [ "$check_log_scan" -eq 1 ]; then
     started=$(date +%s)
-    py log_scan.py --log "$dir/create.log" --log "$dir/ticks.log" --allow "$here/log-allowed.txt" | tee "$dir/log-scan.txt"
-    code=${PIPESTATUS[0]}
+    if [ -n "$map_in" ]; then
+      py log_scan.py --log "$dir/ticks.log" --allow "$here/log-allowed.txt" | tee "$dir/log-scan.txt"
+      code=${PIPESTATUS[0]}
+    else
+      py log_scan.py --log "$dir/create.log" --log "$dir/ticks.log" --allow "$here/log-allowed.txt" | tee "$dir/log-scan.txt"
+      code=${PIPESTATUS[0]}
+    fi
     if [ "$code" -ne 0 ]; then
       echo "::error title=warnings in the game log ($level)::see $dir/log-scan.txt"
       summary="$summary| $level | log | FAILED, see the log |  |"$'\n'
@@ -164,7 +219,16 @@ run_level() {
     echo "ok   $level log"
     summary="$summary| $level | log | ok | $(( $(date +%s) - started )) s |"$'\n'
   fi
-  grep -h "razi-load-check:" "$dir/create.txt" | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1
+  if [ "$check_mod" -eq 1 ]; then
+    check_source=create
+    [ -n "$map_in" ] && check_source=ticks
+    check_line=$(grep -h "razi-load-check:" "$dir/$check_source.txt" | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1)
+    echo "$check_line"
+    recipes=$(printf '%s\n' "$check_line" | sed -n 's/.*recipes \([0-9][0-9]*\) of 65535.*/\1/p')
+    if [ -n "$recipes" ] && [ "$recipes" -ge 50000 ]; then
+      echo "::warning title=recipes ($level)::$recipes recipes, the load check fails from 55000 (engine limit 65535)"
+    fi
+  fi
   if [ "$names" -eq 1 ]; then
     names=0
     run_names "$level" || return 1
