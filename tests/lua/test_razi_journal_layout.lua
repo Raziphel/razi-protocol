@@ -61,7 +61,7 @@ local function node(spec)
     end
   })
 end
-local force={name="player",technologies={}}
+local force={name="player",index=1,technologies={}}
 rawset(_G,"helpers",{is_valid_sprite_path=function() return true end})
 local unique_icons,unique_colors={},{}
 local count=0
@@ -533,4 +533,25 @@ for _,element in ipairs(live_elements()) do
   end
 end
 check(reader_done,"Research completion must refresh the open Journal reader")
+tracker_preferences.view="projects"
+tracker_preferences.chapter="umbra"
+tracker_preferences.chapter_cover=true
+tracker_preferences.filter="done"
+tracker_preferences.query="stale filter"
+local tracker_heading
+for _,element in ipairs(live_tracker.children) do
+  for _,child in ipairs(element.children or {}) do
+    if child.tags and child.tags.razi_journal_action=="tracker-open" then
+      tracker_heading=child
+    end
+  end
+end
+check(tracker_heading,"The pinned tracker must expose its clickable heading")
+journal.gui_click({player_index=1,element=tracker_heading})
+check(tracker_preferences.view=="quests"
+  and tracker_preferences.selected=="first-signal"
+  and tracker_preferences.chapter=="calidus"
+  and not tracker_preferences.chapter_cover
+  and tracker_preferences.filter=="all" and tracker_preferences.query=="",
+  "The tracker heading must open its pinned quest with navigation filters cleared")
 print("Journal GUI: adaptive single-column mission reader, selected row in view and source-linked actions passed")

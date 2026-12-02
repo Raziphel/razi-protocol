@@ -91,8 +91,7 @@ function M.gui_click(event)
   end
   if action=="tracker-open" then
     local p=pref(player.index)
-    p.selected=p.pinned
-    open(player)
+    if not M.open_quest(player,p.pinned) then open(player) end
     return
   end
   local p=pref(player.index)
