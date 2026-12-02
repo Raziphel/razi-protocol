@@ -186,6 +186,7 @@ function M.data_final_fixes()
 	-- AAI creates an optional heating field on its loaders; K2 defines the matching electrical values
 	-- (aai-loaders/prototypes/phase-1/combined/loaders.lua:96; Krastorio2/prototypes/buildings/loader.lua:44-50).
 	local k2_by_speed = {}
+	local fastest_k2
 	for _, name in ipairs({
 		"kr-loader",
 		"kr-fast-loader",
@@ -197,12 +198,20 @@ function M.data_final_fixes()
 		local loader = loaders[name]
 		if loader then
 			k2_by_speed[loader.speed] = loader
+			if not fastest_k2 or loader.speed > fastest_k2.speed then
+				fastest_k2 = loader
+			end
 		end
 	end
 
 	for name, loader in pairs(loaders) do
 		if name:find("^aai%-") and not loader.hidden then
 			local twin = k2_by_speed[loader.speed]
+			-- A tier faster than every K2 loader (Promethium Belts at the speed Razi pins, pinned_foreign_settings.lua)
+			-- takes power from the fastest one.
+			if not twin and fastest_k2 and loader.speed and loader.speed > fastest_k2.speed then
+				twin = fastest_k2
+			end
 			if twin then
 				loader.energy_source = copy_if_present(twin.energy_source)
 				loader.energy_per_item = copy_if_present(twin.energy_per_item)
