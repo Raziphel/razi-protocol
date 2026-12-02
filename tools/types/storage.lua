@@ -14,6 +14,12 @@
 ---@field keys boolean?
 ---@field records boolean?
 
+---@alias RaziNauvisSavedEntries {entity?: table, control?: table, control_managed?: boolean}
+---@alias RaziNauvisSavedState boolean|RaziNauvisSavedEntries
+---@class RaziNauvisResourceRecord
+---@field nauvis RaziNauvisSavedState?
+---@field to boolean?
+
 ---@class RaziStorage
 ---@field castra_expansion_nests_cleared boolean? whether the Castra expansion nest cleanup has run
 ---@field razi_archive_relay_refresh_pending boolean
@@ -31,7 +37,7 @@
 ---@field razi_great_projects table<integer, RaziGreatProjectsRecord> by force index
 ---@field razi_journal_pending_forces table<string, table|boolean> deferred Journal refreshes by force name
 ---@field razi_journal_search_names table<integer, RaziJournalSearchEntry> by player index
----@field razi_nauvis_resources table<string, {nauvis?: boolean, to?: boolean}> resources marked by surface name
+---@field razi_nauvis_resources table<string, RaziNauvisResourceRecord> resources marked by surface name
 ---@field razi_prepare_3 table state saved by /razi-prepare-3 in a 2.x save
 ---@field razi_project_milestones table<integer, table> platform milestones by force index
 ---@field razi_rubia_spoiler_pending table<integer, integer> due tick by force index

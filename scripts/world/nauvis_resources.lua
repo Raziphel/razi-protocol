@@ -19,6 +19,28 @@ local function is_empty(entry)
 	return type(entry) == "table" and next(entry) == nil
 end
 
+local function copy_value(value)
+	if type(value) ~= "table" then return value end
+	local copy = {}
+	for key, entry in pairs(value) do
+		copy[key] = copy_value(entry)
+	end
+	return copy
+end
+
+local function same_value(left, right)
+	if type(left) ~= "table" or type(right) ~= "table" then
+		return left == right
+	end
+	for key, value in pairs(left) do
+		if not same_value(value, right[key]) then return false end
+	end
+	for key in pairs(right) do
+		if left[key] == nil then return false end
+	end
+	return true
+end
+
 local function entity_entries(settings, create)
 	local autoplace_settings = settings.autoplace_settings
 	if not autoplace_settings then
@@ -67,7 +89,7 @@ local function make_entry(settings, name, value, control)
 		if is_off(old) then return false end
 	elseif is_empty(value) then
 		if is_empty(old) then return false end
-	elseif old == value then
+	elseif same_value(old, value) then
 		return false
 	end
 
@@ -154,6 +176,14 @@ function M.apply()
 				local entity_setting = entities and entities[entry.name]
 				local control_setting = controls and controls[entry.name]
 				if not is_off(entity_setting) or (has_control and not is_off(control_setting)) then
+					if not record or record.nauvis == nil then
+						record = record or {}
+						record.nauvis = {
+							entity = copy_value(entity_setting),
+							control = has_control and copy_value(control_setting) or nil,
+							control_managed = has_control,
+						}
+					end
 					set_resource_entry(work, entry.name,
 						{frequency = OFF.frequency, size = OFF.size, richness = OFF.richness}, false)
 					if has_control then
@@ -161,17 +191,26 @@ function M.apply()
 							{frequency = OFF.frequency, size = OFF.size, richness = OFF.richness}, true)
 					end
 					record = record or {}
-					record.nauvis = true
 					state[entry.name] = record
 					log_change("switched off", entry.name, "nauvis")
 				end
-			elseif work and not moved and record and record.nauvis == true then
-				set_resource_entry(work, entry.name,
-					entity_prototypes[entry.name] and {} or nil, false)
-				if has_control then
-					set_resource_entry(work, entry.name, {}, true)
+			elseif work and not moved and record and record.nauvis then
+				if type(record.nauvis) == "table" then
+					local entity_setting = entity_prototypes[entry.name] and copy_value(record.nauvis.entity) or nil
+					set_resource_entry(work, entry.name, entity_setting, false)
+					if record.nauvis.control_managed then
+						local control_setting = has_control and copy_value(record.nauvis.control) or nil
+						set_resource_entry(work, entry.name, control_setting, true)
+					end
 				else
-					set_resource_entry(work, entry.name, nil, true)
+					-- Old saves stored only true; keep their former empty-entry restoration behavior.
+					set_resource_entry(work, entry.name,
+						entity_prototypes[entry.name] and {} or nil, false)
+					if has_control then
+						set_resource_entry(work, entry.name, {}, true)
+					else
+						set_resource_entry(work, entry.name, nil, true)
+					end
 				end
 				clear_state(state, entry.name, "nauvis")
 				log_change("restored", entry.name, "nauvis")

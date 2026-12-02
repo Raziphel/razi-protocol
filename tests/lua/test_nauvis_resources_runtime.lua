@@ -161,8 +161,15 @@ check(storage.razi_nauvis_resources ~= nil, "the storage table is created on fir
 for _, name in ipairs(resource_names) do
 	check_off(entity_setting(world.nauvis, name), "Nauvis entity entry is off for " .. name)
 	check_off(control_setting(world.nauvis, name), "Nauvis control entry is off for " .. name)
-	check(storage.razi_nauvis_resources[name] and storage.razi_nauvis_resources[name].nauvis == true,
-		"Nauvis ownership is recorded for " .. name)
+	local saved = storage.razi_nauvis_resources[name] and storage.razi_nauvis_resources[name].nauvis
+	local saved_record = assert(type(saved) == "table" and saved,
+		"Nauvis ownership and original settings are recorded for " .. name)
+	local saved_entity = assert(saved_record.entity,
+		"Nauvis ownership and original settings are recorded for " .. name)
+	local saved_control = assert(saved_record.control,
+		"Nauvis ownership and original settings are recorded for " .. name)
+	check(saved_entity.frequency == 1 and saved_control.frequency == 1,
+		"Nauvis ownership and original settings are recorded for " .. name)
 end
 check(type(entity_setting(world.fulgora, "kr-imersite")) == "table"
 	and next(entity_setting(world.fulgora, "kr-imersite")) == nil, "Fulgora gets an empty entity setting for Imersite")
@@ -208,12 +215,74 @@ world.active_mods["Imersite-Asteroids"] = nil
 changed = runtime.apply()
 same_array(changed, {"nauvis", "fulgora"}, "Imersite removal changed surfaces")
 check(type(entity_setting(world.nauvis, "kr-imersite")) == "table"
-	and next(entity_setting(world.nauvis, "kr-imersite")) == nil, "Nauvis Imersite entry is restored to empty")
+	and entity_setting(world.nauvis, "kr-imersite").frequency == 1
+	and entity_setting(world.nauvis, "kr-imersite").size == 1
+	and entity_setting(world.nauvis, "kr-imersite").richness == 1,
+	"Nauvis Imersite entity settings are restored")
 check(type(control_setting(world.nauvis, "kr-imersite")) == "table"
-	and next(control_setting(world.nauvis, "kr-imersite")) == nil, "Nauvis Imersite control is restored to empty")
+	and control_setting(world.nauvis, "kr-imersite").frequency == 1
+	and control_setting(world.nauvis, "kr-imersite").size == 1
+	and control_setting(world.nauvis, "kr-imersite").richness == 1,
+	"Nauvis Imersite control settings are restored")
 check(entity_setting(imersite_fulgora, "kr-imersite") == nil and control_setting(imersite_fulgora, "kr-imersite") == nil,
 	"the Fulgora entries owned by razi are removed")
 check(storage.razi_nauvis_resources["kr-imersite"] == nil, "Imersite ownership marks are cleared")
+
+-- A zero size is a player choice too; preserve the independent entity and control values.
+world = prepare()
+local custom_settings = world.nauvis.settings()
+custom_settings.autoplace_settings.entity.settings.zircon = {frequency = 1, size = 0, richness = 3}
+custom_settings.autoplace_controls.zircon = {frequency = 2, size = 0, richness = 4}
+world.nauvis.set_settings(custom_settings)
+runtime.apply()
+local saved_zircon = assert(type(storage.razi_nauvis_resources.zircon.nauvis) == "table"
+	and storage.razi_nauvis_resources.zircon.nauvis,
+	"the original size-zero entries are copied to storage")
+local saved_zircon_entity = assert(saved_zircon.entity,
+	"the original size-zero entries are copied to storage")
+local saved_zircon_control = assert(saved_zircon.control,
+	"the original size-zero entries are copied to storage")
+check(saved_zircon_entity.size == 0 and saved_zircon_entity.richness == 3
+	and saved_zircon_control.frequency == 2 and saved_zircon_control.size == 0
+	and saved_zircon_control.richness == 4, "the original size-zero entries are copied to storage")
+world.active_mods.bzzirconium = nil
+runtime.apply()
+check(entity_setting(world.nauvis, "zircon").frequency == 1
+	and entity_setting(world.nauvis, "zircon").size == 0
+	and entity_setting(world.nauvis, "zircon").richness == 3, "the original size-zero entity entry is restored")
+check(control_setting(world.nauvis, "zircon").frequency == 2
+	and control_setting(world.nauvis, "zircon").size == 0
+	and control_setting(world.nauvis, "zircon").richness == 4, "the original size-zero control entry is restored")
+
+-- New records preserve absent entries; legacy boolean records retain the old empty-entry restore behavior.
+world = prepare()
+custom_settings = world.nauvis.settings()
+custom_settings.autoplace_settings.entity.settings.zircon = nil
+custom_settings.autoplace_controls.zircon = nil
+world.nauvis.set_settings(custom_settings)
+runtime.apply()
+
+local saved_absent_zircon = assert(type(storage.razi_nauvis_resources.zircon.nauvis) == "table"
+	and storage.razi_nauvis_resources.zircon.nauvis,
+	"an absent entity entry and a managed absent control entry are represented")
+check(saved_absent_zircon.entity == nil and saved_absent_zircon.control_managed == true,
+	"an absent entity entry and a managed absent control entry are represented")
+world.active_mods.bzzirconium = nil
+runtime.apply()
+check(entity_setting(world.nauvis, "zircon") == nil and control_setting(world.nauvis, "zircon") == nil,
+	"absent player entries are restored as absent")
+
+world = prepare()
+local legacy_settings = world.nauvis.settings()
+legacy_settings.autoplace_settings.entity.settings.zircon = {frequency = 0, size = 0, richness = 0}
+legacy_settings.autoplace_controls.zircon = {frequency = 0, size = 0, richness = 0}
+world.nauvis.set_settings(legacy_settings)
+storage.razi_nauvis_resources = {zircon = {nauvis = true}}
+world.active_mods.bzzirconium = nil
+runtime.apply()
+check(next(entity_setting(world.nauvis, "zircon")) == nil and next(control_setting(world.nauvis, "zircon")) == nil,
+	"a legacy boolean ownership record still restores empty entries")
+check(storage.razi_nauvis_resources.zircon == nil, "the legacy ownership record is cleared after restore")
 
 -- Removing bzzirconium also removes the saved zircon records when both prototypes disappear.
 world = prepare()
