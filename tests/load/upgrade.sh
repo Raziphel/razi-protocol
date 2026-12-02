@@ -61,7 +61,6 @@ done
 
 [ -n "$mode" ] || usage_error "pass --from <tag> or --without-former"
 [ -n "$from" ] || [ "$mode" != from ] || usage_error "--from needs a tag"
-cd "$root" || exit 1
 mkdir -p "$work/mods-cache" || exit 1
 work="$(cd "$work" && pwd)" || exit 1
 
@@ -83,7 +82,7 @@ prepare_work() {
 }
 
 if [ "$mode" = from ]; then
-  tag_date="$(git log -1 --format=%cI "$from")" || exit 2
+  tag_date="$(git -C "$root" log -1 --format=%cI "$from")" || exit 2
   [ -n "$tag_date" ] || usage_error "cannot read the commit date for $from"
   map="$work/map-$from.zip"
   from_work="$work/from-$from"
