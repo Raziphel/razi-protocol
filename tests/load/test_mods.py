@@ -34,7 +34,6 @@ ALLOWED_DATA_STAGE_REQUIRE_FUNCTIONS = {
      "prototypes.world.routes.route_icons"),
     ("prototypes/technology/endgame/convergence.lua",
      "prototypes.compatibility.slp-dyson-sphere-reworked-fork.calidus_dyson"),
-    ("prototypes/world/routes/route_icons.lua", "prototypes.world.routes.route_reconcile"),
 }
 
 
