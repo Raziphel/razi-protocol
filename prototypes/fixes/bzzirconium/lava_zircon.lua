@@ -34,6 +34,11 @@ local function note(message)
 end
 
 function M.data_final_fixes()
+	-- BZ's setting leaves other mods' recipes alone, so skip this recipe change too.
+	if require("prototypes.compatibility.common.bz_vanilla_recipes").enabled() then
+		return
+	end
+
 	if not (mods and mods["bzzirconium"]) then
 		return
 	end

@@ -10,6 +10,11 @@ local M = {}
 local TIN_PROBABILITY = 0.015
 
 function M.data_updates()
+	-- BZ's setting leaves other mods' recipes alone, so skip this recipe change too.
+	if require("prototypes.compatibility.common.bz_vanilla_recipes").enabled() then
+		return
+	end
+
 	if not (mods and mods["bztin"] and mods["space-age"]) then
 		return
 	end

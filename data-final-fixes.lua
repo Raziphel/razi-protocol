@@ -291,6 +291,7 @@ require("prototypes.balance.space-age.nauvis_comfort_recipes").data_final_fixes(
 require("prototypes.balance.crushing-industry.ore_recipes").data_final_fixes()
 -- With BZ Lead, Crushing Industry hides the metallic asteroid crushing that keeps iron; show it again.
 require("prototypes.compatibility.bzlead.asteroid_iron").data_final_fixes()
+require("prototypes.compatibility.common.bz_vanilla_recipes").data_final_fixes()
 
 -- Hyarion, Foliax and omni make promethium research data instead of cards, so every card takes a blank tech card like the Krastorio 2 chain.
 -- After recipe-copying passes (Igrys), before the menu pass.

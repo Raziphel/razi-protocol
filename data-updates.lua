@@ -21,6 +21,7 @@ require("prototypes.fixes.moon-eneas.lignumis_iron_processing").data_updates()
 
 -- BZ Carbon redefines the PlanetsLib oxygen property and its planet values in its data stage.
 require("prototypes.compatibility.bzcarbon.oxygen").data_updates()
+require("prototypes.compatibility.common.bz_vanilla_recipes").data_updates()
 -- With BZ Tin, Fulgora gets tin ore from scrap. Before Rigor Module copies scrap-recycling in its data-final-fixes.
 require("prototypes.compatibility.bztin.fulgora_scrap_tin").data_updates()
 
