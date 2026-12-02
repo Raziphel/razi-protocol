@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import re
 import tempfile
 from types import SimpleNamespace
 from unittest import TestCase, main
@@ -64,6 +65,7 @@ class ResolveTests(TestCase):
             extra_mod=None,
             optional_mod=None,
             optional_mods=None,
+            released_before=None,
             required_only=required_only,
         )
         with patch.object(mods, "get_json", side_effect=portal_response):
@@ -143,6 +145,100 @@ class StripMediaTests(TestCase):
                 mods.strip_media(str(path))
             self.assertEqual(path.read_bytes(), b"not a zip")
             self.assertFalse(Path(str(path) + ".slim").exists())
+
+
+class ReleasedBeforeTests(TestCase):
+    @staticmethod
+    def release(version, released_at=None):
+        release = {
+            "version": version,
+            "file_name": "sample_" + version + ".zip",
+            "sha1": "0" * 40,
+            "download_url": "/download/sample",
+            "info_json": {"factorio_version": "2.1", "dependencies": []},
+        }
+        if released_at is not None:
+            release["released_at"] = released_at
+        return release
+
+    def newest(self, releases, released_before=None):
+        with patch.object(mods, "get_json", return_value={"releases": releases}), \
+                contextlib.redirect_stderr(io.StringIO()) as stderr:
+            result = mods.Portal("2.1.24", released_before).newest("sample")
+        return result, stderr.getvalue()
+
+    def test_default_uses_the_newest_release_without_a_date_filter(self):
+        result, _ = self.newest([
+            self.release("1.0.0", "2025-01-01T00:00:00Z"),
+            self.release("2.0.0", "2026-01-01T00:00:00Z"),
+        ])
+        self.assertEqual(result["version"], "2.0.0")
+
+    def test_release_after_cutoff_is_skipped(self):
+        result, _ = self.newest([
+            self.release("1.0.0", "2025-01-01T00:00:00Z"),
+            self.release("2.0.0", "2026-01-02T00:00:00Z"),
+        ], "2026-01-01T00:00:00Z")
+        self.assertEqual(result["version"], "1.0.0")
+
+    def test_release_on_cutoff_is_included(self):
+        result, _ = self.newest([
+            self.release("1.0.0", "2026-01-01T00:00:00Z"),
+            self.release("2.0.0", "2026-01-01T00:00:01Z"),
+        ], "2026-01-01T00:00:00Z")
+        self.assertEqual(result["version"], "1.0.0")
+
+    def test_release_and_cutoff_with_different_offsets_compare_as_the_same_utc_time(self):
+        result, _ = self.newest([
+            self.release("1.0.0", "2026-01-02T00:00:00Z"),
+            self.release("2.0.0", "2026-01-02T00:00:01Z"),
+        ], "2026-01-02T03:00:00+03:00")
+        self.assertEqual(result["version"], "1.0.0")
+
+    def test_release_without_released_at_is_skipped_with_a_warning(self):
+        result, warning = self.newest([
+            self.release("1.0.0", "2025-01-01T00:00:00Z"),
+            self.release("2.0.0"),
+        ], "2026-01-01T00:00:00Z")
+        self.assertEqual(result["version"], "1.0.0")
+        self.assertIn("sample 2.0.0 has no released_at, left out", warning)
+
+
+class FetchTests(TestCase):
+    def fetch_stale_file(self, keep_unused):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            lock = root / "mods.lock"
+            cache = root / "cache"
+            cache.mkdir()
+            stale = cache / "unused_1.0.0.zip"
+            stale.write_text("cached")
+            lock.write_text(json.dumps({"mods": []}))
+            args = SimpleNamespace(lock=str(lock), dir=str(cache), keep_unused=keep_unused)
+            with contextlib.redirect_stdout(io.StringIO()):
+                mods.cmd_fetch(args)
+            return stale.exists()
+
+    def test_keep_unused_preserves_files_missing_from_the_lock(self):
+        self.assertTrue(self.fetch_stale_file(keep_unused=True))
+
+    def test_default_fetch_removes_files_missing_from_the_lock(self):
+        self.assertFalse(self.fetch_stale_file(keep_unused=False))
+
+
+class FormerRecommendedTests(TestCase):
+    def test_list_matches_the_removed_mod_notice_watch_list(self):
+        root = Path(__file__).resolve().parents[2]
+        source = (root / "scripts/migration/removed_mods.lua").read_text()
+        watched_table = re.search(r"M\.watched\s*=\s*\{(.*?)\n\}", source, re.DOTALL)
+        self.assertIsNotNone(watched_table)
+        expected = set(re.findall(r'"([^"]+)"', watched_table.group(1)))
+        actual = {
+            line.strip()
+            for line in (Path(__file__).with_name("former-recommended.txt")).read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        }
+        self.assertSetEqual(actual, expected)
 
 
 if __name__ == "__main__":

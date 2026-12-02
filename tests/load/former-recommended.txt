@@ -1,0 +1,17 @@
+# Mods formerly recommended by razi that the upgrade check loads once and then removes.
+248k-Redux
+Abacayba_Moon_of_Nauvis
+Aircraft-space-age
+Fulgora_Replicators
+VehicleWagon2
+aai-industry
+bzcarbon
+bzlead
+bzsilicon
+bztin
+bztitanium
+bzzirconium
+exotic-space-industries-razi
+lignumis
+shield-projector
+yi_railway
