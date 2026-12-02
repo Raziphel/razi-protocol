@@ -345,12 +345,15 @@ end
 local function follow_search(player,p)
   local prior=p.selected
   local prior_cover=p.chapter_cover
+  local found=p.query==""
   if p.query~="" then
+    p.chapter_cover=false
     local context=M.context(player.force,player)
     local translated=search_names.names(player.index)
     for _,quest in ipairs(defs.quests) do
       if M.show_in_filter(player.force,quest,p.filter,context)
         and matches_query(quest,p.query,translated) then
+        found=true
         p.selected=quest.id
         p.chapter=quest.chapter
         p.chapter_cover=false
@@ -358,7 +361,8 @@ local function follow_search(player,p)
       end
     end
   end
-  update_reader(player,p.selected==prior and p.chapter_cover==prior_cover)
+  update_reader(player,p.query~="" and found and p.selected==prior
+    and p.chapter_cover==prior_cover)
 end
 function M.text_changed(event)
   local element=event and event.element
