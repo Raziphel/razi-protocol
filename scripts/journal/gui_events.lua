@@ -251,14 +251,17 @@ function M.gui_click(event)
     p.view="quests"
     p.filter="ready"
     p.query=""
+    p.chapter_cover=false
     -- The counter is an actual navigation shortcut: open a ready entry
     -- rather than keeping a stale selection from another chapter.
     local context=M.context(player.force,player)
     local target=M.next_quest(player.force,context)
-    if not (target and M.state(player.force,target,context)=="active") then
+    if not (target and M.journal_visible(player.force,target,context)
+        and M.state(player.force,target,context)=="active") then
       target=nil
       for _,candidate in ipairs(defs.quests) do
-        if M.state(player.force,candidate,context)=="active" then
+        if M.journal_visible(player.force,candidate,context)
+          and M.state(player.force,candidate,context)=="active" then
           target=candidate
           break
         end

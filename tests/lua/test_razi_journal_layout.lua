@@ -309,13 +309,37 @@ for _,element in ipairs(live_elements()) do
   end
 end
 check(ready_jump~=nil,"Ready progress should be directly actionable")
-journal.preferences(1).view="projects"
+local ready_preferences=journal.preferences(1)
+local hidden_active
+for _,quest in ipairs(defs.quests) do
+  if quest.id~="first-signal" and journal.state(force,quest)=="active" then
+    hidden_active=quest
+    break
+  end
+end
+check(hidden_active,"Fixture needs an active objective beyond onboarding")
+local original_next_quest=journal.next_quest
+local original_journal_visible=journal.journal_visible
+journal.next_quest=function() return hidden_active end
+journal.journal_visible=function(current_force,quest,context,known_state)
+  if quest==hidden_active then return false end
+  return original_journal_visible(current_force,quest,context,known_state)
+end
+ready_preferences.view="projects"
+ready_preferences.selected="first-signal"
+ready_preferences.chapter_cover=true
 journal.gui_click({player_index=1,element=ready_jump})
-check(journal.preferences(1).view=="quests"
-  and journal.preferences(1).filter=="ready"
-  and journal.preferences(1).selected
-  and journal.state(force,defs.by_id[journal.preferences(1).selected])=="active",
+journal.next_quest=original_next_quest
+journal.journal_visible=original_journal_visible
+check(ready_preferences.view=="quests"
+  and ready_preferences.filter=="ready"
+  and ready_preferences.selected
+  and journal.state(force,defs.by_id[ready_preferences.selected])=="active",
   "Header Ready count must open a real ready quest")
+check(not ready_preferences.chapter_cover,
+  "Header Ready count must close a chapter briefing")
+check(ready_preferences.selected~=hidden_active.id,
+  "Header Ready count must not select an objective hidden from the Journal")
 journal.preferences(1).filter="all"
 journal.preferences(1).selected="alliance-bio-metals"
 journal.preferences(1).chapter="alliances"
