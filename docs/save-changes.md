@@ -11,6 +11,8 @@ save that started without BZ, the startup setting "BZ: leave other recipes alone
 does not change recipes of the game, Krastorio 2, and other mods. Set it before loading the save. Turning off an
 optional mod removes its buildings, items, fluids, and research; machines using its recipes lose those recipes.
 
+- SLP solar orbits and Solar-Halo locations now use their research-gate levels for route danger and asteroid quality.
+  Existing saves may show changed hints and asteroid quality on those solar routes.
 - With Lithium Battery's default 75/s speed, Promethium belts, underground belts, and splitters now run at 120/s to
   match the loader and Tenebris copy. A player-selected 90/s speed stays unchanged.
 - Mineral water from sand takes 60 sand per 100 instead of 50.
