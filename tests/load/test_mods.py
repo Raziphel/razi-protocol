@@ -90,6 +90,27 @@ class ResolveTests(TestCase):
             },
         )
 
+    def test_a_nested_recommended_mod_that_conflicts_is_left_out_with_what_only_it_brings(self):
+        self.releases["nested-recommended"] = ["! recommended-root", "nested-child"]
+        self.releases["nested-child"] = []
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            names = self.resolve(required_only=False)
+        self.assertEqual(names, {"required-root", "required-child", "recommended-root", "recommended-child"})
+        self.assertIn("the recommended nested-recommended is incompatible with recommended-root", stderr.getvalue())
+
+    def test_a_conflict_declared_by_the_other_mod_is_seen_too(self):
+        self.releases["recommended-root"] = ["recommended-child >= 1.0.0", "! nested-recommended"]
+        with contextlib.redirect_stderr(io.StringIO()):
+            names = self.resolve(required_only=False)
+        self.assertNotIn("nested-recommended", names)
+        self.assertIn("recommended-root", names)
+
+    def test_a_conflict_with_a_required_mod_is_left_to_the_game(self):
+        self.releases["required-root"] = ["required-child >= 1.0.0", "nested-recommended"]
+        self.releases["nested-recommended"] = ["! recommended-root"]
+        names = self.resolve(required_only=False)
+        self.assertLessEqual({"nested-recommended", "recommended-root"}, names)
+
 
 class StripMediaTests(TestCase):
     def test_images_and_sounds_are_emptied_and_everything_else_is_kept(self):
