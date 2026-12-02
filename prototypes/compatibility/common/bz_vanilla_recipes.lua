@@ -98,7 +98,9 @@ function M.data()
 		"tin-plate",
 	}) do
 		local recipe = recipes[entry]
+		---@diagnostic disable-next-line: undefined-field
 		if recipe and recipe.redo_recycling ~= true then
+			---@diagnostic disable-next-line: inject-field
 			recipe.redo_recycling = true
 			note(entry .. " is marked for the recycling rebuild of BZ")
 		end

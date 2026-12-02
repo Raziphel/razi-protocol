@@ -81,6 +81,7 @@ local function locale_has_key(path, section, key)
 	local file = assert(io.open(path, "r"))
 	local current_section
 	for line in file:lines() do
+		line = tostring(line)
 		local heading = line:match("^%[([^%]]+)%]$")
 		if heading then
 			current_section = heading
@@ -102,7 +103,7 @@ end
 
 local module_name = "prototypes.compatibility.common.bz_vanilla_recipes"
 local saved_deepcopy = table.deepcopy
-table.deepcopy = deepcopy
+rawset(table, "deepcopy", deepcopy)
 
 local function install(options)
 	options = options or {}
@@ -368,5 +369,5 @@ require("prototypes.compatibility.bztin.fulgora_scrap_tin").data_updates()
 check(#scrap_raw.recipe["scrap-recycling"].results == 1 and #scrap_logs == 0,
 	"fulgora_scrap_tin skips its recipe changes when the BZ setting is enabled")
 
-table.deepcopy = saved_deepcopy
+rawset(table, "deepcopy", saved_deepcopy)
 print("test_bz_vanilla_recipes: ok")
