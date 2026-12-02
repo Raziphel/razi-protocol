@@ -13,6 +13,8 @@ optional mod removes its buildings, items, fluids, and research; machines using 
 
 - SLP solar orbits and Solar-Halo locations now use their research-gate levels for route danger and asteroid quality.
   Existing saves may show changed hints and asteroid quality on those solar routes.
+- With Lithium Battery, huge asteroids are removed from the required Umbra-to-Crucible route before railgun research.
+  Platforms on this route may encounter fewer huge asteroids in an existing save.
 - With Lithium Battery's default 75/s speed, Promethium belts, underground belts, and splitters now run at 120/s to
   match the loader and Tenebris copy. A player-selected 90/s speed stays unchanged.
 - Mineral water from sand takes 60 sand per 100 instead of 50.
