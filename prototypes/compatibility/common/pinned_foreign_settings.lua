@@ -53,6 +53,14 @@ local pinned_bool_settings = {
 	-- crushed products then come out with quality on every platform, and quality items block ordinary belts,
 	-- filters and recipes. The productivity and the faster crusher of the same mod stay.
 	["crushing-industry-space-crusher-quality"] = false,
+	-- Default true: with BZ Tin, Crushing Industry adds tin ore to carbonic asteroid crushing (5) and advanced carbonic
+	-- crushing (3) and hides BZ Tin's own metallic-asteroid-crushing-tin (crushing-industry prototypes/compat/
+	-- bz-ores-updates.lua:32-59). Platforms built before BZ have no outlet for the new product and stall. Off, the
+	-- vanilla recipes keep their products and tin comes from BZ Tin's separate recipe.
+	["crushing-industry-bztin-space"] = false,
+	-- Default true: the same with BZ Carbon: flake graphite in carbonic crushing, rough diamond in advanced carbonic
+	-- crushing, and BZ Carbon's alternative-carbonic-asteroid-crushing hidden (bz-ores-updates.lua:63-78).
+	["crushing-industry-bzcarbon-space"] = false,
 	-- Default false: Rigor Module copies every recipe with a chance among its products into hidden
 	-- <recipe>__rigor_module_mod__<N> variants, one per rigor step (25 776 copies of 395 recipes in the full pack), and
 	-- the game stops at 65 535 recipes ("Reached id limit for recipe"). In compatibility mode only the vanilla recipes

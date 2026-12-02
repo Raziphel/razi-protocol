@@ -51,6 +51,8 @@ local raw = {
     ["crushing-industry-optical-fiber"] = { default_value = true },
     ["crushing-industry-concrete-mix"] = { default_value = true },
     ["crushing-industry-space-crusher-quality"] = { default_value = true },
+    ["crushing-industry-bztin-space"] = { default_value = true },
+    ["crushing-industry-bzcarbon-space"] = { default_value = true },
     ["crushing-industry-ore"] = { default_value = true },
     ["crushing-industry-coal"] = { default_value = true },
     ["rigor-module-compatibility-mode"] = { default_value = false },
@@ -94,7 +96,8 @@ local raw = {
 run(raw)
 for _, name in ipairs({ "s6x-arcanyx-mythril-nuclear", "umr_crafting_all_categories", "s6x-location-unlock", "s6x-prismite-on-nauvis", "s6x-colored-concrete", "adjust-maraxsis", "bm-armored-biters-override",
   "nulla-vanila-science", "crushing-industry-k2", "crushing-industry-glass", "crushing-industry-optical-fiber", "crushing-industry-concrete-mix",
-  "crushing-industry-space-crusher-quality", "yir_vanilla_loco_nerf", "omni-signals" }) do
+  "crushing-industry-space-crusher-quality", "crushing-industry-bztin-space", "crushing-industry-bzcarbon-space",
+  "yir_vanilla_loco_nerf", "omni-signals" }) do
   ---@type table
   local setting = raw["bool-setting"][name]
   check(setting.forced_value == false and setting.default_value == false and setting.hidden == true, name .. " not pinned to false")
