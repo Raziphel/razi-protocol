@@ -70,18 +70,6 @@ return {
 			},
 		},
 		{
-			reason = "a bug of another mod, cosmetic: a visible item nothing makes. IridescentIndustry defines the filter "
-				.. "always (prototypes/prismorphing-green.lua:66-78), its recipe only with air purification (:80-98); "
-				.. "yi_railway has no recipe for it (prototypes/z_items.lua:149, only yir_fuel_energy_u1 has one); 248k "
-				.. "never unlocks its recipe (prototypes/fu_recipes.lua:1250); moon-eneas gives it only in its Lignumis "
-				.. "patch (prototypes/patches/lignumis-recipe.lua:72-90); Skewer Shattered Planet has no recipe for it "
-				.. "(prototypes/item.lua:574)",
-			names = {
-				"fu_space_probe_science_item_1", "s6x-pollution-filter-green", "ske_nanometal_plate", "weathered-artifact",
-				"yir_fuel_energy",
-			},
-		},
-		{
 			reason = "source unclear: the Tellus preservation recipes of these Rabbasca packs end disabled and hidden, who "
 				.. "disables them is not found; 248k's linker is an item with tags hidden from Factoriopedia, no script "
 				.. "gives it",
