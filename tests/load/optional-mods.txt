@@ -17,13 +17,13 @@ z_yira_yuokirails
 z_yira_UP
 z_yira_american
 Noxys_Swimming-Updated
-heavy-trucks-autopilot
 heavy-trucks
 Abacayba_Moon_of_Nauvis
 Fulgora_Replicators
 Aircraft-space-age
 shield-projector
 RenaiTransportation
+long_stack_inserter
 LogisticTrainNetwork
 LTN_Combinator_Modernized
 LtnManager
@@ -45,5 +45,4 @@ informatron
 mferrari_lib
 minimalist-rails
 razi-protocol-ru
-biological-machines-promethium-belts
 aai-industry

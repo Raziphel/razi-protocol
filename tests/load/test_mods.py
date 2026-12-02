@@ -241,5 +241,50 @@ class FormerRecommendedTests(TestCase):
         self.assertSetEqual(actual, expected)
 
 
+class OptionalListTests(TestCase):
+    """optional-mods.txt follows info.json and the code of razi."""
+
+    # Listed without a dependency in info.json.
+    NOT_DECLARED = {
+        "space-route-overlay": "the overlay orders itself after razi, a dependency would make a circle",
+    }
+    # Named in the code, but left out of the list.
+    NOT_LOADED = {
+        "pelagos": "no 2.1 release",
+        "dea-dia-system": "no 2.1 release",
+    }
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[2]
+        info = json.loads((self.root / "info.json").read_text())
+        self.optional = {name for prefix, name, _, _ in mods.dependencies_of(info) if prefix in ("?", "(?)")}
+        self.listed = [
+            line.strip()
+            for line in (self.root / "tests/load/optional-mods.txt").read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+
+    def code(self):
+        for path in sorted(self.root.rglob("*.lua")):
+            parts = path.relative_to(self.root).parts
+            if parts[0] not in ("tests", "tools") and not any(part.startswith(".") for part in parts):
+                yield path.read_text()
+
+    def test_every_listed_mod_is_an_optional_dependency(self):
+        wrong = [name for name in self.listed if name not in self.optional and name not in self.NOT_DECLARED]
+        self.assertEqual(wrong, [], "no longer optional in info.json, take them off tests/load/optional-mods.txt")
+
+    def test_an_optional_mod_that_the_code_names_is_listed(self):
+        named = set()
+        for text in self.code():
+            named.update(name for name in self.optional if '"%s"' % name in text)
+        self.assertIn("RenaiTransportation", named)
+        missing = sorted(named - set(self.listed) - set(self.NOT_LOADED))
+        self.assertEqual(missing, [], "razi has code for them, add them to tests/load/optional-mods.txt")
+
+    def test_the_list_names_each_mod_once(self):
+        self.assertEqual(sorted(self.listed), sorted(set(self.listed)))
+
+
 if __name__ == "__main__":
     main()
