@@ -26,6 +26,7 @@ class ResolveTests(TestCase):
         self.info = self.root / "info.json"
         self.lock = self.root / "mods.lock"
         self.info.write_text(json.dumps({
+            "name": "razi-protocol",
             "dependencies": [
                 "required-root >= 1.0.0",
                 "+ recommended-root >= 1.0.0",
@@ -42,10 +43,13 @@ class ResolveTests(TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def resolve(self, required_only):
+    def resolve(self, required_only, optional_mod=None, optional_mods=None):
         def portal_response(url):
             parts = urllib.parse.urlparse(url).path.rstrip("/").split("/")
             name = urllib.parse.unquote(parts[-2])
+            dependencies = self.releases.get(name)
+            if dependencies is None:
+                return {"releases": []}
             return {"releases": [{
                 "version": "1.0.0",
                 "file_name": name + "_1.0.0.zip",
@@ -53,7 +57,7 @@ class ResolveTests(TestCase):
                 "download_url": "https://example.invalid/" + name,
                 "info_json": {
                     "factorio_version": "2.1",
-                    "dependencies": self.releases[name],
+                    "dependencies": dependencies,
                 },
             }]}
 
@@ -63,8 +67,8 @@ class ResolveTests(TestCase):
             out=str(self.lock),
             pool=None,
             extra_mod=None,
-            optional_mod=None,
-            optional_mods=None,
+            optional_mod=optional_mod,
+            optional_mods=optional_mods,
             released_before=None,
             required_only=required_only,
         )
@@ -92,26 +96,22 @@ class ResolveTests(TestCase):
             },
         )
 
-    def test_a_nested_recommended_mod_that_conflicts_is_left_out_with_what_only_it_brings(self):
+    def test_a_nested_recommended_mod_conflicting_with_a_root_recommendation_is_an_error(self):
         self.releases["nested-recommended"] = ["! recommended-root", "nested-child"]
         self.releases["nested-child"] = []
-        with contextlib.redirect_stderr(io.StringIO()) as stderr:
-            names = self.resolve(required_only=False)
-        self.assertEqual(names, {"required-root", "required-child", "recommended-root", "recommended-child"})
-        self.assertIn("the recommended nested-recommended is incompatible with recommended-root", stderr.getvalue())
+        with self.assertRaises(SystemExit):
+            self.resolve(required_only=False)
 
     def test_a_conflict_declared_by_the_other_mod_is_seen_too(self):
         self.releases["recommended-root"] = ["recommended-child >= 1.0.0", "! nested-recommended"]
-        with contextlib.redirect_stderr(io.StringIO()):
-            names = self.resolve(required_only=False)
-        self.assertNotIn("nested-recommended", names)
-        self.assertIn("recommended-root", names)
+        with self.assertRaises(SystemExit):
+            self.resolve(required_only=False)
 
-    def test_a_conflict_with_a_required_mod_is_left_to_the_game(self):
+    def test_a_nested_recommended_mod_conflicting_with_a_required_mod_is_an_error(self):
         self.releases["required-root"] = ["required-child >= 1.0.0", "nested-recommended"]
         self.releases["nested-recommended"] = ["! recommended-root"]
-        names = self.resolve(required_only=False)
-        self.assertLessEqual({"nested-recommended", "recommended-root"}, names)
+        with self.assertRaises(SystemExit):
+            self.resolve(required_only=False)
 
 
 class StripMediaTests(TestCase):
@@ -238,7 +238,7 @@ class FormerRecommendedTests(TestCase):
             for line in (Path(__file__).with_name("former-recommended.txt")).read_text().splitlines()
             if line.strip() and not line.lstrip().startswith("#")
         }
-        self.assertSetEqual(actual, expected)
+        self.assertSetEqual(expected, actual)
 
 
 class OptionalListTests(TestCase):
@@ -274,6 +274,13 @@ class OptionalListTests(TestCase):
     def test_every_listed_mod_is_an_optional_dependency(self):
         wrong = [name for name in self.listed if name not in self.optional and name not in self.NOT_DECLARED]
         self.assertEqual(wrong, [], "no longer optional in info.json, take them off tests/load/optional-mods.txt")
+
+    def test_conflict_prone_recommendations_are_optional_and_chemistry_is_not_jointly_loaded(self):
+        info = json.loads((self.root / "info.json").read_text())
+        prefixes = {name: prefix for prefix, name, _, _ in mods.dependencies_of(info)}
+        for name in ("chemistry-tab", "LithiumBattery", "CircularColliderLab"):
+            self.assertEqual(prefixes.get(name), "?", name + " remains a soft dependency")
+        self.assertNotIn("chemistry-tab", self.listed)
 
     def test_an_optional_mod_that_the_code_names_is_listed(self):
         named = set()

@@ -226,15 +226,19 @@ def cmd_resolve(args):
     asked = {name for name in optional if name not in BUILTIN}
     # A "+" dependency is optional to the game ("optional but recommended"), so one without a release for the game
     # is left out with a warning; a missing mod fails only when something requires it.
-    roots, root_required = set(asked), set(asked)
+    roots, hard_roots, root_required = set(asked), set(), set()
     for prefix, name, _, _ in dependencies_of(info):
         if prefix not in ("!", "?", "(?)") and name not in BUILTIN and not (args.required_only and prefix == "+"):
             roots.add(name)
-            if prefix != "+":
+            hard_roots.add(name)
+            if prefix != "+" and name not in asked:
                 root_required.add(name)
 
     def closure(excluded):
-        chosen, missing, required = {}, set(), set(root_required)
+        chosen, missing = {}, set()
+        # Being explicitly asked requires a release, but does not make a mod hard by itself.
+        required = set(root_required) | set(asked)
+        hard = set(hard_roots) | set(root_required)
 
         def walk(wave):
             while wave:
@@ -252,6 +256,7 @@ def cmd_resolve(args):
                             continue
                         if prefix != "+":
                             required.add(dependency)
+                            hard.add(dependency)
                         elif dependency in excluded:
                             continue
                         if dependency not in chosen and dependency not in missing:
@@ -261,25 +266,28 @@ def cmd_resolve(args):
         needed = set(chosen)
         extra = {name for name in args.extra_mod or [] if name not in chosen}
         required.update(extra)
+        hard.update(extra)
         walk(extra)
-        return chosen, missing, required, needed
+        return chosen, missing, required, hard, needed
 
-    def conflict(chosen, required):
+    def conflict(chosen, required, hard):
         """A recommended mod of another mod that cannot be loaded with the rest, and the mod it conflicts with."""
         pairs = [(name, other) for name in sorted(chosen)
                  for prefix, other, _, _ in dependencies_of({"dependencies": chosen[name]["dependencies"]})
                  if prefix == "!" and other in chosen]
         pairs += [(name, info["name"]) for prefix, name, _, _ in dependencies_of(info) if prefix == "!" and name in chosen]
         for declaring, other in pairs:
+            if declaring in hard or other in hard:
+                fail("incompatible mods in required closure: %s and %s" % (declaring, other))
             for name, against in ((declaring, other), (other, declaring)):
-                if name in chosen and name not in roots and name not in required:
+                if name in chosen and name not in roots and name not in asked and name not in required:
                     return name, against
         return None
 
     excluded = {}
     while True:
-        chosen, missing, required, needed = closure(excluded)
-        found = conflict(chosen, required)
+        chosen, missing, required, hard, needed = closure(excluded)
+        found = conflict(chosen, required, hard)
         if found is None:
             break
         excluded[found[0]] = found[1]
