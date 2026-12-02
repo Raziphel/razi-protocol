@@ -9,9 +9,9 @@ name: Load
 # The nightly and manually dispatched runs also load the optional worlds and compatibilities from
 # tests/load/optional-mods.txt on Normal. The optional job restores the mod cache but does not save another copy.
 # Once a week, each optional mod is loaded on its own with its dependencies on the stable game build.
-# The nightly run also creates maps with the mods released by the dates of the three latest razi tags, then loads each
-# map with the current mod set for 600 ticks. A fourth check creates a map with formerly recommended mods and loads it
-# without the ones that razi no longer recommends; these upgrade checks use the stable game build.
+# The nightly run also creates maps with the mods released by the dates of the latest tags from three minor releases,
+# then loads each map with the current mod set for 600 ticks. Upgrade checks also cover removing former recommendations
+# and keeping them enabled; these checks use the stable game build.
 #
 # The mods come from the mod portal with the secret FACTORIO_PLAYER_TOKEN (a player token, not the API key of the
 # release) and the account it belongs to, Raziphel unless the variable FACTORIO_USERNAME says otherwise. A pull request from a fork gets no
@@ -352,20 +352,9 @@ jobs:
         with:
           ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
           fetch-depth: 0
-      - name: Choose the latest release tags
+      - name: Choose the latest release tags from three minor versions
         id: tags
-        run: |
-          python3 -I - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          import subprocess
-
-          tags = subprocess.run(
-              ["git", "tag", "--sort=-v:refname"], check=True, capture_output=True, text=True
-          ).stdout.splitlines()
-          if len(tags) < 3:
-              raise SystemExit("expected at least three release tags")
-          print("matrix=" + json.dumps({"from": tags[:3] + ["former"]}, separators=(",", ":")))
-          PY
+        run: git tag --sort=-v:refname | python3 -I tests/load/mods.py upgrade-tags >> "$GITHUB_OUTPUT"
 
   upgrade:
     name: upgrade from ${{ matrix.from }}
@@ -393,11 +382,14 @@ jobs:
           key: mods-slim-upgrade
           restore-keys: mods-slim-
       - name: Load a map from a previous release
-        if: matrix.from != 'former'
+        if: matrix.from != 'former' && matrix.from != 'former-kept'
         run: tests/load/upgrade.sh --from "${{ matrix.from }}" --game "$GAME_VERSION"
       - name: Load without formerly recommended mods
         if: matrix.from == 'former'
         run: tests/load/upgrade.sh --without-former --game "$GAME_VERSION"
+      - name: Load with formerly recommended mods kept enabled
+        if: matrix.from == 'former-kept'
+        run: tests/load/upgrade.sh --keep-former --game "$GAME_VERSION"
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

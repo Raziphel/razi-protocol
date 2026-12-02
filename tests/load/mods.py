@@ -3,6 +3,7 @@
 
   mods.py versions                          game versions of the stable and experimental headless builds, as a CI matrix
   mods.py optional-list --file FILE         optional mod names as a JSON matrix
+  mods.py upgrade-tags                      latest release tag from each of the three latest minor versions, as a matrix
   mods.py resolve --info info.json --game 2.1.24 --out mods.lock [--pool DIR ...] [--extra-mod NAME ...]
                   [--released-before ISO-8601]
                   [--required-only]
@@ -64,6 +65,22 @@ MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".dds", ".ogg", ".wav
 
 def version_key(text):
     return tuple(int(part) for part in text.split("."))
+
+
+def latest_minor_tags(tags, minor_count=3):
+    latest = {}
+    for tag in tags:
+        match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", tag.strip())
+        if not match:
+            continue
+        version = tuple(int(part) for part in match.groups())
+        minor = version[:2]
+        if minor not in latest or version > latest[minor][0]:
+            latest[minor] = (version, tag.strip())
+    ordered = sorted(latest.values(), reverse=True)
+    if len(ordered) < minor_count:
+        fail("expected at least %d minor versions of release tags, found %d" % (minor_count, len(ordered)))
+    return [tag for _, tag in ordered[:minor_count]]
 
 
 def parse_iso_datetime(value):
@@ -137,6 +154,13 @@ def cmd_optional_list(args):
     with open(args.file) as file:
         names = [line.strip() for line in file if line.strip() and not line.lstrip().startswith("#")]
     print("matrix=" + json.dumps(names, separators=(",", ":")))
+    return 0
+
+
+def cmd_upgrade_tags(args):
+    tags = sys.stdin.read().splitlines()
+    selected = latest_minor_tags(tags)
+    print("matrix=" + json.dumps({"from": selected + ["former", "former-kept"]}, separators=(",", ":")))
     return 0
 
 
@@ -455,6 +479,8 @@ def main():
     optional_list = sub.add_parser("optional-list")
     optional_list.add_argument("--file", required=True)
     optional_list.set_defaults(run=cmd_optional_list)
+    upgrade_tags = sub.add_parser("upgrade-tags")
+    upgrade_tags.set_defaults(run=cmd_upgrade_tags)
     resolve = sub.add_parser("resolve")
     resolve.add_argument("--info", required=True)
     resolve.add_argument("--game", required=True)

@@ -3,8 +3,11 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 from unittest import TestCase, main
@@ -17,6 +20,64 @@ MODS_PATH = Path(__file__).with_name("mods.py")
 SPEC = importlib.util.spec_from_file_location("load_mods", MODS_PATH)
 mods = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(mods)
+
+
+LUA_TOKEN = re.compile(
+    r"--\[(=*)\[.*?\]\1\]|--[^\n]*|\[(=*)\[.*?\]\2\]|"
+    r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|'
+    r"[A-Za-z_][A-Za-z0-9_]*|\n|.", re.S
+)
+LUA_BLOCK_OPEN = {"function", "if", "do", "repeat"}
+# These helpers are called only in prototype stages despite being reachable through shared literal requires.
+ALLOWED_DATA_STAGE_REQUIRE_FUNCTIONS = {
+    ("prototypes/compatibility/slp-dyson-sphere-reworked-fork/calidus_dyson.lua",
+     "prototypes.world.routes.route_icons"),
+    ("prototypes/technology/endgame/convergence.lua",
+     "prototypes.compatibility.slp-dyson-sphere-reworked-fork.calidus_dyson"),
+    ("prototypes/world/routes/route_icons.lua", "prototypes.world.routes.route_reconcile"),
+}
+
+
+def scan_lua_requires(source):
+    tokens = [match.group(0) for match in LUA_TOKEN.finditer(source)]
+    stack, required = [], []
+    line = 1
+    for index, token in enumerate(tokens):
+        if token in LUA_BLOCK_OPEN:
+            stack.append(token)
+        elif token in ("end", "until") and stack:
+            stack.pop()
+        elif token == "require":
+            cursor = index + 1
+            while cursor < len(tokens) and tokens[cursor] in (" ", "\t", "\n", "("):
+                cursor += 1
+            name = tokens[cursor][1:-1] if cursor < len(tokens) and tokens[cursor][:1] in ("'", '"') else None
+            required.append((line, name, "function" in stack))
+        line += token.count("\n")
+    return required
+
+
+def runtime_require_function_hits(root):
+    seen, pending, hits = set(), ["control.lua"], []
+    while pending:
+        relative = pending.pop()
+        if relative in seen:
+            continue
+        seen.add(relative)
+        with open(os.path.join(root, relative), encoding="utf-8", errors="replace") as source_file:
+            source = source_file.read()
+        required = scan_lua_requires(source)
+        for line, name, nested in required:
+            if nested:
+                hits.append((relative, name))
+            if not name or name.startswith("__"):
+                continue
+            stem = name.replace(".", "/")
+            for candidate in (stem + ".lua", stem + "/init.lua"):
+                if os.path.isfile(os.path.join(root, candidate)):
+                    pending.append(candidate)
+                    break
+    return seen, set(hits)
 
 
 class ResolveTests(TestCase):
@@ -112,6 +173,132 @@ class ResolveTests(TestCase):
         self.releases["nested-recommended"] = ["! recommended-root"]
         with self.assertRaises(SystemExit):
             self.resolve(required_only=False)
+
+    def test_two_nested_recommendations_conflicting_with_each_other_warn_and_exclude_one(self):
+        self.releases["required-root"] = ["required-child >= 1.0.0", "+ nested-recommended", "+ conflicting-recommended"]
+        self.releases["nested-recommended"] = ["! conflicting-recommended"]
+        self.releases["conflicting-recommended"] = []
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            names = self.resolve(required_only=False)
+        self.assertNotEqual({"nested-recommended", "conflicting-recommended"} & names,
+                            {"nested-recommended", "conflicting-recommended"})
+        self.assertIn("is incompatible with", stderr.getvalue())
+
+    def test_requested_optional_root_keeps_its_conflicting_nested_recommendation_fail_soft(self):
+        self.info.write_text(json.dumps({"dependencies": ["? requested-root"]}))
+        self.releases["requested-root"] = ["+ nested-recommended"]
+        self.releases["nested-recommended"] = ["! requested-root"]
+        optional_file = self.root / "optional-mods.txt"
+        optional_file.write_text("requested-root\n")
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            names = self.resolve(required_only=False, optional_mods=str(optional_file))
+        self.assertIn("requested-root", names)
+        self.assertNotIn("nested-recommended", names)
+        self.assertIn("the recommended nested-recommended is incompatible with requested-root", stderr.getvalue())
+
+    def test_razi_incompatibility_with_a_nested_recommendation_warns_and_excludes_it(self):
+        self.info.write_text(json.dumps({
+            "name": "razi-protocol",
+            "dependencies": ["required-root >= 1.0.0", "! nested-recommended"],
+        }))
+        self.releases["required-root"] = ["required-child >= 1.0.0", "+ nested-recommended"]
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            names = self.resolve(required_only=False)
+        self.assertNotIn("nested-recommended", names)
+        self.assertIn("the recommended nested-recommended is incompatible with razi-protocol", stderr.getvalue())
+
+    def test_requested_optional_root_without_a_release_is_an_error(self):
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            with self.assertRaises(SystemExit):
+                self.resolve(required_only=False, optional_mod=["unreleased-request"])
+        self.assertIn("no release for game 2.1.24 of: unreleased-request", stderr.getvalue())
+
+    def test_requested_optional_file_entry_without_a_release_is_an_error(self):
+        optional_file = self.root / "optional-mods.txt"
+        optional_file.write_text("unreleased-request\n")
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            with self.assertRaises(SystemExit):
+                self.resolve(required_only=False, optional_mods=str(optional_file))
+        self.assertIn("no release for game 2.1.24 of: unreleased-request", stderr.getvalue())
+
+
+class RequestedConflictTests(TestCase):
+    def test_two_requested_conflicting_roots_finish_and_are_left_for_the_game(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            info = root / "info.json"
+            pool = root / "pool"
+            pool.mkdir()
+            lock = root / "mods.lock"
+            info.write_text(json.dumps({"name": "razi-protocol", "dependencies": []}))
+            for name, conflict in (("requested-alpha", "requested-beta"),
+                                   ("requested-beta", "requested-alpha")):
+                with zipfile.ZipFile(pool / (name + "_1.0.0.zip"), "w") as archive:
+                    archive.writestr(name + "_1.0.0/info.json", json.dumps({
+                        "name": name,
+                        "version": "1.0.0",
+                        "dependencies": ["! " + conflict],
+                    }))
+
+            result = subprocess.run(
+                [sys.executable, "-I", str(MODS_PATH), "resolve", "--info", str(info),
+                 "--game", "2.1.24", "--out", str(lock), "--pool", str(pool),
+                 "--optional-mod", "requested-alpha", "--optional-mod", "requested-beta"],
+                text=True, capture_output=True, timeout=5,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            with lock.open() as file:
+                names = {entry["name"] for entry in json.load(file)["mods"]}
+            self.assertEqual(names, {"requested-alpha", "requested-beta"})
+
+
+class RuntimeRequireGuardTests(TestCase):
+    def test_scanner_finds_a_nested_require_in_an_artificial_reachable_module(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "control.lua").write_text('require("scripts.entry")\n')
+            (root / "scripts").mkdir()
+            (root / "scripts/entry.lua").write_text(
+                'require("scripts.top_level")\n'
+                'local function callback() require("scripts.nested") end\n'
+            )
+            (root / "scripts/top_level.lua").write_text("return {}\n")
+            (root / "scripts/nested.lua").write_text("return {}\n")
+            seen, hits = runtime_require_function_hits(root)
+        self.assertEqual(seen, {"control.lua", "scripts/entry.lua", "scripts/top_level.lua", "scripts/nested.lua"})
+        self.assertEqual(hits, {("scripts/entry.lua", "scripts.nested")})
+
+    def test_runtime_reachable_require_calls_are_top_level_or_explicit_data_stage_exceptions(self):
+        root = Path(__file__).resolve().parents[2]
+        seen, hits = runtime_require_function_hits(root)
+        self.assertSetEqual(hits, ALLOWED_DATA_STAGE_REQUIRE_FUNCTIONS)
+
+
+class UpgradeTagTests(TestCase):
+    TAGS = ["v3.6.1", "v3.6.0", "v3.5.0", "v3.4.1", "v3.4.0", "v3.3.2", "v3.3.0"]
+
+    def test_selects_latest_patch_from_each_of_the_three_latest_minors(self):
+        self.assertEqual(mods.latest_minor_tags(self.TAGS), ["v3.6.1", "v3.5.0", "v3.4.1"])
+        self.assertEqual(mods.latest_minor_tags(list(reversed(self.TAGS))), ["v3.6.1", "v3.5.0", "v3.4.1"])
+
+    def test_upgrade_tags_command_adds_both_former_mod_scenarios(self):
+        result = subprocess.run(
+            [sys.executable, "-I", str(MODS_PATH), "upgrade-tags"],
+            input="\n".join(self.TAGS), text=True, capture_output=True, check=True,
+        )
+        self.assertEqual(
+            result.stdout.strip(),
+            'matrix={"from":["v3.6.1","v3.5.0","v3.4.1","former","former-kept"]}',
+        )
+
+    def test_keep_former_and_remove_former_modes_are_mutually_exclusive(self):
+        script = Path(__file__).with_name("upgrade.sh")
+        result = subprocess.run(
+            ["bash", str(script), "--keep-former", "--without-former"],
+            text=True, capture_output=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("choose either", result.stderr)
 
 
 class StripMediaTests(TestCase):
