@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 3.6.1
+Date: 2026-12-02
+  Bugfixes:
+    - [asteroids] quality asteroids no longer crash the game on a route; the danger level loaded the route length module inside an event
+---------------------------------------------------------------------------------------------------
 Version: 3.6.0
 Date: 2026-12-02
   Info:
