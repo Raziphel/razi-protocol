@@ -28,4 +28,11 @@ remote.interfaces["silo_script"]=nil
 assert(guard.enforce()==1,"Missing optional endpoint must be harmless")
 rawset(_G,"remote",nil)
 assert(guard.enforce()==0,"Missing remote API must be harmless")
+local console,logged={},{}
+rawset(_G,"rcon",{print=function(message) console[#console+1]=message end})
+rawset(_G,"log",function(message) logged[#logged+1]=message end)
+rawset(_G,"game",{print=function() error("Server-console audit must not broadcast") end})
+guard.command({})
+assert(#console>0 and #logged==#console,
+  "A server-console victory audit must send every line to RCON and the log")
 print("Only Convergence win: optional remote opt-out safety passed")

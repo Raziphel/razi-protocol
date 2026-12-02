@@ -14,6 +14,8 @@ for line in assert(io.open("locale/en/razi_audit.cfg","r")):lines() do
 end
 
 local printed
+local broadcast={}
+local logged={}
 local function printer()
   return {print=function(message) printed[#printed+1]=message end}
 end
@@ -46,7 +48,7 @@ local admin=setmetatable({admin=true,force=force},{__index=printer()})
 local guest=setmetatable({admin=false,force=force},{__index=printer()})
 local players={[1]=admin,[2]=guest}
 rawset(_G,"game",{forces={player=force},get_player=function(index) return players[index] end,
-  print=function(message) printed[#printed+1]=message end})
+  print=function(message) broadcast[#broadcast+1]=message end})
 
 printed={}
 audit.command{player_index=1}
@@ -60,8 +62,12 @@ printed={}
 audit.command{player_index=2}
 check(#printed==1 and printed[1][1]=="razi-audit.admin-only","Non-admins get one localised refusal")
 printed={}
+rawset(_G,"rcon",{print=function(message) printed[#printed+1]=message end})
+rawset(_G,"log",function(message) logged[#logged+1]=message end)
 audit.command{}
 check_all("/razi-audit from the console")
+check(#logged==#printed and #broadcast==0,
+  "Server-console audit replies must use RCON and the log, not broadcast")
 
 -- /razi-victory-audit
 printed={}
@@ -74,8 +80,11 @@ check(#printed==1 and printed[1][1]=="razi-audit.admin-only","Non-admins get one
 rawset(_G,"remote",{interfaces={["kr-intergalactic-transceiver"]={set_is_victory=true,get_is_victory=true}},
   call=function() error("boom") end})
 printed={}
+local logs_before_victory=#logged
 guard.command{}
 check_all("/razi-victory-audit with a failing interface")
+check(#logged-logs_before_victory==#printed and #broadcast==0,
+  "Server-console victory replies must use RCON and the log, not broadcast")
 local errored=false
 for _,message in ipairs(printed) do
   if message[1]=="razi-audit.victory-error" then errored=true end
