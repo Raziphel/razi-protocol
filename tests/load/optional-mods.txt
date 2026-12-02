@@ -2,7 +2,6 @@
 # touches when they are installed.
 lignumis
 space-route-overlay
-advanced_target_priorities
 Flare Stack
 bzlead
 bztitanium
@@ -33,7 +32,6 @@ NapalmArtillery
 RPGsystem
 belt-draw
 factory-palette
-QueueToFrontSE
 Better_Starmap_Background
 StatsGui
 EvoFilter
@@ -46,3 +44,18 @@ mferrari_lib
 minimalist-rails
 razi-protocol-ru
 aai-industry
+moon-eneas
+nuclear-steps
+Solar-Halo
+shchierbin
+terrapalus-updated
+Quality-Asteroids-Expanded
+aai-signal-transmission
+AutoDeconstruct
+assembler-group
+frozeta-nuclear-winter
+upgraded-rocket-turrets
+248k-Redux
+exotic-space-industries-razi
+omni
+Rocket-Silo-Construction

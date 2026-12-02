@@ -3,8 +3,11 @@
 Abacayba_Moon_of_Nauvis
 Aircraft-space-age
 Fulgora_Replicators
+Rocket-Silo-Construction
+Solar-Halo
 VehicleWagon2
 aai-industry
+aai-signal-transmission
 bzcarbon
 bzlead
 bzsilicon
@@ -12,6 +15,13 @@ bztin
 bztitanium
 bzzirconium
 exotic-space-industries-razi
+frozeta-nuclear-winter
 lignumis
+moon-eneas
+nuclear-steps
+omni
+shchierbin
 shield-projector
+terrapalus-updated
+upgraded-rocket-turrets
 yi_railway
