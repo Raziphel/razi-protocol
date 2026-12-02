@@ -24,6 +24,8 @@ optional mod removes its buildings, items, fluids, and research; machines using 
   sulfur and carbon amounts. Existing recycling lines return less and yield coal instead of carbon.
 - On `closed` resource loops, Foliax fluorine barrels no longer gain productivity. Existing fill and drain lines
   produce fewer filled barrels and less fluorine.
+- On `closed` resource loops, Krastorio 2 crushing recipes no longer gain machine base productivity. Existing crushers
+  may produce less without productivity modules.
 - E.A.R.S. electrochemical plants no longer make organic recipes. Existing plants can stop if they were using one.
   E.A.R.S. Ribbonia beacons now have the same distribution effectivity as the balanced original.
 - Nexus 1.4.1 or newer is required. Update Nexus before loading a save; its current Paracelsin compatibility handles the renamed resource keys.
