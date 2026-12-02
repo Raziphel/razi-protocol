@@ -6,6 +6,10 @@ description, and the pull request from `main` into `dev` after the release renam
 
 ## Unreleased
 
+Existing saves keep their spoil-time modifier on the first update because Razi cannot tell who last set it. After Razi
+has applied a value to a new map, later difficulty changes update it only while the save still has Razi's last value;
+a value changed by the player stays in place.
+
 If a base stops after an update from 3.4 or 3.5, check the affected machines' recipes and crafting categories. For a
 save that started without BZ, the startup setting "BZ: leave other recipes alone" keeps BZ ores and recipes while BZ
 does not change recipes of the game, Krastorio 2, and other mods. Set it before loading the save. Turning off an

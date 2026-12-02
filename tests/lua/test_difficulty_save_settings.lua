@@ -44,9 +44,21 @@ check(entry.data.spoil_time_modifier == 0.65 and entry.data.technology_price_mul
 
 local module = require("scripts.difficulty.save_settings")
 
-local function run_runtime(saved_spoil, saved_price, old_version, include_fork, original)
+rawset(_G, "storage", {})
+rawset(_G, "prototypes", { mod_data = { ["razi-difficulty"] = {
+	data = { spoil_time_modifier = 0.65 },
+} } })
+rawset(_G, "game", { difficulty_settings = { spoil_time_modifier = 0.65 } })
+module.on_init()
+check(storage.razi_spoil_time_modifier_applied == 0.65,
+	"A new map must record the spoilage value selected by razi")
+
+local function run_runtime(saved_spoil, saved_price, old_version, include_fork, original, applied_spoil)
 	local logs = {}
 	local printed = {}
+	rawset(_G, "storage", applied_spoil ~= nil and {
+		razi_spoil_time_modifier_applied = applied_spoil,
+	} or {})
 	rawset(_G, "prototypes", {
 		mod_data = {
 			["razi-difficulty"] = {
@@ -73,19 +85,38 @@ local function run_runtime(saved_spoil, saved_price, old_version, include_fork, 
 	end
 	mod_changes["exotic-space-industries"] = original
 	module.on_configuration_changed({ mod_changes = mod_changes })
-	return game.difficulty_settings, logs, printed
+	return game.difficulty_settings, logs, printed, storage
 end
 
 local saved, logs, printed = run_runtime(1, 2, nil, false)
-check(saved.spoil_time_modifier == 0.65, "The save must take the spoilage modifier of its difficulty")
-check(#logs == 1 and logs[1]:find("spoil time modifier 1 -> 0.65", 1, true),
-	"A changed spoilage modifier must be logged once")
+check(saved.spoil_time_modifier == 1 and #logs == 0,
+	"A save without an applied marker must keep its saved spoilage choice")
 check(#printed == 0, "The spoilage change must not print a price message")
+check(storage.razi_spoil_time_modifier_applied == nil,
+	"A first 3.x configuration change must not claim the saved value")
 
-saved, logs, printed = run_runtime(0.65, 2, nil, false)
+saved, logs, _, storage = run_runtime(2, 2, nil, false)
+check(saved.spoil_time_modifier == 2 and #logs == 0
+	and storage.razi_spoil_time_modifier_applied == nil,
+	"A custom value in a legacy save must stay unclaimed and untouched")
+
+saved, logs, _, storage = run_runtime(0.82, 2, nil, false, nil, 0.82)
+check(saved.spoil_time_modifier == 0.65,
+	"A save may follow a new difficulty value when it still matches razi's prior write")
+check(#logs == 1 and logs[1]:find("spoil time modifier 0.82 -> 0.65", 1, true),
+	"A changed spoilage modifier must be logged once")
+check(storage.razi_spoil_time_modifier_applied == 0.65,
+	"The applied marker must follow razi's own write")
+
+saved, logs, printed = run_runtime(0.65, 2, nil, false, nil, 0.65)
 check(saved.spoil_time_modifier == 0.65 and #logs == 0,
 	"A matching spoilage modifier must not be rewritten or logged")
 check(#printed == 0, "A matching spoilage modifier must not print a price message")
+
+saved, logs, _, storage = run_runtime(2, 2, nil, false, nil, 0.65)
+check(saved.spoil_time_modifier == 2 and #logs == 0
+	and storage.razi_spoil_time_modifier_applied == 0.65,
+	"A player value that differs from razi's last write must remain untouched")
 
 for _, old_version in ipairs({ "1.1.0", "1.1.1" }) do
 	saved, logs, printed = run_runtime(0.65, 1, old_version, true)
@@ -139,6 +170,8 @@ check(source:find('require("scripts.difficulty.save_settings")', 1, true),
 	"The lifecycle must load the save settings module")
 check(source:find("difficulty_save_settings.on_configuration_changed(event)", 1, true),
 	"The configuration change handler must call the save settings module")
+check(source:find("events:on_init(difficulty_save_settings.on_init)", 1, true),
+	"New maps must record the spoilage modifier selected by razi")
 
 for _, language in ipairs({ "en", "ru" }) do
 	file = assert(io.open("locale/" .. language .. "/map_preset.cfg", "r"))

@@ -64,9 +64,15 @@ function M.on_configuration_changed(event)
 	if type(spoil_time_modifier) ~= "number" then
 		return
 	end
-	if saved_difficulty.spoil_time_modifier ~= spoil_time_modifier then
+	local applied = storage and storage.razi_spoil_time_modifier_applied
+	-- Older saves have no ownership marker. Their saved value may be a player
+	-- choice, so do not infer that Razi wrote it from the number alone.
+	if type(applied) == "number"
+		and saved_difficulty.spoil_time_modifier == applied
+		and applied ~= spoil_time_modifier then
 		local old_value = saved_difficulty.spoil_time_modifier
 		saved_difficulty.spoil_time_modifier = spoil_time_modifier
+		storage.razi_spoil_time_modifier_applied = spoil_time_modifier
 		log("razi-protocol: spoil time modifier " .. tostring(old_value) .. " -> " .. tostring(spoil_time_modifier))
 	end
 
@@ -79,6 +85,16 @@ function M.on_configuration_changed(event)
 			log("razi-protocol: technology price multiplier " .. tostring(old_value) .. " -> " .. tostring(technology_price_multiplier))
 			game.print({ "razi-difficulty.price-restored", technology_price_multiplier })
 		end
+	end
+end
+
+-- A new map has already received its selected value from Razi's map preset.
+function M.on_init()
+	local entry = prototypes and prototypes.mod_data and prototypes.mod_data["razi-difficulty"]
+	local value = entry and entry.data and entry.data.spoil_time_modifier
+	local current = game and game.difficulty_settings and game.difficulty_settings.spoil_time_modifier
+	if type(value) == "number" and current == value and storage then
+		storage.razi_spoil_time_modifier_applied = value
 	end
 end
 
