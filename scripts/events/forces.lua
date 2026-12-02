@@ -8,11 +8,13 @@ local story_dispatch = story.dispatch
 local spoiler_fog = require("scripts.journal.spoiler_fog")
 local convergence = require("scripts.convergence.convergence")
 local dyson_runtime = require("scripts.dyson.runtime")
+local bztin_separation = require("scripts.compatibility.bztin.separation_recipes")
 
 local forces = {}
 
 function forces.register(events)
 	events:on_event(defines.events.on_research_finished, function(event)
+		bztin_separation.on_research(event)
 		spoiler_fog.on_research(event)
 		razi_journal.on_research(event)
 		story_dispatch.on_research(event)
@@ -22,7 +24,8 @@ function forces.register(events)
 		spoiler_fog.defer(event.research.force)
 		razi_journal.defer_research_refresh(event.research.force)
 	end)
-	events:on_event(defines.events.on_technology_effects_reset, function()
+	events:on_event(defines.events.on_technology_effects_reset, function(event)
+		bztin_separation.restore(event.force)
 		-- Rubia may reset its own placeholder technologies in this event,
 		-- sometimes one tick later; recheck only those on the existing timer.
 		spoiler_fog.defer_all()
