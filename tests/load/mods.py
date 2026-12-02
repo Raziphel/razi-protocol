@@ -25,7 +25,8 @@ marked "extra". The file has one mod name per line; blank lines and lines starti
 marks them "extra": link leaves them out unless --with-extra-mods is given, so the load check runs without them.
 
 fetch reads the account from FACTORIO_USERNAME and FACTORIO_TOKEN (the player token of that account). They never appear
-in the output.
+in the output. It stores every downloaded zip with its images and sounds emptied (strip_media): the headless game never
+reads them, and they are 96 % of the bytes, so the cache is about 0.4 GB instead of 10.
 """
 import argparse
 import concurrent.futures
@@ -47,6 +48,8 @@ BUILTIN = {"base", "space-age", "quality", "elevated-rails", "recycler"}
 # a mod name may contain spaces ("Flare Stack"): it ends at the version comparison
 DEPENDENCY = re.compile(r"^\s*(!|\?|\(\?\)|~|\+)?\s*(.+?)\s*(?:(<=|>=|<|>|=)\s*([\d.]+)\s*)?$")
 ZIP_NAME = re.compile(r"^(.+)_(\d+\.\d+\.\d+)\.zip$")
+# Images and sounds: the headless build of the game has no graphics of its own and loads none from mods.
+MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".dds", ".ogg", ".wav", ".mp3")
 
 
 def version_key(text):
@@ -242,6 +245,22 @@ def read_lock(path):
         return json.load(file)
 
 
+def strip_media(path):
+    """Rewrite the zip at path with every image and sound emptied. The files stay, so every path a prototype names
+    still exists."""
+    slim = path + ".slim"
+    try:
+        with zipfile.ZipFile(path) as source, zipfile.ZipFile(slim, "w", zipfile.ZIP_DEFLATED) as target:
+            for info in source.infolist():
+                data = b"" if info.filename.lower().endswith(MEDIA) else source.read(info)
+                target.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
+    except Exception:
+        if os.path.exists(slim):
+            os.remove(slim)
+        raise
+    os.replace(slim, path)
+
+
 def download(entry, target, username, token):
     query = urllib.parse.urlencode({"username": username, "token": token})
     url = PORTAL + entry["download_url"] + "?" + query
@@ -257,6 +276,11 @@ def download(entry, target, username, token):
                         file.write(block)
             if entry.get("sha1") and sha1_of(target + ".part") != entry["sha1"]:
                 last = "sha1 does not match"
+                continue
+            try:
+                strip_media(target + ".part")
+            except zipfile.BadZipFile:
+                last = "not a zip"
                 continue
             os.replace(target + ".part", target)
             return None

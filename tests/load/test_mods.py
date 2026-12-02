@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest import TestCase, main
 from unittest.mock import patch
 import urllib.parse
+import zipfile
 
 
 MODS_PATH = Path(__file__).with_name("mods.py")
@@ -88,6 +89,39 @@ class ResolveTests(TestCase):
                 "recommended-child",
             },
         )
+
+
+class StripMediaTests(TestCase):
+    def test_images_and_sounds_are_emptied_and_everything_else_is_kept(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = str(Path(temp) / "some-mod_1.0.0.zip")
+            files = {
+                "some-mod_1.0.0/": b"",
+                "some-mod_1.0.0/info.json": b'{"name": "some-mod"}',
+                "some-mod_1.0.0/data.lua": b"require('prototypes.item')",
+                "some-mod_1.0.0/locale/en/some-mod.cfg": b"[item-name]\nthing=Thing",
+                "some-mod_1.0.0/graphics/icon.PNG": b"\x89PNG" + bytes(4096),
+                "some-mod_1.0.0/sounds/hum.ogg": b"OggS" + bytes(4096),
+            }
+            with zipfile.ZipFile(path, "w") as archive:
+                for name, data in files.items():
+                    archive.writestr(name, data)
+            mods.strip_media(path)
+            with zipfile.ZipFile(path) as archive:
+                self.assertEqual(archive.namelist(), list(files))
+                for name, data in files.items():
+                    expected = b"" if name.endswith((".PNG", ".ogg")) else data
+                    self.assertEqual(archive.read(name), expected, name)
+            self.assertFalse(Path(path + ".slim").exists())
+
+    def test_a_file_that_is_not_a_zip_is_left_as_it_is(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "broken_1.0.0.zip"
+            path.write_bytes(b"not a zip")
+            with self.assertRaises(zipfile.BadZipFile):
+                mods.strip_media(str(path))
+            self.assertEqual(path.read_bytes(), b"not a zip")
+            self.assertFalse(Path(str(path) + ".slim").exists())
 
 
 if __name__ == "__main__":
