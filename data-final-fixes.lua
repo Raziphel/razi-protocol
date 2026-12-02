@@ -299,11 +299,11 @@ require("prototypes.balance.common.promethium_research_data").data_final_fixes()
 require("prototypes.balance.space-age.space_calcite").data_final_fixes()
 require("prototypes.balance.ribbonia.beacon").data_final_fixes()
 require("prototypes.balance.planetaris-arig.solar_power").data_final_fixes()
-require("prototypes.balance.foliax.equipment").data_final_fixes()
 
 -- Mech Armor Expanded: its three tiers get grids, inventory and resistances between mech armor and the armor of the
 -- pack. After every mod that changes armor resistances (Krastorio 2 Spaced Out, cr-extras, maraxsis).
 require("prototypes.balance.mech-armor-expanded.armor_tiers").data_final_fixes()
+require("prototypes.balance.foliax.equipment").data_final_fixes()
 
 -- Razi Rocket Reusability: three optional bulk tiers of rocket chunk processing. They copy the final results of
 -- rocket-chunk-processing (the mod loads before Razi, so its Krastorio 2 Spaced Out pass has run) and the research price of
