@@ -82,6 +82,16 @@ for name,route in pairs(routes) do
     "Asteroid danger changed on "..name)
 end
 
+-- The game forbids require() in events, and the quality asteroids ask for the
+-- level of the route in one.
+local original_require=require
+rawset(_G,"require",function(name) error("require of "..name.." in an event",2) end)
+local ran,problem=pcall(asteroids.route_level,routes.near,.5)
+local counted,reason=pcall(L.multiplier)
+rawset(_G,"require",original_require)
+check(ran,problem)
+check(counted,reason)
+
 -- Short steps keep scaled routes above the fixed range.
 routes=world("normal","short")
 routes.small={name="small",from="nauvis",to="lignumis",length=1200}

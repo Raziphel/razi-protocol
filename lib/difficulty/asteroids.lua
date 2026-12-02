@@ -3,6 +3,7 @@
 -- Level 10 is legendary for every eligible hostile asteroid.
 local M={}
 local members=require("lib.galactic_catalog")
+local base_length=require("lib.difficulty.route_length").base_length
 -- System floors only. Specific planets grow substantially *within* each
 -- chapter; one flat system tier left late worlds stuck around level 5.
 local base={calidus=1,solaris=2,nyxaris=2,vibrant=4,vespera=5,
@@ -199,7 +200,7 @@ function M.route_level(route,progress,setting)
   -- A gentle mid-journey escalation; the endpoint quality follows actual
   -- travel direction and progress rather than an arbitrary random planet.
   -- The length before the route-length lever (lib/difficulty/route_length.lua).
-  local km=value(require("lib.difficulty.route_length").base_length(route),0)
+  local km=value(base_length(route),0)
   local mid=km>=25000 and .75 or (km>=15000 and .35 or 0)
   if km>=150000 then mid=1.0 end
   local crossing=M.is_belt(route.from,route.to)
