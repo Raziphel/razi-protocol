@@ -91,9 +91,9 @@ function M.annotate(route)
         localise("system-"..from),localise("system-"..to))
     additions[#additions+1]=field("sector",desc,229)
   end
-  if show("haul") and type(route.length)=="number" and route.length>75000 then
-    additions[#additions+1]=field("haul",
-      localise("haul-"..hazards.haul_class(route)),230)
+  local haul=show("haul") and hazards.haul_class(route)
+  if haul then
+    additions[#additions+1]=field("haul",localise("haul-"..haul),230)
   end
   -- A single concise, route-specific field note. No claim of ownership
   -- over source mod descriptions and no guessed notes on unknown routes.

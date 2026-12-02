@@ -8,6 +8,14 @@ data:extend({
 	},
 	{
 		type = "string-setting",
+		name = "razi-route-length",
+		setting_type = "startup",
+		default_value = "standard",
+		allowed_values = {"short", "reduced", "standard", "long", "extended"},
+		order = "ba[integration]-z2[route-length]"
+	},
+	{
+		type = "string-setting",
 		name = "razi-planetary-interdependence",
 		setting_type = "startup",
 		default_value = "balanced",

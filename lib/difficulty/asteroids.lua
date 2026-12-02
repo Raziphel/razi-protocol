@@ -198,7 +198,8 @@ function M.route_level(route,progress,setting)
   local t=clamp(value(progress,.5),0,1)
   -- A gentle mid-journey escalation; the endpoint quality follows actual
   -- travel direction and progress rather than an arbitrary random planet.
-  local km=value(route.length,0)
+  -- The length before the route-length lever (lib/difficulty/route_length.lua).
+  local km=value(require("lib.difficulty.route_length").base_length(route),0)
   local mid=km>=25000 and .75 or (km>=15000 and .35 or 0)
   if km>=150000 then mid=1.0 end
   local crossing=M.is_belt(route.from,route.to)
