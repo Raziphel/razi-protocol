@@ -26,10 +26,11 @@ optional mod removes its buildings, items, fluids, and research; machines using 
 - Renai throwers remain craftable for the six base inserters. Built throwers for other inserters keep working, but their recipes and items are removed. The thrower, ramp, cannon, train, and zipline groups are in a separate tab.
 - Copies and throwers with no recipe source are hidden from new crafting. Existing built copies keep working, and stored items remain available; the upgrade planner no longer targets the hidden copies.
 - USNR aperture control no longer synthesizes items hidden or removed by Razi or other mods.
-- With the `razi-route-length` difficulty setting, space routes longer than 1,000 km are 25% shorter on Easy and 25% longer on Nightmare. Normal and Hard keep their lengths. Shorter routes do not change asteroid danger or route icons.
+- The startup setting "Route length" lets players choose 50%, 75%, 100%, 125%, or 150% for space routes longer than 1,000 km. Easy uses 75%, Normal and Hard 100%, Nightmare 125%; a value set by hand is used instead. It applies to existing saves, and a platform in flight keeps its share of the way. Crossings of the physical asteroid belts keep their lengths; asteroid danger and route icons stay the same.
 - A save keeps the research price selected by its player. Razi restores the difficulty-level price only when the ESI fork reset it to 1 during an update or takeover.
+- `/razi-research-price` shows the save's research price multiplier with no argument. Admins can set it to the difficulty-level price with `level` or to a value from 0.001 to 100000. It does not change the price when a save loads.
 - `aai-industry` is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
-- Belt Visualizer, Bottleneck Lite, Chemistry tab, Filter Helper, GUI Unifier, Milestones, Module Inserter Simplified, Mining Patch Planner, P.U.M.P., Pipe Visualizer, and Resource Monitor are recommended information and planning mods. Sun heat and cooling, Reinforced Wall, Promethium Belts, and Heavy Trucks Autopilot add items or production content; Promethium Belts runs at 120 items per second. These recommendations are added by Update All.
+- Belt Visualizer, Bottleneck Lite, Chemistry tab, Filter Helper, GUI Unifier, Milestones, Module Inserter Simplified, Mining Patch Planner, P.U.M.P., Pipe Visualizer, and Resource Monitor are recommended information and planning mods. Sun heat and cooling, Reinforced Wall, Promethium Belts, and Heavy Trucks Autopilot add items or production content; Promethium Belts runs at 120 items per second. Updating Razi adds these recommendations.
 - Recipes that cannot run are removed, and Foliax infusion uses one recipe per item. Arcane Infuser selects that recipe automatically. A machine set to a removed recipe has no recipe.
 - ArcanyxContainment and logistics-insights are incompatible with Razi. Keep them disabled while Razi is enabled.
 
@@ -39,7 +40,7 @@ The recipe, resource, UMR, and Foliax changes above also apply when their mods a
 Vehicle Wagon 2, and Yuoki Industries Railway were optional and were not enabled automatically; the notes about them
 apply only to saves where the player enabled them.
 
-Update All adds 20 recommended mods: aai-loaders, Rocket-Silo Construction, Smart Inserters, omni, Mech Armor
+Updating Razi adds 20 recommended mods: aai-loaders, Rocket-Silo Construction, Smart Inserters, omni, Mech Armor
 Expanded, and the 15 recommended mods listed under Coming from 3.5. These add loaders, inserter controls, silo construction, research,
 armor, information, and planning tools. The first rocket silo is built through a construction site; silos already
 built were not checked.
@@ -49,7 +50,7 @@ save that already has them.
 
 ### Coming from 3.3
 
-The changes listed above also apply. Update All adds 33 recommended mods that were not in 3.3, and the 15 listed under
+The changes listed above also apply. Updating Razi adds 33 recommended mods that were not in 3.3, and the 15 listed under
 Coming from 3.5:
 
 - Production, research, and equipment: 248k Redux, Exotic Space Industries, OMNI, Mech Armor Expanded, Smart Inserters, AAI Loaders, and Rocket-Silo Construction.
@@ -69,6 +70,7 @@ Nuclear Steps and Foliax migrations also update their technology data.
 When a tracked recommended mod is turned off, Razi displays a chat notice listing the removed mods and what is gone:
 their buildings, items, fluids, and research. Machines that used their recipes have no recipe, and recipes they
 changed may be different. If Nauvis resource generation changes, a second notice applies to newly generated chunks.
+Updating does not turn a disabled mod back on.
 
 When BZ is turned off, BZ ores and BZ recipes disappear. Razi can restore zircon and graphite generation in new Nauvis
 chunks; it does not restore old patches or items already removed from inventories.
