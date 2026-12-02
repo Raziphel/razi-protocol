@@ -348,6 +348,7 @@ check(produced_raw.item.jellyskin.hidden == nil and produced_raw.recipe["jellysk
 local lava_raw = {
 	item = { zircon = {} },
 	recipe = { ["stone-from-lava"] = {
+		name = "stone-from-lava",
 		categories = { "metallurgy" },
 		results = { { type = "item", name = "stone", amount = 25 } },
 	} },
@@ -356,6 +357,16 @@ local _, lava_logs = install({ enabled = true, mods = { bzzirconium = "2.1.14" }
 require("prototypes.fixes.bzzirconium.lava_zircon").data_final_fixes()
 check(lava_raw.recipe["stone-from-lava"].results[1].amount == 25 and #lava_logs == 0,
 	"lava_zircon skips its recipe changes when the BZ setting is enabled")
+
+local lava_disabled_raw = deepcopy(lava_raw)
+local _, lava_disabled_logs = install({ enabled = false, mods = { bzzirconium = "2.1.14" }, raw = lava_disabled_raw })
+require("prototypes.fixes.bzzirconium.lava_zircon").data_final_fixes()
+check(lava_disabled_raw.recipe["stone-from-lava"].results[1].amount == 13
+	and lava_disabled_raw.recipe["stone-from-lava"].results[2].name == "zircon"
+	and lava_disabled_raw.recipe["stone-from-lava"].results[2].amount == 12
+	and #lava_disabled_logs == 1
+	and lava_disabled_logs[1] == "razi-protocol: bz: stone-from-lava: stone 25 -> stone 13 + zircon 12",
+	"lava_zircon splits 25 stone into 13 stone and 12 zircon when the BZ setting is disabled")
 
 local scrap_raw = {
 	item = { ["tin-ore"] = {} },

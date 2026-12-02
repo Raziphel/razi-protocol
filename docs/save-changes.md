@@ -15,7 +15,7 @@ optional mod removes its buildings, items, fluids, and research; machines using 
 
 - The six BZ mods, Lignumis, Abacayba, Aircraft, Fulgora Replicators, Shield Projector, Vehicle Wagon 2, and Yuoki Industries Railway are optional now. They stay enabled in a save that already has them; changing a dependency to optional does not remove its content.
 - With BZ Lead and Crushing Industry, the metallic asteroid recipe that keeps iron is available again. BZ Tin and BZ Carbon outputs no longer get added to the vanilla asteroid crushing recipes. Use the BZ-specific crushing recipes for those ores.
-- New Nauvis chunks no longer generate mineral water, Imersite, zircon, graphite, or ESI lead when their replacement mods are installed. Existing patches stay where they are. Imersite can generate in newly created Fulgora chunks; existing Fulgora chunks do not change.
+- New Nauvis chunks no longer generate mineral water, Imersite, zircon, graphite, or ESI lead when their replacement mods are installed. Existing patches stay where they are. Imersite can generate in newly created Fulgora chunks; existing Fulgora chunks do not change. Imersite also comes from crushing imersite asteroid chunks (Imersite-Asteroids), which fly at Fulgora's orbit and on the routes to Aquilo; its research needs the discovery of Fulgora.
 - With BZ Tin, Fulgora scrap recycling produces tin ore. Add tin ore to filters or sorting lines that handle scrap.
 - UMR production machines no longer have their extra base productivity; UMR labs keep theirs. A UMR heavy production plant accepts only its own crafting categories. A machine using a recipe from another category loses that recipe and stops.
 - Mineral water and zircon recipes now use sand, and productivity modules no longer increase their output. Check sand supply and expected output on these lines.
@@ -23,7 +23,7 @@ optional mod removes its buildings, items, fluids, and research; machines using 
 - Foliax research for robots, weapons, quality, military upgrades, promethium, and research productivity waits for the relevant planet chapter. In an existing save, affected technologies leave the research queue; the technology currently being researched loses progress for its current level. Researched levels remain.
 - Arcane Infuser recipes stop at epic quality. Science packs cannot be infused; ordinary parts used by Ribbonia's maintenance station still can.
 - Recipes for optical fibre can be crafted by hand and in assemblers again.
-- Renai throwers remain craftable for the six base inserters. Built throwers for other inserters keep working, but their recipes and items are removed. The thrower, ramp, cannon, train, and zipline groups are in a separate tab.
+- Renai throwers remain craftable for the six base inserters. Built throwers for other inserters keep working, but their recipes and items are hidden. The thrower, ramp, cannon, train, and zipline groups are in a separate tab.
 - Copies and throwers with no recipe source are hidden from new crafting. Existing built copies keep working, and stored items remain available; the upgrade planner no longer targets the hidden copies.
 - USNR aperture control no longer synthesizes items hidden or removed by Razi or other mods.
 - The startup setting "Route length" lets players choose 50%, 75%, 100%, 125%, or 150% for space routes longer than 1,000 km. Easy uses 75%, Normal and Hard 100%, Nightmare 125%; a value set by hand is used instead. It applies to existing saves, and a platform in flight keeps its share of the way. Crossings of the physical asteroid belts keep their lengths; asteroid danger and route icons stay the same.
@@ -45,7 +45,7 @@ Expanded, and the 15 recommended mods listed under Coming from 3.5. These add lo
 armor, information, and planning tools. The first rocket silo is built through a construction site; silos already
 built were not checked.
 
-Abacayba, Aircraft, Fulgora Replicators, and Shield Projector are optional now. They remain enabled in an existing
+Abacayba, Aircraft, Fulgora Replicators, Shield Projector, and `aai-industry` are optional now. They remain enabled in an existing
 save that already has them.
 
 ### Coming from 3.3
@@ -58,7 +58,7 @@ Coming from 3.5:
 - Enemies and technologies: Arachnids, Armoured Biters, Toxic Biters, Electric Flying Enemies, their three Krastorio 2 bridges, and Nuclear Steps.
 - Information, logistics, and planning: Quality Asteroids Expanded, Celestial Weather Additions, Visible Planets, AAI Signal Transmission, Assembler Group, Even Distribution, Krastorio 2 Air Purifier Helper, Auto Deconstruct, Barrel Fluid Icons, Mined Inserters Don't Leave Items, and Dynamic Platform Lighting.
 
-Required mod versions also change: Foliax 3.0.13, Nuclear Steps 0.4.3 with renamed technologies, Castra Prime 0.9.5,
+Minimum mod versions also change: Foliax 3.0.13, Nuclear Steps 0.4.3 with renamed technologies, Castra Prime 0.9.5,
 and Lithium Battery 8.2.2. Factorio 2.1.25 or newer is required.
 
 Existing migrations convert 248k materials and Muria hydrogen chloride to Krastorio 2 materials, disable the 248k
@@ -72,8 +72,8 @@ their buildings, items, fluids, and research. Machines that used their recipes h
 changed may be different. If Nauvis resource generation changes, a second notice applies to newly generated chunks.
 Updating does not turn a disabled mod back on.
 
-When BZ is turned off, BZ ores and BZ recipes disappear. Razi can restore zircon and graphite generation in new Nauvis
-chunks; it does not restore old patches or items already removed from inventories.
+When BZ is turned off, BZ ores and BZ recipes disappear. Razi does not restore old patches or items already removed from
+inventories. If BZ Lead is turned off while Exotic Space Industries stays, ESI lead generates again in new Nauvis chunks.
 
 For a save that started without BZ, the startup setting "BZ: leave other recipes alone" keeps BZ ores and recipes while
 leaving vanilla, Space Age, Krastorio 2, and other mods' recipes unchanged. Set it before loading the save. Some BZ
