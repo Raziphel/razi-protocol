@@ -38,6 +38,7 @@ require("prototypes.compatibility.common.enemy_planet_pollution").data_final_fix
 require("prototypes.compatibility.common.redundant_progression").data_final_fixes()
 require("prototypes.ui.logistics_cleanup").data_final_fixes()
 require("prototypes.ui.renai_throwers").data_final_fixes()
+require("prototypes.ui.inserter_rows").data_final_fixes()
 require("prototypes.fixes.common.furnace_result_slots").data_final_fixes()
 require("prototypes.fixes.moon-eneas.eneas_gantry").data_final_fixes()
 require("prototypes.fixes.common.variant_surface_conditions").data_final_fixes()
