@@ -97,7 +97,10 @@ function M.data_final_fixes()
 				ingredients = { { type = "item", name = "kr-sand", amount = 6 } },
 				results = { { type = "item", name = "zircon", amount = 1 } },
 				enabled = false,
+				-- Base productivity of a machine applies even without allow_productivity (balance/common/water_loop.lua):
+				-- +50 % already turns the round trip into a gain.
 				allow_productivity = false,
+				maximum_productivity = 0,
 				auto_recycle = false,
 				localised_name = { "item-name.zircon" },
 				subgroup = zircon.subgroup,
