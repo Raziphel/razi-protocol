@@ -61,3 +61,4 @@ omni
 Rocket-Silo-Construction
 LithiumBattery
 CircularColliderLab
+rigor-module

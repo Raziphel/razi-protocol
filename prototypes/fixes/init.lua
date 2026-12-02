@@ -70,6 +70,7 @@ local repairs = {
 	require("prototypes.fixes.VehicleWagon2.no_item_spiders"),
 	require("prototypes.fixes.planet-rabbasca.ears_lab_inputs"),
 	require("prototypes.fixes.common.machine_prerequisites"),
+	require("prototypes.fixes.foliax.rigor_scrap_recycling"),
 	require("prototypes.fixes.upgraded-rocket-turrets.mk4_upgrade"),
 	require("prototypes.fixes.Solar-Halo.charged_recipes"),
 	require("prototypes.fixes.common.dead_recipes"),
