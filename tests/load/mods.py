@@ -4,9 +4,11 @@
   mods.py versions                          game versions of the stable and experimental headless builds, as a CI matrix
   mods.py optional-list --file FILE         optional mod names as a JSON matrix
   mods.py resolve --info info.json --game 2.1.24 --out mods.lock [--pool DIR ...] [--extra-mod NAME ...]
+                  [--released-before ISO-8601]
                   [--required-only]
                   [--optional-mod NAME ...] [--optional-mods FILE]
-  mods.py fetch   --lock mods.lock --dir CACHE          download what CACHE lacks (needs the portal account, see below)
+  mods.py fetch   --lock mods.lock --dir CACHE [--keep-unused]
+                                                       download what CACHE lacks (needs the portal account, see below)
   mods.py key     --lock mods.lock                       hash of the resolved versions, for the cache key
   mods.py link    --lock mods.lock --dir CACHE --out MODS --razi-zip FILE|--razi-dir DIR [--extra DIR ...] [--with-extra-mods]
 
@@ -22,8 +24,14 @@ cache keyed by its hash downloads nothing when no version changed.
 --optional-mod NAME and --optional-mods FILE add optional mods and their dependencies to the load set; they are not
 marked "extra". The file has one mod name per line; blank lines and lines starting with # are ignored.
 
+--released-before ISO-8601 leaves out portal releases published after the given date. A release without a publication
+date is left out with a warning. The date and publication times are compared as UTC instants.
+
 --extra-mod NAME adds a mod that the game does not need (the test framework funit) and what it needs besides. The lock
 marks them "extra": link leaves them out unless --with-extra-mods is given, so the load check runs without them.
+
+--keep-unused leaves files not named in the lock in the download cache. This is useful when several locks share one
+cache; without it, fetch deletes files unused by its lock.
 
 fetch reads the account from FACTORIO_USERNAME and FACTORIO_TOKEN (the player token of that account). They never appear
 in the output. It stores every downloaded zip with its images and sounds emptied (strip_media): the headless game never
@@ -31,6 +39,7 @@ reads them, and they are 96 % of the bytes, so the cache is about 0.4 GB instead
 """
 import argparse
 import concurrent.futures
+from datetime import datetime, timezone
 import glob
 import hashlib
 import json
@@ -55,6 +64,19 @@ MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".dds", ".ogg", ".wav
 
 def version_key(text):
     return tuple(int(part) for part in text.split("."))
+
+
+def parse_iso_datetime(value):
+    """Parse an ISO 8601 timestamp and normalize it to UTC."""
+    if isinstance(value, datetime):
+        result = value
+    else:
+        if value.endswith("Z"):
+            value = value[:-1] + "+00:00"
+        result = datetime.fromisoformat(value)
+    if result.tzinfo is None:
+        result = result.replace(tzinfo=timezone.utc)
+    return result.astimezone(timezone.utc)
 
 
 def fail(message):
@@ -133,9 +155,10 @@ def sha1_of(path):
 
 
 class Portal:
-    def __init__(self, game):
+    def __init__(self, game, released_before=None):
         self.game = game
         self.minor = ".".join(game.split(".")[:2])
+        self.released_before = parse_iso_datetime(released_before) if released_before else None
         self.cache = {}
 
     def newest(self, name):
@@ -146,6 +169,18 @@ class Portal:
                 info = release.get("info_json", {})
                 if info.get("factorio_version") != self.minor or not game_accepts(list(dependencies_of(info)), self.game):
                     continue
+                if self.released_before is not None:
+                    released_at = release.get("released_at")
+                    if not released_at:
+                        sys.stderr.write("warning: %s %s has no released_at, left out\n" % (name, release["version"]))
+                        continue
+                    try:
+                        release_date = parse_iso_datetime(released_at)
+                    except (TypeError, ValueError):
+                        sys.stderr.write("warning: %s %s has an invalid released_at, left out\n" % (name, release["version"]))
+                        continue
+                    if release_date > self.released_before:
+                        continue
                 if best is None or version_key(release["version"]) > version_key(best["version"]):
                     best = release
             self.cache[name] = None if best is None else {
@@ -180,7 +215,7 @@ class Pool:
 def cmd_resolve(args):
     with open(args.info) as file:
         info = json.load(file)
-    source = Pool(args.pool) if args.pool else Portal(args.game)
+    source = Pool(args.pool) if args.pool else Portal(args.game, args.released_before)
     optional = set(args.optional_mod or [])
     if args.optional_mods:
         with open(args.optional_mods) as file:
@@ -326,9 +361,10 @@ def cmd_fetch(args):
     lock = read_lock(args.lock)
     os.makedirs(args.dir, exist_ok=True)
     wanted = {entry["file_name"] for entry in lock["mods"]}
-    for path in glob.glob(os.path.join(args.dir, "*")):
-        if os.path.basename(path) not in wanted:
-            os.remove(path)  # a version that is not in use any more: keeps the cache from growing
+    if not args.keep_unused:
+        for path in glob.glob(os.path.join(args.dir, "*")):
+            if os.path.basename(path) not in wanted:
+                os.remove(path)  # a version that is not in use any more: keeps the cache from growing
     todo = [entry for entry in lock["mods"] if not os.path.exists(os.path.join(args.dir, entry["file_name"]))]
     print("%d of %d mods in the cache, %d to download" % (len(lock["mods"]) - len(todo), len(lock["mods"]), len(todo)))
     if not todo:
@@ -416,6 +452,7 @@ def main():
     resolve.add_argument("--game", required=True)
     resolve.add_argument("--out", required=True)
     resolve.add_argument("--pool", action="append")
+    resolve.add_argument("--released-before", type=parse_iso_datetime)
     resolve.add_argument("--extra-mod", action="append")
     resolve.add_argument("--optional-mod", action="append")
     resolve.add_argument("--optional-mods")
@@ -424,6 +461,7 @@ def main():
     fetch = sub.add_parser("fetch")
     fetch.add_argument("--lock", required=True)
     fetch.add_argument("--dir", required=True)
+    fetch.add_argument("--keep-unused", action="store_true")
     fetch.set_defaults(run=cmd_fetch)
     key = sub.add_parser("key")
     key.add_argument("--lock", required=True)

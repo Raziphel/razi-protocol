@@ -9,6 +9,9 @@ name: Load
 # The nightly and manually dispatched runs also load the optional worlds and compatibilities from
 # tests/load/optional-mods.txt on Normal. The optional job restores the mod cache but does not save another copy.
 # Once a week, each optional mod is loaded on its own with its dependencies on the stable game build.
+# The nightly run also creates maps with the mods released by the dates of the three latest razi tags, then loads each
+# map with the current mod set for 600 ticks. A fourth check creates a map with formerly recommended mods and loads it
+# without the ones that razi no longer recommends; these upgrade checks use the stable game build.
 #
 # The mods come from the mod portal with the secret FACTORIO_PLAYER_TOKEN (a player token, not the API key of the
 # release) and the account it belongs to, Raziphel unless the variable FACTORIO_USERNAME says otherwise. A pull request from a fork gets no
@@ -336,9 +339,79 @@ jobs:
           retention-days: 7
           include-hidden-files: true
 
+  upgrade-list:
+    name: list upgrade tags
+    if: (github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.tags.outputs.matrix }}
+    steps:
+      - name: Checkout all refs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+          fetch-depth: 0
+      - name: Choose the latest release tags
+        id: tags
+        run: |
+          python3 -I - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          import subprocess
+
+          tags = subprocess.run(
+              ["git", "tag", "--sort=-v:refname"], check=True, capture_output=True, text=True
+          ).stdout.splitlines()
+          if len(tags) < 3:
+              raise SystemExit("expected at least three release tags")
+          print("matrix=" + json.dumps({"from": tags[:3] + ["former"]}, separators=(",", ":")))
+          PY
+
+  upgrade:
+    name: upgrade from ${{ matrix.from }}
+    needs: [versions, upgrade-list]
+    if: (github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs['upgrade-list'].outputs.matrix) }}
+    env:
+      FACTORIO_USERNAME: ${{ vars.FACTORIO_USERNAME || 'Raziphel' }}
+      FACTORIO_TOKEN: ${{ secrets.FACTORIO_PLAYER_TOKEN }}
+      GAME_VERSION: ${{ needs.versions.outputs.stable }}
+    steps:
+      - name: Checkout all refs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+          fetch-depth: 0
+      - name: Restore the mod cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load-upgrade/mods-cache
+          key: mods-slim-upgrade
+          restore-keys: mods-slim-
+      - name: Load a map from a previous release
+        if: matrix.from != 'former'
+        run: tests/load/upgrade.sh --from "${{ matrix.from }}" --game "$GAME_VERSION"
+      - name: Load without formerly recommended mods
+        if: matrix.from == 'former'
+        run: tests/load/upgrade.sh --without-former --game "$GAME_VERSION"
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: upgrade-logs-${{ matrix.from }}
+          path: |
+            .load-upgrade/**/*.txt
+            .load-upgrade/**/*.log
+          retention-days: 7
+          include-hidden-files: true
+
   report:
     name: report nightly load
-    needs: [versions, load, load-optional, optional-list, load-each-optional, load-easy-hard, load-required-only]
+    needs: [versions, load, load-optional, optional-list, load-each-optional, load-easy-hard, load-required-only, upgrade-list, upgrade]
     if: github.event_name == 'schedule' && always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -355,7 +428,9 @@ jobs:
       LOAD_EACH_OPTIONAL_JOB_RESULT: ${{ needs['load-each-optional'].result }}
       LOAD_EASY_HARD_JOB_RESULT: ${{ needs['load-easy-hard'].result }}
       LOAD_REQUIRED_ONLY_JOB_RESULT: ${{ needs['load-required-only'].result }}
-      LOAD_RESULT: ${{ needs.versions.result == 'failure' && 'failure' || needs.versions.result == 'cancelled' && 'failure' || needs.load.result == 'failure' && 'failure' || needs.load.result == 'cancelled' && 'failure' || needs['load-optional'].result == 'failure' && 'failure' || needs['load-optional'].result == 'cancelled' && 'failure' || needs['optional-list'].result == 'failure' && 'failure' || needs['optional-list'].result == 'cancelled' && 'failure' || needs['load-each-optional'].result == 'failure' && 'failure' || needs['load-each-optional'].result == 'cancelled' && 'failure' || needs['load-easy-hard'].result == 'failure' && 'failure' || needs['load-easy-hard'].result == 'cancelled' && 'failure' || needs['load-required-only'].result == 'failure' && 'failure' || needs['load-required-only'].result == 'cancelled' && 'failure' || needs.load.result == 'success' && 'success' || needs['load-easy-hard'].result == 'success' && 'success' || needs['load-required-only'].result == 'success' && 'success' || needs['load-each-optional'].result }}
+      UPGRADE_LIST_JOB_RESULT: ${{ needs['upgrade-list'].result }}
+      UPGRADE_JOB_RESULT: ${{ needs.upgrade.result }}
+      LOAD_RESULT: ${{ needs['upgrade-list'].result == 'failure' && 'failure' || needs['upgrade-list'].result == 'cancelled' && 'failure' || needs.upgrade.result == 'failure' && 'failure' || needs.upgrade.result == 'cancelled' && 'failure' || needs.versions.result == 'failure' && 'failure' || needs.versions.result == 'cancelled' && 'failure' || needs.load.result == 'failure' && 'failure' || needs.load.result == 'cancelled' && 'failure' || needs['load-optional'].result == 'failure' && 'failure' || needs['load-optional'].result == 'cancelled' && 'failure' || needs['optional-list'].result == 'failure' && 'failure' || needs['optional-list'].result == 'cancelled' && 'failure' || needs['load-each-optional'].result == 'failure' && 'failure' || needs['load-each-optional'].result == 'cancelled' && 'failure' || needs['load-easy-hard'].result == 'failure' && 'failure' || needs['load-easy-hard'].result == 'cancelled' && 'failure' || needs['load-required-only'].result == 'failure' && 'failure' || needs['load-required-only'].result == 'cancelled' && 'failure' || needs.load.result == 'success' && 'success' || needs['load-easy-hard'].result == 'success' && 'success' || needs['load-required-only'].result == 'success' && 'success' || needs['load-each-optional'].result }}
       MATRIX_JSON: ${{ needs.versions.outputs.matrix }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
@@ -379,6 +454,10 @@ jobs:
           fi
 
           failed_jobs=()
+          [[ "$UPGRADE_LIST_JOB_RESULT" == failure ]] && failed_jobs+=(upgrade-list)
+          [[ "$UPGRADE_LIST_JOB_RESULT" == cancelled ]] && failed_jobs+=("upgrade-list (cancelled)")
+          [[ "$UPGRADE_JOB_RESULT" == failure ]] && failed_jobs+=(upgrade)
+          [[ "$UPGRADE_JOB_RESULT" == cancelled ]] && failed_jobs+=("upgrade (cancelled)")
           [[ "$VERSIONS_RESULT" == failure ]] && failed_jobs+=(versions)
           [[ "$VERSIONS_RESULT" == cancelled ]] && failed_jobs+=("versions (cancelled)")
           [[ "$LOAD_JOB_RESULT" == failure ]] && failed_jobs+=(load)

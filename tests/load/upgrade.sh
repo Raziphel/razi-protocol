@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# Checks maps from older razi releases after loading them with the current mod set.
+#
+#   tests/load/upgrade.sh --from <tag> [--factorio-bin PATH] [--game VERSION] [--work DIR]
+#   tests/load/upgrade.sh --without-former [--factorio-bin PATH] [--game VERSION] [--work DIR]
+#
+# --from creates a map with the tag's mod releases available at its commit date, then loads it with HEAD.
+# --without-former creates a map with formerly recommended mods, then loads it without those no longer recommended.
+# Both checks run on Normal, without FUnit or prototype-name checks. Their logs and mod locks stay under --work.
+set -uo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
+mode=""
+from=""
+factorio_bin=""
+game=""
+work=".load-upgrade"
+
+usage_error() {
+  echo "error: $1" >&2
+  exit 2
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --from)
+      [ $# -ge 2 ] || usage_error "--from needs a tag"
+      [ -z "$mode" ] || usage_error "choose either --from or --without-former"
+      mode=from
+      from="$2"
+      shift 2
+      ;;
+    --without-former)
+      [ -z "$mode" ] || usage_error "choose either --from or --without-former"
+      mode=without-former
+      shift
+      ;;
+    --factorio-bin)
+      [ $# -ge 2 ] || usage_error "--factorio-bin needs a path"
+      factorio_bin="$2"
+      shift 2
+      ;;
+    --game)
+      [ $# -ge 2 ] || usage_error "--game needs a version"
+      game="$2"
+      shift 2
+      ;;
+    --work)
+      [ $# -ge 2 ] || usage_error "--work needs a directory"
+      work="$2"
+      shift 2
+      ;;
+    -h|--help)
+      sed -n '2,/^set -uo/p' "$0" | sed '$d' | cut -c3-
+      exit 0
+      ;;
+    *) usage_error "unknown argument $1" ;;
+  esac
+done
+
+[ -n "$mode" ] || usage_error "pass --from <tag> or --without-former"
+[ -n "$from" ] || [ "$mode" != from ] || usage_error "--from needs a tag"
+cd "$root" || exit 1
+mkdir -p "$work/mods-cache" || exit 1
+work="$(cd "$work" && pwd)" || exit 1
+
+game_args=()
+[ -n "$factorio_bin" ] && game_args+=(--factorio-bin "$factorio_bin")
+[ -n "$game" ] && game_args+=(--game "$game")
+
+prepare_work() {
+  local dir="$work/$1" link="$work/$1/mods-cache"
+  mkdir -p "$dir" || return 1
+  if [ -L "$link" ] && [ "$(readlink "$link")" = "../mods-cache" ]; then
+    return 0
+  fi
+  if [ -e "$link" ] || [ -L "$link" ]; then
+    echo "error: $link exists and is not the shared mods-cache symlink" >&2
+    return 2
+  fi
+  ln -s ../mods-cache "$link"
+}
+
+if [ "$mode" = from ]; then
+  tag_date="$(git log -1 --format=%cI "$from")" || exit 2
+  [ -n "$tag_date" ] || usage_error "cannot read the commit date for $from"
+  map="$work/map-$from.zip"
+  from_work="$work/from-$from"
+  to_work="$work/to-$from"
+
+  prepare_work "from-$from" || exit $?
+  "$here/run.sh" --ref "$from" --released-before "$tag_date" --difficulty normal --no-funit --no-names \
+    --no-log-scan --no-check-mod --ticks 1 --map-out "$map" --work "$from_work" ${game_args[@]+"${game_args[@]}"} --keep-unused
+  code=$?
+  if [ "$code" -ne 0 ]; then
+    echo "::error title=the map of $from could not be made with the mods of its day::"
+    exit "$code"
+  fi
+
+  prepare_work "to-$from" || exit $?
+  "$here/run.sh" --difficulty normal --no-funit --no-names --map-in "$map" --ticks 600 \
+    --work "$to_work" ${game_args[@]+"${game_args[@]}"} --keep-unused
+  code=$?
+  if [ "$code" -ne 0 ]; then
+    echo "::error title=razi-protocol does not load the map of $from::"
+    exit "$code"
+  fi
+  exit 0
+fi
+
+map="$work/map-former.zip"
+from_work="$work/from-former"
+to_work="$work/to-former"
+prepare_work from-former || exit $?
+"$here/run.sh" --optional-mods "$here/former-recommended.txt" --difficulty normal --no-funit --no-names \
+  --no-log-scan --ticks 1 --map-out "$map" --work "$from_work" ${game_args[@]+"${game_args[@]}"} --keep-unused
+code=$?
+if [ "$code" -ne 0 ]; then
+  echo "::error title=the map with formerly recommended mods could not be made::"
+  exit "$code"
+fi
+
+prepare_work to-former || exit $?
+"$here/run.sh" --difficulty normal --no-funit --no-names --map-in "$map" --ticks 600 \
+  --work "$to_work" ${game_args[@]+"${game_args[@]}"} --keep-unused
+code=$?
+if [ "$code" -ne 0 ]; then
+  echo "::error title=razi-protocol does not load the map without formerly recommended mods::"
+  exit "$code"
+fi
+
+python3 -I - "$here/former-recommended.txt" "$to_work/mods.lock" "$to_work/run-normal/ticks.log" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+former_path, lock_path, log_path = map(Path, sys.argv[1:])
+former = {
+    line.strip()
+    for line in former_path.read_text().splitlines()
+    if line.strip() and not line.lstrip().startswith("#")
+}
+present = {mod["name"] for mod in json.loads(lock_path.read_text())["mods"]}
+marker = "razi-protocol: removed mods:"
+lines = [line.split(marker, 1)[1] for line in log_path.read_text(errors="replace").splitlines() if marker in line]
+if not lines:
+    print("error: the ticks log has no 'razi-protocol: removed mods:' line", file=sys.stderr)
+    sys.exit(1)
+required = former - present
+reported_lines = [
+    {name.strip() for name in line.split(",") if name.strip()}
+    for line in lines
+]
+if not any(required <= reported for reported in reported_lines):
+    missing = required - set.union(set(), *reported_lines)
+    detail = ", ".join(sorted(missing)) if missing else "the required names are split across multiple lines"
+    print("error: removed-mod log does not cover all required names on one line: " + detail, file=sys.stderr)
+    sys.exit(1)
+print("removed-mod notice covers all formerly recommended mods absent from the current lock")
+PY
