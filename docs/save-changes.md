@@ -11,6 +11,9 @@ save that started without BZ, the startup setting "BZ: leave other recipes alone
 does not change recipes of the game, Krastorio 2, and other mods. Set it before loading the save. Turning off an
 optional mod removes its buildings, items, fluids, and research; machines using its recipes lose those recipes.
 
+- With Lithium Battery's default 75/s speed, Promethium belts, underground belts, and splitters now run at 120/s to
+  match the loader and Tenebris copy. A player-selected 90/s speed stays unchanged.
+
 ### Coming from 3.5
 
 - The six BZ mods, Lignumis, Abacayba, Aircraft, Fulgora Replicators, Shield Projector, Vehicle Wagon 2, and Yuoki Industries Railway are optional now. They stay enabled in a save that already has them; changing a dependency to optional does not remove its content.

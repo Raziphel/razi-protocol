@@ -398,6 +398,8 @@ require("prototypes.industry.cards.deep_space_nexus_gate").data_final_fixes()
 -- Foliax belts and its loader slow to the turbo speed before planet_tiers powers the loader by its speed.
 require("prototypes.balance.foliax.belts").data_final_fixes()
 require("prototypes.compatibility.aai-loaders.planet_tiers").data_final_fixes()
+-- The Promethium belt family follows the pinned 120/s tier only at LithiumBattery's own 75/s default.
+require("prototypes.compatibility.common.promethium_belt_speed").data_final_fixes()
 -- After planet_tiers: the iridescent loader runs on power only from there.
 require("prototypes.balance.IridescentIndustry.loader_recipe").data_final_fixes()
 -- Run after every pass that hides items or recipes (aai-loaders.planet_tiers is the last), so this sees their final hidden flags.
