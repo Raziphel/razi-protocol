@@ -73,7 +73,8 @@ changed may be different. If Nauvis resource generation changes, a second notice
 Updating does not turn a disabled mod back on.
 
 When BZ is turned off, BZ ores and BZ recipes disappear. Razi does not restore old patches or items already removed from
-inventories. If BZ Lead is turned off while Exotic Space Industries stays, ESI lead generates again in new Nauvis chunks.
+inventories. Uranium mining, which BZ Titanium and BZ Carbon replace, counts as researched again when Uranium processing is
+researched, also in a save that turned BZ off earlier; otherwise Krastorio 2 stops the drills on uranium ore. If BZ Lead is turned off while Exotic Space Industries stays, ESI lead generates again in new Nauvis chunks.
 
 For a save that started without BZ, the startup setting "BZ: leave other recipes alone" keeps BZ ores and recipes while
 leaving vanilla, Space Age, Krastorio 2, and other mods' recipes unchanged. Set it before loading the save. Some BZ
