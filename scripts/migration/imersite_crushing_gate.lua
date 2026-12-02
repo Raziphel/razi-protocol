@@ -1,8 +1,9 @@
 -- Imersite asteroid crushing waits for the discovery of Fulgora now
 -- (prototypes/compatibility/Imersite-Asteroids/crushing_gate.lua). In a save where it is the current research before
--- Fulgora, the game takes it off the queue after the migrations and drops its progress with it. The migrations still
--- see that progress: this one takes the research off the queue itself and keeps the progress on the technology, so
--- it continues once Fulgora is discovered.
+-- Fulgora, this takes the research off the queue and keeps its progress on the technology, so it continues once
+-- Fulgora is discovered. It works only while the migrations still see that research in the queue, as Factorio 2.1.24
+-- did. Factorio 2.1.25 takes a technology with a new unmet prerequisite off the queue and drops the progress of the
+-- current one before the Lua migrations run, so there this finds nothing to keep.
 local M = {}
 
 M.technology = "imersite-asteroid-crushing"
