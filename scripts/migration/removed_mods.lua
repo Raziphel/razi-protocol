@@ -1,4 +1,4 @@
--- Mods that razi recommended (+) in 3.3–3.5 and that a player may turn off in a running game. The game removes their
+-- Mods that were recommended by razi and that a player may turn off in a running game. The game removes their
 -- prototypes before any script runs, so razi can only say what happened.
 local M = {}
 
@@ -8,6 +8,7 @@ M.watched = {
 	"Abacayba_Moon_of_Nauvis",
 	"Aircraft-space-age",
 	"Fulgora_Replicators",
+	"LithiumBattery",
 	"Rocket-Silo-Construction",
 	"Solar-Halo",
 	"VehicleWagon2",
@@ -19,6 +20,7 @@ M.watched = {
 	"bztin",
 	"bztitanium",
 	"bzzirconium",
+	"chemistry-tab",
 	"exotic-space-industries-razi",
 	"frozeta-nuclear-winter",
 	"lignumis",

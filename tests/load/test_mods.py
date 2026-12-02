@@ -252,6 +252,7 @@ class OptionalListTests(TestCase):
     NOT_LOADED = {
         "pelagos": "no 2.1 release",
         "dea-dia-system": "no 2.1 release",
+        "chemistry-tab": "kept out of the joint optional load because it conflicts with Lignumis' nested recommendation",
     }
 
     def setUp(self):

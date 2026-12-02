@@ -72,6 +72,16 @@ check(#calls.prints == 1, "Multiple removed mods produce one chat message")
 check_removal_message(calls.prints[1], "bztin, lignumis")
 check(same_array(calls.logs, {"razi-protocol: removed mods: bztin, lignumis"}), "Multiple removed mods are logged once")
 
+for _, name in ipairs({"LithiumBattery", "chemistry-tab"}) do
+	calls = runtime()
+	removed = removed_mods.on_configuration_changed({mod_changes = {
+		[name] = {old_version = "1.0.0", new_version = nil},
+	}}, false)
+	check(same_array(removed, {name}), "Removing " .. name .. " is reported")
+	check_removal_message(calls.prints[1], name)
+	check(same_array(calls.logs, {"razi-protocol: removed mods: " .. name}), name .. " removal is logged")
+end
+
 calls = runtime()
 removed = removed_mods.on_configuration_changed({mod_changes = {
 	bztin = {old_version = "2.1.16", new_version = nil},

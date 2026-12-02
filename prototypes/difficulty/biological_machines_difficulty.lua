@@ -5,7 +5,7 @@
 -- nothing.
 --
 -- Not covered: the research count of Promethium Belts. Its technology has
--- the id of LithiumBattery's (a recommended dependency of Razi), which
+-- the id of LithiumBattery (an optional Razi dependency), which
 -- takes its count from its own setting, so the setting of Promethium Belts
 -- does not decide the count where both are installed.
 --

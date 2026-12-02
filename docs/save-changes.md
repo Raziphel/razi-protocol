@@ -33,6 +33,8 @@ optional mod removes its buildings, items, fluids, and research; machines using 
 - 248k Redux, Exotic Space Industries, OMNI, Rocket-Silo Construction, Eneas, Nuclear Steps, Solar Halo, Shchierbin, Terra Palus, Quality Asteroids Expanded, AAI Signal Transmission, Auto Deconstruct, Assembler Group, Frozeta: Nuclear Winter, and the rocket turrets MK1–MK4 (upgraded-rocket-turrets) are optional now. They stay enabled in a save that already has them; a new installation does not enable them automatically.
 - `aai-industry` is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
 - Belt Visualizer, Bottleneck Lite, Chemistry tab, Filter Helper, GUI Unifier, Milestones, Module Inserter Simplified, Mining Patch Planner, P.U.M.P., Pipe Visualizer, Resource Monitor, Queue To Front, and Advanced Target Priorities are recommended information and planning mods. Sun heat and cooling, Reinforced Wall, and Promethium Belts add items or production content; Promethium Belts runs at 120 items per second. Updating Razi adds these recommendations.
+- Chemistry tab is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
+- Lithium Battery is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
 - Recipes that cannot run are removed, and Foliax infusion uses one recipe per item. Arcane Infuser selects that recipe automatically. A machine set to a removed recipe has no recipe.
 - ArcanyxContainment and logistics-insights are incompatible with Razi. Keep them disabled while Razi is enabled.
 
