@@ -56,7 +56,9 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           # Load takes 20 to 40 minutes; give it 150. A push that changes no file Load watches (its paths filter)
-          # starts no Load run: after 10 minutes without one the release goes on with check alone.
+          # starts no Load run: after 10 minutes without one the gate takes the last Load push run on main instead,
+          # since the code it loaded is still the code of this release. A failed or cancelled one stops the release,
+          # one still running is waited for.
           deadline=$((SECONDS + 150 * 60))
           while true; do
             runs=$(gh run list --repo "$REPOSITORY" --workflow load.yml --commit "$SHA" --event push \
@@ -64,8 +66,22 @@ jobs:
             total=$(jq 'length' <<<"$runs")
             if [ "$total" -eq 0 ]; then
               if [ "$SECONDS" -gt 600 ]; then
-                echo "::notice title=No Load run::No Load run started for $SHA, it changes no file Load watches"
-                exit 0
+                last=$(gh run list --repo "$REPOSITORY" --workflow load.yml --branch main --event push \
+                  --json status,conclusion,url,headSha --limit 1)
+                if [ "$(jq 'length' <<<"$last")" -eq 0 ]; then
+                  echo "::error title=No Load run::No Load run for $SHA and none on main before it"
+                  exit 1
+                fi
+                last_sha=$(jq -r '.[0].headSha' <<<"$last")
+                last_url=$(jq -r '.[0].url' <<<"$last")
+                if [ "$(jq -r '.[0].status' <<<"$last")" = "completed" ]; then
+                  if [ "$(jq -r '.[0].conclusion' <<<"$last")" = "success" ]; then
+                    echo "::notice title=Load of an earlier commit::$SHA changes no file Load watches; the last Load on main ($last_sha) passed: $last_url"
+                    exit 0
+                  fi
+                  echo "::error title=Load failed::$SHA starts no Load run and the last Load on main ($last_sha) did not pass, the release is not published: $last_url"
+                  exit 1
+                fi
               fi
             else
               running=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
