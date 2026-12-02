@@ -40,29 +40,53 @@ return {
 			reason = "found on 2026-12-02; the mod names the item in its runtime scripts, so it probably gives it there "
 				.. "(not checked one by one)",
 			names = {
-			"artillery-targeting-remote", "boiling-meteorite-cesium", "brain", "copper-wire", "craptonite-chunk",
-			"ei-advanced-rocket-fuel", "ei-alien-flowers-1", "ei-alien-flowers-10", "ei-alien-flowers-11",
-			"ei-alien-flowers-2", "ei-alien-flowers-3", "ei-alien-flowers-4", "ei-alien-flowers-5", "ei-alien-flowers-7",
-			"ei-alien-flowers-8", "ei-alien-flowers-9", "ei-rift-stabilizer", "empty-cargo-crate",
-			"flying-saucer-laser-ammo", "frozeta-advanced-processing-unit", "fu_lead_ore", "gr_cooked_crystal",
-			"gr_refined_crystal", "green-wire", "jammer-interference", "juggernaut-battery-equipment",
-			"juggernaut-generator-equipment", "juggernaut-tesla-defense-equipment", "kr-accelerator",
-			"nexus-bosses-commander-badge", "nexus-bosses-storm-shard", "rabbasca-insanity-logistic-robot",
-			"rabbasca-warp-cell", "red-wire", "rpg_amnesia_potion", "rpg_big_healing_potion", "rpg_big_xp_potion",
-			"rpg_crafting_potion", "rpg_level_up_potion", "rpg_small_healing_potion", "rpg_speed_potion", "silver-plate",
-			"sulfur-ore",
+				"boiling-meteorite-cesium", "brain", "craptonite-chunk", "ei-advanced-rocket-fuel", "ei-alien-flowers-1",
+				"ei-alien-flowers-10", "ei-alien-flowers-11", "ei-alien-flowers-2", "ei-alien-flowers-3", "ei-alien-flowers-4",
+				"ei-alien-flowers-5", "ei-alien-flowers-7", "ei-alien-flowers-8", "ei-alien-flowers-9", "ei-rift-stabilizer",
+				"empty-cargo-crate", "flying-saucer-laser-ammo", "frozeta-advanced-processing-unit", "fu_lead_ore",
+				"gr_cooked_crystal", "gr_refined_crystal", "jammer-interference", "juggernaut-battery-equipment",
+				"juggernaut-generator-equipment", "juggernaut-tesla-defense-equipment", "kr-accelerator",
+				"nexus-bosses-commander-badge", "nexus-bosses-storm-shard", "rabbasca-insanity-logistic-robot",
+				"rabbasca-warp-cell", "rpg_big_healing_potion", "rpg_small_healing_potion", "silver-plate", "sulfur-ore",
 			},
 		},
 		{
-			reason = "found on 2026-12-02, no source known yet: to review (hide it or give it a recipe)",
+			reason = "given by a script of its mod: nexus-bosses scripts/nb_progress.lua:167 (trophies), moon-eneas "
+				.. "prototypes/scripts/eneas.lua:70 and events.lua:96 (codex), Big-Monsters control.lua:799 (ammo of its "
+				.. "spiders), planet-ferrum scripts/pedestal.lua:178 (an offering enables technology "
+				.. "ferrum-crude-molten-iron)",
 			names = {
-			"bunnyhop-engine", "carna-spire-energy-core-spent", "demolisher_dna_scale", "discharge-defense-remote",
-			"el_ki_linker", "eneas-lift", "ferrum-catalyzed-iron-plate", "fu_space_probe_science_item_1",
-			"maf-small-atomic-rocket", "nexus-trophy-arachnid-queen", "nexus-trophy-colossus", "nexus-trophy-devourer",
-			"nexus-trophy-last-commander", "nexus-trophy-plague-hulk", "nexus-trophy-rogue-spidertron",
-			"nexus-trophy-storm-guardian", "nexus-trophy-twin-maws", "nexus-trophy-watcher", "notable-codex",
-			"rabbasca-contained-imagination-preserved", "rabbasca-imaginary-science-pack-preserved",
-			"s6x-pollution-filter-green", "ske_nanometal_plate", "unit-05", "weathered-artifact", "yir_fuel_energy",
+				"ferrum-catalyzed-iron-plate", "maf-small-atomic-rocket", "nexus-trophy-arachnid-queen",
+				"nexus-trophy-colossus", "nexus-trophy-devourer", "nexus-trophy-last-commander", "nexus-trophy-plague-hulk",
+				"nexus-trophy-rogue-spidertron", "nexus-trophy-storm-guardian", "nexus-trophy-twin-maws",
+				"nexus-trophy-watcher", "notable-codex",
+			},
+		},
+		{
+			reason = "moon-eneas places these entities by script (prototypes/scripts/eneas.lua:16-17); the item only names "
+				.. "them",
+			names = {
+				"eneas-lift", "unit-05",
+			},
+		},
+		{
+			reason = "a bug of another mod, cosmetic: a visible item nothing makes. IridescentIndustry defines the filter "
+				.. "always (prototypes/prismorphing-green.lua:66-78), its recipe only with air purification (:80-98); "
+				.. "yi_railway has no recipe for it (prototypes/z_items.lua:149, only yir_fuel_energy_u1 has one); 248k "
+				.. "never unlocks its recipe (prototypes/fu_recipes.lua:1250); moon-eneas gives it only in its Lignumis "
+				.. "patch (prototypes/patches/lignumis-recipe.lua:72-90); Skewer Shattered Planet has no recipe for it "
+				.. "(prototypes/item.lua:574)",
+			names = {
+				"fu_space_probe_science_item_1", "s6x-pollution-filter-green", "ske_nanometal_plate", "weathered-artifact",
+				"yir_fuel_energy",
+			},
+		},
+		{
+			reason = "source unclear: the Tellus preservation recipes of these Rabbasca packs end disabled and hidden, who "
+				.. "disables them is not found; 248k's linker is an item with tags hidden from Factoriopedia, no script "
+				.. "gives it",
+			names = {
+				"el_ki_linker", "rabbasca-contained-imagination-preserved", "rabbasca-imaginary-science-pack-preserved",
 			},
 		},
 	}),

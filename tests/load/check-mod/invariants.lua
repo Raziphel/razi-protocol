@@ -260,10 +260,24 @@ function M.unobtainable(raw, exceptions, problems)
 							end
 						end
 					end
+					-- loot is a list of item products in 2.1 (name); 2.0 called the field item
 					for _, loot in ipairs(list(prototype.loot)) do
 						if type(loot) == "table" then
-							add(loot.item)
+							add(loot.name or loot.item)
 						end
+					end
+					-- a machine with a fixed recipe makes its results even when the recipe is hidden
+					local fixed = type(prototype.fixed_recipe) == "string" and recipes[prototype.fixed_recipe]
+					if fixed then
+						for _, result in ipairs(list(fixed.results)) do
+							if type(result) == "table" and (result.type or "item") == "item" then
+								add(result.name)
+							end
+						end
+					end
+					-- shortcuts and key bindings that give an item (remotes, the bunnyhop engine)
+					if type_name == "shortcut" or type_name == "custom-input" then
+						add(prototype.item_to_spawn)
 					end
 					add(prototype.spoil_result)
 					add(prototype.burnt_result)

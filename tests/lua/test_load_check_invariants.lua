@@ -124,7 +124,11 @@ raw = {
 	item = {
 		plate = item("plate"), ore = item("ore"), trophy = item("trophy"), secret = item("secret", { hidden = true }),
 		locked = item("locked"), opened = item("opened"), ash = item("ash"), chunk = item("chunk"),
+		scale = item("scale"), core = item("core"), remote = item("remote"),
 	},
+	unit = { worm = { name = "worm", loot = { { type = "item", name = "scale", amount = 1 } } } },
+	shortcut = { ["give-remote"] = { name = "give-remote", item_to_spawn = "remote" } },
+	["assembling-machine"] = { spire = { name = "spire", fixed_recipe = "spire-working" } },
 	blueprint = { blueprint = { type = "blueprint", name = "blueprint", stack_size = 1 } },
 	resource = { ore = { name = "ore", minable = { result = "ore" } } },
 	tree = { tree = { name = "tree", minable = { results = { { type = "item", name = "ash", amount = 1 } } } } },
@@ -133,6 +137,7 @@ raw = {
 		plate = recipe("plate", { "ore" }, { "plate" }),
 		locked = recipe("locked", { "plate" }, { "locked" }, { enabled = false }),
 		opened = recipe("opened", { "plate" }, { "opened" }, { enabled = false }),
+		["spire-working"] = recipe("spire-working", {}, { "core" }, { hidden = true }),
 		["trophy-recycling"] = recipe("trophy-recycling", { "plate" }, { "trophy" }, { category = "recycling" }),
 	},
 	technology = {
