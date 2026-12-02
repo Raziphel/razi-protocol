@@ -76,6 +76,8 @@ local repairs = {
 	require("prototypes.fixes.common.roboport_space"),
 	-- After every repair that adds a surface condition to a machine: the E.A.R.S. copies take the final ones.
 	require("prototypes.fixes.planet-rabbasca.ears_surface_conditions"),
+	-- After every repair that adds a crafting category to a machine: the E.A.R.S. copies take them too.
+	require("prototypes.fixes.planet-rabbasca.ears_crafting_categories"),
 	-- Last: the repairs above may hide technologies too.
 	require("prototypes.fixes.common.hidden_prerequisites"),
 }
