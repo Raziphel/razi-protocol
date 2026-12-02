@@ -379,9 +379,9 @@ function M.render(parent,player,options)
    local owned=inventory and inventory.valid
     and inventory.get_item_count(part[1]) or 0
    if owned>0 and credited<part[2] then cargo_available=true end
-   local row=card.add{type="label",caption={
+  local row=card.add{type="label",caption={
     "", "[item="..part[1].."] ",tostring(credited),"/",tostring(part[2]),
-    "  (",tostring(owned)," carried)"
+    "  ",L("convergence-part-carried",tostring(owned))
    }}
    row.style.single_line=false
    row.style.maximal_width=width

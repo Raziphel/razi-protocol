@@ -43,6 +43,16 @@ local function read(path)
   return text
 end
 
+local panel=read("scripts/convergence/panel.lua")
+check(not panel:find('" carried)"',1,true)
+	and panel:find('L("convergence-part-carried"',1,true),
+	"Per-component carried counts must use the dedicated localized key")
+for _,language in ipairs({"en","ru"}) do
+	local locale=read("locale/"..language.."/galactic_operations.cfg")
+	check(locale:find("convergence-part-carried=",1,true),
+		language.." is missing the per-component carried-count key")
+end
+
 -- The welcome briefing, as printed to chat.
 local function welcome_keys()
   local printed={singles={},chains={}}
