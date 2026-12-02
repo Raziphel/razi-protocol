@@ -13,6 +13,7 @@ optional mod removes its buildings, items, fluids, and research; machines using 
 
 - With Lithium Battery's default 75/s speed, Promethium belts, underground belts, and splitters now run at 120/s to
   match the loader and Tenebris copy. A player-selected 90/s speed stays unchanged.
+- Mineral water from sand takes 60 sand per 100 instead of 50.
 - On `closed` resource loops, `ske_stone` takes 500 lava instead of 5, and stone-to-lava recipes no longer gain
   productivity. Existing Skewer stone lines may need more lava to keep running.
 - On `closed` resource loops, `sulfur-from-acid` takes 200 acid per sulfur and no productivity. Existing lines may

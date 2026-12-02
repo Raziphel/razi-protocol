@@ -241,10 +241,10 @@ check(water_recipe and same_list(water_recipe.categories, { "chemistry" })
 	"the mineral-water fallback uses the planned category and recipe flags, machine productivity included")
 check(water_recipe.ingredients[1].type == "fluid" and water_recipe.ingredients[1].name == "water"
 	and water_recipe.ingredients[1].amount == 100 and water_recipe.ingredients[2].type == "item"
-	and water_recipe.ingredients[2].name == "kr-sand" and water_recipe.ingredients[2].amount == 50
+	and water_recipe.ingredients[2].name == "kr-sand" and water_recipe.ingredients[2].amount == 60
 	and water_recipe.results[1].type == "fluid" and water_recipe.results[1].name == "kr-mineral-water"
 	and water_recipe.results[1].amount == 100,
-	"the mineral-water fallback costs more matter in sand than its mineral water gives back")
+	"the mineral-water fallback costs more sand than the matter from its output can return through stone crushing")
 check(water_recipe.localised_name[1] == "fluid-name.kr-mineral-water" and water_recipe.subgroup == "fluid"
 	and water_recipe.order == "ya01[kr-mineral-water]-b[razi-sand]" and #water_recipe.icons == 2,
 	"the mineral-water fallback follows the fluid name, order, and icon")
