@@ -121,6 +121,7 @@ require("prototypes.industry.exchanges.modded_planet_exchanges").data_final_fixe
 require("prototypes.technology.gates.regional_research_bridges").data_final_fixes()
 require("prototypes.technology.gates.galactic_mod_research").data_final_fixes()
 require("prototypes.compatibility.foliax.chapter_gates").data_final_fixes()
+require("prototypes.compatibility.foliax.research_gates").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.chapter_gates").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.machine_prerequisites").data_final_fixes()
 require("prototypes.compatibility.Krastorio2-spaced-out.fusion_gate").data_final_fixes()
@@ -299,6 +300,7 @@ require("prototypes.balance.common.promethium_research_data").data_final_fixes()
 require("prototypes.balance.space-age.space_calcite").data_final_fixes()
 require("prototypes.balance.ribbonia.beacon").data_final_fixes()
 require("prototypes.balance.planetaris-arig.solar_power").data_final_fixes()
+require("prototypes.balance.foliax.rocket_silo").data_final_fixes()
 
 -- Mech Armor Expanded: its three tiers get grids, inventory and resistances between mech armor and the armor of the
 -- pack. After every mod that changes armor resistances (Krastorio 2 Spaced Out, cr-extras, maraxsis).
@@ -343,6 +345,8 @@ require("prototypes.compatibility.nuclear-steps.impossible_discoveries").data_fi
 require("prototypes.compatibility.248k-Redux.purifier_nauvis").data_final_fixes()
 require("prototypes.fixes.init").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.white_hole").data_final_fixes()
+-- The Arcane Infuser stops at epic and leaves science packs alone; before recipe_limit merges its steps.
+require("prototypes.balance.foliax.arcane_infusion").data_final_fixes()
 -- Generator recipes that can never run, and one arcane infusion recipe per item: the recipe ids are 16 bit. After the
 -- repairs and the merged items, before the loops and the research copies, which read recipes and their effects.
 require("prototypes.compatibility.common.recipe_limit").data_final_fixes()
@@ -385,6 +389,8 @@ require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
 require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
 require("prototypes.industry.cards.deep_space_nexus_gate").data_final_fixes()
 
+-- Foliax belts and its loader slow to the turbo speed before planet_tiers powers the loader by its speed.
+require("prototypes.balance.foliax.belts").data_final_fixes()
 require("prototypes.compatibility.aai-loaders.planet_tiers").data_final_fixes()
 -- After planet_tiers: the iridescent loader runs on power only from there.
 require("prototypes.balance.IridescentIndustry.loader_recipe").data_final_fixes()
