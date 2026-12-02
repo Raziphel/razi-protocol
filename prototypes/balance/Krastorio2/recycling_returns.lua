@@ -8,6 +8,9 @@ local recycling_returns = {}
 --   aai-industry/prototypes/phase-1/recipe/recipe.lua:28-40), 50 % of the K2 recipe; 1 glass returns half a sand;
 -- - gold-plate-recycling: from secretas' gold-plate-alt (4 ore -> 1 plate), 100 % of the main chain (1 ore a plate):
 --   a quarter of an ore.
+-- - explosives-recycling: Rabbasca's recipe (planet-rabbasca/prototypes/recipes.lua:249-262) returns 0.75 sulfur and
+--   0.625 carbon per explosives; on closed
+--   resource loops, return a quarter of the vanilla recipe's sulfur and coal instead.
 local function results_of(name)
 	local recipe = data.raw.recipe[name]
 	return recipe and recipe.results or {}
@@ -34,6 +37,43 @@ local function total_of(name, item)
 	end
 end
 
+local function explosives_intercept_matches(recipe)
+	if not recipe or type(recipe.ingredients) ~= "table" or #recipe.ingredients ~= 1
+		or recipe.ingredients[1].name ~= "explosives" or (recipe.ingredients[1].type or "item") ~= "item"
+		or recipe.ingredients[1].amount ~= 1 or type(recipe.results) ~= "table" or #recipe.results ~= 2 then
+		return false
+	end
+
+	local expected = { sulfur = 0.75, carbon = 0.625 }
+	local seen = {}
+	for _, product in ipairs(recipe.results) do
+		local amount = (product.amount or 0) + (product.extra_count_fraction or 0)
+		if (product.type or "item") ~= "item" or expected[product.name] ~= amount or seen[product.name]
+			or product.amount_min ~= nil or product.amount_max ~= nil or product.probability ~= nil
+			or product.shared_probability ~= nil or product.independent_probability ~= nil then
+			return false
+		end
+		seen[product.name] = true
+	end
+
+	return seen.sulfur and seen.carbon
+end
+
+local function quarter_explosives_returns(recipe)
+	for _, product in ipairs(recipe.results) do
+		local name = product.name
+		if name == "carbon" then
+			product.name = "coal"
+			name = "coal"
+		end
+		if name == "sulfur" or name == "coal" then
+			product.amount = 0
+			product.extra_count_fraction = 0.125
+		end
+	end
+	log("razi-protocol: explosives-recycling returns a quarter of the vanilla ingredients")
+end
+
 function recycling_returns.data_final_fixes()
 	if total_of("glass-recycling", "kr-sand") == 1 then
 		set_fraction("glass-recycling", "kr-sand", 0.5)
@@ -43,6 +83,10 @@ function recycling_returns.data_final_fixes()
 	end
 	if total_of("gold-plate-recycling", "gold-ore") == 1 then
 		set_fraction("gold-plate-recycling", "gold-ore", 0.25)
+	end
+	local explosives = data.raw.recipe["explosives-recycling"]
+	if explosives_intercept_matches(explosives) then
+		quarter_explosives_returns(explosives)
 	end
 	-- the burner inserter crusher gives a part back at 100 %: the inserter plus 1 plate buys 1.75 parts with the base
 	-- productivity of the bioassembler

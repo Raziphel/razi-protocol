@@ -16,6 +16,13 @@ local function fixture()
 		["gold-plate-recycling"] = { results = { { type = "item", name = "gold-ore", amount = 1, extra_count_fraction = 0 } } },
 		["kr-crush-burner-inserter"] = { results = {
 			{ type = "item", name = "kr-inserter-parts", amount = 1 }, { type = "item", name = "iron-plate", amount = 1 } } },
+		["explosives-recycling"] = {
+			ingredients = { { type = "item", name = "explosives", amount = 1 } },
+			results = {
+				{ type = "item", name = "sulfur", amount = 0, extra_count_fraction = 0.75 },
+				{ type = "item", name = "carbon", amount = 0, extra_count_fraction = 0.625 },
+			},
+		},
 	}
 end
 
@@ -30,10 +37,15 @@ check(recipes["gold-plate-recycling"].results[1].amount == 0 and recipes["gold-p
 	"A gold plate returns a quarter of an ore")
 check(recipes["kr-crush-burner-inserter"].results[1].amount == 0 and recipes["kr-crush-burner-inserter"].results[1].extra_count_fraction == 0.5
 	and recipes["kr-crush-burner-inserter"].results[2].amount == 1, "The burner inserter crusher returns half a part and keeps the plate")
+local explosives = recipes["explosives-recycling"].results
+check(explosives[1].name == "sulfur" and explosives[1].amount == 0 and explosives[1].extra_count_fraction == 0.125
+	and explosives[2].name == "coal" and explosives[2].amount == 0 and explosives[2].extra_count_fraction == 0.125,
+	"The intercepted explosives recipe returns a quarter of its ingredients")
 check(support.logged("razi-protocol: glass-recycling returns 0.5 kr-sand") == 1
 	and support.logged("razi-protocol: kr-glass-recycling returns 0.5 kr-sand") == 1
 	and support.logged("gold-plate-recycling returns 0.25 gold-ore") == 1
-	and support.logged("kr-crush-burner-inserter returns half a part") == 1 and #support.logs == 4, "A line for each change")
+	and support.logged("kr-crush-burner-inserter returns half a part") == 1
+	and support.logged("explosives-recycling returns a quarter") == 1 and #support.logs == 5, "A line for each change")
 check(support.logs[1]:find("^razi%-protocol: "), "Lines start with the mod name")
 
 -- A second run finds the new numbers and changes nothing.
@@ -44,6 +56,10 @@ check(#support.logs == 0, "A second run changes nothing")
 -- A recycler with a different return is not changed.
 raw = support.install({
 	["kr-glass-recycling"] = { results = { { type = "item", name = "kr-sand", amount = 2 } } },
+	["explosives-recycling"] = { ingredients = { { type = "item", name = "explosives", amount = 1 } }, results = {
+		{ type = "item", name = "sulfur", amount = 0, extra_count_fraction = 0.75 },
+		{ type = "item", name = "carbon", amount = 0, extra_count_fraction = 0.5 },
+	} },
 })
 local different_before = support.copy(raw)
 fix.data_final_fixes()
@@ -64,7 +80,9 @@ check(#support.logs == 0, "No recipes, no change")
 
 -- Through the level.
 support.gate(loops, fixture, function(data_raw)
+	local results = data_raw.recipe["explosives-recycling"].results
 	return data_raw.recipe["glass-recycling"].results[1].extra_count_fraction == 0.5
+		and results[1].extra_count_fraction == 0.125 and results[2].name == "coal"
 end)
 
 print("test_balance_recycling_returns: ok")

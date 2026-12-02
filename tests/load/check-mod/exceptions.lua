@@ -23,13 +23,18 @@ return {
 			"bm-radiation-sheilding", "burner-agricultural-tower", "burner-crusher", "desiccation-furnace", "diamond",
 			"ei-advanced-semiconductor", "ei-carbon-structure", "ei-coke", "ei-crushed-iron", "ei-electronic-parts",
 			"ei-fission-tech", "ei-insulated-wire", "ei-magnet", "ei-neutron-container", "ei-rocket-control-unit",
-			"ei-rocket-parts", "ei-sand", "ei-semiconductor", "electric-engine-unit", "electronic-circuit", "explosives",
+			"ei-rocket-parts", "ei-sand", "ei-semiconductor", "electric-engine-unit", "electronic-circuit",
 			"feron-molybdenum-alloy", "fi_empty_solution", "fi_energy_crystal", "fi_gold", "fi_neodym", "fi_titan",
 			"fu_empty_container", "fu_lead", "fusion-reactor-equipment", "gold-plate", "igrys-glass", "kr-coke", "landfill",
 			"lead-plate", "low-density-structure", "neodymium-powder", "omega-canister", "rail", "rocket-fuel",
 			"ske_algea_clump_rare", "slp-ds-satellite", "space-platform-foundation", "storage-tank", "supercapacitor",
 			"titanium-plate", "turbo-underground-belt", "ufp_void_core", "zirconia",
 			},
+		},
+		{
+			reason = "Rabbasca's recipe hijacks explosives-recycling; it remains accepted on open resource loops and is "
+				.. "reduced to a quarter of the vanilla sulfur and coal return on closed loops",
+			names = { "explosives" },
 		},
 	}),
 	-- "<copy>.<field>": a copy that may lack something of its original in that field
