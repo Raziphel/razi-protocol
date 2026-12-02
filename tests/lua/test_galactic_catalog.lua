@@ -23,4 +23,31 @@ for _,name in ipairs({"dea-dia","planet-ferrum","near-bellicos-orbit",
     name.." is not a canonical space location")
 end
 
+local function unlock(location)
+  return {{type="unlock-space-location",space_location=location}}
+end
+local dyson_technologies={
+  ["planet-discovery-sunorbit"]={effects=unlock("slp-solar-system-sun")},
+  ["slp-solar-system-sun2"]={effects=unlock("slp-solar-system-sun2")}
+}
+rawset(_G,"data",{raw={technology=dyson_technologies}})
+rawset(_G,"prototypes",nil)
+rawset(_G,"game",nil)
+package.loaded["lib.galactic_catalog"]=nil
+local data_catalog=require("lib.galactic_catalog")
+for _,name in ipairs({"slp-solar-system-sun","slp-solar-system-sun2"}) do
+  check(data_catalog.system(name)=="calidus",
+    "Data-stage Dyson location should belong to Calidus: "..name)
+end
+
+rawset(_G,"data",nil)
+rawset(_G,"prototypes",{technology=dyson_technologies})
+package.loaded["lib.galactic_catalog"]=nil
+local control_catalog=require("lib.galactic_catalog")
+for _,name in ipairs({"slp-solar-system-sun","slp-solar-system-sun2"}) do
+  check(control_catalog.system(name)=="calidus",
+    "Control-stage Dyson location should belong to Calidus: "..name)
+end
+rawset(_G,"prototypes",nil)
+
 print("Galactic catalog canonical location IDs passed")
