@@ -1,0 +1,84 @@
+# What an update changes in a running save
+
+One section per release, newest first. Each line: what changes, what a player of a running game sees, what razi does
+about it, what the player can do. The section of the next release is "Unreleased"; its text goes into the release
+description, and the pull request from `main` into `dev` after the release renames it to the version that CI gave.
+
+## Unreleased
+
+If a base stops after an update from 3.4 or 3.5, check the affected machines' recipes and crafting categories. For a
+save that started without BZ, the BZ: leave other recipes alone setting is pending #451. Turning off an optional mod
+removes its buildings, items, fluids, and research; machines using its recipes lose those recipes.
+
+### Coming from 3.5
+
+- The six BZ mods, Lignumis, Abacayba, Aircraft, Fulgora Replicators, Shield Projector, Vehicle Wagon 2, and Yuoki Industries Railway are optional now. They stay enabled in a save that already has them; changing a dependency to optional does not remove its content.
+- With BZ Lead and Crushing Industry, the metallic asteroid recipe that keeps iron is available again. BZ Tin and BZ Carbon outputs no longer get added to the vanilla asteroid crushing recipes. Use the BZ-specific crushing recipes for those ores.
+- New Nauvis chunks no longer generate mineral water, Imersite, zircon, graphite, or ESI lead when their replacement mods are installed. Existing patches stay where they are. Imersite can generate in newly created Fulgora chunks; existing Fulgora chunks do not change.
+- With BZ Tin, Fulgora scrap recycling produces tin ore. Add tin ore to filters or sorting lines that handle scrap.
+- UMR production machines no longer have their extra base productivity; UMR labs keep theirs. A UMR heavy production plant accepts only its own crafting categories. A machine using a recipe from another category loses that recipe and stops.
+- Mineral water and zircon recipes now use sand, and productivity modules no longer increase their output. Check sand supply and expected output on these lines.
+- Foliax belts, underground belts, splitters, and loaders run at 60 items per second. Foliax belt research no longer increases bulk inserter capacity. Its battery equipment holds 150 MJ and its solar panel produces 192 kW.
+- Foliax research for robots, weapons, quality, military upgrades, promethium, and research productivity waits for the relevant planet chapter. In an existing save, affected technologies leave the research queue; the technology currently being researched loses progress for its current level. Researched levels remain.
+- Arcane Infuser recipes stop at epic quality. Science packs cannot be infused; ordinary parts used by Ribbonia's maintenance station still can.
+- Recipes for optical fibre can be crafted by hand and in assemblers again.
+- Renai throwers remain craftable for the six base inserters. Built throwers for other inserters keep working, but their recipes and items are removed. The thrower, ramp, cannon, train, and zipline groups are in a separate tab.
+- Copies and throwers with no recipe source are hidden from new crafting. Existing built copies keep working, and stored items remain available; the upgrade planner no longer targets the hidden copies.
+- USNR aperture control no longer synthesizes items hidden or removed by Razi or other mods.
+- With the `razi-route-length` difficulty setting, space routes longer than 1,000 km are 25% shorter on Easy and 25% longer on Nightmare. Normal and Hard keep their lengths. Shorter routes do not change asteroid danger or route icons.
+- A save keeps the research price selected by its player. Razi restores the difficulty-level price only when the ESI fork reset it to 1 during an update or takeover.
+- `aai-industry` is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
+- Belt Visualizer, Bottleneck Lite, Chemistry tab, Filter Helper, GUI Unifier, Milestones, Module Inserter Simplified, Mining Patch Planner, P.U.M.P., Pipe Visualizer, and Resource Monitor are recommended information and planning mods. Sun heat and cooling, Reinforced Wall, Promethium Belts, and Heavy Trucks Autopilot add items or production content; Promethium Belts runs at 120 items per second. These recommendations are added by Update All.
+- Recipes that cannot run are removed, and Foliax infusion uses one recipe per item. Arcane Infuser selects that recipe automatically. A machine set to a removed recipe has no recipe.
+- ArcanyxContainment and logistics-insights are incompatible with Razi. Keep them disabled while Razi is enabled.
+
+### Coming from 3.4
+
+The recipe, resource, UMR, and Foliax changes above also apply when their mods are installed. In 3.4, BZ, Lignumis,
+Vehicle Wagon 2, and Yuoki Industries Railway were optional and were not enabled automatically; the notes about them
+apply only to saves where the player enabled them.
+
+Update All adds 20 recommended mods: aai-loaders, Rocket-Silo Construction, Smart Inserters, omni, Mech Armor
+Expanded, and the 15 recommended mods listed under Coming from 3.5. These add loaders, inserter controls, silo construction, research,
+armor, information, and planning tools. The first rocket silo is built through a construction site; silos already
+built were not checked.
+
+Abacayba, Aircraft, Fulgora Replicators, and Shield Projector are optional now. They remain enabled in an existing
+save that already has them.
+
+### Coming from 3.3
+
+The changes listed above also apply. Update All adds 33 recommended mods that were not in 3.3, and the 15 listed under
+Coming from 3.5:
+
+- Production, research, and equipment: 248k Redux, Exotic Space Industries, OMNI, Mech Armor Expanded, Smart Inserters, AAI Loaders, and Rocket-Silo Construction.
+- Planets and moons: Cerys, Solar Halo, Eneas and its assets, Rabbasca, Shchierbin, and Terra Palus.
+- Enemies and technologies: Arachnids, Armoured Biters, Toxic Biters, Electric Flying Enemies, their three Krastorio 2 bridges, and Nuclear Steps.
+- Information, logistics, and planning: Quality Asteroids Expanded, Celestial Weather Additions, Visible Planets, AAI Signal Transmission, Assembler Group, Even Distribution, Krastorio 2 Air Purifier Helper, Auto Deconstruct, Barrel Fluid Icons, Mined Inserters Don't Leave Items, and Dynamic Platform Lighting.
+
+Required mod versions also change: Foliax 3.0.13, Nuclear Steps 0.4.3 with renamed technologies, Castra Prime 0.9.5,
+and Lithium Battery 8.2.2. Factorio 2.1.25 or newer is required.
+
+Existing migrations convert 248k materials and Muria hydrogen chloride to Krastorio 2 materials, disable the 248k
+white-hole cycle, restore the research price after an ESI reset, and remove Castra nests placed by expansion. The
+Nuclear Steps and Foliax migrations also update their technology data.
+
+### Turning off an optional mod
+
+When a tracked recommended mod is turned off, its buildings, items, fluids, and research disappear from the save.
+Machines that used its recipes have no recipe, and recipes it changed may revert. The notice that lists the removed
+mods and these effects is pending #452. If Nauvis resource generation changes, a second notice applies to newly
+generated chunks.
+
+When BZ is turned off, BZ ores and BZ recipes disappear. Razi can restore zircon and graphite generation in new Nauvis
+chunks; it does not restore old patches or items already removed from inventories.
+
+The startup setting BZ: leave other recipes alone is pending #451. For a save that started without BZ, it keeps BZ ores
+and recipes while leaving vanilla, Space Age, Krastorio 2, and other mods' recipes unchanged. Set it before loading the
+save. Some BZ recipes become simpler, and BZ technologies stay as BZ sets them.
+
+With the setting, recycling `low-density-structure` and `space-platform-foundation` still returns nanotubes from BZ
+recipes, as it does without the setting. Recycling `kr-coke` returns carbon and coal. Recycling `kr-silicon` returns
+`kr-quartz`; without BZ, its recycling recipe returns `kr-silicon`. Planet recipes and rocks keep BZ products added by
+their authors. Game, Space Age, and Krastorio 2 recipes otherwise stay as they are without BZ, including metallic
+asteroid crushing and the Krastorio 2 silicon recipe.
