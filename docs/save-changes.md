@@ -16,6 +16,7 @@ optional mod removes its buildings, items, fluids, and research; machines using 
 - The six BZ mods, Lignumis, Abacayba, Aircraft, Fulgora Replicators, Shield Projector, Vehicle Wagon 2, and Yuoki Industries Railway are optional now. They stay enabled in a save that already has them; changing a dependency to optional does not remove its content.
 - With BZ Lead and Crushing Industry, the metallic asteroid recipe that keeps iron is available again. BZ Tin and BZ Carbon outputs no longer get added to the vanilla asteroid crushing recipes. Use the BZ-specific crushing recipes for those ores.
 - New Nauvis chunks no longer generate mineral water, Imersite, zircon, graphite, or ESI lead when their replacement mods are installed. Existing patches stay where they are. Imersite can generate in newly created Fulgora chunks; existing Fulgora chunks do not change. Imersite also comes from crushing imersite asteroid chunks (Imersite-Asteroids), which fly at Fulgora's orbit and on the routes to Aquilo; its research needs the discovery of Fulgora.
+- With BZ Tin, Water separation (Krastorio 2) is available again once Advanced chemistry is researched, also in a save that lost it; BZ Tin switched it off as if it were an alloy separation of its own.
 - With BZ Tin, Fulgora scrap recycling produces tin ore. Add tin ore to filters or sorting lines that handle scrap.
 - UMR production machines no longer have their extra base productivity; UMR labs keep theirs. A UMR heavy production plant accepts only its own crafting categories. A machine using a recipe from another category loses that recipe and stops.
 - Mineral water and zircon recipes now use sand, and productivity modules no longer increase their output. Check sand supply and expected output on these lines.
@@ -29,8 +30,9 @@ optional mod removes its buildings, items, fluids, and research; machines using 
 - The startup setting "Route length" lets players choose 50%, 75%, 100%, 125%, or 150% for space routes longer than 1,000 km. Easy uses 75%, Normal and Hard 100%, Nightmare 125%; a value set by hand is used instead. It applies to existing saves, and a platform in flight keeps its share of the way. Crossings of the physical asteroid belts keep their lengths; asteroid danger and route icons stay the same.
 - A save keeps the research price selected by its player. Razi restores the difficulty-level price only when the ESI fork reset it to 1 during an update or takeover.
 - `/razi-research-price` shows the save's research price multiplier with no argument. Admins can set it to the difficulty-level price with `level` or to a value from 0.001 to 100000. It does not change the price when a save loads.
+- 248k Redux, Exotic Space Industries, OMNI, Rocket-Silo Construction, Eneas, Nuclear Steps, Solar Halo, Shchierbin, Terra Palus, Quality Asteroids Expanded, AAI Signal Transmission, Auto Deconstruct, Assembler Group, Frozeta: Nuclear Winter, and the rocket turrets MK1–MK4 (upgraded-rocket-turrets) are optional now. They stay enabled in a save that already has them; a new installation does not enable them automatically.
 - `aai-industry` is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
-- Belt Visualizer, Bottleneck Lite, Chemistry tab, Filter Helper, GUI Unifier, Milestones, Module Inserter Simplified, Mining Patch Planner, P.U.M.P., Pipe Visualizer, and Resource Monitor are recommended information and planning mods. Sun heat and cooling, Reinforced Wall, Promethium Belts, and Heavy Trucks Autopilot add items or production content; Promethium Belts runs at 120 items per second. Updating Razi adds these recommendations.
+- Belt Visualizer, Bottleneck Lite, Chemistry tab, Filter Helper, GUI Unifier, Milestones, Module Inserter Simplified, Mining Patch Planner, P.U.M.P., Pipe Visualizer, Resource Monitor, Queue To Front, and Advanced Target Priorities are recommended information and planning mods. Sun heat and cooling, Reinforced Wall, and Promethium Belts add items or production content; Promethium Belts runs at 120 items per second. Updating Razi adds these recommendations.
 - Recipes that cannot run are removed, and Foliax infusion uses one recipe per item. Arcane Infuser selects that recipe automatically. A machine set to a removed recipe has no recipe.
 - ArcanyxContainment and logistics-insights are incompatible with Razi. Keep them disabled while Razi is enabled.
 
@@ -40,23 +42,21 @@ The recipe, resource, UMR, and Foliax changes above also apply when their mods a
 Vehicle Wagon 2, and Yuoki Industries Railway were optional and were not enabled automatically; the notes about them
 apply only to saves where the player enabled them.
 
-Updating Razi adds 20 recommended mods: aai-loaders, Rocket-Silo Construction, Smart Inserters, omni, Mech Armor
-Expanded, and the 15 recommended mods listed under Coming from 3.5. These add loaders, inserter controls, silo construction, research,
-armor, information, and planning tools. The first rocket silo is built through a construction site; silos already
-built were not checked.
+Updating Razi adds 19 recommended mods: aai-loaders, Smart Inserters, Mech Armor Expanded, and the 16 recommended mods listed
+under Coming from 3.5. These add loaders, inserter controls, armor, information, and planning tools.
 
 Abacayba, Aircraft, Fulgora Replicators, Shield Projector, and `aai-industry` are optional now. They remain enabled in an existing
 save that already has them.
 
 ### Coming from 3.3
 
-The changes listed above also apply. Updating Razi adds 33 recommended mods that were not in 3.3, and the 15 listed under
+The changes listed above also apply. Updating Razi adds 15 recommended mods that were not in 3.3, and the 16 listed under
 Coming from 3.5:
 
-- Production, research, and equipment: 248k Redux, Exotic Space Industries, OMNI, Mech Armor Expanded, Smart Inserters, AAI Loaders, and Rocket-Silo Construction.
-- Planets and moons: Cerys, Solar Halo, Eneas and its assets, Rabbasca, Shchierbin, and Terra Palus.
-- Enemies and technologies: Arachnids, Armoured Biters, Toxic Biters, Electric Flying Enemies, their three Krastorio 2 bridges, and Nuclear Steps.
-- Information, logistics, and planning: Quality Asteroids Expanded, Celestial Weather Additions, Visible Planets, AAI Signal Transmission, Assembler Group, Even Distribution, Krastorio 2 Air Purifier Helper, Auto Deconstruct, Barrel Fluid Icons, Mined Inserters Don't Leave Items, and Dynamic Platform Lighting.
+- Production and equipment: Mech Armor Expanded, Smart Inserters, and AAI Loaders.
+- Planets and moons: Cerys and Rabbasca.
+- Enemies: three Krastorio 2 bridges of the enemy mods. Armoured Biters come with Balack, which now needs version 1.1.4.
+- Information, logistics, and planning: Celestial Weather Additions, Visible Planets, Even Distribution, Krastorio 2 Air Purifier Helper, Barrel Fluid Icons, Mined Inserters Don't Leave Items, and Dynamic Platform Lighting.
 
 Minimum mod versions also change: Foliax 3.0.13, Nuclear Steps 0.4.3 with renamed technologies, Castra Prime 0.9.5,
 and Lithium Battery 8.2.2. Factorio 2.1.25 or newer is required.
@@ -73,7 +73,8 @@ changed may be different. If Nauvis resource generation changes, a second notice
 Updating does not turn a disabled mod back on.
 
 When BZ is turned off, BZ ores and BZ recipes disappear. Razi does not restore old patches or items already removed from
-inventories. If BZ Lead is turned off while Exotic Space Industries stays, ESI lead generates again in new Nauvis chunks.
+inventories. Uranium mining, which BZ Titanium and BZ Carbon replace, counts as researched again when Uranium processing is
+researched, also in a save that turned BZ off earlier; otherwise Krastorio 2 stops the drills on uranium ore. If BZ Lead is turned off while Exotic Space Industries stays, ESI lead generates again in new Nauvis chunks.
 
 For a save that started without BZ, the startup setting "BZ: leave other recipes alone" keeps BZ ores and recipes while
 leaving vanilla, Space Age, Krastorio 2, and other mods' recipes unchanged. Set it before loading the save. Some BZ
