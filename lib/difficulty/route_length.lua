@@ -35,8 +35,11 @@ local function bases()
 end
 
 -- The length of a route before the scaling, in km, or nil without a length.
+-- Takes a prototype table, a runtime LuaSpaceConnectionPrototype or a table
+-- with name and length.
 function M.base_length(route)
-  if type(route)~="table" then return nil end
+  local kind=type(route)
+  if kind~="table" and kind~="userdata" then return nil end
   local name=route.name
   local base=type(name)=="string" and bases()[name]
   if type(base)=="number" then return base end

@@ -1,5 +1,7 @@
 ---@diagnostic disable: undefined-field
 
+local base_length = require("__razi-protocol__.lib.difficulty.route_length").base_length
+
 local DISCOVERY_RECIPES = {
 	"lindomanium", "joaonium", "eltonium", "beninium", "omni-seed", "organic-fluid",
 	"berengotengo-juice", "berengotengo-oil", "berengotengo-gas", "berengotengo-pulp",
@@ -169,8 +171,9 @@ return function(runner)
 	end)
 
 	runner.test("OMNI's approach route has the planned distance", function()
+		-- The length before the route-length lever of the difficulty level.
 		local route = prototypes.space_connection["solar-system-edge-OMNI"]
-		runner.assert(route and route.length == 300000,
+		runner.assert(route and base_length(route) == 300000,
 			"solar-system-edge-OMNI is not 300,000 km")
 	end)
 
