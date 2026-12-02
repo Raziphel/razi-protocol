@@ -1,7 +1,7 @@
 local M = {}
 
--- 248k generates one cycle recipe per stackable item; saves that already had the mod disable them in
--- migrations/248k-white-hole-disable.lua. Its separate gr_white recipe uses the fusor category, not the
+-- 248k generates one cycle recipe per stackable item; this module removes them.
+-- migrations/248k-white-hole-disable.lua disabled them in saves that already had the mod. Its separate gr_white recipe uses the fusor category, not the
 -- white-hole furnace (248k-Redux/scripts/gravitation/gr_make_white_hole_recipes.lua:5-31;
 -- 248k-Redux/prototypes/gr_recipes.lua:574-588).
 local recipe_prefix = "gr_white_hole_cycle_"
@@ -110,28 +110,32 @@ function M.data_final_fixes()
 		return
 	end
 
-	local disabled = 0
-	for name, recipe in pairs(data.raw.recipe or {}) do
+	local recipes = data.raw.recipe or {}
+	local cycle_recipes = {}
+	local cycle_recipe_names = {}
+	for name in pairs(recipes) do
 		if has_recipe_prefix(name) then
-			recipe.enabled = false
-			recipe.hidden = true
-			disabled = disabled + 1
+			cycle_recipes[#cycle_recipes + 1] = name
+			cycle_recipe_names[name] = true
 		end
 	end
+	for _, name in ipairs(cycle_recipes) do
+		recipes[name] = nil
+	end
 
-	local removed_unlocks = 0
+	local removed_effects = 0
 	for _, technology in pairs(data.raw.technology or {}) do
 		local effects = technology.effects or {}
 		for index = #effects, 1, -1 do
 			local effect = effects[index]
-			if effect and effect.type == "unlock-recipe" and has_recipe_prefix(effect.recipe or "") then
+			if effect and effect.recipe and cycle_recipe_names[effect.recipe] then
 				table.remove(effects, index)
-				removed_unlocks = removed_unlocks + 1
+				removed_effects = removed_effects + 1
 			end
 		end
 	end
 
-	note("disabled " .. disabled .. " white-hole cycle recipes and removed " .. removed_unlocks .. " unlocks")
+	note("removed " .. #cycle_recipes .. " white-hole cycle recipes and " .. removed_effects .. " technology effects")
 	hide_white_hole_prototypes()
 	replace_data_prerequisite()
 end
