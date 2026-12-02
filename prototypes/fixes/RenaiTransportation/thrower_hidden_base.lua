@@ -13,6 +13,11 @@ local thrower_hidden_base = {}
 -- the target of a next_upgrade, so such a thrower and whatever upgraded into it lose that next_upgrade.
 -- RTModdedThrowers stays as the player set it: with it off, Renai would not make the modded throwers at all and
 -- built ones would vanish from saves. Runs after bioluminescent_copies.
+--
+-- razi also keeps only the throwers of the inserters in `kept` of prototypes/ui/renai_throwers.lua (its choice, not a
+-- mistake of Renai); the others are hidden the same way.
+
+local kept = require("prototypes.ui.renai_throwers").kept
 
 local THROWER_RECIPE = "^RTThrower%-(.+)%-Recipe$"
 local ITEM_TYPES = { "item", "item-with-entity-data" }
@@ -73,11 +78,12 @@ local function find_item(name)
 	return nil
 end
 
----Why a thrower cannot be had, or nil when it can.
+---Why a thrower is hidden, or nil when it stays.
 ---@param recipe table Thrower recipe.
 ---@param made table<string, boolean> Items made by visible recipes.
+---@param inserter string Name of the inserter the thrower was made from.
 ---@return string|nil reason
-local function reason_to_hide(recipe, made)
+local function reason_to_hide(recipe, made, inserter)
 	local base_name = inserter_item(recipe)
 	if not base_name then
 		return nil
@@ -91,6 +97,9 @@ local function reason_to_hide(recipe, made)
 	end
 	if not made[base_name] then
 		return "no recipe makes " .. base_name
+	end
+	if not kept[inserter] then
+		return "razi keeps only the throwers of the base inserters"
 	end
 	return nil
 end
@@ -109,7 +118,7 @@ function thrower_hidden_base.data_final_fixes()
 	-- each thrower recipe of Renai, with its item and entity
 	for name, recipe in pairs(recipes) do
 		local inserter = name:match(THROWER_RECIPE)
-		local reason = inserter and reason_to_hide(recipe, made)
+		local reason = inserter and reason_to_hide(recipe, made, inserter)
 		local products = recipe.results or {}
 		local product_name = products[1] and products[1].name
 		local thrower_item = reason and type(product_name) == "string" and find_item(tostring(product_name)) or nil
@@ -154,7 +163,7 @@ function thrower_hidden_base.data_final_fixes()
 			end
 		end
 	end
-	log("razi-protocol: " .. count .. " Renai throwers that cannot be had are hidden")
+	log("razi-protocol: " .. count .. " Renai throwers are hidden")
 end
 
 return thrower_hidden_base
