@@ -299,6 +299,19 @@ storage.razi_journal_pending_forces=nil
 M.on_research({research={name="unrelated",force=force}})
 check(not storage.razi_journal_pending_forces,
   "Unrelated research must not schedule a journal refresh")
+local opened_player={index=43,force=force,gui={
+  screen={[M.FRAME]={valid=true}},left={[M.TRACKER]={valid=true}}
+}}
+game.connected_players={opened_player}
+storage.razi_expedition_journal={[43]={view="quests",tracker=true,
+  pinned="first-signal"}}
+M.on_research({research={name="unrelated",force=force}})
+check(storage.razi_journal_pending_forces
+  and storage.razi_journal_pending_forces.player.count==1,
+  "A prerequisite research must refresh an open Journal and tracker")
+storage.razi_journal_pending_forces=nil
+storage.razi_expedition_journal={}
+game.connected_players={}
 -- Single research completes promptly on the next maintenance tick.
 M.on_research({research={name="automation",force=force}})
 check(storage.razi_journal_pending_forces.player.count==1,

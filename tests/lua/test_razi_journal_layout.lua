@@ -43,6 +43,7 @@ local function node(spec)
       if child.name then element[child.name]=nil end
     end
   end
+  function element.destroy() element.valid=false end
   function element.scroll_to_element(target)
     check(target.valid,"Cannot scroll to destroyed quest")
     element.scrolled_to=target
@@ -486,4 +487,50 @@ for _,element in ipairs(live_elements()) do
   end
 end
 check(mark_buttons>0,"No quest row or chapter head status button was drawn: the check tests nothing")
+local tracker_preferences=journal.preferences(1)
+tracker_preferences.tracker=true
+tracker_preferences.pinned="first-signal"
+force.technologies.automation.researched=false
+player.gui.left=node{type="flow",name="player-left"}
+journal.render_tracker(player)
+local tracker=player.gui.left[journal.TRACKER]
+local tracker_percent=tracker
+  and tracker["razi_journal_tracker_research_percent"]
+check(tracker_percent and not tracker_percent.visible,
+  "The tracker must allocate a hidden research label before research starts")
+force.current_research=force.technologies.automation
+force.research_progress=.12
+journal.refresh_research_visible()
+check(tracker_percent.visible and tracker_percent.caption[1]
+  =="journal-ui.mission-research-progress"
+  and tracker_percent.caption[2]=="12",
+  "The tracker must show progress when its goal research starts")
+force.research_progress=.61
+journal.refresh_research_visible()
+check(tracker_percent.caption[2]=="61",
+  "The tracker research percentage must stay current")
+force.current_research=nil
+journal.refresh_research_visible()
+check(not tracker_percent.visible,
+  "The tracker research label must hide when its goal research ends")
+force.technologies.automation.researched=true
+journal.on_research({research={name="automation",force=force}})
+check(storage.razi_journal_pending_forces.player,
+  "Finishing a journal goal must queue the existing debounced refresh")
+journal.flush_research_refreshes()
+local live_tracker=player.gui.left[journal.TRACKER]
+local tracker_done=false
+for _,element in ipairs(live_tracker.children) do
+  if element.caption and element.caption[1]=="journal-ui.tracker-done" then
+    tracker_done=true
+  end
+end
+check(tracker_done,"Research completion must refresh the pinned tracker")
+local reader_done=false
+for _,element in ipairs(live_elements()) do
+  if element.caption and element.caption[1]=="journal-ui.mission-complete" then
+    reader_done=true
+  end
+end
+check(reader_done,"Research completion must refresh the open Journal reader")
 print("Journal GUI: adaptive single-column mission reader, selected row in view and source-linked actions passed")

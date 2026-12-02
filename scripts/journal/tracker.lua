@@ -17,6 +17,7 @@ local quest_state=require("scripts.journal.quest_state")
 local technology=quest_state.technology
 local art=require("scripts.journal.quest_art")
 local quest_art=art.quest_art
+local objective_snapshot
 
 local function render_tracker(player)
   local area=player.gui.left
@@ -60,8 +61,27 @@ local function render_tracker(player)
   -- A pinned goal should say what is actually blocking it, not just
   -- "pending". Use the same source-backed checklist as the dossier.
   if not done then
-    local tech=technology(player.force,quest,context)
-    local live=objectives.snapshot(quest,tech,M.state(player.force,quest,context),{
+    local live=objective_snapshot(player,quest,context)
+    if live.next_step then
+      local step=live.next_step
+      local kind=step.kind=="goal" and live.kind or step.kind
+      local next_action=wrap(frame,L("tracker-next",
+        L("mission-step-"..kind,step.name)),253)
+      next_action.style.font_color=theme.soft
+    end
+    local research=frame.add{type="label",
+      name="razi_journal_tracker_research_percent",
+      caption=L("mission-research-progress",
+        tostring(live.research_percent or 0)),
+      visible=live.research_percent~=nil}
+    research.style.font_color=COLOR.teal
+  end
+end
+
+objective_snapshot=function(player,quest,context)
+  local tech=technology(player.force,quest,context)
+  return objectives.snapshot(quest,tech,
+    M.state(player.force,quest,context),{
       available=function(id)
         local required=defs.by_id[id]
         return required and M.available(player.force,required,context) or false
@@ -77,18 +97,28 @@ local function render_tracker(player)
       current_research=player.force.current_research,
       research_progress=player.force.research_progress
     })
-    if live.next_step then
-      local step=live.next_step
-      local kind=step.kind=="goal" and live.kind or step.kind
-      local next_action=wrap(frame,L("tracker-next",
-        L("mission-step-"..kind,step.name)),253)
-      next_action.style.font_color=theme.soft
-    end
-    if live.research_percent~=nil then
-      local research=label(frame,L("mission-research-progress",
-        tostring(live.research_percent)))
-      research.style.font_color=COLOR.teal
-    end
+end
+
+function M.refresh_tracker_research(player)
+  if not (player and player.valid and player.gui and player.gui.left) then
+    return
+  end
+  local area=player.gui.left
+  local frame=area[TRACKER]
+  local text=frame and frame.valid
+    and frame["razi_journal_tracker_research_percent"]
+  if not (text and text.valid) then return end
+  local p=pref(player.index)
+  local quest=p.pinned and defs.by_id[p.pinned]
+  local context=M.context(player.force,player)
+  if not (quest and M.journal_visible(player.force,quest,context)) then
+    text.visible=false
+    return
+  end
+  local percent=objective_snapshot(player,quest,context).research_percent
+  text.visible=percent~=nil
+  if percent~=nil then
+    text.caption=L("mission-research-progress",tostring(percent))
   end
 end
 M.render_tracker=render_tracker
