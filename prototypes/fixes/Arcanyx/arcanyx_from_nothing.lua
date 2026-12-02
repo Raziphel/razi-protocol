@@ -1,13 +1,13 @@
 local arcanyx_from_nothing = {}
 
--- With "s6x-arcanyx-voidcraft" (or ArcanyxContainment's "s6x-ac-arcanyx-voidcraft") Arcanyx keeps Voidcraft on its own world by
+-- With "s6x-arcanyx-voidcraft" Arcanyx keeps Voidcraft on its own world by
 -- adding the surface condition magic = 100 to the voidcrafters and the recipes it knows (Arcanyx/data-final-fixes.lua:11-69).
 -- Since Arcanyx 1.1.6 that list holds the Astral voidforge, the entropic voidcrafting and the inverse recipes too. Left out are
 -- the Iridescent Industry and Arcanyx recipes that make ore, stone, sand and crystals out of a few inputs or none at all, with
 -- productivity allowed: the deep mines (Iridescent Industry/prototypes/deep-mining.lua:55-120, 231-290) mine without ingredients
 -- on any surface with gravity, and the entropic creation (Arcanyx/prototypes/entropic-creation.lua:20-57) turns prismite ore and
--- voidstone into several ores per craft in an ordinary centrifuge. ArcanyxContainment closes them with the same condition
--- (ArcanyxContainment/data-final-fixes.lua:102-111), Arcanyx and Iridescent Industry do not. The mining recipes themselves are
+-- voidstone into several ores per craft in an ordinary centrifuge. Arcanyx and Iridescent Industry do not close them
+-- (ArcanyxContainment did, ArcanyxContainment/data-final-fixes.lua:102-111; it is incompatible with Razi). The mining recipes themselves are
 -- closed as well, not only the machines, and so are the Rabbasca copies of the machines (harene-infused-*): they are made at
 -- Rabbasca's data-final-fixes, after Arcanyx and before this module, with the conditions the machine had then, so a copy
 -- would otherwise stand on every surface the machine itself cannot. (The Tenebris Prime copies, bioluminescent-*, need
@@ -15,7 +15,7 @@ local arcanyx_from_nothing = {}
 -- The cursed furnaces are left alone: they smelt one prismite ore into one plate on a void fuel that only Arcanyx makes,
 -- which creates nothing.
 -- This module adds the same condition, exactly as Arcanyx does, under the first setting, and only to a prototype that has no
--- magic condition yet (with ArcanyxContainment the six prototypes it lists have it already).
+-- magic condition yet.
 -- Remove this module when Arcanyx or Iridescent Industry close the deep mines and the entropic creation themselves.
 
 local PROPERTY = "magic"
@@ -30,7 +30,7 @@ local FROM_NOTHING_ENTITIES = {
 	},
 }
 local FROM_NOTHING_RECIPES = {
-	"s6x-prismite-deep-mine", -- the machine's own recipes, as in ArcanyxContainment
+	"s6x-prismite-deep-mine", -- the machine's own recipes
 	"s6x-prismite-deep-mine-advanced",
 	"s6x-prismite-deep-mining", -- no ingredients
 	"s6x-prismite-deeper-mining", -- no ingredients
@@ -76,13 +76,9 @@ function arcanyx_from_nothing.data_final_fixes()
 	end
 
 	-- The flag Arcanyx computes at data-final-fixes.lua:1-9.
-	local only
-	if mods["ArcanyxContainment"] then
-		only = setting_value("s6x-ac-arcanyx-voidcraft")
-	else
-		only = setting_value("s6x-arcanyx-voidcraft")
-	end
-	if not only then
+	-- Razi pins it on (prototypes/compatibility/common/pinned_foreign_settings.lua); ArcanyxContainment, which has a
+	-- setting of its own, is incompatible with Razi.
+	if not setting_value("s6x-arcanyx-voidcraft") then
 		return
 	end
 

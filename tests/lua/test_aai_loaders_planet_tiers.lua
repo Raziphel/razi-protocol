@@ -105,6 +105,7 @@ local function new_data(missing_kr_hyper)
 	}
 	loaders["aai-promethium-loader"] = { name = "aai-promethium-loader", speed = 16 }
 	loaders["aai-foliax-loader"] = { name = "aai-foliax-loader", speed = 16 }
+	loaders["aai-faster-loader"] = { name = "aai-faster-loader", speed = 21.33 }
 	loaders["aai-unmatched-loader"] = {
 		name = "aai-unmatched-loader",
 		speed = 3.75,
@@ -263,6 +264,10 @@ check(powered.energy_per_item == k2_power.energy_per_item, "planet loader energy
 check(powered.heating_energy == k2_power.heating_energy, "planet loader heating_energy does not match K2")
 powered.energy_source.emissions_per_minute.pollution = 99
 check(k2_power.energy_source.emissions_per_minute.pollution == 1, "planet loader energy_source was not deep-copied")
+
+local faster = loaders["aai-faster-loader"]
+check(equal(faster.energy_source, k2_power.energy_source) and faster.energy_per_item == k2_power.energy_per_item,
+	"a loader faster than every K2 tier does not take power from the fastest K2 loader")
 
 local unmatched = loaders["aai-unmatched-loader"]
 check(unmatched.energy_source.type == "void" and unmatched.energy_per_item == "1J" and unmatched.heating_energy == "2J",

@@ -145,6 +145,13 @@ local pinned_string_settings = {
 	["bzsilicon-recipe-bypass"] = bz_recipe_bypass,
 }
 
+-- Default 90: Bradythehuman's Promethium Belts move 90 items/s, the speed of the Krastorio 2 superior belt that comes
+-- long before promethium (biological-machines-promethium-belts/settings.lua:17-21). The last tier is pinned to the
+-- fastest allowed value, 120.
+local pinned_int_settings = {
+	["promethium-belt-speed"] = 120,
+}
+
 -- The stage power draw is 150 MW times this multiplier (Rocket-Silo-Construction/prototypes/entities.lua:7).
 -- The cost multiplier applies to ingredients of stages 2, 4, 5 and 6
 -- (Rocket-Silo-Construction/prototypes/recipe.lua:93-123, 269-276).
@@ -211,6 +218,15 @@ function pinned_foreign_settings.settings_final_fixes()
 
 	for name, value in pairs(pinned_string_settings) do
 		local setting = data.raw["string-setting"] and data.raw["string-setting"][name]
+		if setting then
+			setting.default_value = value
+			setting.allowed_values = { value }
+			setting.hidden = true
+		end
+	end
+
+	for name, value in pairs(pinned_int_settings) do
+		local setting = data.raw["int-setting"] and data.raw["int-setting"][name]
 		if setting then
 			setting.default_value = value
 			setting.allowed_values = { value }
