@@ -70,6 +70,25 @@ check(logged("bioflux stack_size") == 1, "The repeated run touched bioflux again
 raw.capsule.bioflux.stack_size = 50
 bioflux_stack.data_final_fixes()
 check(raw.capsule.bioflux.stack_size == 50, "A smaller stack was changed")
+
+mod_list["corrundum"] = nil
+raw = fresh()
+raw.capsule = { ["raw-fish"] = {stack_size = 50} }
+bioflux_stack.data_final_fixes()
+check(raw.capsule["raw-fish"].stack_size == 50 and logged("raw-fish stack_size") == 0,
+	"Raw fish changed without Corrundum")
+mod_list["corrundum"] = "1.0.51"
+bioflux_stack.data_final_fixes()
+check(raw.capsule["raw-fish"].stack_size == 100, "Raw fish did not match Corrundum's hardcoded stack size")
+check(logged("raw-fish stack_size = 100") == 1, "The raw fish stack change was not logged")
+bioflux_stack.data_final_fixes()
+check(logged("raw-fish stack_size") == 1, "The repeated run touched raw fish again")
+raw.capsule["raw-fish"].stack_size = 120
+bioflux_stack.data_final_fixes()
+check(raw.capsule["raw-fish"].stack_size == 120, "A raw fish stack above 100 was reduced")
+raw.capsule["raw-fish"].stack_size = 100
+bioflux_stack.data_final_fixes()
+check(raw.capsule["raw-fish"].stack_size == 100, "A matching raw fish stack changed")
 raw = fresh()
 bioflux_stack.data_final_fixes()
 check(next(raw) == nil and #logs == 0, "Something changed without the bioflux capsule")
