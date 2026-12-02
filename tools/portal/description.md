@@ -65,6 +65,7 @@ Some recommended mods are overhauls of their own. Razi Protocol fits them into t
 * **Exotic Space Industries (Razi Protocol fork):** its ages follow the chapter cards and labs. Gaia is a side trip of Vibrant from Fulgora.
 Optional overhauls, not installed by default. Add them when you start a new game: in a running game they change recipes at once.
 
+* **AAI Industry:** burner machines and new parts, such as electric motors, in the early game. It changes the ingredients of many vanilla recipes.
 * **BZ (lead, titanium, tin, zirconium, carbon, silicon):** new ores and the recipes that use them. The new ores appear only in new chunks unless you run `/bz-regenerate`.
 * **Lignumis:** a new game starts on the wooden moon of Nauvis. Its startup settings make green circuits and other early recipes take wooden parts.
 

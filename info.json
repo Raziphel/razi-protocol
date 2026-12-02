@@ -117,7 +117,7 @@
     "? better-victory-screen >= 2.1.1",
     "? Aircraft-space-age >= 2.3.5",
     "+ aai-signal-transmission >= 0.6.0",
-    "+ aai-industry >= 0.7.5",
+    "? aai-industry >= 0.7.5",
     "+ assembler-group >= 1.2.0",
     "+ AutoDeconstruct >= 1.1.2",
     "+ belt-visualizer >= 2.1.4",

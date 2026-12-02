@@ -9,6 +9,15 @@ local function check(ok, message)
 	end
 end
 
+local info = assert(io.open("info.json", "r")):read("*a")
+local dependencies = {}
+for entry in info:match('"dependencies"%s*:%s*(%b[])'):gmatch('"([^"]+)"') do
+	local prefix, name = entry:match("^([%?%+!~%(%)]*)%s*(%S+)")
+	dependencies[name] = prefix
+end
+check(dependencies["aai-industry"] == "?",
+	"AAI Industry must be an optional dependency (?), got " .. tostring(dependencies["aai-industry"]))
+
 local logs = {}
 rawset(_G, "log", function(line)
 	logs[#logs + 1] = line
