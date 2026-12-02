@@ -131,6 +131,14 @@ for name,row in pairs(map_levers) do
   check(P.active()=="hard" and P.effective(name)==row[3],
     "A lever left at its default follows the level: "..name)
 end
+-- Route length: Easy shorter, Nightmare longer, Normal and Hard unchanged.
+for i,level in ipairs(LEVELS) do
+  startup(level)
+  local want=({"reduced","standard","standard","long"})[i]
+  check(P.effective("razi-route-length")==want,
+    level..": razi-route-length is "..tostring(P.effective("razi-route-length")))
+end
+check(declared["razi-route-length"].default_value=="standard","Default of razi-route-length")
 startup("normal",{["razi-pollution-pressure"]="toxic"})
 check(P.active()=="custom" and P.effective("razi-pollution-pressure")=="toxic",
   "A map lever changed by hand reports Custom and keeps its value")

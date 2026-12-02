@@ -21,7 +21,7 @@ local function route_metadata(connection)
   local cached=connection_routes[connection]
   if cached then return cached end
   local from,to=connection.from,connection.to
-  cached={from=from and from.name,to=to and to.name,
+  cached={name=connection.name,from=from and from.name,to=to and to.name,
     length=connection.length}
   connection_routes[connection]=cached
   return cached

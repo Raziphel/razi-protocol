@@ -191,6 +191,9 @@ require("prototypes.compatibility.Imersite-Asteroids.imersite_aquilo_routes").da
 -- source 10 000 km to its span minimum.
 require("prototypes.compatibility.omni.omni").data_final_fixes()
 require("prototypes.world.routes.route_distance_balance").data_final_fixes()
+-- Difficulty level: the travel length of the routes, after the last pass that sets a length. Danger levels, freight
+-- classes and icons below keep reading the length before it (lib/difficulty/route_length.lua).
+require("prototypes.difficulty.route_length").data_final_fixes()
 -- Only existing source-mod asteroid families are distributed on the final approved routes.
 require("prototypes.world.asteroids.modded_asteroid_distribution").data_final_fixes()
 -- Guard against later integrations adding a second named connection between

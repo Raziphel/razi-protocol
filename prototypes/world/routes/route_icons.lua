@@ -3,6 +3,8 @@
 -- be created later in data-final-fixes. Keep that late-stage repair here and
 -- never overwrite artwork already owned by a source mod.
 local route_icons = {}
+-- The length before the route-length lever: the setting does not change icons.
+local base_length = require("lib.difficulty.route_length").base_length
 
 local icon_size = 64
 local icons = {
@@ -44,7 +46,7 @@ local function classify(connection, profile)
 		or contains(connection.to, "oort-cloud")
 		or contains(connection.from, "nexus")
 		or contains(connection.to, "nexus")
-		or (type(connection.length) == "number" and connection.length >= 150000) then
+		or (base_length(connection) or 0) >= 150000 then
 		return "deep_space"
 	end
 

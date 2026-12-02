@@ -41,6 +41,8 @@ M.baseline={
  ["razi-enemy-habitats"]="auto",
  -- Normal closes the recipe loops that run on the base productivity of a machine (prototypes/balance/resource_loops.lua).
  ["razi-resource-loops"]="closed",
+ -- Travel length of the space routes (lib/difficulty/route_length.lua).
+ ["razi-route-length"]="standard",
 }
 
 -- Declaration order; the one list every loop walks, so results are stable.
@@ -67,6 +69,7 @@ M.managed={
  "razi-fortification-durability",
  "razi-enemy-habitats",
  "razi-resource-loops",
+ "razi-route-length",
 }
 
 local function copy(source)
@@ -101,6 +104,7 @@ M.presets={
   ["razi-fortification-durability"]="reinforced",
   ["razi-enemy-habitats"]="none",
   ["razi-resource-loops"]="open",
+  ["razi-route-length"]="reduced",
  },
  normal=copy(M.baseline),
  hard={
@@ -126,6 +130,7 @@ M.presets={
   ["razi-fortification-durability"]="fragile",
   ["razi-enemy-habitats"]="wide",
   ["razi-resource-loops"]="strict",
+  ["razi-route-length"]="standard",
  },
  nightmare={
   ["razi-asteroid-difficulty-scale"]="relentless",
@@ -150,6 +155,7 @@ M.presets={
   ["razi-fortification-durability"]="brittle",
   ["razi-enemy-habitats"]="widest",
   ["razi-resource-loops"]="strict",
+  ["razi-route-length"]="long",
  },
 }
 
