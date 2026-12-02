@@ -7,8 +7,9 @@ description, and the pull request from `main` into `dev` after the release renam
 ## Unreleased
 
 If a base stops after an update from 3.4 or 3.5, check the affected machines' recipes and crafting categories. For a
-save that started without BZ, the BZ: leave other recipes alone setting is pending #451. Turning off an optional mod
-removes its buildings, items, fluids, and research; machines using its recipes lose those recipes.
+save that started without BZ, the startup setting "BZ: leave other recipes alone" keeps BZ ores and recipes while BZ
+does not change recipes of the game, Krastorio 2, and other mods. Set it before loading the save. Turning off an
+optional mod removes its buildings, items, fluids, and research; machines using its recipes lose those recipes.
 
 ### Coming from 3.5
 
@@ -65,17 +66,16 @@ Nuclear Steps and Foliax migrations also update their technology data.
 
 ### Turning off an optional mod
 
-When a tracked recommended mod is turned off, its buildings, items, fluids, and research disappear from the save.
-Machines that used its recipes have no recipe, and recipes it changed may revert. The notice that lists the removed
-mods and these effects is pending #452. If Nauvis resource generation changes, a second notice applies to newly
-generated chunks.
+When a tracked recommended mod is turned off, Razi displays a chat notice listing the removed mods and what is gone:
+their buildings, items, fluids, and research. Machines that used their recipes have no recipe, and recipes they
+changed may be different. If Nauvis resource generation changes, a second notice applies to newly generated chunks.
 
 When BZ is turned off, BZ ores and BZ recipes disappear. Razi can restore zircon and graphite generation in new Nauvis
 chunks; it does not restore old patches or items already removed from inventories.
 
-The startup setting BZ: leave other recipes alone is pending #451. For a save that started without BZ, it keeps BZ ores
-and recipes while leaving vanilla, Space Age, Krastorio 2, and other mods' recipes unchanged. Set it before loading the
-save. Some BZ recipes become simpler, and BZ technologies stay as BZ sets them.
+For a save that started without BZ, the startup setting "BZ: leave other recipes alone" keeps BZ ores and recipes while
+leaving vanilla, Space Age, Krastorio 2, and other mods' recipes unchanged. Set it before loading the save. Some BZ
+recipes become simpler, and BZ technologies stay as BZ sets them.
 
 With the setting, recycling `low-density-structure` and `space-platform-foundation` still returns nanotubes from BZ
 recipes, as it does without the setting. Recycling `kr-coke` returns carbon and coal. Recycling `kr-silicon` returns
