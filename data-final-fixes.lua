@@ -347,6 +347,7 @@ require("prototypes.compatibility.Moshine.magnet_foundry").data_final_fixes()
 require("prototypes.compatibility.nuclear-steps.impossible_discoveries").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.purifier_nauvis").data_final_fixes()
 require("prototypes.fixes.init").data_final_fixes()
+require("prototypes.compatibility.nuclear-steps.molten_lead_recipe").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.white_hole").data_final_fixes()
 -- The Arcane Infuser stops at epic and leaves science packs alone; before recipe_limit merges its steps.
 require("prototypes.balance.foliax.arcane_infusion").data_final_fixes()
