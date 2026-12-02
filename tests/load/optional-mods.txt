@@ -46,3 +46,4 @@ mferrari_lib
 minimalist-rails
 razi-protocol-ru
 biological-machines-promethium-belts
+aai-industry
