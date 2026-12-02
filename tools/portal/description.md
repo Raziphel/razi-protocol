@@ -14,7 +14,7 @@ I started this because I wanted to play with a lot of planet mods at once, and i
 ## Please read before you start
 
 * **It is long.** More than 35 worlds on top of Space Age. Nobody has finished a 3.0 game yet, so there is no real playtime figure; plan for hundreds of hours.
-* **It is big.** With the required and recommended mods you load 187 mods, about 6.5 GB of downloads. On a graphics card with 6–8 GB of memory, lower the texture atlas size and turn off high-quality animations in Settings → Graphics, or the game can crash.
+* **It is big.** With the required and recommended mods you load about 200 mods and 9 GB of downloads, and the first start takes several minutes. On a graphics card with 8 GB of memory or less, read Performance below before you start.
 * **It changes the game early.** Technologies unlock in a different order from regular Space Age, and later research costs system cards.
 * **Some mods do not work with it:** other route and asteroid belt overhauls (Asteroid Belt, Redrawn Space Connections), the Krastorio 2 extended endgame mods, Lignumis CF, Factorio+ and the others marked incompatible in the Dependencies tab.
 * **2.x saves can be updated.** Make a backup. Before updating, load the save in the latest 2.x, type `/razi-prepare-3` in the chat and save. Then read [the update guide](https://github.com/Raziphel/razi-protocol/blob/main/docs/updating-from-2x.md): some recipes stop accepting modules, and some researched technologies get new prerequisites.
@@ -53,9 +53,22 @@ Worlds marked * need an optional or recommended mod.
 * **Vibrant:** Fulgora, Cerys*, Ribbonia, Paracelsin, Khemia, Shchierbin*
 * **Vespera:** Muria, Athos, Aquilo, Nulla, Rubia, Maraxsis, Balack
 * **Beetlejuice:** Cubium, Linox, Secretas, Frozeta, Ferrum*
-* **Umbra:** Tenebris, Crucible, Vesta, Carna, Arcanyx, Obsidiax
+* **Umbra:** Tenebris, Crucible, Vesta, Carna, Arcanyx, Obsidiax, Abacayba*
 * **Aegis and Bellicos:** the Aegis edges, the Warden, Bellicos
-* **Deep Space:** Solar System Edge, Nexus, Shattered Planet, Black Hole, Oort Cloud, Sol, Skewer Shattered Planet*
+* **Deep Space:** Solar System Edge, Nexus, Shattered Planet, Black Hole, Oort Cloud, Sol, Skewer Shattered Planet*, Omni*
+
+# Large mods inside
+
+Some recommended mods are overhauls of their own. Razi Protocol fits them into the chapters:
+
+* **248k Redux:** fission, fusion and gravitation open with the Solaris, Vibrant and Deep Space cards. Its power buildings are capped at the power of their chapter.
+* **Exotic Space Industries (Razi Protocol fork):** its ages follow the chapter cards and labs. Gaia is a side trip of Vibrant from Fulgora.
+Optional overhauls, not installed by default. Add them when you start a new game: in a running game they change recipes at once.
+
+* **BZ (lead, titanium, tin, zirconium, carbon, silicon):** new ores and the recipes that use them. The new ores appear only in new chunks unless you run `/bz-regenerate`.
+* **Lignumis:** a new game starts on the wooden moon of Nauvis. Its startup settings make green circuits and other early recipes take wooden parts.
+
+Also optional: Abacayba, Yuoki Industries Railway, Fulgora Replicators, Vehicle Wagon 2, Aircraft and Shield Projector. Razi Protocol supports them, but they carry a lot of graphics.
 
 # System Tech Cards
 
@@ -137,6 +150,22 @@ Normal is recommended and leaves the map settings unchanged. The Difficulty sett
 Hard and Nightmare also put nuclear power behind Vulcanus and Gleba science.
 
 Other settings cover the star map look, route lines and tooltips, crafting menu cleanup, and fewer particles for slower computers.
+
+# Performance
+
+Razi Protocol loads a lot of graphics. If the game stops on start with "Failed to create a texture" or "Not enough video memory", change Settings → Graphics:
+
+* Video memory usage: Low
+* Texture compression: on
+* Texture streaming: on
+* High-quality animations: off
+* If it still fails, Sprite resolution: Medium
+
+The first start builds the sprite atlases and takes several minutes. Later starts read them from the cache.
+
+Factorio caps how many prototypes of some kinds a game can have, for example 65,535 recipes. With an extra large mod (Textplates adds many recipes, the Real mods add smoke effects) the game can go over a cap, and the error names it. Remove the last mods you added.
+
+For a slow computer, the Performance settings of Razi Protocol remove cosmetic asteroid, weapon and explosion particles and simplify route lines. They help FPS, not UPS. Fewer asteroid fragments and Fewer outer-route hostiles also lower the number of entities, at the cost of resources and difficulty.
 
 # Wiki
 
