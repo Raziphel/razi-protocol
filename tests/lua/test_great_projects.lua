@@ -32,6 +32,40 @@ local force={index=1,platforms={}}
 game={planets={nauvis={surface=surface},fulgora={surface=surface}},surfaces={}}
 local m=require("scripts.projects.great_projects")
 check(m.ark_weight==1000000,"Ark minimum platform weight remains 1000000 kg")
+local real_type=type
+local userdata_endpoints={}
+local function userdata_endpoint(name)
+  local endpoint={name=name}
+  userdata_endpoints[endpoint]=true
+  return endpoint
+end
+_G.type=function(value)
+  if userdata_endpoints[value] then return "userdata" end
+  return real_type(value)
+end
+local userdata_force={index=9,platforms={}}
+local userdata_platform={valid=true,hub={valid=true},index=909,
+  force=userdata_force,name="Userdata Route",scheduled_for_deletion=0,
+  weight=1000000,surface=surface,completed_trips=0,
+  last_visited_space_location={name="asteroid-belt-inner-edge"},
+  space_connection={from=userdata_endpoint("asteroid-belt-inner-edge"),
+    to=userdata_endpoint("asteroid-belt-outer-edge")}}
+userdata_force.platforms[1]=userdata_platform
+m.observe(userdata_platform)
+_G.type=real_type
+local userdata_pending=storage.razi_great_projects[userdata_force.index]
+  .pending[userdata_platform.index]
+check(userdata_pending and
+  userdata_pending.from=="asteroid-belt-inner-edge" and
+  userdata_pending.to=="asteroid-belt-outer-edge",
+  "Userdata route endpoints must be saved by their names")
+userdata_platform.space_connection=nil
+userdata_platform.space_location={name="asteroid-belt-outer-edge"}
+userdata_platform.completed_trips=1
+check(m.observe(userdata_platform) and
+  select(1,m.beltbreaker(userdata_force))==1,
+  "A userdata route must count after its trip completes")
+ark_qualification_queries=0
 local start={valid=true,hub={valid=true},index=101,force=force,name="Beltwright",
   scheduled_for_deletion=0,weight=1000000,surface=surface,
   completed_trips=5,last_visited_space_location={name="asteroid-belt-inner-edge"},

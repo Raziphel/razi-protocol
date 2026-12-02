@@ -47,8 +47,8 @@ end
 local function conn_ends(link)
   if not link then return nil,nil end
   local from,to=link.from,link.to
-  return type(from)=="table" and from.name or from,
-    type(to)=="table" and to.name or to
+  return type(from)=="string" and from or (from and from.name),
+    type(to)=="string" and to or (to and to.name)
 end
 local function planet_surface(name)
   local world=game and game.planets and game.planets[name]
@@ -233,15 +233,15 @@ function M.observe(platform)
     -- A second build/tile event on this exact crossing retains the
     -- departure snapshot. Do not issue three engine entity counts only
     -- to throw away the new result.
-    local pending
-    if previous and previous.from==from and previous.to==to then
-      pending=previous
-    else
-      pending={from=from,to=to,
-        count=platform.completed_trips or 0,
-        ark=qualified_ark(platform)}
-    end
     if (last==from or last==to) then
+      local pending
+      if previous and previous.from==from and previous.to==to then
+        pending=previous
+      else
+        pending={from=from,to=to,
+          count=platform.completed_trips or 0,
+          ark=qualified_ark(platform)}
+      end
       state.pending[index]=pending
     end
     return false
