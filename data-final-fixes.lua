@@ -342,7 +342,7 @@ require("prototypes.difficulty.biological_machines_difficulty").data_final_fixes
 -- so no planet escapes the scaling and no later pass sees half-scaled controls.
 require("prototypes.difficulty.razi_map_preset").data_final_fixes()
 
--- Repairs of mistakes in other mods, as the last step: they see the final prototypes of every pass above.
+-- Repairs of mistakes in other mods after the progression and difficulty passes; later recipe and compatibility passes follow.
 require("prototypes.compatibility.Moshine.magnet_foundry").data_final_fixes()
 require("prototypes.compatibility.nuclear-steps.impossible_discoveries").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.purifier_nauvis").data_final_fixes()

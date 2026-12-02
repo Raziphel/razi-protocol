@@ -13,6 +13,8 @@ optional mod removes its buildings, items, fluids, and research; machines using 
 
 - With Lithium Battery's default 75/s speed, Promethium belts, underground belts, and splitters now run at 120/s to
   match the loader and Tenebris copy. A player-selected 90/s speed stays unchanged.
+- E.A.R.S. electrochemical plants no longer make organic recipes. Existing plants can stop if they were using one.
+  E.A.R.S. Ribbonia beacons now have the same distribution effectivity as the balanced original.
 
 ### Coming from 3.5
 

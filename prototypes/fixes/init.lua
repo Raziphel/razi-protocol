@@ -1,8 +1,8 @@
 -- Repairs of mistakes in other mods that the player would otherwise meet: crashes, wrong values, missing data. One file
 -- per repair in prototypes/fixes/<mod>/, each with a data_final_fixes(). A repair changes a
 -- value only while it still has the value the source mod wrote, logs every change with "razi-protocol:" and does
--- nothing when the prototype or the mod is absent. The order below is the order of application; the list runs as the last
--- step of data-final-fixes.lua, after every other pass of this mod.
+-- nothing when the prototype or the mod is absent. The order below is the order of application. data-final-fixes.lua
+-- calls this list after progression and difficulty passes; recipe, loop, and compatibility passes run after it.
 local mod_fixes = {}
 
 local repairs = {
