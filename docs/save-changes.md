@@ -17,6 +17,8 @@ optional mod removes its buildings, items, fluids, and research; machines using 
   productivity. Existing Skewer stone lines may need more lava to keep running.
 - On `closed` resource loops, `sulfur-from-acid` takes 200 acid per sulfur and no productivity. Existing lines may
   produce less sulfur.
+- On `closed` resource loops, `solid-fuel-liquefaction` returns 75 heavy oil instead of 120 and takes no
+  productivity. Existing liquefaction lines may produce less oil.
 - E.A.R.S. electrochemical plants no longer make organic recipes. Existing plants can stop if they were using one.
   E.A.R.S. Ribbonia beacons now have the same distribution effectivity as the balanced original.
 - Nexus 1.4.1 or newer is required. Update Nexus before loading a save; its current Paracelsin compatibility handles the renamed resource keys.
