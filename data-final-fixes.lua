@@ -349,6 +349,9 @@ require("prototypes.compatibility.VehicleWagon2.winch").data_final_fixes()
 require("prototypes.compatibility.yi_railway.surface_conditions").data_final_fixes()
 require("prototypes.balance.yi_railway.coke_fuel").data_final_fixes()
 
+-- UMR production machines and their Tenebris copies lose their base productivity (owner decision 2026-12-02).
+require("prototypes.balance.umrFixed.base_productivity").data_final_fixes()
+
 -- Recipe loops, as the level of razi-resource-loops decides: after the repairs, which they see in their final state.
 require("prototypes.balance.resource_loops").data_final_fixes()
 
