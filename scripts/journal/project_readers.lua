@@ -140,6 +140,14 @@ local function great_project_reader(parent,player,width,id,status) -- luacheck: 
       if not detail.chosen.delivered then
         parent.add{type="button",caption=L("project-skybridge-deliver"),
           tags={razi_journal_action="skybridge-deliver"}}
+        local surface=player and (player.physical_surface
+          or player.character and player.character.surface)
+        local planet=surface and surface.planet
+        if planet and planet.name==detail.chosen.from then
+          parent.add{type="button",caption=L("project-skybridge-reissue"),
+            tags={razi_journal_action="skybridge-sign",
+              a=detail.chosen.from,b=detail.chosen.to}}
+        end
       end
     end
     local honesty=parent.add{type="label",

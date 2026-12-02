@@ -9,6 +9,20 @@
 ---@field names table<string, string> folded translated names by quest id
 ---@field pending table<integer, string> quest id by translation request id
 
+---@class RaziSkybridgeState
+---@field from string? saved departure planet
+---@field to string? saved destination planet
+---@field delivered boolean? whether the consignment was delivered
+---@field complete boolean? whether the project is complete
+
+---@class RaziGreatProjectsRecord
+---@field belts table<string, boolean>
+---@field pending table<integer, table>
+---@field skybridge RaziSkybridgeState
+---@field archive_recovered integer?
+---@field ark boolean?
+---@field ark_name string?
+
 ---@class RaziWriterMode
 ---@field on boolean?
 ---@field keys boolean?

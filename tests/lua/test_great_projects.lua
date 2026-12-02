@@ -6,12 +6,13 @@ storage={}
 local catalog={
   nauvis="calidus",fulgora="vibrant",gleba="nyxaris"
 }
+local catapult_available=true
 package.loaded["lib.galactic_catalog"]={
   system=function(name) return catalog[name] or "unassigned" end
 }
 package.loaded["scripts.compatibility.orbital-cannon.catapult_network"]={
   snapshot=function()
-    return {installed=true,enabled=true,entries={{
+    return {installed=catapult_available,enabled=catapult_available,entries={{
       id="razi-test-link",source="nauvis",target="fulgora",
       source_researched=true,target_researched=true
     }}}
@@ -139,9 +140,50 @@ local player={valid=true,character={valid=true},force=force,
 check(select(1,m.skybridge(force))==1,"Real physical endpoints establish one stage")
 check(m.sign(player,"nauvis","fulgora"),"Outbound manifest needs installed source pair")
 check(qty==0 and sealed==1,"Freight issue must consume real materials")
+sealed=0
+qty=20
+catapult_available=false
+local _,_,unavailable=m.skybridge(force)
+check(unavailable.missing and #(unavailable.options or {})==0
+	and unavailable.chosen and unavailable.chosen.from=="nauvis"
+	and unavailable.chosen.to=="fulgora",
+  "The saved freight pair must remain available when the network is unavailable")
+check(m.sign(player,"nauvis","fulgora") and qty==0 and sealed==1,
+  "Lost freight must be reissued for the saved pair at the same price")
+qty=20
+check(not m.sign(player,"nauvis","gleba") and qty==20 and sealed==1,
+  "Reissue must refuse a route other than the saved pair")
+local reissue_buttons={}
+local reader={add=function(spec)
+  reissue_buttons[#reissue_buttons+1]=spec
+  return {style={}}
+end}
+require("scripts.journal.project_readers").great(reader,player,300,"skybridge",
+  {2,3,unavailable})
+local reissue
+for _,spec in ipairs(reissue_buttons) do
+  if spec.type=="button" and spec.tags
+    and spec.tags.razi_journal_action=="skybridge-sign" then
+    reissue=spec
+  end
+end
+check(reissue and reissue.tags.a=="nauvis" and reissue.tags.b=="fulgora",
+  "A separate reissue button must use the saved pair without route options")
+player.physical_surface=destination
+reissue_buttons={}
+require("scripts.journal.project_readers").great(reader,player,300,"skybridge",
+  {2,3,unavailable})
+for _,spec in ipairs(reissue_buttons) do
+  check(not (spec.type=="button" and spec.tags
+    and spec.tags.razi_journal_action=="skybridge-sign"),
+    "The reissue button must only appear on the departure planet")
+end
 player.physical_surface=destination
 check(m.deliver(player),"Destination confirmation consumes the transported receipt")
 check(sealed==0 and select(1,m.skybridge(force))==3,"Physical freight handoff completes")
+sealed=1
+check(not m.deliver(player) and sealed==1,
+  "A duplicate consignment must not deliver an already completed project")
 local function relay(name,power)
   return {planet={name=name},find_entities_filtered=function()
     return {{valid=true,energy=power}}

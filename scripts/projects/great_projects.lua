@@ -9,14 +9,6 @@ local valid_crossings={
   umbra={"razi-umbra-belt-inner","razi-umbra-belt-outer"}
 }
 M.ark_weight=1000000
----@class RaziGreatProjectsRecord
----@field belts table<string, boolean>
----@field pending table<integer, table>
----@field skybridge table
----@field archive_recovered integer?
----@field ark boolean?
----@field ark_name string?
-
 ---@return table<integer, RaziGreatProjectsRecord>?
 local function records()
   return storage and storage.razi_great_projects
@@ -127,14 +119,15 @@ local function lanes(force)
   return catapult.snapshot(force)
 end
 function M.skybridge(force)
-  local past=store(force)
-  if past and past.skybridge and past.skybridge.complete then
-    return 3,3,{options={},chosen=past.skybridge,installed=true,
+  local state=store(force)
+  local chosen=state and state.skybridge
+  if chosen and chosen.complete then
+    return 3,3,{options={},chosen=chosen,installed=true,
       missing=false,transport_unverified=true}
   end
   local snapshot=lanes(force)
   if not (snapshot.installed and snapshot.enabled) then
-    return 0,3,{missing=true}
+    return 0,3,{options={},chosen=chosen,missing=true}
   end
   local names=native_catapults()
   local options={}
@@ -146,8 +139,6 @@ function M.skybridge(force)
     end
   end
   table.sort(options,function(a,b)return a.id<b.id end)
-  local state=store(force)
-  local chosen=state and state.skybridge
   local paired=#options>0
   local signed=chosen and chosen.from and chosen.to
   local delivered=signed and chosen.delivered
@@ -168,15 +159,19 @@ function M.sign(player,source,target)
     and source and target and source~=target) then return false end
   if current_planet(player)~=source then return false end
   local state=store(player.force).skybridge
-  if state.complete or state.from then return false end
-  local _,_,status=M.skybridge(player.force)
-  local accepted=false
-  for _,lane in ipairs(status.options or {}) do
-    if lane.source==source and lane.target==target then
-      accepted=true break
+  if state.complete then return false end
+  if state.from or state.to then
+    if state.from~=source or state.to~=target then return false end
+  else
+    local _,_,status=M.skybridge(player.force)
+    local accepted=false
+    for _,lane in ipairs(status.options or {}) do
+      if lane.source==source and lane.target==target then
+        accepted=true break
+      end
     end
+    if not accepted then return false end
   end
-  if not accepted then return false end
   local inv=player.get_main_inventory()
   if not inv or inv.get_item_count("processing-unit")<20
     or not inv.can_insert{name="razi-skybridge-consignment",count=1}
@@ -191,6 +186,7 @@ end
 function M.deliver(player)
   if not (player and player.valid and player.character) then return false end
   local state=store(player.force).skybridge
+  if state.complete then return false end
   if not (state.to and current_planet(player)==state.to) then return false end
   local inv=player.get_main_inventory()
   if not inv or inv.get_item_count("razi-skybridge-consignment")<1 then
