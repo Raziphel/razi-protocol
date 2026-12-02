@@ -26,7 +26,7 @@ See [Releases in the README](README.md#releases):
 ## Before a release
 
 1. Land big changes, such as new chapters, compatibility modules or reworks of progression or the starmap, in `dev` at least a day before the release pull request. After that, merge fixes only.
-2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. Run both checks on that exact commit.
+2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. Run both checks on that exact commit. The release job itself waits for `Load` on the merge commit in `main` and does not publish when it fails.
 3. Load a hotfix that goes straight into `main` on an existing save before merging it. A pull request from `main` into `dev` brings the release commits back.
 
 ## Where a file goes
