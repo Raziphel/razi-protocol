@@ -45,9 +45,10 @@ local recipes = count(data.raw.recipe)
 if tile_effects > tile_effect_limit then
 	problems[#problems + 1] = "tile effects: " .. tile_effects .. " of " .. tile_effect_limit
 end
--- recipes: ids are 16 bit
-if recipes > 65535 then
-	problems[#problems + 1] = "recipes: " .. recipes .. " of 65535"
+-- recipe ids are 16 bit; fail well before the engine limit
+local recipe_error = 55000
+if recipes >= recipe_error then
+	problems[#problems + 1] = "recipes: " .. recipes .. ", the check fails from " .. recipe_error .. " (engine limit 65535)"
 end
 
 -- Every visible route end with zero pull leaves platforms without a stopping point.

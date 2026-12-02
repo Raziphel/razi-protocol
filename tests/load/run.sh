@@ -125,7 +125,7 @@ failed=0
 summary=""
 names=$check_names
 run_level() {
-  local level="$1" dir="$work/run-$1" step started code
+  local level="$1" dir="$work/run-$1" step started code check_line recipes
   rm -rf "$dir"; mkdir -p "$dir/config" || return 1
   py mods.py link --lock "$work/mods.lock" --dir "$work/mods-cache" --out "$dir/mods" ${razi[@]+"${razi[@]}"} --extra "$here/check-mod" > /dev/null || return 1
   py mod_settings.py write "$dir/mods/mod-settings.dat" --game "$game" "razi-difficulty-preset=$level" || return 1
@@ -164,7 +164,12 @@ run_level() {
     echo "ok   $level log"
     summary="$summary| $level | log | ok | $(( $(date +%s) - started )) s |"$'\n'
   fi
-  grep -h "razi-load-check:" "$dir/create.txt" | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1
+  check_line=$(grep -h "razi-load-check:" "$dir/create.txt" | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1)
+  echo "$check_line"
+  recipes=$(printf '%s\n' "$check_line" | sed -n 's/.*recipes \([0-9][0-9]*\) of 65535.*/\1/p')
+  if [ -n "$recipes" ] && [ "$recipes" -ge 50000 ]; then
+    echo "::warning title=recipes ($level)::$recipes recipes, the load check fails from 55000 (engine limit 65535)"
+  fi
   if [ "$names" -eq 1 ]; then
     names=0
     run_names "$level" || return 1
