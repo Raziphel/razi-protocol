@@ -17,6 +17,8 @@ optional mod removes its buildings, items, fluids, and research; machines using 
   Platforms on this route may encounter fewer huge asteroids in an existing save.
 - Nauvis–Eneas now uses the level-one starter asteroid profile. Existing platforms on this route may encounter fewer
   medium asteroids; its 8,000 km length stays the same.
+- With curated space routes disabled, the Solaris and Nyxaris approaches to Aegis are now added when their endpoints
+  exist. Existing saves can use these connections to reach the Aegis gate.
 - With Lithium Battery's default 75/s speed, Promethium belts, underground belts, and splitters now run at 120/s to
   match the loader and Tenebris copy. A player-selected 90/s speed stays unchanged.
 - Mineral water from sand takes 60 sand per 100 instead of 50.

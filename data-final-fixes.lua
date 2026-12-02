@@ -214,9 +214,9 @@ require("prototypes.world.asteroids.parked_chunks").data_final_fixes()
 -- Reprofile the final surviving RP3 connections, including both Razi belts,
 -- before route tooltips and quality-asteroid carrier conversion inspect them.
 require("prototypes.world.asteroids.more_asteroids_integration").data_final_fixes()
--- Huge asteroids only where railguns are within reach (route level 9), whoever added them; on orbits also the big
--- ones of Razi More Asteroids below level 6. After every route and orbit spawn table, before the route tooltips and
--- the quality carriers read them.
+-- Gate huge asteroids below route level 9 and across the LithiumBattery Crucible path before railgun research;
+-- on orbits also gate the big Razi More Asteroids asteroids below level 6. Run after all spawn tables, before the
+-- route tooltips and quality carriers read them.
 require("prototypes.world.asteroids.huge_asteroid_gate").data_final_fixes()
 
 require("prototypes.world.routes.route_icons").data_final_fixes()

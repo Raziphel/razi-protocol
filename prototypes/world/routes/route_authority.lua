@@ -191,6 +191,47 @@ local function dedupe(routes,check)
   return removed
 end
 
+local function has_pair(routes,a,b)
+  local wanted=pair(a,b)
+  for _,route in pairs(routes) do
+    if route.from and route.to and pair(route.from,route.to)==wanted then
+      return true
+    end
+  end
+  return false
+end
+
+local function ensure_route(routes,from,to,km,hazard)
+  if not exists(from) or not exists(to) or has_pair(routes,from,to) then return end
+  if pair(from,to)==pair("muluna","sye-calidus")
+    and has_pair(routes,"nauvis","muluna") then return end
+  local name="razi-curated-"..from.."-"..to
+  if routes[name] then return end
+  local a,b=member[from],member[to]
+  -- Without two known same-system owners, a default arc would loop
+  -- around Calidus rather than connect these actual relocated endpoints.
+  local line=not (a and b) or a~=b or a=="calidus"
+    or a=="solaris" or a=="nyxaris" or a=="vibrant" or a=="vespera"
+    or a=="umbra" or a=="beetlejuice"
+  local selected=reconcile.selected_curve and reconcile.selected_curve(from,to)
+  local shape=selected and "arc" or (line and "line" or "arc")
+  local origin=not line and reconcile.regional_origin
+    and reconcile.regional_origin(from,to,shape) or nil
+  data:extend({icons.assign({
+    type="space-connection",name=name,from=from,to=to,
+    length=km,shape=shape,origin=origin,
+    asteroid_spawn_definitions=profiles.create(hazard)
+  },hazard)})
+end
+
+local function ensure_aegis_approaches(routes)
+  for _,spec in ipairs(side_routes) do
+    if spec[4]=="aegis_approach" then
+      ensure_route(routes,spec[1],spec[2],spec[3],spec[4])
+    end
+  end
+end
+
 function M.data_final_fixes()
   local routes=data.raw["space-connection"]
   if not routes then return 0 end
@@ -205,48 +246,20 @@ function M.data_final_fixes()
   end
   local setting=settings and settings.startup
     and settings.startup["razi-curated-space-routes"]
-  if setting and setting.value==false then return forbidden end
+  if setting and setting.value==false then
+    ensure_aegis_approaches(routes)
+    return forbidden
+  end
   local approved=approved_pairs()
   -- Sources can register a planet after the earlier route reconciliation.
   -- Ensure every present, approved endpoint still gets its planned connection.
   -- The only intentional exception is a redundant Muluna hub chord once the
   -- real Nauvis/Muluna moon connection already exists.
-  local function has_pair(a,b)
-    local wanted=pair(a,b)
-    for _,route in pairs(routes) do
-      if route.from and route.to and pair(route.from,route.to)==wanted then
-        return true
-      end
-    end
-    return false
-  end
-  local function ensure_route(from,to,km,hazard)
-    if not exists(from) or not exists(to) or has_pair(from,to) then return end
-    if pair(from,to)==pair("muluna","sye-calidus")
-      and has_pair("nauvis","muluna") then return end
-    local name="razi-curated-"..from.."-"..to
-    if routes[name] then return end
-    local a,b=member[from],member[to]
-    -- Without two known same-system owners, a default arc would loop
-    -- around Calidus rather than connect these actual relocated endpoints.
-    local line=not (a and b) or a~=b or a=="calidus"
-      or a=="solaris" or a=="nyxaris" or a=="vibrant" or a=="vespera"
-      or a=="umbra" or a=="beetlejuice"
-    local selected=reconcile.selected_curve and reconcile.selected_curve(from,to)
-    local shape=selected and "arc" or (line and "line" or "arc")
-    local origin=not line and reconcile.regional_origin
-      and reconcile.regional_origin(from,to,shape) or nil
-    data:extend({icons.assign({
-      type="space-connection",name=name,from=from,to=to,
-      length=km,shape=shape,origin=origin,
-      asteroid_spawn_definitions=profiles.create(hazard)
-    },hazard)})
-  end
   for _,spec in ipairs(reconcile.specifications or {}) do
-    ensure_route(spec[1],spec[2],spec[3],spec[4])
+    ensure_route(routes,spec[1],spec[2],spec[3],spec[4])
   end
   for _,spec in ipairs(side_routes) do
-    ensure_route(spec[1],spec[2],spec[3],spec[4])
+    ensure_route(routes,spec[1],spec[2],spec[3],spec[4])
   end
 
   -- An author's old route to an optional planet may carry exclusive custom

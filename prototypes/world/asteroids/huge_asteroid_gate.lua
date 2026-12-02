@@ -12,8 +12,10 @@
 -- asteroids circle Vulcanus and Gleba (level 2). Its big and huge asteroids are removed from an orbit below the levels
 -- its routes use (big 6, huge 9), with the same difficulty scale. Orbits of other mods keep what their authors gave
 -- them.
--- With LithiumBattery, Razi's railgun is behind Crucible; remove huge
--- asteroids from the required Umbra-to-Crucible path until that research.
+-- LithiumBattery/prototypes/tweaks.lua:15 puts railgun behind foundation;
+-- prototypes/compatibility/planet-crucible/late_technology_gate.lua:23 puts
+-- foundation behind Crucible.
+-- Remove huge asteroids from that required path until the railgun research.
 local levels = require("lib.difficulty.asteroids")
 local difficulty = require("lib.difficulty.presets")
 

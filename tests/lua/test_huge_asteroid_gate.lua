@@ -47,7 +47,7 @@ local function setup(level, options)
 		startup["razi-difficulty-preset"] = {value = level}
 		startup["razi-asteroid-difficulty-scale"] = {value = "balanced"}
 	end
-		rawset(_G, "settings", {startup = startup})
+	rawset(_G, "settings", {startup = startup})
 	rawset(_G, "mods", options.lithium and {LithiumBattery = "8.2.3"} or {})
 	shared = {
 		{type = "entity", asteroid = "huge-carbonic-asteroid", spawn_points = points(0.1, 0.5, 0.9)},

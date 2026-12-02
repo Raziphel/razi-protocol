@@ -40,6 +40,9 @@ rawset(_G, "data", {raw = {['space-connection'] = {
 	deep = {from = "secretas", to = "solar-system-edge", length = 155000},
 	aegis = {from = "sye-solaris", to = "calidus-bellicos-stargate-calidus", length = 112000},
 	deep_internal = {from = "skewer_shattered_planet", to = "skewer_lost_beyond", length = 20000},
+	oort = {from = "oort-cloud", to = "sol", length = 20000},
+	black_hole = {from = "black-hole-approach", to = "black-hole", length = 20000},
+	shattered = {from = "shattered-planet", to = "skewer_shattered_planet", length = 20000},
 	external = {icon = external_icon, icon_size = 128},
 	layered = {icons = external_layers}
 }}})
@@ -64,6 +67,10 @@ check(routes.aegis.icon == route_icons.icons.interstellar,
 	"The Aegis approach should use catalog system ownership")
 check(routes.deep_internal.icon == route_icons.icons.deep_space,
 	"A route between Deep Space locations should use the deep-space icon")
+for _,name in ipairs({"oort","black_hole","shattered"}) do
+	check(routes[name].icon==route_icons.icons.deep_space,
+		"Deep Space route should use the deep-space icon: "..name)
+end
 check(routes.planetary.icon_size == 64, "Route icon_size does not match the PNG")
 check(routes.external.icon == external_icon and routes.external.icon_size == 128,
 	"Existing external icon metadata was overwritten")
