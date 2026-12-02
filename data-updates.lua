@@ -12,8 +12,6 @@ require("prototypes.fixes.PlanetAthos.bzcarbon_diamond_cycle").data_updates()
 require("prototypes.fixes.PlanetAthos.athos_cycle_guard").repair()
 require("prototypes.compatibility.science-tab.science_tab").data_updates()
 require("prototypes.fixes.common.k2so_tweaks").data_updates()
--- Rigor Module reads machine categories in its data-final-fixes, before Muluna creates this one.
-require("prototypes.fixes.Krastorio2-spaced-out.muluna_data_category").data_updates()
 -- Module Category Defaults reads its list of ordinary categories in its own data-final-fixes.
 require("prototypes.fixes.Voidcraft.module_category_defaults").data_updates()
 
