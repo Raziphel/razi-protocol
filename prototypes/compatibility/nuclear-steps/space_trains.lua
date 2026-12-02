@@ -1,25 +1,14 @@
 local M = {}
 
--- Nuclear Steps 0.4.1 lets rails and trains onto space platforms only on its heavy foundation: it clears their surface
--- conditions and adds a tile_buildability_rules check for forbid_space_train (data-updates/rail-network-in-space.lua:29-61),
--- and gives that layer to space-platform-foundation only (:22-27). Platform tiles from other mods (Muluna, Rabbasca) get
--- the layer here too. Clearing the conditions also drops gravity >= 1, which kept trains off Cerys; Cerys relaxes gravity
--- for cars, tanks and spidertrons but not trains (prototypes/override-final/entity.lua:35-46), so trains get their own
+-- Nuclear Steps lets rails and trains onto space platforms only on its heavy foundation: it clears their surface
+-- conditions and adds a tile_buildability_rules check for forbid_space_train (data-updates/rail-network-in-space.lua).
+-- Since 0.4.3 it gives that layer to the platform tiles of every mod (mod-compatibility/automatic.lua) and to the tiles
+-- of the cerys-tiles subgroup (mod-compatibility/cerys-moon-of-fulgora.lua). Tiles a player lays on Cerys (concrete,
+-- landfill, artificial soils) are not in that subgroup and still take rails, so trains get their own
 -- cerys-ambient-radiation < 400 condition: Cerys has 400 (prototypes/planet/planet.lua:56), other worlds 10, and Nulla
 -- 320, which puts it under the Cerys machine limit of 300 (common.lua:11; nulla/prototypes/compat/cerys-ambient-radiation.lua:34)
--- but must keep its trains. The ±0.4 area of the rule is left as Nuclear Steps wrote it.
+-- but must keep its trains.
 local TRAIN_RADIATION_MAX = 399
-
-local item_types = {
-	"item",
-	"tool",
-	"capsule",
-	"module",
-	"ammo",
-	"item-with-entity-data",
-	"rail-planner",
-	"repair-tool",
-}
 
 local entity_types = {
 	"locomotive",
@@ -64,33 +53,6 @@ local function has_forbid_space_train_rule(rules)
 	return false
 end
 
-local function add_foundation_layer()
-	local processed_tiles = {}
-
-	for _, item_type in ipairs(item_types) do
-		for _, item in pairs(data.raw[item_type] or {}) do
-			local placement = item.place_as_tile
-			local condition = placement and placement.condition
-			if placement and placement.invert == true and condition and condition.layers
-				and condition.layers.empty_space == true then
-				local tile_name = placement.result
-				if tile_name and not processed_tiles[tile_name] then
-					processed_tiles[tile_name] = true
-					local tile = data.raw.tile and data.raw.tile[tile_name]
-					if tile then
-						if tile.collision_mask == nil then
-							note("tile " .. tile_name .. " has the default collision mask, left as is")
-						elseif tile.collision_mask.layers and tile.collision_mask.layers.forbid_space_train ~= true then
-							tile.collision_mask.layers.forbid_space_train = true
-							note("tile " .. tile_name .. " forbids trains without heavy foundation")
-						end
-					end
-				end
-			end
-		end
-	end
-end
-
 local function keep_trains_off_cerys()
 	if not (data.raw["surface-property"] and data.raw["surface-property"]["cerys-ambient-radiation"]) then
 		return
@@ -123,7 +85,6 @@ function M.data_final_fixes()
 		return
 	end
 
-	add_foundation_layer()
 	keep_trains_off_cerys()
 end
 
