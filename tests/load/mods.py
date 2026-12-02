@@ -12,7 +12,8 @@
 
 resolve follows the dependencies of info.json (required, "~" and "+", recursively; "?" and "!" are off) to the newest
 portal release built for the game's major.minor version. A "+" dependency without such a release is left out with a
-warning, as the game loads without it; a required one fails. With --pool the mods come from zips in those folders instead
+warning, as the game loads without it; a required one fails. So is a "+" dependency of another mod that is incompatible
+("!") with a mod of the set: the game does not load both. With --pool the mods come from zips in those folders instead
 of the portal (newest of each name), which needs no account. The lock file lists name, version and sha1 of every mod; a
 cache keyed by its hash downloads nothing when no version changed.
 
@@ -180,29 +181,6 @@ def cmd_resolve(args):
     with open(args.info) as file:
         info = json.load(file)
     source = Pool(args.pool) if args.pool else Portal(args.game)
-    # A "+" dependency is optional to the game ("optional but recommended"), so one without a release for the game
-    # is left out with a warning; a missing mod fails only when something requires it.
-    chosen, missing, required = {}, set(), set()
-
-    def walk(wave):
-        while wave:
-            # one wave at a time so the portal can be asked in parallel
-            with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-                found = dict(zip(sorted(wave), pool.map(source.newest, sorted(wave))))
-            wave = set()
-            for name, release in found.items():
-                if release is None:
-                    missing.add(name)
-                    continue
-                chosen[name] = release
-                for prefix, dependency, _, _ in dependencies_of({"dependencies": release["dependencies"]}):
-                    if prefix in ("!", "?", "(?)") or dependency in BUILTIN or (args.required_only and prefix == "+"):
-                        continue
-                    if prefix != "+":
-                        required.add(dependency)
-                    if dependency not in chosen and dependency not in missing:
-                        wave.add(dependency)
-
     optional = set(args.optional_mod or [])
     if args.optional_mods:
         with open(args.optional_mods) as file:
@@ -210,23 +188,71 @@ def cmd_resolve(args):
                 name = line.strip()
                 if name and not name.startswith("#"):
                     optional.add(name)
-    roots = set()
+    asked = {name for name in optional if name not in BUILTIN}
+    # A "+" dependency is optional to the game ("optional but recommended"), so one without a release for the game
+    # is left out with a warning; a missing mod fails only when something requires it.
+    roots, root_required = set(asked), set(asked)
     for prefix, name, _, _ in dependencies_of(info):
         if prefix not in ("!", "?", "(?)") and name not in BUILTIN and not (args.required_only and prefix == "+"):
             roots.add(name)
             if prefix != "+":
-                required.add(name)
-    asked = {name for name in optional if name not in BUILTIN}
-    roots.update(asked)
-    required.update(asked)
-    walk(roots)
-    needed = set(chosen)
-    extra = {name for name in args.extra_mod or [] if name not in chosen}
-    required.update(extra)
-    walk(extra)
+                root_required.add(name)
+
+    def closure(excluded):
+        chosen, missing, required = {}, set(), set(root_required)
+
+        def walk(wave):
+            while wave:
+                # one wave at a time so the portal can be asked in parallel
+                with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+                    found = dict(zip(sorted(wave), pool.map(source.newest, sorted(wave))))
+                wave = set()
+                for name, release in found.items():
+                    if release is None:
+                        missing.add(name)
+                        continue
+                    chosen[name] = release
+                    for prefix, dependency, _, _ in dependencies_of({"dependencies": release["dependencies"]}):
+                        if prefix in ("!", "?", "(?)") or dependency in BUILTIN or (args.required_only and prefix == "+"):
+                            continue
+                        if prefix != "+":
+                            required.add(dependency)
+                        elif dependency in excluded:
+                            continue
+                        if dependency not in chosen and dependency not in missing:
+                            wave.add(dependency)
+
+        walk(set(roots))
+        needed = set(chosen)
+        extra = {name for name in args.extra_mod or [] if name not in chosen}
+        required.update(extra)
+        walk(extra)
+        return chosen, missing, required, needed
+
+    def conflict(chosen, required):
+        """A recommended mod of another mod that cannot be loaded with the rest, and the mod it conflicts with."""
+        pairs = [(name, other) for name in sorted(chosen)
+                 for prefix, other, _, _ in dependencies_of({"dependencies": chosen[name]["dependencies"]})
+                 if prefix == "!" and other in chosen]
+        pairs += [(name, info["name"]) for prefix, name, _, _ in dependencies_of(info) if prefix == "!" and name in chosen]
+        for declaring, other in pairs:
+            for name, against in ((declaring, other), (other, declaring)):
+                if name in chosen and name not in roots and name not in required:
+                    return name, against
+        return None
+
+    excluded = {}
+    while True:
+        chosen, missing, required, needed = closure(excluded)
+        found = conflict(chosen, required)
+        if found is None:
+            break
+        excluded[found[0]] = found[1]
     for name in chosen:
         if name not in needed:
             chosen[name]["extra"] = True
+    for name in sorted(excluded):
+        sys.stderr.write("warning: the recommended %s is incompatible with %s, left out\n" % (name, excluded[name]))
     if missing & required:
         fail("no release for game %s of: %s" % (args.game, ", ".join(sorted(missing & required))))
     for name in sorted(missing):
