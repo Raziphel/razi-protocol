@@ -65,14 +65,19 @@ function M.data_final_fixes()
 				name = recipe_name,
 				categories = { "chemistry" },
 				energy_required = 2,
+				-- Fifty sand per 100 mineral water keeps the matter round trip below break-even even with free water:
+				-- 1.17 matter -> 10 sand (Krastorio2/prototypes/updates/generate-matter-recipes.lua:154-159), so 50 sand
+				-- cost 5.85 matter, and 100 mineral water gives back 5 matter (kr-kr-mineral-water-to-matter).
 				ingredients = {
 					{ type = "fluid", name = "water", amount = 100 },
-					{ type = "item", name = "kr-sand", amount = 2 },
+					{ type = "item", name = "kr-sand", amount = 50 },
 				},
 				results = { { type = "fluid", name = "kr-mineral-water", amount = 100 } },
 				main_product = "kr-mineral-water",
 				enabled = false,
-				allow_productivity = true,
+				-- Base productivity of a machine applies even without allow_productivity (balance/common/water_loop.lua).
+				allow_productivity = false,
+				maximum_productivity = 0,
 				auto_recycle = false,
 				localised_name = { "fluid-name.kr-mineral-water" },
 				subgroup = mineral_water.subgroup,
