@@ -384,6 +384,8 @@ require("prototypes.balance.Krastorio2.biomass_fuel").data_final_fixes()
 -- Nuclear Steps: rails and trains stay off Cerys, also on tiles a player lays there. After every pass that adds trains
 -- (the YIR rolling stock among them).
 require("prototypes.compatibility.nuclear-steps.space_trains").data_final_fixes()
+-- Minimalist Rails copies the vanilla rails before Nuclear Steps adds the Cerys condition.
+require("prototypes.fixes.common.variant_surface_conditions").sync_minimal_rails()
 
 -- Planetaris Dyes: dyeing 5 stone walls makes 5 colored walls, not 10.
 require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
