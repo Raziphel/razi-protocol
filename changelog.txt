@@ -1,4 +1,63 @@
 ---------------------------------------------------------------------------------------------------
+Version: 3.6.1
+Date: 2026-12-02
+  Bugfixes:
+    - [asteroids] quality asteroids no longer crash the game on a route; the danger level loaded the route length module inside an event
+---------------------------------------------------------------------------------------------------
+Version: 3.6.0
+Date: 2026-12-02
+  Info:
+    - [foliax] in an existing save the Foliax technologies that now wait for a later chapter leave the research queue, and the one in research loses the progress of its current level; their researched levels stay
+  Features:
+    - a Route length setting scales the travel length of space routes: Easy 75%, Nightmare 125%, Normal and Hard unchanged; asteroid danger and route icons keep the old lengths
+    - [bz] zircon from sand, graphite from coke and mineral water from water and sand; zirconia and graphite research follow sand and coke
+    - [compat] the startup setting "BZ: leave other recipes alone" keeps the BZ mods off vanilla, Space Age, Krastorio 2 and other mods' recipes, for a save that started without BZ
+    - [deps] razi recommends Belt Visualizer, Bottleneck Lite, Chemistry group, Filter Helper, GUI Unifier, Milestones, Module Inserter Simplified, Mining Patch Planner, P.U.M.P., Pipe Visualizer and Resource Monitor; Factory Planner and FNEI are optional
+    - [deps] recommend Sun heat and cooling, Reinforced Wall, Promethium Belts (speed pinned to 120) and Heavy Trucks Autopilot; twelve pack mods and the YIR add-ons become optional; ArcanyxContainment and logistics-insights are incompatible; seven optional mods without Razi code are dropped
+    - [difficulty] /razi-research-price shows the research price multiplier of the save and lets an admin set it to a number or back to the Razi level
+    - [migration] turning off an optional mod such as BZ or Lignumis in a running game says in the chat what the save lost and that recipes may have changed
+    - [tests] the load check fails from 90 % of an engine limit and on four rules of the finished prototypes; E.A.R.S. machines take the crafting categories their machines got after the copy
+    - [ui] RenaiTransportation keeps throwers only for the six base inserters and gets a tab of its own; throwers of other inserters lose their recipe and item, built ones keep working, and the thrower, ramp, cannon, train and zipline subgroups move from Logistics and Combat to the new tab
+    - [ui] the inserters of Logistics get rows by power source and reach: burner and steam, electric, long, heat, lubricant
+    - [world] Nauvis no longer generates zircon, graphite, mineral water, Imersite and ESI lead when their replacements are installed; Imersite moves to Fulgora
+  Balancing:
+    - [foliax] Foliax belts run at 60/s and drop their +12 bulk inserter capacity, robot, weapon, quality, military, promethium and research productivity technologies wait for their chapter, the Foliax silo is built only on Foliax and the Arcane Infuser stops at epic and leaves science packs alone
+    - [foliax] the Foliax armor battery holds 150 MJ instead of 600 MJ and its solar panel gives 192 kW instead of 300 kW, like their Krastorio 2 counterparts of the same size
+  Bugfixes:
+    - [aai-loaders] a loader faster than every K2 tier (the Promethium loader at the pinned 120/s) takes power from the fastest K2 loader
+    - [balance] sand recipes for mineral water and zircon no longer make matter from nothing
+    - [balance] UMR production machines lose their base productivity, so recycling and matter conversions stop making items from nothing; the UMR labs keep theirs
+    - [compat] asteroid crushing keeps its products with BZ Tin and BZ Carbon
+    - [compat] drop the Muluna data category stopgap for Rigor Module, which skips unknown categories since 2.0.1; razi asks for Rigor Module 2.0.1 or newer when it is installed
+    - [compat] five visible items of other mods that nothing makes are hidden while they have no source
+    - [compat] Krastorio 2 loaders that aai-loaders had switched off for lack of lubricant work again when aai-loaders is removed
+    - [compat] Nuclear Steps handles platform tiles itself, razi keeps trains off Cerys only
+    - [compat] optical fibre is crafted by hand and in assemblers again; Iridescent Industry left it to the red voidworks alone, about 265 technologies after the combinators, beacons and the K2 advanced lab that need it
+    - [compat] razi stays far below the 65 535 recipe limit: generator recipes that can never run and the disabled white-hole cycles are removed, and an item gets one arcane infusion recipe for all quality steps
+    - [compat] Renai throwers and Tenebris copies that nothing makes are hidden
+    - [compat] the E.A.R.S. copies of Rabbasca take the final surface conditions of their machines, so the Gaia-only machines of Exotic Space Industries, the Arcanyx voidworks and the Krastorio 2 greenhouse no longer stand where the machine cannot
+    - [compat] the Exotic Space Industries big turbine capped at 200 MW burns steam for the power it gives, not for 400 MW
+    - [compat] with BZ Lead, the metallic asteroid crushing that keeps iron is shown again (Crushing Industry hides it)
+    - [compat] with BZ Tin, Fulgora scrap gives tin ore
+    - [compat] with BZ Tin, Water separation and the water recipe of Krastorio 2 follow their research again; BZ Tin switched them as if they were alloy separation of its own
+    - [deps] aai-industry becomes optional, as it changes vanilla recipes in a running save
+    - [deps] Abacayba, Yuoki Industries Railway, Fulgora Replicators, Shield Projector, Aircraft and Vehicle Wagon 2 are optional again, so a new install loads about 40% less graphics and fits more graphics cards
+    - [deps] side worlds and gameplay mods are optional again (248k Redux, Exotic Space Industries, OMNI, Rocket-Silo Construction, Eneas, Nuclear Steps, Solar Halo, Shchierbin, Terra Palus, Quality Asteroids Expanded, AAI Signal Transmission, Auto Deconstruct, Assembler Group, Frozeta: Nuclear Winter and the rocket turrets MK1-MK4), Queue To Front and Advanced Target Priorities are recommended, Heavy Trucks: Autopilot is dropped
+    - [deps] the six BZ mods and Lignumis are optional again, so updating razi no longer rewrites recipes and ores of a running game; the portal description lists them as optional overhauls for a new game
+    - [difficulty] a save keeps a research price its player chose, the level price comes back only where the Exotic Space Industries fork left 1 in a save it took over or updated
+    - [foliax] the Arcane Infuser takes the ordinary parts Ribbonia researches with again, only science packs stay out
+    - [gates] Foliax discovery again comes before Vibrant and Vespera like the other worlds of Solaris and Nyxaris; a pack recipe enabled from the start no longer makes a world look already required
+    - [load] upgrade.sh resolves relative paths from the caller's folder, like run.sh
+    - [locale] distinct ru names for the three collisions of the optional load: ESI ingot recipes take their deep-ingot names, alchemy-khemia brimstone extraction names its fluid, ESI deep mining follows its en name
+    - [locale] the Exotic Space Industries gate and steam power technology get names apart from the vanilla gate and steam power, which no longer get other names from aai-industry
+    - [locale] the Exotic Space Industries steam inserters become steam age inserters and its deep drill gets a Russian name of its own, apart from those of Lignumis
+    - [migration] Uranium mining counts as researched again after BZ is turned off when Uranium processing is researched, so drills on uranium ore do not stop
+    - [tests] the load check counts loot, fixed recipes and shortcuts as item sources; the accepted unobtainable items are grouped by verdict
+    - [umr] the UMR heavy production plant keeps its own crafting categories instead of every category of the game, so its +200 % productivity no longer makes items from nothing through matter conversion and recycling
+    - [usnr] aperture control no longer synthesizes items that razi or other mods took out of the game: hidden items, the Tenebris copies outside the kept list, the AAI loaders replaced by K2 and the extra assembling machines 4
+    - [welcome] the startup chat is not cleared once the intro is over, so a hint other mods print at its end, like the Smart Inserters one, stays
+    - [world] existing saves stop generating the moved resources in new Nauvis chunks, and Fulgora gets Imersite
+---------------------------------------------------------------------------------------------------
 Version: 3.5.0
 Date: 2026-12-01
   Features:
