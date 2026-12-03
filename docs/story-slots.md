@@ -217,7 +217,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-title]` | `warp-drive` | quest name in the list and the dossier heading; chapter `deepworks` | quest opens with research `warp-drive-engine`, after quests `omega-components` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `zero-point` | quest name in the list and the dossier heading; chapter `deepworks` | quest opens with research `zero-point-energy-engine-core`, after quests `omega-components` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `antimatter-production` | quest name in the list and the dossier heading; chapter `deepworks` | quest opens with research `antimatter-produktion`, after quests `antimatter` | 60 |
-| story-quests.cfg `[razi-story-quest-title]` | `transceiver` | quest name in the list and the dossier heading; chapter `deepworks` | quest opens with research `kr-intergalactic-transceiver`, after quests `stable-singularity` | 60 |
+| story-quests.cfg `[razi-story-quest-title]` | `transceiver` | quest name in the list and the dossier heading; chapter `deepworks` | quest opens with research `razi-intergalactic-transceiver-signal`, after quests `stable-singularity` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `fragment-1` | quest name in the list and the dossier heading; chapter `echoes` | quest opens with research `uranium-processing`, after quests `nuclear-power` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `fragment-2` | quest name in the list and the dossier heading; chapter `echoes` | quest opens with research `processing-unit`, after quests `moshine` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `fragment-3` | quest name in the list and the dossier heading; chapter `echoes` | quest opens with research `processing-unit`, after quests `fulgora` | 60 |
@@ -451,7 +451,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest]` | `warp-drive` | quest dossier, story block; chapter `deepworks` | quest opens with research `warp-drive-engine`, after quests `omega-components` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `zero-point` | quest dossier, story block; chapter `deepworks` | quest opens with research `zero-point-energy-engine-core`, after quests `omega-components` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `antimatter-production` | quest dossier, story block; chapter `deepworks` | quest opens with research `antimatter-produktion`, after quests `antimatter` | 900 |
-| story-quests.cfg `[razi-story-quest]` | `transceiver` | quest dossier, story block; chapter `deepworks` | quest opens with research `kr-intergalactic-transceiver`, after quests `stable-singularity` | 900 |
+| story-quests.cfg `[razi-story-quest]` | `transceiver` | quest dossier, story block; chapter `deepworks` | quest opens with research `razi-intergalactic-transceiver-signal`, after quests `stable-singularity` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `fragment-1` | quest dossier, story block; chapter `echoes` | quest opens with research `uranium-processing`, after quests `nuclear-power` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `fragment-2` | quest dossier, story block; chapter `echoes` | quest opens with research `processing-unit`, after quests `moshine` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `fragment-3` | quest dossier, story block; chapter `echoes` | quest opens with research `processing-unit`, after quests `fulgora` | 900 |
@@ -685,7 +685,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-tip]` | `warp-drive` | quest dossier, field note; chapter `deepworks` | quest opens with research `warp-drive-engine`, after quests `omega-components` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `zero-point` | quest dossier, field note; chapter `deepworks` | quest opens with research `zero-point-energy-engine-core`, after quests `omega-components` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `antimatter-production` | quest dossier, field note; chapter `deepworks` | quest opens with research `antimatter-produktion`, after quests `antimatter` | 400 |
-| story-quests.cfg `[razi-story-quest-tip]` | `transceiver` | quest dossier, field note; chapter `deepworks` | quest opens with research `kr-intergalactic-transceiver`, after quests `stable-singularity` | 400 |
+| story-quests.cfg `[razi-story-quest-tip]` | `transceiver` | quest dossier, field note; chapter `deepworks` | quest opens with research `razi-intergalactic-transceiver-signal`, after quests `stable-singularity` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `fragment-1` | quest dossier, field note; chapter `echoes` | quest opens with research `uranium-processing`, after quests `nuclear-power` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `fragment-2` | quest dossier, field note; chapter `echoes` | quest opens with research `processing-unit`, after quests `moshine` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `fragment-3` | quest dossier, field note; chapter `echoes` | quest opens with research `processing-unit`, after quests `fulgora` | 400 |

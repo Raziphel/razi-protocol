@@ -12,6 +12,9 @@ a value changed by the player stays in place.
 
 - The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
   utility, and military science research. Already researched technologies stay researched.
+- The intergalactic transceiver signal now requires the research that unlocks its parts, including Foliax's
+  promethium chunks. The Journal asks to build and charge the transceiver instead of researching the signal. An
+  activated transceiver in an existing save still opens the signal.
 - Outer Frontier Mastery now requires research for a laboratory that accepts its Beetlejuice and Umbra cards. With
   Corrundum installed, this is Pressure laboratory research; if that lab is absent, another installed lab that accepts
   all of the research packs is used when available. Completed technologies stay researched; an unfinished mastery may

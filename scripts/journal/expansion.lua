@@ -115,7 +115,7 @@ return {
   {id="warp-drive",chapter="deepworks",tech="warp-drive-engine",requires={"omega-components"}},
   {id="zero-point",chapter="deepworks",tech="zero-point-energy-engine-core",requires={"omega-components"}},
   {id="antimatter-production",chapter="deepworks",tech="antimatter-produktion",requires={"antimatter"}},
-  {id="transceiver",chapter="deepworks",tech="kr-intergalactic-transceiver",requires={"stable-singularity"}},
+  {id="transceiver",chapter="deepworks",tech="razi-intergalactic-transceiver-signal",requires={"stable-singularity"}},
   {id="fragment-1",chapter="echoes",tech="uranium-processing",requires={"nuclear-power"},story_only=true},
   {id="fragment-2",chapter="echoes",tech="processing-unit",requires={"moshine"},story_only=true},
   {id="fragment-3",chapter="echoes",tech="processing-unit",requires={"fulgora"},story_only=true},
