@@ -21,7 +21,13 @@ function lava_from_stone.data_final_fixes()
 	local recipes = data.raw.recipe or {}
 	local ske_stone = recipes.ske_stone
 	local ingredients = ske_stone and ske_stone.ingredients
-	local lava = ingredients and ingredients[2]
+	local lava
+	for _, ingredient in ipairs(ingredients or {}) do
+		if (ingredient.type or "item") == "fluid" and ingredient.name == "lava" then
+			lava = ingredient
+			break
+		end
+	end
 	if ske_stone and ingredients and lava
 		and recipe_matches.matches(ske_stone, ske_ingredients, stone_result) then
 		lava.amount = 500

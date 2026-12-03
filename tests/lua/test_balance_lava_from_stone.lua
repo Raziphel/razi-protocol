@@ -63,4 +63,16 @@ check(raw.recipe["lava-from-stone"].maximum_productivity == 0
 	and raw.recipe["linox-recipe_stone-extraction"].maximum_productivity == 0,
 	"Unchanged Athos and Linox recipes are still capped")
 
+support.level("normal", "closed")
+recipes = fixture()
+recipes.ske_stone.ingredients = {
+	{ type = "fluid", name = "lava", amount = 5 },
+	{ type = "fluid", name = "water", amount = 25 },
+}
+raw = support.install(recipes)
+loops.data_final_fixes()
+check(raw.recipe.ske_stone.ingredients[1].name == "lava" and raw.recipe.ske_stone.ingredients[1].amount == 500
+	and raw.recipe.ske_stone.ingredients[2].name == "water" and raw.recipe.ske_stone.ingredients[2].amount == 25,
+	"Skewer's lava amount is found by name when ingredient order changes")
+
 print("test_balance_lava_from_stone: ok")
