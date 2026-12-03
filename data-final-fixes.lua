@@ -354,6 +354,8 @@ require("prototypes.balance.foliax.arcane_infusion").data_final_fixes()
 -- Generator recipes that can never run, and one arcane infusion recipe per item: the recipe ids are 16 bit. After the
 -- repairs and the merged items, before the loops and the research copies, which read recipes and their effects.
 require("prototypes.compatibility.common.recipe_limit").data_final_fixes()
+-- Identical asteroid-smoke copies use the metallic prototypes; keep this after every pass that can add prototypes.
+require("prototypes.compatibility.common.smoke_limit").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.power_caps").data_final_fixes()
 require("prototypes.compatibility.exotic-space-industries-razi.power_caps").data_final_fixes()
 require("prototypes.compatibility.VehicleWagon2.winch").data_final_fixes()
