@@ -39,6 +39,8 @@ a value changed by the player stays in place.
   stall on an item of another quality in the recycler.
 - With Recipe loops set to Closed or Strict, BZ Silicon's Maraxsis silica recipe no longer gains productivity, and
   its silica-to-matter recipe produces 0.45 matter instead of 0.65.
+- With Recipe loops set to Closed or Strict and BZ Zirconium installed, converting zircon to matter yields 5 instead of
+  6. Existing conversion lines may produce less matter.
 - With Recipe loops set to Closed or Strict and BZ Carbon installed, its synthetic diamond recipe no longer gains
   productivity.
 - With Recipe loops set to Closed or Strict, Secretas's Solid fuel liquefaction returns 75 heavy oil on Closed and
