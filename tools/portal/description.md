@@ -127,7 +127,7 @@ Before the last shipment you keep a powered radar in each of the seven systems, 
 
 ![The Quests, Projects and Systems views of the Journal](https://assets-mod.factorio.com/assets/ecac2c815226fab622595b40021033d997298357.png)
 
-Open it with **Ctrl + Shift + J**. It shows what you have done and what comes next.
+Default shortcut: **Ctrl + Shift + J**. You can change it in Settings → Controls → Mods.
 
 **Quests** track research, exploration and construction by chapter, and you can pin one to the screen. **Projects** show the goals above with their progress. **Systems** shows information from supported mods, such as Planet Express and Nexus. If you would rather not see what is ahead, turn on Hide future discoveries.
 

@@ -143,6 +143,21 @@ end
 
 local extra,missing,placeholder_mismatches,markup_mismatches={},{},{},{}
 
+for _,path in ipairs({
+  "locale/en/razi_journal_interface.cfg",
+  "locale/en/razi_story_off.cfg",
+  "locale/en/razi_welcome.cfg",
+  "locale/en/settings.cfg",
+  "locale/ru/razi_journal_interface.cfg",
+  "locale/ru/razi_story_off.cfg",
+  "locale/ru/settings.cfg"
+}) do
+  local text=read(path)
+  check(not text:find("Ctrl+Shift+J",1,true),path.." has a hard-coded journal shortcut")
+  check(text:find("__CONTROL__razi-journal-toggle__",1,true),
+    path.." must use the configurable journal control")
+end
+
 for key,entry in pairs(russian) do
   if not english[key] and not is_russian_only(entry) then extra[#extra+1]=key end
 end
