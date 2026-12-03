@@ -418,18 +418,56 @@ class FetchTests(TestCase):
 
 
 class FormerRecommendedTests(TestCase):
+    # Current recommendations excluded from the removal notice because they only provide UI, visuals,
+    # or patches to other mods' prototypes rather than save content of their own.
+    NO_SAVED_CONTENT = {
+        "secretas-orbit-patch",
+        "celestial-weather-additions-updated",
+        "science-tab",
+        "Cold_biters_K2_compatibility",
+        "Explosive_biters_K2_compatibility",
+        "Toxic_biters_K2_compatibility",
+        "visible-planets",
+        "kr-air-purifier-helper-updated",
+        "RateCalculator",
+        "what-items-do-i-have",
+        "belt-visualizer",
+        "BottleneckLite",
+        "FilterHelper",
+        "GUI_Unifyer",
+        "Milestones",
+        "ModuleInserterSimplified",
+        "mining-patch-planner",
+        "pump",
+        "PipeVisualizer-2-1-Support",
+        "dqol-resource-monitor",
+        "Mined-Inserters-Dont-Leave-Items",
+        "BarrelFluidIcons",
+        "dynamic_platform_lighting",
+        "QueueToFrontSE",
+        "advanced_target_priorities",
+    }
+
     def test_list_matches_the_removed_mod_notice_watch_list(self):
         root = Path(__file__).resolve().parents[2]
         source = (root / "scripts/migration/removed_mods.lua").read_text()
         watched_table = re.search(r"M\.watched\s*=\s*\{(.*?)\n\}", source, re.DOTALL)
         self.assertIsNotNone(watched_table)
-        expected = set(re.findall(r'"([^"]+)"', watched_table.group(1)))
-        actual = {
+        watched = set(re.findall(r'"([^"]+)"', watched_table.group(1)))
+        former_recommended = {
             line.strip()
             for line in (Path(__file__).with_name("former-recommended.txt")).read_text().splitlines()
             if line.strip() and not line.lstrip().startswith("#")
         }
-        self.assertSetEqual(expected, actual)
+        dependencies = json.loads((root / "info.json").read_text())["dependencies"]
+        current_recommended = {
+            dependency[2:].split(" >=", 1)[0]
+            for dependency in dependencies
+            if dependency.startswith("+ ")
+        }
+        self.assertLessEqual(self.NO_SAVED_CONTENT, current_recommended)
+        expected = former_recommended | (current_recommended - self.NO_SAVED_CONTENT)
+        self.assertSetEqual(expected, watched)
 
 
 class OptionalListTests(TestCase):
