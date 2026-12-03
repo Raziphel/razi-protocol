@@ -82,8 +82,12 @@ end
 
 log("razi-load-check: " .. table.concat(counts, ", ") .. ", labs " .. count(data.raw.lab) .. ", routes " .. checked_routes)
 
-for _, problem in ipairs(require("invariants").check(data.raw, require("exceptions"), mods)) do
+local check_problems, unused_exceptions = require("invariants").check(data.raw, require("exceptions"), mods)
+for _, problem in ipairs(check_problems) do
 	problems[#problems + 1] = problem
+end
+if #unused_exceptions > 0 then
+	log("razi-load-check: unused exceptions " .. table.concat(unused_exceptions, ", "))
 end
 
 if mods["Smart_Inserters"] then

@@ -224,6 +224,11 @@ run_level() {
     [ -n "$map_in" ] && check_source=ticks
     check_line=$(grep -h "razi-load-check:" "$dir/$check_source.txt" | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1)
     echo "$check_line"
+    unused_line=$(grep -h "razi-load-check: unused exceptions " "$dir/$check_source.txt" \
+      | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1)
+    if [ -n "$unused_line" ]; then
+      echo "::notice title=unused check-mod exceptions ($level)::$unused_line"
+    fi
     recipes=$(printf '%s\n' "$check_line" | sed -n 's/.*recipes \([0-9][0-9]*\) of 65535.*/\1/p')
     if [ -n "$recipes" ] && [ "$recipes" -ge 50000 ]; then
       echo "::warning title=recipes ($level)::$recipes recipes, the load check fails from 55000 (engine limit 65535)"

@@ -65,16 +65,38 @@ check(#problems == 0, "an accepted item is skipped")
 -- K3: copies keep the lists of their originals and may add their own.
 raw = {
 	["assembling-machine"] = {
-		plant = { name = "plant", crafting_categories = { "a", "b" },
+		plant = { name = "plant", crafting_categories = { "a", "b" }, crafting_speed = 2,
 			surface_conditions = { { property = "pressure", min = 10 } } },
 		["harene-infused-plant"] = { name = "harene-infused-plant", crafting_categories = { "a", "own" },
+			crafting_speed = 2,
 			surface_conditions = { { property = "pressure", min = 10 }, { property = "harene", min = 1 } } },
 		["bioluminescent-plant"] = { name = "bioluminescent-plant", crafting_categories = { "a", "b" },
+			crafting_speed = 3,
 			surface_conditions = { { property = "pressure", min = 3000 } } },
+		extra = { name = "extra", crafting_categories = { "a", "b" } },
+		["harene-infused-extra"] = { name = "harene-infused-extra", crafting_categories = { "a", "b", "own" } },
+		speed = { name = "speed", crafting_speed = 1 },
+		["harene-infused-speed"] = { name = "harene-infused-speed", crafting_speed = 2 },
+		umr_crafting_entity = { name = "umr_crafting_entity", effect_receiver = { base_effect = { productivity = 0.5 } } },
+		["bioluminescent-umr_crafting_entity"] = {
+			name = "bioluminescent-umr_crafting_entity", effect_receiver = { base_effect = { productivity = 1 } },
+		},
 	},
 	lab = {
 		lab = { name = "lab", inputs = { "red" }, surface_conditions = { { property = "gravity", min = 1 } } },
 		["harene-infused-lab"] = { name = "harene-infused-lab", inputs = { "red" } },
+	},
+	beacon = {
+		["ribbonia-beacon"] = { name = "ribbonia-beacon", distribution_effectivity = 2 },
+		["harene-infused-ribbonia-beacon"] = {
+			name = "harene-infused-ribbonia-beacon", distribution_effectivity = 3,
+		},
+	},
+	["rocket-silo"] = {
+		silo = { name = "silo", crafting_speed = 1 },
+		["bioluminescent-silo"] = { name = "bioluminescent-silo", crafting_speed = 2 },
+		oversped = { name = "oversped", crafting_speed = 1 },
+		["bioluminescent-oversped"] = { name = "bioluminescent-oversped", crafting_speed = 3 },
 	},
 	recipe = {
 		plant = recipe("plant", {}, { "plant" }),
@@ -85,13 +107,31 @@ raw = {
 problems = {}
 invariants.copies(raw, {}, problems)
 table.sort(problems)
-check(#problems == 2, "two copies lack something: " .. table.concat(problems, " | "))
-check(problems[1] == "assembling-machine harene-infused-plant has another crafting_categories than plant: lacks b",
+check(#problems == 7, "copy differences are found: " .. table.concat(problems, " | "))
+check(contains(problems,
+	"assembling-machine harene-infused-plant has another crafting_categories than plant: lacks b"),
 	"a missing category is named")
-check(problems[2] == "lab harene-infused-lab has another surface_conditions than lab: lacks gravity 1..-",
+check(contains(problems, "harene-infused-extra has another crafting_categories than extra: adds own"),
+	"an extra category is named")
+check(contains(problems, "harene-infused-speed has another crafting_speed than speed"),
+	"a changed Razi-scaled speed is found")
+check(contains(problems,
+	"harene-infused-ribbonia-beacon has another distribution_effectivity than ribbonia-beacon"),
+	"a changed beacon effectivity is found")
+check(contains(problems,
+	"bioluminescent-umr_crafting_entity has another effect_receiver.base_effect than umr_crafting_entity"),
+	"a changed base effect is found")
+check(contains(problems, "bioluminescent-oversped has another crafting_speed than oversped"),
+	"an invalid bioluminescent speed multiplier is found")
+check(contains(problems, "lab harene-infused-lab has another surface_conditions than lab: lacks gravity 1..-"),
 	"a lost surface condition is named")
 problems = {}
 invariants.copies(raw, { ["harene-infused-plant.crafting_categories"] = "accepted",
+	["harene-infused-extra.crafting_categories"] = "accepted",
+	["harene-infused-speed.crafting_speed"] = "accepted",
+	["harene-infused-ribbonia-beacon.distribution_effectivity"] = "accepted",
+	["bioluminescent-umr_crafting_entity.effect_receiver.base_effect"] = "accepted",
+	["bioluminescent-oversped.crafting_speed"] = "accepted",
 	["harene-infused-lab.surface_conditions"] = "accepted" }, problems)
 check(#problems == 0, "accepted copies are skipped")
 
@@ -154,5 +194,37 @@ check(contains(problems, "item locked is visible") and contains(problems, "item 
 problems = {}
 invariants.unobtainable(raw, { locked = "accepted", trophy = "accepted" }, problems)
 check(#problems == 0, "accepted items are skipped")
+
+-- Accepted check-mod findings are used; stale entries are returned for a notice, never as a problem.
+local exception_raw = {
+	item = {
+		circuit = item("circuit"), plate = item("plate"), cable = item("cable"), wafer = item("wafer"),
+		lost = item("lost"),
+	},
+	recipe = {
+		circuit = recipe("circuit", { "plate", "cable" }, { "circuit" }),
+		["circuit-from-wafer"] = recipe("circuit-from-wafer", { "wafer" }, { "circuit" }),
+		["circuit-recycling"] = recipe("circuit-recycling", { "circuit" }, { "wafer" }, { category = "recycling" }),
+		plate = recipe("plate", {}, { "plate" }),
+		cable = recipe("cable", {}, { "cable" }),
+		wafer = recipe("wafer", {}, { "wafer" }),
+	},
+	["assembling-machine"] = {
+		plant = { name = "plant", crafting_categories = { "a", "b" } },
+		["harene-infused-plant"] = { name = "harene-infused-plant", crafting_categories = { "a" } },
+	},
+}
+local exception_problems, unused = invariants.check(exception_raw, {
+	recycling = { circuit = "accepted", obsolete = "stale" },
+	copies = {
+		["harene-infused-plant.crafting_categories"] = "accepted",
+		["harene-infused-gone.crafting_categories"] = "stale",
+	},
+	unobtainable = { lost = "accepted", obsolete = "stale" },
+}, {})
+check(#exception_problems == 0, "accepted exceptions do not fail check-mod")
+check(type(unused) == "table" and #unused == 3, "unused exceptions are returned")
+check(contains(unused, "recycling.obsolete") and contains(unused, "copies.harene-infused-gone.crafting_categories")
+	and contains(unused, "unobtainable.obsolete"), "unused exceptions identify their group and name")
 
 print("test_load_check_invariants: ok")

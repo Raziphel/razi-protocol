@@ -33,12 +33,33 @@ return {
 		},
 		{
 			reason = "Rabbasca's recipe hijacks explosives-recycling; it remains accepted on open resource loops and is "
-				.. "reduced to a quarter of the vanilla sulfur and coal return on closed loops",
+				.. "reduced to a quarter of the vanilla sulfur and coal return on closed loops (07-F4)",
 			names = { "explosives" },
 		},
 	}),
-	-- "<copy>.<field>": a copy that may lack something of its original in that field
-	copies = by_name({}),
+	-- "<copy>.<field>": a known copy difference not fixed by this test step
+	copies = by_name({
+		{
+			reason = "04-F1: xy removes organic from the original after these copies are made; "
+				.. "keep the extra category accepted until its separate fix",
+			names = {
+				"harene-infused-electrochemical-plant.crafting_categories",
+				"bioluminescent-electrochemical-plant.crafting_categories",
+			},
+		},
+		{
+			reason = "04-F3: xy changes these originals after the Rabbasca copies are made; "
+				.. "speed synchronization was deferred",
+			names = {
+				"harene-infused-kr-advanced-chemical-plant.crafting_speed",
+				"harene-infused-electrochemical-plant.crafting_speed",
+			},
+		},
+		{
+			reason = "01-F1: keep the existing Tenebris speed on this copy; the confirmed save decision does not lower it",
+			names = { "bioluminescent-kr-advanced-chemical-plant.crafting_speed" },
+		},
+	}),
 	-- item names: visible items that no unlockable recipe makes
 	unobtainable = by_name({
 		{
