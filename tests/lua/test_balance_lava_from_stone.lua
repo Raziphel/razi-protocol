@@ -31,14 +31,28 @@ local function fixture()
 	}
 end
 
-support.gate(loops, fixture, function(raw)
-	return raw.recipe.ske_stone.ingredients[2].amount == 500
-		and raw.recipe.ske_stone.maximum_productivity == 0
-		and raw.recipe["lava-from-stone"].maximum_productivity == 0
-		and raw.recipe["linox-recipe_stone-extraction"].maximum_productivity == 0
-end)
+local rows = {
+	{ preset = "easy", saved = "closed", lava = 5 },
+	{ preset = "custom", saved = "open", lava = 5 },
+	{ preset = "normal", saved = "open", lava = 5 },
+	{ preset = "normal", saved = "closed", lava = 500, cap = 0 },
+	{ preset = "hard", saved = "closed", lava = 500, cap = 0, quality = false },
+	{ preset = "nightmare", saved = "closed", lava = 500, cap = 0, quality = false },
+	{ preset = "custom", saved = "closed", lava = 500, cap = 0 },
+	{ preset = "custom", saved = "strict", lava = 500, cap = 0, quality = false },
+	{ preset = "easy", saved = "strict", lava = 500, cap = 0, quality = false },
+}
+for _, row in ipairs(rows) do
+	support.level(row.preset, row.saved)
+	local raw = support.install(fixture())
+	loops.data_final_fixes()
+	local recipe = raw.recipe.ske_stone
+	check(recipe.ingredients[2].amount == row.lava and recipe.maximum_productivity == row.cap
+		and recipe.allow_quality == row.quality,
+		row.preset .. " with " .. row.saved .. ": wrong lava amount, productivity cap, or quality setting")
+end
 
-support.level("normal", "closed")
+support.level("hard", "closed")
 local recipes = fixture()
 recipes.ske_stone.results[1].amount = 49
 local raw = support.install(recipes)

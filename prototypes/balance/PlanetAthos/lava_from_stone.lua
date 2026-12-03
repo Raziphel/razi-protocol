@@ -44,4 +44,16 @@ function lava_from_stone.data_final_fixes()
 	end
 end
 
+function lava_from_stone.strict_data_final_fixes()
+	local recipes = data.raw.recipe or {}
+	local ske_stone = recipes.ske_stone
+	if recipe_matches.matches(ske_stone, {
+		{ type = "fluid", name = "water", amount = 25 },
+		{ type = "fluid", name = "lava", amount = 500 },
+	}, stone_result) and ske_stone.maximum_productivity == 0 and ske_stone.allow_quality == nil then
+		ske_stone.allow_quality = false
+		log("razi-protocol: ske_stone does not accept quality")
+	end
+end
+
 return lava_from_stone

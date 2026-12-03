@@ -17,6 +17,7 @@ local entries = {
 	{ level = "closed", run = require("prototypes.balance.plasma_crafter.fluoroketone_catalyst").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.common.catalysts").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.PlanetAthos.lava_from_stone").data_final_fixes },
+	{ level = "strict", run = require("prototypes.balance.PlanetAthos.lava_from_stone").strict_data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.tenebris-prime.sulfur_from_acid").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.tenebris-prime.sulfur_from_acid").close_acid_loop_data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.secretas.solid_fuel_liquefaction").data_final_fixes },

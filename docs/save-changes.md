@@ -26,7 +26,8 @@ a value changed by the player stays in place.
   match the loader and Tenebris copy. A player-selected 90/s speed stays unchanged.
 - Mineral water from sand takes 60 sand per 100 instead of 50.
 - With Recipe loops set to Closed or Strict, Skewer's Lava cooling recipe takes 500 lava instead of 5, and
-  stone-to-lava recipes no longer gain productivity. Existing Skewer stone lines may need more lava to keep running.
+  stone-to-lava recipes no longer gain productivity. On Strict, Lava cooling no longer accepts quality modules.
+  Existing Skewer stone lines may need more lava to keep running.
 - With Recipe loops set to Closed or Strict, Tenebris's Sulfur crystallization takes 400 acid per sulfur, and
   Corrundum's Sulfur combustion no longer gains productivity. Existing lines may produce less sulfur.
 - With Recipe loops set to Closed or Strict, Igrys's Magic Glass recycling returns 1.25 stone and no Krastorio 2 glass.
