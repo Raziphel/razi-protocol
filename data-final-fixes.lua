@@ -370,6 +370,8 @@ require("prototypes.balance.umrFixed.base_productivity").data_final_fixes()
 
 -- Recipe loops, as the level of razi-resource-loops decides: after the repairs, which they see in their final state.
 require("prototypes.balance.resource_loops").data_final_fixes()
+-- BZ Zirconium sorting uses one input item; run after loop caps so both fixes apply together.
+require("prototypes.compatibility.bzzirconium.sorting_single_input").data_final_fixes()
 
 -- Muluna's barrels open with the technology of their fluid, not all at once with its trigger technology. After the loops,
 -- which hide the technologies they empty (the barrels must not move to a hidden one), and after the Muluna pass that
