@@ -163,8 +163,9 @@ For a hotfix, open a PR into `main` and apply the `hotfix` label before merging.
 
 After a release, [.github/workflows/main-into-dev.yml](.github/workflows/main-into-dev.yml) opens a pull request from `main` into `dev`; merge it with a merge commit.
 
-- Commit messages, and pull request titles when squash merging, are [conventional commits](https://www.conventionalcommits.org/); the subject becomes the changelog line as it is written. `feat:` is a minor release; `fix:`, `balance:`, `compat:`, `gui:`, `graphics:`, `sound:`, `locale:`, `perf:` and `control:` are patch releases; a breaking change is a major one. `ci:`, `docs:`, `chore:`, `test:` and `refactor:` release nothing.
-- Do not edit the version in `info.json` or `changelog.txt` by hand, and do not upload zips to the portal: CI does both.
+- The changelog is written for players in [release-notes.txt](release-notes.txt), in the release pull request from `dev` to `main`; the release puts it under the new version, adds the changes of the mod list (mods required, recommended, optional, incompatible or removed since the last release, under their portal titles) and empties the file. An empty file falls back to the commit subjects.
+- Commit messages, and pull request titles when squash merging, are [conventional commits](https://www.conventionalcommits.org/). `feat:` is a minor release; `fix:`, `balance:`, `compat:`, `gui:`, `graphics:`, `sound:`, `locale:`, `perf:` and `control:` are patch releases; a breaking change is a major one. `ci:`, `docs:`, `chore:`, `test:` and `refactor:` release nothing.
+- Do not edit the version in `info.json` or the sections of `changelog.txt` by hand, and do not upload zips to the portal: CI does both.
 - Files that stay out of the zip are marked `export-ignore` in [.gitattributes](.gitattributes).
 - The portal page (title, summary, description, tags) comes from [tools/portal/](tools/portal/): edit it there and run `gh workflow run portal.yml`.
 
