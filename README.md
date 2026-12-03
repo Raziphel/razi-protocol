@@ -1,31 +1,16 @@
 # Razi Protocol
 
-Razi Protocol is a large progression, compatibility, and starmap overhaul for *Factorio: Space Age* built around a huge Krastorio 2 Spaced Out modpack. Its goal is simple: turn a massive pile of excellent planet mods into one coherent campaign.
-
-Instead of leaving every planet on its own island, Razi Protocol rebuilds the run into a chaptered, multi-system expedition with cleaner discovery flow, system milestone cards, routed enemy themes, better map structure, and a longer late-game path into the intergalactic transceiver finale. When Nexus is installed, its black-hole and Sol content becomes an additional Deep Space branch.
-
-## Why It Exists
-
-Big Space Age planet packs are fun, but they also tend to suffer from the same problems:
-
-- Too many disconnected discovery technologies.
-- Too many duplicate or overlapping routes on the starmap.
-- Too many late researches that ask for walls of unrelated science packs.
-- Too many endgame add-ons fighting over the same progression space.
-- Too many optional enemy and compatibility mods that do not naturally land where they make thematic sense.
-
-Razi Protocol is the layer that turns that chaos into an intentional galaxy route.
+Razi Protocol changes research progression, space routes, crafting, and compatibility for *Factorio: Space Age* with Krastorio 2 Spaced Out. It organizes supported maps into seven star systems, an Aegis and Bellicos expedition, and a Deep Space endgame. Nexus and nexus-bosses are required.
 
 ## What It Changes
 
-- Rebuilds the starmap into named progression chapters: Calidus, Solaris, Nyxaris, Vibrant, Beetlejuice, and Deep Space, with the Aegis/Bellicos pulsar expedition south of Solaris and Nyxaris, reached from the Slip Streams of both.
-- Adds system discovery technologies for the major custom systems.
-- Adds system tech cards so later progression can ask for chapter mastery instead of giant science-pack soups.
-- Rehomes many planets so they sit in a cleaner route and unlock order.
-- Integrates optional Eneas support plus Linox, Muria, and Shchierbin directly into the intended campaign flow.
-- Cleans up a large amount of route clutter from source mods that were not designed around one shared starmap.
-- Reworks endgame flow around the solar-system edge and intergalactic transceiver, with an expanded black-hole route when optional Nexus is installed.
-- Replaces Nexus omega-science clutter with a more readable Deep Space card-driven endgame when Nexus is present.
+- Groups supported maps into Calidus, Solaris, Nyxaris, Vibrant, Vespera, Beetlejuice, and Umbra. Aegis and Bellicos form a separate expedition; Deep Space is the endgame system.
+- Adds discovery technologies and eight system tech cards.
+- Places supported planets and their research in the related system progression.
+- Adds routes between systems and sets their asteroid danger and route conditions.
+- Reworks the endgame around the solar-system edge and the Krastorio 2 intergalactic transceiver. Required Nexus content includes the black-hole route, Oort Cloud, and Sol.
+- Replaces Nexus omega-science progression with Deep Space card progression.
+- Integrates Eneas support plus Linox, Muria, and Shchierbin into the system progression.
 - Routes optional custom enemy mods onto planets that fit their theme, while suppressing default biter noise where appropriate.
 - Places optional 248k Redux in the chapters: its fission, fusion and gravitation stages need the Solaris, Vibrant and Deep Space cards, its purifier works only on Nauvis, its roboports stay off space platforms and its white hole no longer duplicates items.
 - Places optional Exotic Space Industries (the exotic-space-industries-razi fork) in the chapters: its computer, advanced, quantum and exotic ages need the Solaris, Vibrant, Beetlejuice and Deep Space cards, Gaia is a side trip of Vibrant from Fulgora, its power buildings stay within the power of their chapter, and pack gold and lead plates melt into its molten metal.
@@ -39,82 +24,58 @@ Razi Protocol is the layer that turns that chaos into an intentional galaxy rout
 - Adds Vehicles & Infrastructure as a dedicated crafting tab to reduce early Logistics bloat.
 - Includes narrow compatibility fixes for K2SO enhancement/tweak mods, route assumptions, late prototype edge cases, and overlapping planet content.
 
-## Campaign Structure
+## Systems and Maps
 
-Razi Protocol treats the galaxy like a sequence of chapters instead of a flat bucket of planets.
+Worlds marked * use an optional or recommended mod.
 
-### Calidus
+- **Calidus:** Nauvis, Lignumis*, Muluna, Eneas*, Solar Halo*.
+- **Solaris:** Vulcanus, Castra Prime, Arig, Hyarion, Tellus, Corrundum, Igrys.
+- **Nyxaris:** Gleba, Moshine, Apia and Carnova, Panglia, Foliax, Velora, Rabbasca*, Terra Palus*, Pelagos*, Dea Dia*, Nuclear Steps*.
+- **Vibrant:** Fulgora, Cerys*, Ribbonia, Paracelsin, Khemia, Shchierbin*.
+- **Vespera:** Muria, Athos, Aquilo, Nulla, Rubia, Maraxsis, Balack.
+- **Beetlejuice:** Cubium, Linox, Secretas, Frozeta, Ferrum*.
+- **Umbra:** Tenebris, Crucible, Vesta, Carna, Arcanyx, Obsidiax, Abacayba*.
+- **Aegis and Bellicos:** the Aegis edges, the Warden, Bellicos.
+- **Deep Space:** Solar System Edge, Nexus, Shattered Planet, Black Hole, Oort Cloud, Sol, Skewer Shattered Planet*, Omni*.
 
-Calidus is the early foundation chapter. It covers the base Space Age setup and the first inner-system layer, including Muluna, optional Cerys, optional Eneas support, and the optional Lignumis start. This is where the pack establishes the first milestone card: Calidus Tech Card.
-
-### Aegis and Bellicos
-
-Aegis and Bellicos sit south of Solaris and Nyxaris. The Aegis survey research (`discovery-aegis-outer`) needs both first-frontier discoveries and opens the Aegis Frontier Gate; one route leads to it from each Slip Stream (112,000 km from Solaris, 118,000 km from Nyxaris). The routes and the links inside Aegis carry big asteroids but no huge ones, and the danger tops out at 8. The inner Aegis and Bellicos research needs the Beetlejuice discovery. The complete source route inside Aegis remains, and the far-side Bellicos stargate is removed. Lightweight and Pulsar Science still contribute to Deep Space mastery.
-
-### Solaris
-
-Solaris is the first major custom-system branch. It brings Castra Prime, Arig, Hyarion, Tellus, and Corrundum into a single connected route. This is where the campaign stops feeling like vanilla Space Age and starts feeling like a true multi-system pack.
-
-### Nyxaris
-
-Nyxaris is the shared mid-tier chapter. It groups Nyxaris, Apia Carnova, Moshine, and Panglia into one broader progression stage, and absorbs optional Dea Dia, Pelagos and Terra Palus progression when they are installed.
-
-### Vibrant
-
-Vibrant is the exotic science chapter. It holds Ribbonia, Paracelsin, Muria, Aquilo, Rubia, Maraxsis, and Shchierbin. It is the point where the campaign starts leaning into stranger science packs, more specialized planets, and stronger thematic enemy placements.
-
-### Beetlejuice
-
-Beetlejuice is the harsh outer-system chapter. It includes Cubium, Tenebris, Crucible, Vesta, Secretas, Frozeta, and the route toward the solar-system edge. Linox also lives here now as a later side branch, instead of remaining attached to Vulcanus or Solaris.
-
-### Deep Space
-
-Deep Space is the final chapter. Its required route culminates in the intergalactic transceiver chain. Optional Nexus expands that chapter through the black-hole approach, black hole, Oort Cloud, and Sol, while optional Void Processing can add another late branch.
+The Aegis survey opens after the Solaris and Nyxaris discoveries. A route from each system reaches the Aegis Frontier Gate. The required path continues through the outer systems to Deep Space.
 
 ## System Cards
 
-System cards are the backbone of the technology cleanup.
-
-Without Razi Protocol, late-game research in a giant planet pack often becomes unreadable because every technology demands huge walls of planet-specific science packs. Razi Protocol compresses earlier system mastery into milestone cards:
+The mod adds one card for each of the seven star systems and one for Deep Space:
 
 - Calidus Tech Card
 - Solaris Tech Card
 - Nyxaris Tech Card
 - Vibrant Tech Card
+- Vespera Tech Card
 - Beetlejuice Tech Card
+- Umbra Tech Card
 - Deep Space Tech Card
-
-That keeps the tree readable while still preserving the feeling that every chapter matters. You still have to conquer the system. You just do not have to stare at fifteen separate science icons every time you open the tech screen.
 
 ## Planet Integrations
 
-Several planets are not just "supported"; they are deliberately placed into the campaign.
+Selected integrations change planet placement or discovery progression:
 
 - Bellicos and Aegis retain their complete internal stargate, Warden, asteroid, and pulsar route, but enter the wider campaign from Solaris and Nyxaris. Their original direct Nauvis and Fulgora links are removed to avoid bypassing Razi Protocol's chapter structure.
 
 - Eneas stays an optional early Calidus moon branch when installed.
 - Lignumis is an optional start. With the Lignumis mod enabled, a new game starts on that wooden moon of Nauvis and reaches Nauvis with its wooden rocket; without it the game starts on Nauvis as before. Added to a running game, Lignumis keeps the players where they are: the moon opens with its discovery research (10 automation science), and green circuits take its circuit boards unless its startup setting "Enable telescopic circuit recipes" is off. Lignumis CF stays incompatible: it adds the wood and steam packs to every later research.
-- Every installed world is researched before the gateways of the next system, unless Planetary interdependence is Off: worlds of Solaris and Nyxaris (Igrys, Foliax, Velora, Rabbasca, Pelagos, Terra Palus) before Vibrant and Vespera, worlds of Vibrant and Vespera (Cerys, Khemia, Shchierbin, Athos, Nulla) before Beetlejuice and Umbra, worlds of Beetlejuice and Umbra (Ferrum, Carna, Arcanyx, Obsidiax) and Bellicos before Outer Frontier Mastery. Balack, Skewer Shattered, Rabbasca Underground, Eneas and Nexus stay off the required path.
-- Muria is integrated into the Vibrant chapter ahead of Aquilo.
+- Every installed world is researched before the gateways of the next system, unless Planetary interdependence is Off: worlds of Solaris and Nyxaris before Vibrant and Vespera, worlds of Vibrant and Vespera before Beetlejuice and Umbra, and worlds of Beetlejuice and Umbra before Outer Frontier Mastery. Balack, Skewer Shattered, Rabbasca Underground, and Eneas stay off the required path.
+- Muria is in Vespera, before Aquilo.
 - Shchierbin now branches from Paracelsin instead of hanging directly off the Vibrant slipstream.
 - Linox is moved into Beetlejuice as a later Cubium-side branch.
 
-These are not cosmetic placements only. Razi Protocol also adjusts their route assumptions, discovery placement, and nearby progression gates so the starmap and tech tree tell the same story.
+Discovery technologies and routes follow these system assignments.
 
-## Endgame Philosophy
+## Endgame
 
-Razi Protocol intentionally provides its own late-game structure.
-
-When Nexus is installed, Razi Protocol hides its omega-science clutter from normal play and swaps its role into a cleaner Deep Space card-driven progression. Without Nexus, the solar-system edge still leads into the transceiver singularity sequence without leaving a missing prerequisite.
-
-That singularity sequence is a major part of the pack identity:
+Nexus and nexus-bosses are required. Razi Protocol replaces Nexus omega-science progression with Deep Space card progression. The solar-system edge leads to the transceiver and the following technologies:
 
 - Intergalactic Singularity Theory
 - Intergalactic Singularity Test Fire
 - Stable Intergalactic Singularity
 - Intergalactic Signal Lock
-
-The result is a longer, cleaner, and more intentional endgame than simply unlocking the vanilla K2SO transceiver as soon as it appears.
 
 Optional Void Processing is still supported, but it is treated as a late Deep Space branch rather than mandatory core pack content.
 
@@ -159,7 +120,7 @@ Razi Protocol is not just a route mod. It is also a cleanup layer for a very bus
 It includes targeted fixes for:
 
 - K2SO transceiver and endgame flow
-- Optional Nexus omega-science replacement
+- Nexus research integration
 - Science Tab grouping and lab input behavior
 - Vehicles & Infrastructure crafting cleanup
 - `xy-k2so-enhancements-nulls-fork`
@@ -171,44 +132,11 @@ It includes targeted fixes for:
 
 The philosophy is to patch at the seam, not to rename every source mod into something new.
 
-## Main Content Stack
+## Required and Optional Mods
 
-Razi Protocol is designed for a large content pack, not a tiny minimalist setup.
+Nexus and nexus-bosses are required for the Deep Space progression. Other required and optional mods are listed in `info.json`. Entries marked `+` are recommended; entries marked `?` are optional. Dea Dia, Pelagos, Lignumis, Eneas, and other supported optional maps are included only when their mods are enabled.
 
-Core content in the intended experience includes:
-
-- RAZI Library
-- Razi More Asteroids
-- Razi Rocket Reusability
-- Krastorio2 Spaced Out
-- PlanetsLib
-- Muluna
-- Linox
-- Shchierbin
-- Muria
-- Dea Dia (optional)
-- Corrundum
-- Apia
-- Moshine
-- Panglia
-- Pelagos (optional)
-- Tenebris Prime
-- Secretas
-- Maraxsis
-- Rubia
-- Cubium
-- Nexus (optional)
-- Vesta
-- Castra Prime
-- Crucible
-- Ribbonia
-- Paracelsin
-
-Dea Dia and Pelagos are supported when those mods are installed. Other optional supported branches include Nexus, Lignumis, Solar Halo, Nuclear Steps, Celestial Weather and its additions, Eneas, Cerys, Void Processing, a range of enemy packs, and a variety of quality-of-life and compatibility helpers listed in `info.json`.
-
-With Nuclear Steps, rails and trains on a space platform need its heavy foundation on every platform tile, Muluna's and Rabbasca's included, and they stay off Cerys as without it.
-
-Recommended mods are the `+` entries in `info.json` (the Dependencies tab on the portal): the game offers them, nothing breaks without them.
+With Nuclear Steps, rails and trains on space platforms need heavy foundation on every platform tile and cannot be placed on Cerys.
 
 ## Modpack Guidance
 

@@ -4,7 +4,7 @@
   "title": "Razi Protocol",
   "author": "Raziphel",
   "homepage": "https://github.com/Raziphel/razi-protocol",
-  "description": "A Space Age progression overhaul for huge K2SO planet packs, with custom system tech cards, rebuilt planet discovery, enemy routing, and a longer deep-space endgame across multiple star systems.\n\nSee the README for the full overview, compatibility notes, and credits.",
+  "description": "A progression and starmap overhaul for Factorio: Space Age and Krastorio 2 Spaced Out. It organizes supported maps into Calidus, Solaris, Nyxaris, Vibrant, Vespera, Beetlejuice, and Umbra, plus the Aegis and Bellicos expedition and Deep Space. Nexus and nexus-bosses are required.\n\nSee the mod portal page for the map list, system cards, and compatibility: https://mods.factorio.com/mod/razi-protocol.",
   "factorio_version": "2.1",
   "dependencies": [
     "base >= 2.1.25",
