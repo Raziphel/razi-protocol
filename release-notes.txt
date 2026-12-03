@@ -1,0 +1,6 @@
+# The changelog of the next release, for players. CI puts it under the new version in changelog.txt, adds the changes
+# of the mod list from info.json and empties this file back to these comment lines. An empty file falls back to the
+# commit subjects. Rules: contributing.md, "Commits and versions". Format: a category line (two spaces, a colon at the
+# end), then entries (four spaces and "- "), for example:
+#   Features:
+#     - Startup setting Route length: space routes are 75% as long on Easy.
