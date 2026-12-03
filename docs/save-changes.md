@@ -10,11 +10,6 @@ Existing saves keep their spoil-time modifier on the first update because Razi c
 has applied a value to a new map, later difficulty changes update it only while the save still has Razi's last value;
 a value changed by the player stays in place.
 
-If a base stops after an update from 3.4 or 3.5, check the affected machines' recipes and crafting categories. For a
-save that started without BZ, the startup setting "BZ: leave other recipes alone" keeps BZ ores and recipes while BZ
-does not change recipes of the game, Krastorio 2, and other mods. Set it before loading the save. Turning off an
-optional mod removes its buildings, items, fluids, and research; machines using its recipes lose those recipes.
-
 - SLP solar orbits and Solar-Halo locations now use their research-gate levels for route danger and asteroid quality.
   Existing saves may show changed hints and asteroid quality on those solar routes.
 - With Lithium Battery, huge asteroids are removed from the required Umbra-to-Crucible route before railgun research.
@@ -41,6 +36,15 @@ optional mod removes its buildings, items, fluids, and research; machines using 
 - E.A.R.S. electrochemical plants no longer make organic recipes. Existing plants can stop if they were using one.
   E.A.R.S. Ribbonia beacons now have the same distribution effectivity as the balanced original.
 - Nexus 1.4.1 or newer is required. Update Nexus before loading a save; its current Paracelsin compatibility handles the renamed resource keys.
+- Chemistry tab is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
+- Lithium Battery is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
+
+## 3.6.0
+
+If a base stops after an update from 3.4 or 3.5, check the affected machines' recipes and crafting categories. For a
+save that started without BZ, the startup setting "BZ: leave other recipes alone" keeps BZ ores and recipes while BZ
+does not change recipes of the game, Krastorio 2, and other mods. Set it before loading the save. Turning off an
+optional mod removes its buildings, items, fluids, and research; machines using its recipes lose those recipes.
 
 ### Coming from 3.5
 
@@ -64,8 +68,6 @@ optional mod removes its buildings, items, fluids, and research; machines using 
 - 248k Redux, Exotic Space Industries, OMNI, Rocket-Silo Construction, Eneas, Nuclear Steps, Solar Halo, Shchierbin, Terra Palus, Quality Asteroids Expanded, AAI Signal Transmission, Auto Deconstruct, Assembler Group, Frozeta: Nuclear Winter, and the rocket turrets MK1–MK4 (upgraded-rocket-turrets) are optional now. They stay enabled in a save that already has them; a new installation does not enable them automatically.
 - `aai-industry` is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
 - Belt Visualizer, Bottleneck Lite, Chemistry tab, Filter Helper, GUI Unifier, Milestones, Module Inserter Simplified, Mining Patch Planner, P.U.M.P., Pipe Visualizer, Resource Monitor, Queue To Front, and Advanced Target Priorities are recommended information and planning mods. Sun heat and cooling, Reinforced Wall, and Promethium Belts add items or production content; Promethium Belts runs at 120 items per second. Updating Razi adds these recommendations.
-- Chemistry tab is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
-- Lithium Battery is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
 - Recipes that cannot run are removed, and Foliax infusion uses one recipe per item. Arcane Infuser selects that recipe automatically. A machine set to a removed recipe has no recipe.
 - ArcanyxContainment and logistics-insights are incompatible with Razi. Keep them disabled while Razi is enabled.
 
@@ -81,10 +83,16 @@ under Coming from 3.5. These add loaders, inserter controls, armor, information,
 Abacayba, Aircraft, Fulgora Replicators, Shield Projector, and `aai-industry` are optional now. They remain enabled in an existing
 save that already has them.
 
+The AAI loader conversion and Smart Inserters settings described under Coming from 3.3 also apply to saves from 3.4.
+
 ### Coming from 3.3
 
 The changes listed above also apply. Updating Razi adds 15 recommended mods that were not in 3.3, and the 16 listed under
 Coming from 3.5:
+
+Existing AAI loaders are converted to Krastorio 2 loaders, which need electricity. AAI's lubricant mode is disabled.
+
+Razi fixes Smart Inserters settings: reach follows inserter type, long inserters and their power use stay enabled, and belt chasing stays on. Range, diagonal and offset technologies are disabled.
 
 - Production and equipment: Mech Armor Expanded, Smart Inserters, and AAI Loaders.
 - Planets and moons: Cerys and Rabbasca.
