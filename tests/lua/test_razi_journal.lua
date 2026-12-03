@@ -25,6 +25,16 @@ for _,q in ipairs(defs.quests) do
     check(quest_ids[req],"Unregistered prerequisite "..req)
   end
 end
+for _,id in ipairs({"solaris-gate","nyxaris-gate"}) do
+  local gate=defs.by_id[id]
+  for _,required in ipairs({"production-science","utility-science","military-science"}) do
+    local found=false
+    for _,req in ipairs(gate.requires) do
+      if req==required then found=true break end
+    end
+    check(found,id.." must require "..required)
+  end
+end
 -- Industry missions are tied to existing optional research, not new
 -- recipe-count flags, planets or scripted completion conditions.
 for _,id in ipairs({"alliance-vesta-magnets","alliance-panglia-bond",
@@ -177,6 +187,9 @@ force.technologies["razi-network-umbra-pressure-frame"]=guarded
 local a=defs.by_id["solaris-gate"]
 local b=defs.by_id["nyxaris-gate"]
 force.technologies["space-science-pack"].researched=true
+for _,name in ipairs({"production-science-pack","utility-science-pack","military-science-pack"}) do
+  force.technologies[name].researched=true
+end
 check(M.state(force,a)=="active" and M.state(force,b)=="active",
   "Parallel opening worlds must never block each other")
 force.technologies["solaris-discovery"].researched=true
