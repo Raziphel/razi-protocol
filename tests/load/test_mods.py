@@ -22,6 +22,7 @@ mods = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(mods)
 CI_PATH = Path(__file__).with_name("ci.py")
 FIRST_ERROR_PATH = Path(__file__).with_name("first_error.py")
+RECIPE_WARNING_PATH = Path(__file__).with_name("recipe_warning.py")
 
 
 def load_helper(name, path):
@@ -559,6 +560,27 @@ class FirstErrorTests(TestCase):
             errors = self.first_error.first_errors([root])
         self.assertEqual(len(errors), 1)
         self.assertIn("Error while loading prototype", errors[0])
+
+
+class RecipeWarningTests(TestCase):
+    def setUp(self):
+        self.assertTrue(RECIPE_WARNING_PATH.is_file(), "tests/load/recipe_warning.py must parse check-mod counts")
+        self.warning = load_helper("load_recipe_warning", RECIPE_WARNING_PATH)
+
+    def test_warns_at_the_recipe_threshold_from_check_mod_output(self):
+        line = "razi-load-check: tile-effect 20 of 255, recipe 50000 of 65535, labs 12"
+        self.assertEqual(
+            self.warning.recipe_warning("normal", line),
+            "::warning title=recipes (normal)::50000 recipes, the load check fails from 55000 (engine limit 65535)",
+        )
+
+    def test_does_not_warn_below_the_recipe_threshold(self):
+        line = "razi-load-check: recipe 49999 of 65535, labs 12"
+        self.assertEqual(self.warning.recipe_warning("nightmare", line), "")
+
+    def test_does_not_parse_the_old_plural_output(self):
+        line = "razi-load-check: recipes 50000 of 65535, labs 12"
+        self.assertEqual(self.warning.recipe_warning("normal", line), "")
 
 
 if __name__ == "__main__":

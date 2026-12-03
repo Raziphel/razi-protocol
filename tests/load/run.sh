@@ -163,7 +163,7 @@ summary=""
 names=$check_names
 map_written=0
 run_level() {
-  local level="$1" dir="$work/run-$1" step started code check_line recipes
+  local level="$1" dir="$work/run-$1" step started code check_line recipe_warning
   rm -rf "$dir"; mkdir -p "$dir/config" || return 1
   check_mod_arg=()
   [ "$check_mod" -eq 1 ] && check_mod_arg=(--extra "$here/check-mod")
@@ -229,10 +229,8 @@ run_level() {
     if [ -n "$unused_line" ]; then
       echo "::notice title=unused check-mod exceptions ($level)::$unused_line"
     fi
-    recipes=$(printf '%s\n' "$check_line" | sed -n 's/.*recipes \([0-9][0-9]*\) of 65535.*/\1/p')
-    if [ -n "$recipes" ] && [ "$recipes" -ge 50000 ]; then
-      echo "::warning title=recipes ($level)::$recipes recipes, the load check fails from 55000 (engine limit 65535)"
-    fi
+    recipe_warning=$(py recipe_warning.py "$level" "$check_line")
+    [ -z "$recipe_warning" ] || echo "$recipe_warning"
   fi
   if [ "$names" -eq 1 ]; then
     names=0
