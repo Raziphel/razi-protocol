@@ -1,7 +1,7 @@
 -- Lightweight, read-only audit of existing native Convergence cargo.
 local M={}
 local command_output=require("scripts.commands.output")
-local defs=require("prototypes.technology.endgame.convergence")
+local defs=require("lib.convergence_manifest")
 function M.inspect(force,registry)
  local report={errors={},notes={},labs=0,stages=0,components=0,
   missing_producers=0,locked_sources=0,unlocked=0}

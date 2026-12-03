@@ -2,7 +2,7 @@
 -- finale asks for, drawn into the Journal. Adds M.render to the public table of
 -- scripts/convergence/convergence.lua.
 local M=require("scripts.convergence.api")
-local defs=require("prototypes.technology.endgame.convergence")
+local defs=require("lib.convergence_manifest")
 local nexus_trials=require("scripts.compatibility.nexus-bosses.trials")
 local story=require("lib.story")
 local function L(key,...)

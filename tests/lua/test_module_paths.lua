@@ -45,4 +45,72 @@ pipe:close()
 check(seen > 500, "Expected the scan to see the requires of the mod, saw " .. seen)
 check(#missing == 0, "Modules that do not exist:\n" .. table.concat(missing, "\n"))
 
+-- Runtime modules must not reach data prototypes or call require from a
+-- function. Factorio only allows module loading during the main chunk.
+local function read_source(path)
+	local file = assert(io.open(path, "r"))
+	local source = file:read("*a")
+	file:close()
+	return source
+end
+
+local function module_path(name)
+	local root = name:match("^([%w_]+)[%./]")
+	if not ROOTS[root] then return nil end
+	local path = name:gsub("%.", "/")
+	if exists(path .. ".lua") then return path .. ".lua" end
+	if exists(path .. "/init.lua") then return path .. "/init.lua" end
+	return nil
+end
+
+local function require_names(source)
+	local names = {}
+	for _, pattern in ipairs({'require%s*%(?%s*"([^\"]+)"', "require%s*%(?%s*'([^']+)'"}) do
+		for name in source:gmatch(pattern) do names[#names + 1] = name end
+	end
+	return names
+end
+
+local runtime_files, runtime_seen = {}, {}
+local queue = {"control.lua"}
+while #queue > 0 do
+	local path = table.remove(queue)
+	if not runtime_seen[path] then
+		runtime_seen[path] = true
+		local source = read_source(path)
+		runtime_files[#runtime_files + 1] = path
+		for _, name in ipairs(require_names(source)) do
+			local target = module_path(name)
+			if target then queue[#queue + 1] = target end
+		end
+	end
+end
+
+local lua = arg and arg[-1]
+check(type(lua) == "string" and #lua > 0, "Could not find the Lua 5.2 executable from arg[-1]")
+local luac = lua:gsub("[^/]+$", "luac")
+check(exists(luac), "Could not find Lua 5.2 luac beside " .. lua)
+local function quote(value)
+	return "'" .. value:gsub("'", "'\\''") .. "'"
+end
+
+local nested_requires = {}
+for _, path in ipairs(runtime_files) do
+	local output = io.popen(quote(luac) .. " -l " .. quote(path) .. " 2>&1")
+	check(output, "Could not inspect bytecode for " .. path)
+	local nested = false
+	for line in output:lines() do
+		if line:match("^main%s+<") then
+			nested = false
+		elseif line:match("^function%s+<") then
+			nested = true
+		elseif nested and line:find('GETTABUP%s+.*_ENV "require"') then
+			nested_requires[#nested_requires + 1] = path .. ": " .. line
+		end
+	end
+	check(output:close(), "luac failed to inspect " .. path)
+end
+check(#nested_requires == 0,
+	"Runtime functions must not call require:\n" .. table.concat(nested_requires, "\n"))
+
 print("test_module_paths: ok")
