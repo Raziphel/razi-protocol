@@ -484,6 +484,10 @@ class OptionalListTests(TestCase):
     def test_the_list_names_each_mod_once(self):
         self.assertEqual(sorted(self.listed), sorted(set(self.listed)))
 
+    def test_real_weather_mods_are_loaded_together_for_smoke_limits(self):
+        expected = {"real-rain", "real-steam", "real-smoke", "real-wind"}
+        self.assertTrue(expected.issubset(self.listed), "load all Real weather mods together to check smoke limits")
+
 
 class WorkflowDecisionTests(TestCase):
     def setUp(self):
