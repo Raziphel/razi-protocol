@@ -144,7 +144,7 @@ Normal is recommended and leaves the map settings unchanged. The Difficulty sett
 | Research price | 100% | 100% | 125% | 175% |
 | Spoilage time | 140% | 100% | 82% | 65% |
 | Rocket launch cost | 70% | 100% | 130% | 165% |
-| Factory speed | 115% | 100% | 92% | 82% |
+| Factory speed | 115% | 100% | 100% | 100% |
 | Wall strength | 125% | 100% | 90% | 78% |
 | Planets with themed enemies | none | 7 | 10 (11 with Fulgora Replicators) | 11 (12) |
 | Recipe loops | Open | Closed | Strict | Strict |
