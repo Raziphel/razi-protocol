@@ -14,7 +14,8 @@ local function icon(kind,name)
 end
 
 local function research_trigger_caption(technology)
-  local trigger=technology and technology.research_trigger
+  -- research_trigger lives on the prototype: LuaTechnology has no such key and raises on reading it.
+  local trigger=technology and technology.prototype and technology.prototype.research_trigger
   if type(trigger)~="table" then return nil end
   if trigger.type=="craft-item" then
     local item=icon("item",prototype_name(trigger.item))

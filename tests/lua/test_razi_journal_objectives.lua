@@ -65,7 +65,7 @@ check(world.kind=="discovery",
 
 local function trigger_plan(trigger)
   local technology={name="trigger-tech",localised_name="Trigger technology",
-    researched=false,enabled=true,prerequisites={},research_trigger=trigger}
+    researched=false,enabled=true,prerequisites={},prototype={research_trigger=trigger}}
   return plans.snapshot({id="trigger-quest",tech="trigger-tech"},technology,
     "active",{})
 end
