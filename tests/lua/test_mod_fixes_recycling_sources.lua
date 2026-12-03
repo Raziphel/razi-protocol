@@ -258,6 +258,17 @@ check(same(manual_raw.recipe, manual_before) and #logs == 0,
 check(same(manual_raw.technology.recycling.effects, manual_effects),
 	"The unlocks changed with a hand-written recycling recipe and alternative source")
 
+-- a hand-written recipe with the amounts of an alternative but its own probability is not the generated one
+local odds_raw, odds_recycler = engine_world()
+odds_raw.recipe["pelagos-casting-engine-unit"] = nil
+odds_raw.recipe["chemistry-engine-unit"] = chemistry_source("chemistry-engine-unit")
+odds_recycler.generate_recycling_recipe(odds_raw.recipe["chemistry-engine-unit"])
+odds_raw.recipe["engine-unit-recycling"].results[1].probability = 0.5
+local odds_before = deepcopy(odds_raw.recipe)
+recycling_sources.data_final_fixes()
+check(same(odds_raw.recipe, odds_before) and #logs == 0,
+	"A hand-written recycling recipe that differs only by probability was rebuilt")
+
 -- a casting recipe that reverses to the same results as the main recipe is no source: nothing to rebuild
 raw = engine_world()
 raw.recipe["pelagos-casting-engine-unit"].ingredients = deepcopy(raw.recipe["engine-unit"].ingredients)

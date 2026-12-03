@@ -38,13 +38,15 @@ local function sole_item(recipe)
 	return item_name
 end
 
--- What a recipe returns, order-insensitive; %.9g hides float noise.
+-- What a recipe returns, order-insensitive; %.9g hides float noise. Probabilities and ranges count too, so a
+-- hand-written recycling recipe that only shares the amounts of a generated one is not taken for it.
 local function results_key(recipe)
 	local keys = {}
 
 	for _, product in pairs(recipe.results or {}) do
-		keys[#keys + 1] = string.format("%s:%s:%.9g:%.9g", product.type or "item", product.name,
-			product.amount or 0, product.extra_count_fraction or 0)
+		keys[#keys + 1] = string.format("%s:%s:%.9g:%.9g:%.9g:%.9g:%.9g:%.9g", product.type or "item", product.name,
+			product.amount or 0, product.extra_count_fraction or 0, product.probability or 1,
+			product.independent_probability or 1, product.amount_min or 0, product.amount_max or 0)
 	end
 	table.sort(keys)
 
