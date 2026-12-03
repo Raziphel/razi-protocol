@@ -141,7 +141,26 @@ local function is_russian_only(entry)
   return not english_files[entry.path:match("([^/]+)$")]
 end
 
-local extra,missing,placeholder_mismatches,markup_mismatches={},{},{},{}
+local extra,missing,placeholder_mismatches,markup_mismatches,markup_parity_mismatches={},{},{},{},{}
+local MARKUP_PARITY_KEYS={
+  ["razi-route-intel.route"]=true,
+  ["razi-route-intel.danger"]=true,
+  ["razi-route-intel.haul"]=true,
+  ["razi-route-intel.kind-belt-crossing"]=true,
+  ["razi-route-intel.required-belt"]=true,
+  ["razi-route-intel.sector"]=true,
+  ["razi-welcome-plain.links"]=true
+}
+
+local function markup_tags(value)
+  local tags={}
+  for token in value:gmatch("%b[]") do
+    if token:match("^%[/?color") or token:match("^%[/?font") then
+      tags[#tags+1]=token
+    end
+  end
+  return table.concat(tags,"|")
+end
 
 for _,path in ipairs({
   "locale/en/razi_journal_interface.cfg",
@@ -176,6 +195,10 @@ for key,entry in pairs(english) do
         markup_mismatches[#markup_mismatches+1]=key.." ["..tag.."]"
       end
     end
+    if MARKUP_PARITY_KEYS[key]
+      and markup_tags(entry.value)~=markup_tags(translation.value) then
+      markup_parity_mismatches[#markup_parity_mismatches+1]=key
+    end
   end
 end
 
@@ -184,6 +207,7 @@ table.sort(duplicates)
 table.sort(missing)
 table.sort(placeholder_mismatches)
 table.sort(markup_mismatches)
+table.sort(markup_parity_mismatches)
 print(string.format("Russian locale: en=%d ru=%d extra=%d missing=%d placeholders=%d markup=%d",
   (function() local n=0 for _ in pairs(english) do n=n+1 end return n end)(),
   (function() local n=0 for _ in pairs(russian) do n=n+1 end return n end)(),
@@ -201,4 +225,5 @@ check(#extra==0,"Russian locale has keys absent from English: "..brief(extra))
 check(#missing==0,"English player-facing keys are missing in Russian: "..brief(missing))
 check(#placeholder_mismatches==0,"Placeholder mismatch: "..brief(placeholder_mismatches))
 check(#markup_mismatches==0,"Color/font markup mismatch: "..brief(markup_mismatches))
+check(#markup_parity_mismatches==0,"Color/font markup differs from English: "..brief(markup_parity_mismatches))
 print("Russian locale: every player-facing key and placeholder is aligned")
