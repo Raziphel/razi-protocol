@@ -37,6 +37,48 @@ local function total_of(name, item)
 	end
 end
 
+local function igrys_recycling_matches(recipe)
+	if not recipe or type(recipe.ingredients) ~= "table" or #recipe.ingredients ~= 1 then
+		return false
+	end
+	local ingredient = recipe.ingredients[1]
+	if type(ingredient) ~= "table" or (ingredient.type or "item") ~= "item"
+		or ingredient.name ~= "igrys-glass" or ingredient.amount ~= 1 or ingredient.amount_min ~= nil
+		or ingredient.amount_max ~= nil or ingredient.probability ~= nil or ingredient.extra_count_fraction ~= nil then
+		return false
+	end
+
+	local expected = {
+		{ type = "item", name = "kr-glass", amount = 0, extra_count_fraction = 0.25 },
+		{ type = "item", name = "stone", amount = 2, extra_count_fraction = 0.5 },
+	}
+	if type(recipe.results) ~= "table" or #recipe.results ~= #expected then
+		return false
+	end
+
+	local used = {}
+	for _, wanted in ipairs(expected) do
+		local found
+		for index, product in ipairs(recipe.results) do
+			if not used[index] and (product.type or "item") == wanted.type and product.name == wanted.name
+				and (product.amount or 0) == wanted.amount
+				and (product.extra_count_fraction or 0) == wanted.extra_count_fraction
+				and product.amount_min == nil and product.amount_max == nil and product.probability == nil
+				and product.shared_probability == nil
+				and (product.independent_probability == nil or product.independent_probability == 1) then
+				found = index
+				break
+			end
+		end
+		if not found then
+			return false
+		end
+		used[found] = true
+	end
+
+	return true
+end
+
 local function explosives_intercept_matches(recipe)
 	if not recipe or type(recipe.ingredients) ~= "table" or #recipe.ingredients ~= 1
 		or recipe.ingredients[1].name ~= "explosives" or (recipe.ingredients[1].type or "item") ~= "item"
@@ -83,6 +125,13 @@ function recycling_returns.data_final_fixes()
 	end
 	if total_of("gold-plate-recycling", "gold-ore") == 1 then
 		set_fraction("gold-plate-recycling", "gold-ore", 0.25)
+	end
+	-- Arig adds a cheaper Magic Glass recipe (planetaris-arig/compat/igrys.lua:7-21), so the recycler returns its
+	-- ingredients instead of Igrys' own 300-stone recipe (Igrys/Scripts/Items/Glass.lua:13-27).
+	local igrys = data.raw.recipe["igrys-glass-recycling"]
+	if igrys_recycling_matches(igrys) then
+		igrys.results = { { type = "item", name = "stone", amount = 1, extra_count_fraction = 0.25 } }
+		log("razi-protocol: igrys-glass-recycling returns 1.25 stone")
 	end
 	local explosives = data.raw.recipe["explosives-recycling"]
 	if explosives_intercept_matches(explosives) then

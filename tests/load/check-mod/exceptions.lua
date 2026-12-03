@@ -25,11 +25,16 @@ return {
 			"ei-fission-tech", "ei-insulated-wire", "ei-magnet", "ei-neutron-container", "ei-rocket-control-unit",
 			"ei-rocket-parts", "ei-sand", "ei-semiconductor", "electric-engine-unit", "electronic-circuit",
 			"feron-molybdenum-alloy", "fi_empty_solution", "fi_energy_crystal", "fi_gold", "fi_neodym", "fi_titan",
-			"fu_empty_container", "fu_lead", "fusion-reactor-equipment", "gold-plate", "igrys-glass", "kr-coke", "landfill",
+			"fu_empty_container", "fu_lead", "fusion-reactor-equipment", "gold-plate", "kr-coke", "landfill",
 			"lead-plate", "low-density-structure", "neodymium-powder", "omega-canister", "rail", "rocket-fuel",
 			"ske_algea_clump_rare", "slp-ds-satellite", "space-platform-foundation", "storage-tank", "supercapacitor",
 			"titanium-plate", "turbo-underground-belt", "ufp_void_core", "zirconia",
 			},
+		},
+		{
+			reason = "I2-C-F2: Krastorio 2 builds Magic Glass recycling from Arig's alternative recipe; closed resource loops "
+				.. "reduce its return to a quarter of Igrys' net stone cost",
+			names = { "igrys-glass" },
 		},
 		{
 			reason = "Rabbasca's recipe hijacks explosives-recycling; it remains accepted on open resource loops and is "
