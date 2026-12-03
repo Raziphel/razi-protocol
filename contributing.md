@@ -60,7 +60,9 @@ Past about 500 lines a file is split by meaning. Moves and splits go in their ow
 - CI (`check`: Lua 5.2 syntax, luacheck, emmylua_check against the Factorio API, `changelog.txt` format, Lua tests) must be green before merging.
 - `Load` (`.github/workflows/load.yml`) loads the mod with its dependencies in a headless game on Normal and Nightmare when a pull request changes code, data, settings or locale; a pull request from a fork gets no mod download and skips it. It then runs the tests of `tests/funit/`. `tests/load/run.sh` runs the same checks locally and fails on new warnings in the game log; put known lines from other mods in `tests/load/log-allowed.txt` with a reason. The last mod of the load, `tests/load/check-mod/`, fails it from 90 % of an engine limit (tile effects, trivial smokes, collision layers; recipes from 55000) and on the rules of `invariants.lua`: a recycling recipe built from another recipe of the item, an E.A.R.S. or Tenebris copy that lacks a crafting category, lab input or surface condition of its machine, a foundation tile that lets Nuclear Steps trains in, a visible item nothing the player unlocks makes. Accept a case in `tests/load/check-mod/exceptions.lua` with a reason. A nightly run also loads the optional mods of `tests/load/optional-mods.txt` on Normal; once a week, each mod in that file is loaded on its own as well. Add a mod there when razi gets code for it.
 
-`pelagos` and `dea-dia-system` have no 2.1 release; their compatibility is checked only in the pack.
+`pelagos` and `dea-dia-system` have no Factorio 2.1 release. The automated load checks exclude both mods, so their
+compatibility is not covered by routine tests. When changing compatibility code for either mod, test a separate load
+with that mod enabled.
 
 ## Story text
 
