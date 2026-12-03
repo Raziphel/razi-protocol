@@ -8,6 +8,7 @@
 -- scale; Razi Protocol draws no ribbons of its own while Space Route Overlay is on. The shape is left out: Space Route
 -- Overlay takes it from the route. Its own settings (dot scale, line style, library mode) stay the player's.
 local danger_definitions = {}
+local own_definitions = setmetatable({}, {__mode = "k"})
 
 local MAX_LEVEL = 10
 
@@ -39,13 +40,26 @@ end
 ---@return integer count of routes handed to Space Route Overlay
 function danger_definitions.data_final_fixes(owner)
 	local count = 0
+	local skipped = {}
 	local own = not library_mode() and mods and mods["bellicos-and-aegis"] and OWN_ROUTES or {}
 	for name, route in pairs(data.raw["space-connection"] or {}) do
 		if not own[name] then
 			local connection = route --[[@as table]]
-			connection.SRO_connections_definition = {name = name, style = danger_definitions.style(owner.route_color_level(route))}
-			count = count + 1
+			local definition = connection.SRO_connections_definition
+			if definition ~= nil and not own_definitions[definition] then
+				-- Nuclear Steps sets this definition in mod-compatibility/space-route-overlay.lua:17-35; keep it intact.
+				skipped[#skipped + 1] = name
+			else
+				local razi_definition = {name = name, style = danger_definitions.style(owner.route_color_level(route))}
+				own_definitions[razi_definition] = true
+				connection.SRO_connections_definition = razi_definition
+				count = count + 1
+			end
 		end
+	end
+	table.sort(skipped)
+	if #skipped > 0 then
+		log("razi-protocol: Space Route Overlay kept " .. #skipped .. " foreign route definitions: " .. table.concat(skipped, ", "))
 	end
 	log("razi-protocol: Space Route Overlay draws " .. count .. " routes in the colours of their levels 1-10")
 	return count

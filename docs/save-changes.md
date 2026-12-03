@@ -14,6 +14,7 @@ a value changed by the player stays in place.
   utility, and military science research. Already researched technologies stay researched.
 - SLP solar orbits and Solar-Halo locations now use their research-gate levels for route danger and asteroid quality.
   Existing saves may show changed hints and asteroid quality on those solar routes.
+- Routes styled by another mod in Space Route Overlay, such as Nuclear Steps' Gargante black-hole route, now keep that mod's appearance.
 - With Lithium Battery, huge asteroids are removed from the required Umbra-to-Crucible route before railgun research.
   Platforms on this route may encounter fewer huge asteroids in an existing save.
 - Nauvis–Eneas now uses the level-one starter asteroid profile. Existing platforms on this route may encounter fewer
