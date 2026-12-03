@@ -47,13 +47,16 @@ local function technology(name, prerequisites, unlocks, packs, trigger)
 		research_trigger = trigger}
 end
 
-local function build(list, recipes, tool_names)
+local function build(list, recipes, tool_names, item_names)
 	local raw = {technology = {}, item = {}, recipe = recipes or {}, tool = {}}
 	for _, card in ipairs(cards) do
 		raw.item[card] = {type = "item", name = card}
 	end
 	for _, name in ipairs(tool_names or {}) do
 		raw.tool[name] = {type = "tool", name = name}
+	end
+	for _, name in ipairs(item_names or {}) do
+		raw.item[name] = {type = "item", name = name}
 	end
 	for _, pack in ipairs({"agricultural-science-pack", "cryogenic-science-pack"}) do
 		raw.item[pack] = {type = "item", name = pack}
@@ -179,6 +182,9 @@ local card_research = {
 	technology("utility-science-pack", {"production-science-pack"}, {"utility-science-pack"}),
 	technology("military-science-pack", {}, {"military-science-pack"}),
 	technology("alternate-science-pack", {}, {"alternate-science-pack"}),
+	technology("production-pack-user", {}, nil, {"production-science-pack"}),
+	technology("utility-pack-user", {}, nil, {"utility-science-pack"}),
+	technology("military-pack-user", {}, nil, {"military-science-pack"}),
 	technology("wood-processing", {}, {"wood"}),
 	technology("alternate-card-recipe", {}, {"calidus-card-variant"}),
 	technology("solaris-discovery", {}, nil, {"calidus-tech-card"}),
@@ -192,14 +198,17 @@ local card_research = {
 local card_tools = {
 	"production-science-pack", "utility-science-pack", "military-science-pack", "alternate-science-pack"
 }
-techs = build(card_research, {
-	["calidus-tech-card"] = recipe("calidus-tech-card", {
-		"production-science-pack", "utility-science-pack", "military-science-pack", "wood"
-	}),
-	["calidus-card-variant"] = recipe("calidus-card-variant", {"alternate-science-pack"}, false, {
-		{type = "item", name = "calidus-tech-card", amount = 1}
-	}),
-}, card_tools)
+local function make_card_recipes()
+	return {
+		["calidus-tech-card"] = recipe("calidus-tech-card", {
+			"production-science-pack", "utility-science-pack", "military-science-pack", "wood"
+		}),
+		["calidus-card-variant"] = recipe("calidus-card-variant", {"alternate-science-pack"}, false, {
+			{type = "item", name = "calidus-tech-card", amount = 1}
+		}),
+	}
+end
+techs = build(card_research, make_card_recipes(), card_tools, {"wood"})
 for _, name in ipairs({"solaris-discovery", "nyxaris-discovery", "planet-discovery-vulcanus",
 	"planet-discovery-gleba", "planet-discovery-moshine"}) do
 	for _, pack in ipairs(card_packs) do
@@ -207,7 +216,7 @@ for _, name in ipairs({"solaris-discovery", "nyxaris-discovery", "planet-discove
 	end
 end
 check(not TechnologyGraph.reaches(techs, "solaris-discovery", "wood-processing"),
-	"Only tool ingredients are treated as science packs")
+	"An item ingredient without research use stays out of the gate")
 for _, pack in ipairs(card_packs) do
 	check(not TechnologyGraph.reaches(techs, "missing-card-priced", pack),
 		"A missing system-card recipe adds no science-pack links")
@@ -215,6 +224,20 @@ end
 check(not TechnologyGraph.reaches(techs, "cycle-priced", "production-science-pack"),
 	"A science-pack link that would make a cycle is skipped")
 check(not has_cycle(techs), "Science-pack links stay acyclic")
+
+-- (g1) Vanilla science packs can be item prototypes, as in the player's Krastorio 2 set.
+local item_packs = {
+	"production-science-pack", "utility-science-pack", "military-science-pack", "alternate-science-pack", "wood"
+}
+techs = build(card_research, make_card_recipes(), nil, item_packs)
+for _, name in ipairs({"solaris-discovery", "nyxaris-discovery", "planet-discovery-vulcanus",
+	"planet-discovery-gleba", "planet-discovery-moshine"}) do
+	for _, pack in ipairs({"production-science-pack", "utility-science-pack", "military-science-pack"}) do
+		check(TechnologyGraph.reaches(techs, name, pack), name .. " requires item science pack " .. pack)
+	end
+end
+check(not TechnologyGraph.reaches(techs, "solaris-discovery", "wood-processing"),
+	"An item ingredient that is not a science pack stays out of the gate")
 
 -- (g) A pack whose research needs the card it is part of is dropped from the card recipe.
 build({
