@@ -27,10 +27,4 @@ function vehicle_wagon_ramp.on_gui_opened(event)
 	end
 end
 
-function vehicle_wagon_ramp.register(events)
-	if vehicle_wagon_ramp.is_needed() then
-		events:on_event(defines.events.on_gui_opened, vehicle_wagon_ramp.on_gui_opened)
-	end
-end
-
 return vehicle_wagon_ramp
