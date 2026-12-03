@@ -44,6 +44,8 @@ local function check(interface)
   ---@diagnostic disable-next-line: param-type-mismatch
   local ok,value=pcall(remote.call,interface,getter)
   if not ok then
+    log_once(interface..":getter",
+      "Cannot read "..interface.." victory state: "..tostring(value))
     return {interface=interface,state="error",error=tostring(value)}
   end
   return {interface=interface,state=value==desired

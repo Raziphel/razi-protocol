@@ -1,6 +1,7 @@
 -- Journal Systems: compact, source-owned monitoring. No simulation/state mirroring.
 -- Other mods keep their control panels and gameplay authority.
 local M={}
+local storm_failure_logged=false
 local ROOT="razi_journal_systems_reading"
 local FRAME="razi_expedition_journal"
 local BODY="razi_journal_systems_body"
@@ -68,6 +69,12 @@ function M.storm()
   if not (api and api.get_state) then return {available=false} end
   ---@diagnostic disable-next-line: param-type-mismatch
   local ok,data=pcall(remote.call,"nexus-threat","get_state")
+  if not ok and not storm_failure_logged then
+    storm_failure_logged=true
+    if type(log)=="function" then
+      log("razi-protocol: nexus-threat get_state failed: "..tostring(data))
+    end
+  end
   if not (ok and type(data)=="table") then return {available=false} end
   return {available=true,instability=number(data.instability),
     shield=number(data.shield),maximum=number(data.max_shield),

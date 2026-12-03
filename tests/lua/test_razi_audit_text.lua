@@ -83,8 +83,18 @@ printed={}
 local logs_before_victory=#logged
 guard.command{}
 check_all("/razi-victory-audit with a failing interface")
-check(#logged-logs_before_victory==#printed and #broadcast==0,
-  "Server-console victory replies must use RCON and the log, not broadcast")
+check(#logged-logs_before_victory==#printed+1 and #broadcast==0,
+	"Server-console replies and one remote failure diagnostic must use RCON and the log")
+local failure_diagnostic=false
+for index=logs_before_victory+1,#logged do
+	local message=logged[index]
+	if type(message)=="string"
+		and message:find("Cannot read kr-intergalactic-transceiver victory state",1,true) then
+		failure_diagnostic=true
+	end
+end
+check(failure_diagnostic,
+	"A failed getter must leave one source-specific diagnostic in the log")
 local errored=false
 for _,message in ipairs(printed) do
   if message[1]=="razi-audit.victory-error" then errored=true end

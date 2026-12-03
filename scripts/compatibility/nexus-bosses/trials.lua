@@ -2,6 +2,16 @@
 -- Its remote snapshot is provided by the boss mod. One call per Journal view,
 -- no polling, no boss entity scanning, and no mutation of the source's state.
 local M={}
+local failed_once={}
+
+local function log_remote_failure_once(method,err)
+  if failed_once[method] then return end
+  failed_once[method]=true
+  if type(log)=="function" then
+    log("razi-protocol: nexus-bosses "..method.." failed: "..tostring(err))
+  end
+end
+
 M.circles={
   {id="whisper",bosses={"arachnid-queen","watcher","rogue-spidertron"}},
   {id="chorus",bosses={"twin-maws","colossus","plague-hulk"}},
@@ -19,6 +29,7 @@ function M.snapshot(force)
     and remote.interfaces["nexus-bosses"].get_state) then return nil end
   ---@diagnostic disable-next-line: param-type-mismatch
   local ok,snapshot=pcall(remote.call,"nexus-bosses","get_state")
+  if not ok then log_remote_failure_once("get_state",snapshot) end
   if not ok or type(snapshot)~="table"
     or type(snapshot.defeated)~="table" then return nil end
   local defeated=snapshot.defeated[force.name] or {}
@@ -38,7 +49,8 @@ function M.open_codex(player,id)
     and remote.interfaces["nexus-bosses"].open_codex) then return false end
   -- Explicit player interaction only; the source mod renders its own Codex.
   ---@diagnostic disable-next-line: param-type-mismatch
-  local ok=pcall(remote.call,"nexus-bosses","open_codex",player.index,id)
+  local ok,err=pcall(remote.call,"nexus-bosses","open_codex",player.index,id)
+  if not ok then log_remote_failure_once("open_codex",err) end
   return ok
 end
 return M
