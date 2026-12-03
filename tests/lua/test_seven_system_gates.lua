@@ -3,6 +3,7 @@
 -- Run from the mod root with the library bootstrap:
 --   LUA_INIT=@tests/lua/razi_lib_bootstrap.lua RAZI_LIB_PATH=<RaziLib> lua5.2 tests/lua/test_seven_system_gates.lua
 package.path = "./?.lua;./?/init.lua;" .. package.path
+local TechnologyGraph = require("__razi_lib__/lib/technology_graph")
 
 local function check(ok, message)
 	if not ok then
@@ -46,10 +47,13 @@ local function technology(name, prerequisites, unlocks, packs, trigger)
 		research_trigger = trigger}
 end
 
-local function build(list, recipes)
-	local raw = {technology = {}, item = {}, recipe = recipes or {}}
+local function build(list, recipes, tool_names)
+	local raw = {technology = {}, item = {}, recipe = recipes or {}, tool = {}}
 	for _, card in ipairs(cards) do
 		raw.item[card] = {type = "item", name = card}
+	end
+	for _, name in ipairs(tool_names or {}) do
+		raw.tool[name] = {type = "tool", name = name}
 	end
 	for _, pack in ipairs({"agricultural-science-pack", "cryogenic-science-pack"}) do
 		raw.item[pack] = {type = "item", name = pack}
@@ -157,13 +161,62 @@ check(#techs["tungsten-after"].prerequisites == 1, "An ancestor pack research is
 check(not has_cycle(techs), "Pack links stay acyclic")
 
 -- (g) A pack whose research needs the card it is part of is dropped from the card recipe.
-local function recipe(name, ingredients, enabled)
+local function recipe(name, ingredients, enabled, results)
 	local list = {}
 	for _, ingredient in ipairs(ingredients) do
 		list[#list + 1] = {type = "item", name = ingredient, amount = 1}
 	end
-	return {type = "recipe", name = name, ingredients = list, enabled = enabled}
+	return {type = "recipe", name = name, ingredients = list, enabled = enabled, results = results}
 end
+
+-- (g0) Science packs in existing system-card recipes become prerequisites of research paid in that card.
+local card_packs = {
+	"production-science-pack", "utility-science-pack", "military-science-pack", "alternate-science-pack"
+}
+local card_research = {
+	technology("space-science-pack"),
+	technology("production-science-pack", {"cycle-priced"}, {"production-science-pack"}),
+	technology("utility-science-pack", {"production-science-pack"}, {"utility-science-pack"}),
+	technology("military-science-pack", {}, {"military-science-pack"}),
+	technology("alternate-science-pack", {}, {"alternate-science-pack"}),
+	technology("wood-processing", {}, {"wood"}),
+	technology("alternate-card-recipe", {}, {"calidus-card-variant"}),
+	technology("solaris-discovery", {}, nil, {"calidus-tech-card"}),
+	technology("nyxaris-discovery", {}, nil, {"calidus-tech-card"}),
+	technology("planet-discovery-vulcanus", {}, nil, {"calidus-tech-card"}),
+	technology("planet-discovery-gleba", {}, nil, {"calidus-tech-card"}),
+	technology("planet-discovery-moshine", {}, nil, {"calidus-tech-card"}),
+	technology("missing-card-priced", {}, nil, {"solaris-tech-card"}),
+	technology("cycle-priced", {}, nil, {"calidus-tech-card"}),
+}
+local card_tools = {
+	"production-science-pack", "utility-science-pack", "military-science-pack", "alternate-science-pack"
+}
+techs = build(card_research, {
+	["calidus-tech-card"] = recipe("calidus-tech-card", {
+		"production-science-pack", "utility-science-pack", "military-science-pack", "wood"
+	}),
+	["calidus-card-variant"] = recipe("calidus-card-variant", {"alternate-science-pack"}, false, {
+		{type = "item", name = "calidus-tech-card", amount = 1}
+	}),
+}, card_tools)
+for _, name in ipairs({"solaris-discovery", "nyxaris-discovery", "planet-discovery-vulcanus",
+	"planet-discovery-gleba", "planet-discovery-moshine"}) do
+	for _, pack in ipairs(card_packs) do
+		check(TechnologyGraph.reaches(techs, name, pack), name .. " requires " .. pack .. " from the Calidus card recipe")
+	end
+end
+check(not TechnologyGraph.reaches(techs, "solaris-discovery", "wood-processing"),
+	"Only tool ingredients are treated as science packs")
+for _, pack in ipairs(card_packs) do
+	check(not TechnologyGraph.reaches(techs, "missing-card-priced", pack),
+		"A missing system-card recipe adds no science-pack links")
+end
+check(not TechnologyGraph.reaches(techs, "cycle-priced", "production-science-pack"),
+	"A science-pack link that would make a cycle is skipped")
+check(not has_cycle(techs), "Science-pack links stay acyclic")
+
+-- (g) A pack whose research needs the card it is part of is dropped from the card recipe.
 build({
 	technology("space-science-pack"),
 	technology("planet-discovery-castra", {}, {"solaris-tech-card"}, {"calidus-tech-card"}),

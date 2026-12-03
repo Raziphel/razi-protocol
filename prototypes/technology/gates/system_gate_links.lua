@@ -31,6 +31,45 @@ local function add_link(technologies, target, parent, reason)
 	end
 end
 
+local function product_name(product)
+	if type(product) == "table" then
+		return product.name or product[1]
+	end
+	return product
+end
+
+local function recipe_produces(recipe, item)
+	if recipe.result == item then
+		return true
+	end
+	for _, product in ipairs(recipe.results or {}) do
+		if product_name(product) == item then
+			return true
+		end
+	end
+	return false
+end
+
+local function science_packs_in_card(card, recipes, tools)
+	local found = {}
+	for name, recipe in pairs(recipes or {}) do
+		if name == card or recipe.name == card or recipe_produces(recipe, card) then
+			for _, ingredient in ipairs(recipe.ingredients or {}) do
+				local pack = ingredient.name or ingredient[1]
+				if tools[pack] then
+					found[pack] = true
+				end
+			end
+		end
+	end
+	local packs = {}
+	for pack in pairs(found) do
+		packs[#packs + 1] = pack
+	end
+	table.sort(packs)
+	return packs
+end
+
 -- A card keeps at least this many ingredients: with fewer, the cycle breaker would turn the card into its
 -- one-pack fallback (lab_cards.lua), and a cycle that cannot be broken without that is reported instead.
 local min_card_ingredients = 2
@@ -198,6 +237,27 @@ function system_gate_links.data_final_fixes()
 					end
 					if not unlocked then
 						add_link(technologies, name, first, ": it unlocks " .. pack)
+					end
+				end
+			end
+		end
+	end
+
+	-- A system card can itself need research packs. Make those pack recipes available before
+	-- every research that spends the card, while ignoring cards or recipes absent from the mod set.
+	for _, card in ipairs(system_cards) do
+		for _, pack in ipairs(science_packs_in_card(card, data.raw.recipe, data.raw.tool or {})) do
+			local pack_unlocker = TechnologyGraph.first_unlock(technologies, pack, true)
+			if pack_unlocker then
+				for _, name in ipairs(names) do
+					local technology = technologies[name]
+					local ingredients = technology.enabled ~= false and technology.unit and technology.unit.ingredients
+					for _, ingredient in ipairs(ingredients or {}) do
+						if (ingredient[1] or ingredient.name) == card then
+							add_link(technologies, name, pack_unlocker,
+								": it unlocks " .. pack .. " for " .. card)
+							break
+						end
 					end
 				end
 			end
