@@ -20,4 +20,14 @@ function solid_fuel_liquefaction.data_final_fixes()
 	end
 end
 
+function solid_fuel_liquefaction.strict_data_final_fixes()
+	local recipe = data.raw.recipe and data.raw.recipe["solid-fuel-liquefaction"]
+	local results = recipe and recipe.results
+	if recipe and results and recipe.maximum_productivity == 0 and recipe.allow_productivity == true
+		and recipe_matches.matches(recipe, ingredients, { { type = "fluid", name = "heavy-oil", amount = 75 } }) then
+		results[1].amount = 60
+		log("razi-protocol: strict solid-fuel-liquefaction returns 60 heavy oil")
+	end
+end
+
 return solid_fuel_liquefaction

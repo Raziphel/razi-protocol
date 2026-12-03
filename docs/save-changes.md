@@ -31,8 +31,8 @@ a value changed by the player stays in place.
   Corrundum's Sulfur combustion no longer gains productivity. Existing lines may produce less sulfur.
 - With Recipe loops set to Closed or Strict, Igrys's Magic Glass recycling returns 1.25 stone and no Krastorio 2 glass.
   Existing recycling lines return less material.
-- With Recipe loops set to Closed or Strict, Secretas's Solid fuel liquefaction returns 75 heavy oil instead of 120
-  and gains no productivity. Existing liquefaction lines may produce less oil.
+- With Recipe loops set to Closed or Strict, Secretas's Solid fuel liquefaction returns 75 heavy oil on Closed and
+  60 on Strict instead of 120, and gains no productivity. Existing liquefaction lines may produce less oil.
 - With Recipe loops set to Closed or Strict, Rabbasca's recipe for recycling explosives returns 0.125 each of sulfur
   and coal instead of the larger sulfur and carbon amounts. Existing recycling lines return less and yield coal
   instead of carbon.

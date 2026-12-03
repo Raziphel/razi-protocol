@@ -1,5 +1,5 @@
 ---@diagnostic disable: missing-fields
--- Productivity caps on five recipes and the matter of uranium 238 (prototypes/balance/common/productivity_caps.lua), on a mocked data.raw.
+-- Productivity caps on six recipes and the matter of uranium 238 (prototypes/balance/common/productivity_caps.lua), on a mocked data.raw.
 -- Run from the mod root with the library bootstrap:
 --   LUA_INIT=@tests/lua/razi_lib_bootstrap.lua RAZI_LIB_PATH=<RaziLib> lua5.2 tests/lua/test_balance_productivity_caps.lua
 package.path = "./?.lua;./?/init.lua;" .. package.path
@@ -16,6 +16,12 @@ local function fixture(cap)
 		["gel-polymerization"] = { maximum_productivity = cap },
 		["slime-weed-processing"] = { maximum_productivity = cap },
 		["advanced-circuit-from-silicon"] = { maximum_productivity = cap },
+		["kr-sand"] = {
+			ingredients = { { type = "item", name = "stone", amount = 3 } },
+			results = { { type = "item", name = "kr-sand", amount_min = 7, amount_max = 8 } },
+			allow_productivity = true,
+			maximum_productivity = cap,
+		},
 		["kr-uranium-238-to-matter"] = { results = {
 			{ type = "fluid", name = "kr-matter", amount = 47.1, ignored_by_productivity = 47.1, ignored_by_stats = 47.1 } } },
 	}
@@ -29,6 +35,7 @@ check(recipes["nutrients-spoiling"].maximum_productivity == 0 and recipes["gel-p
 check(recipes["linox-recipe_rapid-distillation"].maximum_productivity == 0.5, "Rapid distillation takes at most +50 %")
 check(recipes["slime-weed-processing"].maximum_productivity == 2, "Slime weed takes at most +200 %")
 check(recipes["advanced-circuit-from-silicon"].maximum_productivity == 1, "Advanced circuits from silicon take at most +100 %")
+check(recipes["kr-sand"].maximum_productivity == 0.5, "K2 sand takes at most +50 %")
 local matter = recipes["kr-uranium-238-to-matter"].results[1]
 check(matter.amount == 20 and matter.ignored_by_productivity == 20 and matter.ignored_by_stats == 20,
 	"Uranium 238 sells for 20 matter, the marks follow")
@@ -36,7 +43,8 @@ check(support.logged("nutrients-spoiling takes at most +0 % productivity") == 1
 	and support.logged("linox-recipe_rapid-distillation takes at most +50 % productivity") == 1
 	and support.logged("slime-weed-processing takes at most +200 % productivity") == 1
 	and support.logged("advanced-circuit-from-silicon takes at most +100 % productivity") == 1
-	and support.logged("kr-uranium-238-to-matter gives 20 matter, not 47.1") == 1 and #support.logs == 6
+	and support.logged("kr-sand takes at most +50 % productivity") == 1
+	and support.logged("kr-uranium-238-to-matter gives 20 matter, not 47.1") == 1 and #support.logs == 7
 	and support.logs[1]:find("^razi%-protocol: "), "One line for each change")
 
 -- A cap the author set stays, whatever it is.
@@ -66,8 +74,15 @@ support.install({})
 fix.data_final_fixes()
 check(#support.logs == 0, "No recipes, no change")
 
+local changed_sand = fixture()["kr-sand"]
+changed_sand.results[1].amount_max = 9
+raw = support.install({ ["kr-sand"] = changed_sand })
+fix.data_final_fixes()
+check(raw.recipe["kr-sand"].maximum_productivity == nil, "A changed K2 sand recipe keeps its cap")
+
 support.gate(loops, function() return fixture() end, function(data_raw)
 	return data_raw.recipe["nutrients-spoiling"].maximum_productivity == 0
+		and data_raw.recipe["kr-sand"].maximum_productivity == 0.5
 		and data_raw.recipe["kr-uranium-238-to-matter"].results[1].amount == 20
 end, "strict")
 
