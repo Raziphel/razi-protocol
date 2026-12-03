@@ -121,7 +121,7 @@ local function literal_keys()
     .."scripts/journal/search_names.lua scripts/journal/systems.lua scripts/journal/themes.lua "
     .."scripts/story/corporate.lua scripts/story/records.lua scripts/convergence/convergence.lua "
     .."scripts/convergence/api.lua scripts/convergence/panel.lua scripts/convergence/audit.lua scripts/story/welcome.lua lib/story.lua "
-    .."scripts/story/dispatch.lua scripts/story/slots.lua"))
+    .."scripts/story/dispatch.lua lib/story_slots.lua"))
   for path in handle:lines() do
     local source=read(path)
     for section,key in source:gmatch('{"([%w%-]+)%.([%w%-]+)"') do

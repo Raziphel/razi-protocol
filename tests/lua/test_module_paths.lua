@@ -18,6 +18,9 @@ local function exists(path)
 	return false
 end
 
+check(exists("lib/story_slots.lua") and not exists("scripts/story/slots.lua"),
+	"Story slot metadata belongs in lib/story_slots.lua")
+
 local missing, seen = {}, 0
 local pipe = io.popen("find . -type f -name '*.lua' -not -path './.git/*'")
 check(pipe, "Cannot list the Lua files")
