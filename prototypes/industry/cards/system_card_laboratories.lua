@@ -163,6 +163,15 @@ local function recipe_results_item(recipe, item_names)
 	return has_results(recipe.normal or {}) or has_results(recipe.expensive or {})
 end
 
+-- Recycling returns the lab, it does not make one: a recycling recipe is no way to get the lab.
+local function is_recycling(recipe)
+	if recipe.category == "recycling" then return true end
+	for _, category in ipairs(recipe.categories or {}) do
+		if category == "recycling" then return true end
+	end
+	return false
+end
+
 local function lab_recipes(lab_name)
 	local recipes, found, names = data.raw.recipe or {}, {}, {}
 	local function add_recipe(name)
@@ -171,7 +180,7 @@ local function lab_recipes(lab_name)
 			names[#names + 1] = name
 		end
 	end
-	add_recipe(lab_name)
+	if recipes[lab_name] and not is_recycling(recipes[lab_name]) then add_recipe(lab_name) end
 
 	local item_names = {}
 	for _, item_type in ipairs({"item", "item-with-entity-data"}) do
@@ -180,7 +189,7 @@ local function lab_recipes(lab_name)
 		end
 	end
 	for name, recipe in pairs(recipes) do
-		if recipe_results_item(recipe, item_names) then add_recipe(name) end
+		if not is_recycling(recipe) and recipe_results_item(recipe, item_names) then add_recipe(name) end
 	end
 	table.sort(names, function(a, b)
 		if a == b then return false end

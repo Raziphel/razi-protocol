@@ -138,8 +138,8 @@ check(contains(labs["kr-singularity-lab"], "deep-space-tech-card"),
 check(not contains(labs["omega-lab"], "utility-science-pack"), "Rescue never adds a native pack to a lab")
 
 local function rank_four_case(lab_names, target_prerequisites, lab_prerequisites, enabled_recipe,
-	target_unlocks_lab, omit_lab_technology)
-	local test_labs, technologies, recipes, tools, logged = {}, {}, {}, {}, {}
+	target_unlocks_lab, omit_lab_technology, recycled_by)
+	local test_labs, technologies, recipes, tools, logged, items = {}, {}, {}, {}, {}, {}
 	for _, name in ipairs(card_names) do tools[name] = {type = "tool", name = name} end
 	for _, name in ipairs(lab_names) do
 		test_labs[name] = {type = "lab", name = name, inputs = {"test-science-pack"}}
@@ -151,6 +151,14 @@ local function rank_four_case(lab_names, target_prerequisites, lab_prerequisites
 		end
 		recipes[name] = {type = "recipe", name = name, enabled = enabled_recipe == true}
 	end
+	if recycled_by then
+		items[recycled_by] = {type = "item", name = recycled_by, place_result = recycled_by}
+		-- Recycling hands the lab back; it does not make one (cryolab-recycling is unlocked by recycling).
+		recipes[recycled_by .. "-recycling"] = {type = "recipe", name = recycled_by .. "-recycling", enabled = false,
+			categories = {"recycling"}, results = {{type = "item", name = recycled_by}}}
+		technologies.recycling = {type = "technology", name = "recycling", prerequisites = {},
+			effects = {{type = "unlock-recipe", recipe = recycled_by .. "-recycling"}}}
+	end
 	technologies["rank-four-research"] = {
 		type = "technology", name = "rank-four-research", prerequisites = target_prerequisites or {},
 		unit = {ingredients = {{"beetlejuice-tech-card", 1}, {"umbra-tech-card", 1}, {"test-science-pack", 1}}}
@@ -160,7 +168,7 @@ local function rank_four_case(lab_names, target_prerequisites, lab_prerequisites
 	end
 	rawset(_G, "log", function(message) logged[#logged + 1] = message end)
 	rawset(_G, "data", {raw = {
-		lab = test_labs, tool = tools, technology = technologies, recipe = recipes, item = {}
+		lab = test_labs, tool = tools, technology = technologies, recipe = recipes, item = items
 	}})
 	module.data_final_fixes()
 	return technologies, logged
@@ -197,4 +205,8 @@ check(#self_cycle_logs == 1 and self_cycle_logs[1]:find("cycle", 1, true),
 techs = rank_four_case({"pressure-lab"}, nil, nil, true)
 check(#techs["rank-four-research"].prerequisites == 0,
 	"A lab with an enabled recipe is available from the start")
+techs = rank_four_case({"pressure-lab"}, {"recycling"}, nil, nil, nil, nil, "pressure-lab")
+check(has_prerequisite(techs["rank-four-research"], "pressure-lab"),
+	"A recycling recipe that returns the lab does not make the lab available")
+
 print("Native labs: tiered system-card inputs, no new entities and no recipe changes passed")

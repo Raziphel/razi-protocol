@@ -23,6 +23,7 @@ local function setup(late,cyclic_part)
   ["computer-research"]=node(nil,{{type="unlock-recipe",recipe="kr-quantum-computer"}}),
   ["foundation-research"]=node(nil,{{type="unlock-recipe",recipe="foundation-recipe"}}),
   ["foliax-promethium-five"]=node(nil,{{type="unlock-recipe",recipe="foliax-promethium-five"}}),
+  ["a-scrap-research"]=node(nil,{{type="unlock-recipe",recipe="a-scrap-recycling"}}),
   ["post-edge-promethium"]=node({"stellar-discovery-solar-system-edge"},
     {{type="unlock-recipe",recipe="promethium-asteroid-chunk"}})
  }
@@ -46,12 +47,15 @@ local function setup(late,cyclic_part)
    {type="item",name="kr-quantum-computer"},
    {type="item",name="foundation"}
   }},
-  ["kr-antimatter-reactor"]={results={{type="item",name="kr-antimatter-reactor"}}},
-  ["kr-energy-storage"]={results={{type="item",name="kr-energy-storage"}}},
-  ["kr-quantum-computer"]={results={{type="item",name="kr-quantum-computer"}}},
-  ["foundation-recipe"]={results={{type="item",name="foundation"}}},
-  ["foliax-promethium-five"]={results={{type="item",name="promethium-asteroid-chunk"}}},
-  ["promethium-asteroid-chunk"]={results={{type="item",name="promethium-asteroid-chunk"}}}
+  ["kr-antimatter-reactor"]={enabled=false,results={{type="item",name="kr-antimatter-reactor"}}},
+  ["kr-energy-storage"]={enabled=false,results={{type="item",name="kr-energy-storage"}}},
+  ["kr-quantum-computer"]={enabled=false,results={{type="item",name="kr-quantum-computer"}}},
+  ["foundation-recipe"]={enabled=false,results={{type="item",name="foundation"}}},
+  ["foliax-promethium-five"]={enabled=false,results={{type="item",name="promethium-asteroid-chunk"}}},
+  ["promethium-asteroid-chunk"]={enabled=false,results={{type="item",name="promethium-asteroid-chunk"}}},
+  -- Recycling returns chunks (Cerys' nuclear scrap) but is no way to make them; sorted before Foliax on purpose.
+  ["a-scrap-recycling"]={enabled=false,categories={"recycling"},
+   results={{type="item",name="promethium-asteroid-chunk"}}}
  }}})
  package.loaded["prototypes.technology.endgame.deep_space_arrival"]=nil
  return techs,require("prototypes.technology.endgame.deep_space_arrival")
@@ -78,6 +82,8 @@ end
 check(not Graph.reaches(techs,"razi-intergalactic-transceiver-signal",
  "post-edge-promethium"),
  "Promethium chunks must use a source available before the system edge")
+check(not Graph.reaches(techs,"razi-intergalactic-transceiver-signal","a-scrap-research"),
+ "A recycling recipe is no source of a transceiver part")
 check(Graph.find_cycle(techs)==nil,
  "Transceiver part prerequisites must not create a technology cycle")
 for _,id in ipairs({"razi-singularity-theory",

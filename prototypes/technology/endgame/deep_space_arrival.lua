@@ -75,12 +75,21 @@ local function recipe_produces(recipe,item)
   or variant_produces(recipe.normal)
   or variant_produces(recipe.expensive)) or false
 end
+-- Recycling gives back parts of what was built (Cerys' nuclear scrap recycling returns promethium chunks): it is no
+-- way to make a part before the edge.
+local function is_recycling(recipe)
+ if recipe.category=="recycling" then return true end
+ for _,category in ipairs(recipe.categories or {}) do
+  if category=="recycling" then return true end
+ end
+ return false
+end
 local function part_recipes(recipes,item)
  local names={}
  if recipe_produces(recipes[item],item) then names[#names+1]=item end
  local alternatives={}
  for name,recipe in pairs(recipes) do
-  if name~=item and recipe_produces(recipe,item) then
+  if name~=item and not is_recycling(recipe) and recipe_produces(recipe,item) then
    alternatives[#alternatives+1]=name
   end
  end
@@ -104,15 +113,22 @@ local function add_transceiver_part_prerequisites(signal_name,edge_name)
  for name in pairs(parts) do items[#items+1]=name end
  table.sort(items)
  for _,item in ipairs(items) do
+  local sources=part_recipes(recipes,item)
   local linked=false
-  for _,recipe_name in ipairs(part_recipes(recipes,item)) do
+  -- A part that the signal can already make through any of its recipes needs no new link.
+  for _,recipe_name in ipairs(sources) do
+   if recipes[recipe_name].enabled~=false then linked=true break end
+   for _,prerequisite in ipairs(unlocks[recipe_name] or {}) do
+    if TechnologyGraph.reaches(technologies,signal_name,prerequisite) then linked=true break end
+   end
+   if linked then break end
+  end
+  for _,recipe_name in ipairs(sources) do
+   if linked then break end
    for _,prerequisite in ipairs(unlocks[recipe_name] or {}) do
     local parent=technologies[prerequisite]
     if parent and parent.hidden~=true and parent.enabled~=false then
-     if TechnologyGraph.reaches(technologies,signal_name,prerequisite) then
-      linked=true
-      break
-     elseif TechnologyGraph.reaches(technologies,prerequisite,edge_name) then
+     if TechnologyGraph.reaches(technologies,prerequisite,edge_name) then
       note("skipped "..prerequisite.." for "..item..": it depends on the system edge")
      elseif TechnologyGraph.reaches(technologies,prerequisite,signal_name) then
       note("skipped "..prerequisite.." for "..item..": it would create a cycle")
@@ -123,7 +139,6 @@ local function add_transceiver_part_prerequisites(signal_name,edge_name)
      end
     end
    end
-   if linked then break end
   end
  end
 end
