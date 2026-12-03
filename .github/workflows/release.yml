@@ -48,50 +48,71 @@ jobs:
     timeout-minutes: 180
     permissions:
       actions: read
+      contents: read
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Wait for the Load run of this commit
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           SHA: ${{ github.sha }}
         run: |
-          # Load takes 20 to 40 minutes; give it 150. A push that changes no file Load watches (its paths filter)
-          # starts no Load run: after 10 minutes without one the gate takes the last Load push run on main instead,
-          # since the code it loaded is still the code of this release. A failed or cancelled one stops the release,
-          # one still running is waited for.
+          # A regular Load run gates on its full result. A run with a non-skipped `load hotfix` job gates only on that
+          # stable Normal job; its full Load keeps running in parallel and reports failures separately.
+          # If this push changes no file Load watches, use the latest push run on main after waiting for 10 minutes; that
+          # run belongs to another commit, so only its full result counts, never its hotfix job.
           deadline=$((SECONDS + 150 * 60))
+          inspect_run() {
+            local run_json="$1" mode_arg="${2:-}" run_id jobs_response decision
+            run_id="$(jq -r '.databaseId' <<<"$run_json")"
+            jobs_response="$(gh api "repos/$REPOSITORY/actions/runs/$run_id/jobs?per_page=100")"
+            decision="$(jq -cn --argjson run "$run_json" --argjson response "$jobs_response" \
+              '{run:$run, jobs:($response.jobs // [])}' | python3 -I tests/load/ci.py gate-decision ${mode_arg:+"$mode_arg"})"
+            GATE_MODE="$(jq -r '.mode' <<<"$decision")"
+            GATE_STATE="$(jq -r '.state' <<<"$decision")"
+            GATE_FAILED="$(jq -r '.failed_urls | join(" ")' <<<"$decision")"
+          }
+
           while true; do
             runs=$(gh run list --repo "$REPOSITORY" --workflow load.yml --commit "$SHA" --event push \
-              --json status,conclusion,url --limit 5)
+              --json databaseId,status,conclusion,url --limit 1)
             total=$(jq 'length' <<<"$runs")
             if [ "$total" -eq 0 ]; then
               if [ "$SECONDS" -gt 600 ]; then
                 last=$(gh run list --repo "$REPOSITORY" --workflow load.yml --branch main --event push \
-                  --json status,conclusion,url,headSha --limit 1)
+                  --json databaseId,status,conclusion,url,headSha --limit 1)
                 if [ "$(jq 'length' <<<"$last")" -eq 0 ]; then
                   echo "::error title=No Load run::No Load run for $SHA and none on main before it"
                   exit 1
                 fi
                 last_sha=$(jq -r '.[0].headSha' <<<"$last")
-                last_url=$(jq -r '.[0].url' <<<"$last")
-                if [ "$(jq -r '.[0].status' <<<"$last")" = "completed" ]; then
-                  if [ "$(jq -r '.[0].conclusion' <<<"$last")" = "success" ]; then
-                    echo "::notice title=Load of an earlier commit::$SHA changes no file Load watches; the last Load on main ($last_sha) passed: $last_url"
-                    exit 0
-                  fi
-                  echo "::error title=Load failed::$SHA starts no Load run and the last Load on main ($last_sha) did not pass, the release is not published: $last_url"
+                inspect_run "$(jq -c '.[0]' <<<"$last")" --full
+                if [ "$GATE_STATE" = success ]; then
+                  echo "::notice title=Load of an earlier commit::$SHA changes no file Load watches; the last Load on main ($last_sha) passed ($GATE_MODE gate): $(jq -r '.[0].url' <<<"$last")"
+                  exit 0
+                fi
+                if [ "$GATE_STATE" = failure ]; then
+                  failed="$GATE_FAILED"
+                  [ -n "$failed" ] || failed="$(jq -r '.[0].url' <<<"$last")"
+                  echo "::error title=Load failed::$SHA starts no Load run and the last Load on main ($last_sha) did not pass, the release is not published: $failed"
                   exit 1
                 fi
               fi
             else
-              running=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
-              if [ "$running" -eq 0 ]; then
-                failed=$(jq -r '[.[] | select(.conclusion != "success") | .url] | join(" ")' <<<"$runs")
-                if [ -z "$failed" ]; then
-                  echo "Load passed on $SHA"
-                  exit 0
+              inspect_run "$(jq -c '.[0]' <<<"$runs")"
+              if [ "$GATE_STATE" = success ]; then
+                echo "Load passed on $SHA ($GATE_MODE gate)"
+                exit 0
+              fi
+              if [ "$GATE_STATE" = failure ]; then
+                failed="$GATE_FAILED"
+                [ -n "$failed" ] || failed="$(jq -r '.[0].url' <<<"$runs")"
+                if [ "$GATE_MODE" = hotfix ]; then
+                  echo "::error title=Hotfix Load failed::The stable Normal hotfix load failed on $SHA, the release is not published: $failed"
+                else
+                  echo "::error title=Load failed::The game load failed on $SHA, the release is not published: $failed"
                 fi
-                echo "::error title=Load failed::The game load failed on $SHA, the release is not published: $failed"
                 exit 1
               fi
             fi

@@ -1,5 +1,6 @@
 local M = {}
 local Science = require("__razi_lib__/lib/science")
+local Graph = require("__razi_lib__/lib/technology_graph")
 
 -- 248k's stage roots use these family prefixes (248k-Redux/prototypes/248k_techs.lua:933,1888,3148).
 local stages = {
@@ -26,31 +27,6 @@ local stages = {
 
 local function technologies()
 	return data.raw.technology or {}
-end
-
-local function ancestor(start, wanted, seen)
-	if start == wanted then
-		return true
-	end
-
-	local technology = technologies()[start]
-	if not technology then
-		return false
-	end
-
-	seen = seen or {}
-	if seen[start] then
-		return false
-	end
-	seen[start] = true
-
-	for _, prerequisite in ipairs(technology.prerequisites or {}) do
-		if ancestor(prerequisite, wanted, seen) then
-			return true
-		end
-	end
-
-	return false
 end
 
 local function has_stage_prerequisite(technology, prefix)
@@ -116,7 +92,8 @@ local function add_gate(technology_name, gate_name)
 	local technology = technologies()[technology_name]
 	local gate = technologies()[gate_name]
 	if not (technology and gate) or technology_name == gate_name
-		or ancestor(gate_name, technology_name) or ancestor(technology_name, gate_name) then
+		or Graph.reaches(technologies(), gate_name, technology_name)
+		or Graph.reaches(technologies(), technology_name, gate_name) then
 		return false
 	end
 
@@ -129,8 +106,8 @@ local function add_prerequisite(technology_name, prerequisite_name)
 	local technology = technologies()[technology_name]
 	local prerequisite = technologies()[prerequisite_name]
 	if not (technology and prerequisite)
-		or ancestor(technology_name, prerequisite_name)
-		or ancestor(prerequisite_name, technology_name) then
+		or Graph.reaches(technologies(), technology_name, prerequisite_name)
+		or Graph.reaches(technologies(), prerequisite_name, technology_name) then
 		return false
 	end
 

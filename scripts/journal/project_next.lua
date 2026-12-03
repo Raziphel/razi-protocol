@@ -126,7 +126,7 @@ local function next_action(force,id,status)
     if done==1 then return L("project-next-transceiver-done") end
     if detail and detail.researched then
       return L("project-next-transceiver-activate"),
-        quest_by_technology["kr-intergalactic-transceiver"]
+        quest_by_technology["razi-intergalactic-transceiver-signal"]
     end
     local missing=unmet(detail)
     if #missing>0 then
@@ -136,7 +136,7 @@ local function next_action(force,id,status)
     if detail and detail.enabled==false then
       return L("project-next-disabled")
     end
-    return L("project-next-transceiver-research"),
+    return L("project-next-transceiver-build"),
       quest_by_technology["razi-intergalactic-transceiver-signal"]
   end
   if detail==true then return L("project-next-convergence-done") end

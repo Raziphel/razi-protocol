@@ -88,8 +88,14 @@ local function make_world(options)
 		},
 		["straight-rail"] = {
 			["straight-rail"] = {
+				name = "straight-rail",
 				tile_buildability_rules = { nuclear_rule, { is_maraxsis_rule = true } },
 				surface_conditions = {},
+			},
+			["straight-rail-minimal"] = {
+				name = "straight-rail-minimal",
+				tile_buildability_rules = {},
+				surface_conditions = {{property = "gravity", min = 0.1}},
 			},
 		},
 		["cargo-wagon"] = {
@@ -139,12 +145,23 @@ local function make_world(options)
 	return { raw = raw, logs = logs }
 end
 
+-- The copied minimal rails need the radiation condition added by Nuclear Steps before they sync with vanilla rails.
+local integration = assert(io.open("data-final-fixes.lua", "r"))
+local integration_source = integration:read("*a")
+integration:close()
+local trains_at = assert(integration_source:find(
+	'require("prototypes.compatibility.nuclear-steps.space_trains").data_final_fixes()', 1, true))
+local sync_at = integration_source:find(
+	'require("prototypes.fixes.common.variant_surface_conditions").sync_minimal_rails()', trains_at, true)
+check(sync_at and sync_at > trains_at, "minimal rails sync after Nuclear Steps adds its Cerys condition")
+
 local function run()
 	require("prototypes.compatibility.nuclear-steps.space_trains").data_final_fixes()
 end
 
 local world = make_world()
 run()
+require("prototypes.fixes.common.variant_surface_conditions").sync_minimal_rails()
 
 -- Nuclear Steps 0.4.3 gives the platform tiles of every mod its layer itself; this pass leaves tiles alone.
 local tiles = world.raw.tile
@@ -180,6 +197,10 @@ check(#rail_rules == 2 and rail_rules[1] == nuclear_rule and rail_rules[2].is_ma
 local rail_radiation = has_condition(entities["straight-rail"]["straight-rail"].surface_conditions,
 	"cerys-ambient-radiation")
 check(off_cerys_on_nulla(rail_radiation), "the straight rail gets the Cerys condition")
+local minimal_rail = entities["straight-rail"]["straight-rail-minimal"]
+check(off_cerys_on_nulla(has_condition(minimal_rail.surface_conditions, "cerys-ambient-radiation"))
+	and has_condition(minimal_rail.surface_conditions, "gravity").min == 0.1,
+	"minimal rails get the Cerys condition and keep their gravity condition")
 check(has_condition(entities["cargo-wagon"]["space-cargo-wagon"].surface_conditions,
 	"cerys-ambient-radiation") == nil, "a cargo wagon with gravity stays unchanged")
 check(has_condition(entities["elevated-straight-rail"]["elevated-straight-rail"].surface_conditions,

@@ -52,7 +52,11 @@ local exceptional={
   ["near_bellicos_orbit"]=8,["bellicos-orbit"]=8,
   -- Source-owned fractured routes branching from Shattered Planet.
   ["skewer_shattered_planet"]=10,
-  ["skewer_lost_beyond"]=10
+  ["skewer_lost_beyond"]=10,
+  -- Solar orbits by their research gates: the outer Dyson orbit after
+  -- Fulgora, the inner one after Gleba and Cerys, the station after foundation.
+  ["slp-solar-system-sun"]=4,["slp-solar-system-sun2"]=5,
+  ["halo-solar-orbit"]=5,["halo-solar-station"]=9
 }
 M.explicit_levels=exceptional
 local inferred={}

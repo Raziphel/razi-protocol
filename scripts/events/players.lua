@@ -19,7 +19,15 @@ function players.register(events)
 		local player = game.get_player(event.player_index)
 		if player then
 			razi_journal.sync(player)
+			razi_journal.refresh_player_window(player)
 			welcome.on_player_joined(player)
+		end
+	end)
+	events:on_event(defines.events.on_player_changed_force, function(event)
+		local player = game.get_player(event.player_index)
+		if player then
+			razi_journal.sync(player)
+			razi_journal.refresh_player_window(player)
 		end
 	end)
 	events:on_event(defines.events.on_player_created, function(event)

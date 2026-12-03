@@ -64,10 +64,29 @@ function M.on_configuration_changed(event)
 	if type(spoil_time_modifier) ~= "number" then
 		return
 	end
-	if saved_difficulty.spoil_time_modifier ~= spoil_time_modifier then
+	local applied = storage and storage.razi_spoil_time_modifier_applied
+	local last_configured = storage and storage.razi_spoil_time_modifier_last_configured
+	local spoil_time_modifier_changed = type(last_configured) ~= "number"
+		or last_configured ~= spoil_time_modifier
+	-- Older saves have no ownership marker. Their saved value may be a player
+	-- choice, so do not infer that Razi wrote it from the number alone.
+	if type(applied) == "number"
+		and saved_difficulty.spoil_time_modifier == applied
+		and applied ~= spoil_time_modifier then
 		local old_value = saved_difficulty.spoil_time_modifier
 		saved_difficulty.spoil_time_modifier = spoil_time_modifier
+		storage.razi_spoil_time_modifier_applied = spoil_time_modifier
 		log("razi-protocol: spoil time modifier " .. tostring(old_value) .. " -> " .. tostring(spoil_time_modifier))
+	end
+
+	local saved_spoil_time_modifier = saved_difficulty.spoil_time_modifier
+	if spoil_time_modifier_changed
+		and type(saved_spoil_time_modifier) == "number"
+		and saved_spoil_time_modifier ~= spoil_time_modifier then
+		game.print({ "razi-difficulty.spoil-time-kept", tostring(saved_spoil_time_modifier), spoil_time_modifier })
+	end
+	if storage then
+		storage.razi_spoil_time_modifier_last_configured = spoil_time_modifier
 	end
 
 	if fork_reset_price(event, saved_difficulty.technology_price_multiplier) then
@@ -78,6 +97,19 @@ function M.on_configuration_changed(event)
 			saved_difficulty.technology_price_multiplier = technology_price_multiplier
 			log("razi-protocol: technology price multiplier " .. tostring(old_value) .. " -> " .. tostring(technology_price_multiplier))
 			game.print({ "razi-difficulty.price-restored", technology_price_multiplier })
+		end
+	end
+end
+
+-- A new map has already received its selected value from Razi's map preset.
+function M.on_init()
+	local entry = prototypes and prototypes.mod_data and prototypes.mod_data["razi-difficulty"]
+	local value = entry and entry.data and entry.data.spoil_time_modifier
+	local current = game and game.difficulty_settings and game.difficulty_settings.spoil_time_modifier
+	if type(value) == "number" and storage then
+		storage.razi_spoil_time_modifier_last_configured = value
+		if current == value then
+			storage.razi_spoil_time_modifier_applied = value
 		end
 	end
 end

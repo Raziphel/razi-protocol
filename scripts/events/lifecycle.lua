@@ -41,6 +41,7 @@ local function start_journal()
 end
 
 function lifecycle.register(events)
+	events:on_init(difficulty_save_settings.on_init)
 	events:on_init(prepare_journal_state)
 	events:on_init(entities.check_existing_transceivers)
 	-- Surfaces that exist already get the switched-off nests of their planet for their new chunks.

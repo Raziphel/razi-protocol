@@ -153,6 +153,19 @@ data_raw=with_cube()
 engine.apply(data_raw,resolver)
 check(near(data_raw["assembling-machine"].cube.crafting_speed,.82),
  "Custom: the lever by hand scales the bio fabricator")
+
+-- A manual Razi factory setting overrides Balack's speed profile at every named level.
+for _,level in ipairs({"easy","hard","nightmare"}) do
+ for _,throughput in ipairs({"boosted","strained"}) do
+  selected(level,{["razi-factory-throughput"]=throughput})
+  data_raw=with_cube()
+  engine.apply(data_raw,resolver)
+  local expected=throughput=="boosted" and 1.15 or .82
+  check(near(data_raw["assembling-machine"].cube.crafting_speed,expected),
+   level.." with manual "..throughput.." throughput must scale the bio fabricator")
+ end
+end
+
 rawset(_G,"mods",{})
 selected("hard")
 data_raw=with_cube()

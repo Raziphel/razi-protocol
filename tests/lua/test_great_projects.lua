@@ -2,16 +2,18 @@
 -- Event-driven physical project regression fixture. No Factorio save required.
 package.path="./?.lua;./?/init.lua;"..package.path
 local function check(v,message) if not v then error(message,2) end end
+local lua_object=require("tests.lua.lua_object")
 storage={}
 local catalog={
   nauvis="calidus",fulgora="vibrant",gleba="nyxaris"
 }
+local catapult_available=true
 package.loaded["lib.galactic_catalog"]={
   system=function(name) return catalog[name] or "unassigned" end
 }
 package.loaded["scripts.compatibility.orbital-cannon.catapult_network"]={
   snapshot=function()
-    return {installed=true,enabled=true,entries={{
+    return {installed=catapult_available,enabled=catapult_available,entries={{
       id="razi-test-link",source="nauvis",target="fulgora",
       source_researched=true,target_researched=true
     }}}
@@ -32,6 +34,36 @@ local force={index=1,platforms={}}
 game={planets={nauvis={surface=surface},fulgora={surface=surface}},surfaces={}}
 local m=require("scripts.projects.great_projects")
 check(m.ark_weight==1000000,"Ark minimum platform weight remains 1000000 kg")
+local userdata_force={index=9,platforms={}}
+local userdata_connection=lua_object({
+	from=lua_object({name="asteroid-belt-inner-edge"}),
+	to=lua_object({name="asteroid-belt-outer-edge"})
+})
+---@type any
+local userdata_departure=lua_object({valid=true,hub={valid=true},index=909,
+	force=userdata_force,name="Userdata Route",scheduled_for_deletion=0,
+	weight=1000000,surface=surface,completed_trips=0,
+	last_visited_space_location=lua_object({name="asteroid-belt-inner-edge"}),
+	space_connection=userdata_connection})
+check(type(userdata_connection)=="userdata"
+	and type(userdata_connection.from)=="userdata"
+	and type(userdata_connection.to)=="userdata"
+	and type(userdata_departure)=="userdata",
+	"Connection, endpoints, and platform stubs must be actual userdata")
+check(not m.observe(userdata_departure),
+	"A userdata connection departure must remain pending")
+local userdata_pending=storage.razi_great_projects[userdata_force.index]
+  .pending[userdata_departure.index]
+check(userdata_pending and userdata_pending.from=="asteroid-belt-inner-edge"
+	and userdata_pending.to=="asteroid-belt-outer-edge",
+	"Userdata route endpoints must be saved by their names")
+local userdata_arrival=lua_object({valid=true,hub={valid=true},index=909,
+	force=userdata_force,name="Userdata Route",scheduled_for_deletion=0,
+	completed_trips=1,space_location=lua_object({name="asteroid-belt-outer-edge"})})
+check(type(userdata_arrival)=="userdata" and m.observe(userdata_arrival) and
+	select(1,m.beltbreaker(userdata_force))==1,
+	"A userdata route must count after its trip completes")
+ark_qualification_queries=0
 local start={valid=true,hub={valid=true},index=101,force=force,name="Beltwright",
   scheduled_for_deletion=0,weight=1000000,surface=surface,
   completed_trips=5,last_visited_space_location={name="asteroid-belt-inner-edge"},
@@ -105,9 +137,50 @@ local player={valid=true,character={valid=true},force=force,
 check(select(1,m.skybridge(force))==1,"Real physical endpoints establish one stage")
 check(m.sign(player,"nauvis","fulgora"),"Outbound manifest needs installed source pair")
 check(qty==0 and sealed==1,"Freight issue must consume real materials")
+sealed=0
+qty=20
+catapult_available=false
+local _,_,unavailable=m.skybridge(force)
+check(unavailable.missing and #(unavailable.options or {})==0
+	and unavailable.chosen and unavailable.chosen.from=="nauvis"
+	and unavailable.chosen.to=="fulgora",
+  "The saved freight pair must remain available when the network is unavailable")
+check(m.sign(player,"nauvis","fulgora") and qty==0 and sealed==1,
+  "Lost freight must be reissued for the saved pair at the same price")
+qty=20
+check(not m.sign(player,"nauvis","gleba") and qty==20 and sealed==1,
+  "Reissue must refuse a route other than the saved pair")
+local reissue_buttons={}
+local reader={add=function(spec)
+  reissue_buttons[#reissue_buttons+1]=spec
+  return {style={}}
+end}
+require("scripts.journal.project_readers").great(reader,player,300,"skybridge",
+  {2,3,unavailable})
+local reissue
+for _,spec in ipairs(reissue_buttons) do
+  if spec.type=="button" and spec.tags
+    and spec.tags.razi_journal_action=="skybridge-sign" then
+    reissue=spec
+  end
+end
+check(reissue and reissue.tags.a=="nauvis" and reissue.tags.b=="fulgora",
+  "A separate reissue button must use the saved pair without route options")
+player.physical_surface=destination
+reissue_buttons={}
+require("scripts.journal.project_readers").great(reader,player,300,"skybridge",
+  {2,3,unavailable})
+for _,spec in ipairs(reissue_buttons) do
+  check(not (spec.type=="button" and spec.tags
+    and spec.tags.razi_journal_action=="skybridge-sign"),
+    "The reissue button must only appear on the departure planet")
+end
 player.physical_surface=destination
 check(m.deliver(player),"Destination confirmation consumes the transported receipt")
 check(sealed==0 and select(1,m.skybridge(force))==3,"Physical freight handoff completes")
+sealed=1
+check(not m.deliver(player) and sealed==1,
+  "A duplicate consignment must not deliver an already completed project")
 local function relay(name,power)
   return {planet={name=name},find_entities_filtered=function()
     return {{valid=true,energy=power}}

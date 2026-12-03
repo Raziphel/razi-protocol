@@ -7,7 +7,7 @@ local function check(ok,message) if not ok then error(message,2) end end
 
 local story=require("lib.story")
 require("scripts.journal.journal") -- hands the Archive records to the story
-local slots=require("scripts.story.slots")
+local slots=require("lib.story_slots")
 local W=require("tests.lua.journal_window")
 
 -- The first key of a collected string chain, flattened.

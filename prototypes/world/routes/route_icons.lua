@@ -5,6 +5,7 @@
 local route_icons = {}
 -- The length before the route-length lever: the setting does not change icons.
 local base_length = require("lib.difficulty.route_length").base_length
+local catalog = require("lib.galactic_catalog")
 
 local icon_size = 64
 local icons = {
@@ -23,21 +24,31 @@ local function contains(value, fragment)
 	return type(value) == "string" and value:find(fragment, 1, true) ~= nil
 end
 
+local belt_profiles = {
+	belt_vibrant_crossing = true,
+	belt_umbra_approach = true,
+	belt_umbra_crossing = true,
+	belt_umbra_departure = true
+}
+
 local function crosses_systems(connection)
-	local membership = require("prototypes.world.routes.route_reconcile").membership or {}
-	local from_system = membership[connection.from]
-	local to_system = membership[connection.to]
-	return from_system and to_system and from_system ~= to_system
+	local from_system = catalog.system(connection.from)
+	local to_system = catalog.system(connection.to)
+	return from_system ~= "unassigned" and to_system ~= "unassigned"
+		and from_system ~= to_system
 end
 
 local function classify(connection, profile)
-	if contains(profile, "belt_")
+	local from_system = catalog.system(connection.from)
+	local to_system = catalog.system(connection.to)
+	if belt_profiles[profile]
 		or contains(connection.from, "-belt-")
 		or contains(connection.to, "-belt-") then
 		return "asteroid"
 	end
 
-	if contains(profile, "deep_edge")
+	if profile == "deep_edge"
+		or from_system == "deep-space" or to_system == "deep-space"
 		or contains(connection.from, "solar-system-edge")
 		or contains(connection.to, "solar-system-edge")
 		or contains(connection.from, "black-hole")
@@ -50,9 +61,7 @@ local function classify(connection, profile)
 		return "deep_space"
 	end
 
-	if crosses_systems(connection)
-		or contains(profile, "crossing")
-		or contains(profile, "crosslink") then
+	if crosses_systems(connection) then
 		return "interstellar"
 	end
 

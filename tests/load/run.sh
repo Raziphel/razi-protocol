@@ -163,7 +163,7 @@ summary=""
 names=$check_names
 map_written=0
 run_level() {
-  local level="$1" dir="$work/run-$1" step started code check_line recipes
+  local level="$1" dir="$work/run-$1" step started code check_line recipe_warning
   rm -rf "$dir"; mkdir -p "$dir/config" || return 1
   check_mod_arg=()
   [ "$check_mod" -eq 1 ] && check_mod_arg=(--extra "$here/check-mod")
@@ -224,10 +224,13 @@ run_level() {
     [ -n "$map_in" ] && check_source=ticks
     check_line=$(grep -h "razi-load-check:" "$dir/$check_source.txt" | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1)
     echo "$check_line"
-    recipes=$(printf '%s\n' "$check_line" | sed -n 's/.*recipes \([0-9][0-9]*\) of 65535.*/\1/p')
-    if [ -n "$recipes" ] && [ "$recipes" -ge 50000 ]; then
-      echo "::warning title=recipes ($level)::$recipes recipes, the load check fails from 55000 (engine limit 65535)"
+    unused_line=$(grep -h "razi-load-check: unused exceptions " "$dir/$check_source.txt" \
+      | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1)
+    if [ -n "$unused_line" ]; then
+      echo "::notice title=unused check-mod exceptions ($level)::$unused_line"
     fi
+    recipe_warning=$(py recipe_warning.py "$level" "$check_line")
+    [ -z "$recipe_warning" ] || echo "$recipe_warning"
   fi
   if [ "$names" -eq 1 ]; then
     names=0
@@ -294,6 +297,22 @@ for level in $levels; do
   echo "== razi-difficulty-preset = $level"
   run_level "$level" || failed=1
 done
+
+if [ "$failed" -ne 0 ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  first_error="$(py first_error.py "$work"/run-*)"
+  {
+    echo
+    echo "### First Load error"
+    echo
+    if [ -n "$first_error" ]; then
+      echo '```text'
+      printf '%s\n' "$first_error"
+      echo '```'
+    else
+      echo "No error line was found in the Load logs."
+    fi
+  } >> "$GITHUB_STEP_SUMMARY"
+fi
 
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   {

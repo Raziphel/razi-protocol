@@ -1,6 +1,7 @@
 -- Lightweight, read-only audit of existing native Convergence cargo.
 local M={}
-local defs=require("prototypes.technology.endgame.convergence")
+local command_output=require("scripts.commands.output")
+local defs=require("lib.convergence_manifest")
 function M.inspect(force,registry)
  local report={errors={},notes={},labs=0,stages=0,components=0,
   missing_producers=0,locked_sources=0,unlocked=0}
@@ -38,15 +39,14 @@ function M.command(event)
  local force=player and player.force or game.forces.player
  if not force then return end
  local report=M.inspect(force,prototypes)
- local output=player or game
- output.print({"razi-audit.summary",tostring(report.stages),
+ command_output.print(player,{"razi-audit.summary",tostring(report.stages),
   tostring(#defs.shipments),tostring(#report.errors)})
  for _,entry in ipairs(report.errors) do
-  output.print({"razi-audit.blocker",entry})
+  command_output.print(player,{"razi-audit.blocker",entry})
  end
  for _,entry in ipairs(report.notes) do
-  output.print({"razi-audit.note",entry})
+  command_output.print(player,{"razi-audit.note",entry})
  end
- output.print({"razi-audit.read-only"})
+ command_output.print(player,{"razi-audit.read-only"})
 end
 return M

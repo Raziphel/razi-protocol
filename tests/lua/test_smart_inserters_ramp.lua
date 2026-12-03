@@ -9,6 +9,26 @@ local function check(ok, message)
 	end
 end
 
+local function read(path)
+	local file = assert(io.open(path, "r"))
+	local source = file:read("*a")
+	file:close()
+	return source
+end
+
+local control = read("control.lua")
+check(not control:find("scripts.compatibility.Smart_Inserters.vehicle_wagon_ramp", 1, true),
+	"control.lua must register the loading-ramp handler through scripts/events")
+local preceding_events = assert(control:find("target_priorities.register()", 1, true))
+local registration = assert(control:find('require("scripts.events.vehicle_wagon_ramp").register(events)', 1, true),
+	"control.lua must load the loading-ramp event module")
+local install = assert(control:find("events:install()", 1, true))
+	check(registration > preceding_events and registration < install,
+	"the loading-ramp handler must be registered last before event installation")
+local registration_end = registration + #'require("scripts.events.vehicle_wagon_ramp").register(events)'
+check(control:sub(registration_end + 1, install - 1):match("^%s*$"),
+	"no other event registration may follow the loading-ramp handler")
+
 local registrations = {}
 rawset(_G, "defines", { events = { on_gui_opened = 41 } })
 ---@type table
@@ -17,22 +37,23 @@ rawset(_G, "script", fake_script)
 rawset(_G, "game", { get_player = function(index) return players and players[index] end })
 
 local ramp = require("scripts.compatibility.Smart_Inserters.vehicle_wagon_ramp")
+local ramp_events = require("scripts.events.vehicle_wagon_ramp")
 local events = {
 	on_event = function(_, event_id, handler)
 		registrations[#registrations + 1] = { event_id = event_id, handler = handler }
 	end,
 }
 
-ramp.register(events)
+ramp_events.register(events)
 check(#registrations == 1 and registrations[1].event_id == defines.events.on_gui_opened,
 	"both mods should register the GUI-opened handler")
 check(registrations[1].handler == ramp.on_gui_opened, "the loading-ramp handler was not registered")
 
 fake_script.active_mods.VehicleWagon2 = nil
-ramp.register(events)
+ramp_events.register(events)
 fake_script.active_mods.VehicleWagon2 = "4.2.3"
 fake_script.active_mods.Smart_Inserters = nil
-ramp.register(events)
+ramp_events.register(events)
 check(#registrations == 1, "the GUI handler should require both mods")
 fake_script.active_mods.Smart_Inserters = "2.1.0"
 

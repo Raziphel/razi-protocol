@@ -127,7 +127,7 @@ Before the last shipment you keep a powered radar in each of the seven systems, 
 
 ![The Quests, Projects and Systems views of the Journal](https://assets-mod.factorio.com/assets/ecac2c815226fab622595b40021033d997298357.png)
 
-Open it with **Ctrl + Shift + J**. It shows what you have done and what comes next.
+Default shortcut: **Ctrl + Shift + J**. You can change it in Settings → Controls → Mods.
 
 **Quests** track research, exploration and construction by chapter, and you can pin one to the screen. **Projects** show the goals above with their progress. **Systems** shows information from supported mods, such as Planet Express and Nexus. If you would rather not see what is ahead, turn on Hide future discoveries.
 
@@ -144,7 +144,7 @@ Normal is recommended and leaves the map settings unchanged. The Difficulty sett
 | Research price | 100% | 100% | 125% | 175% |
 | Spoilage time | 140% | 100% | 82% | 65% |
 | Rocket launch cost | 70% | 100% | 130% | 165% |
-| Factory speed | 115% | 100% | 92% | 82% |
+| Factory speed | 115% | 100% | 100% | 100% |
 | Wall strength | 125% | 100% | 90% | 78% |
 | Planets with themed enemies | none | 7 | 10 (11 with Fulgora Replicators) | 11 (12) |
 | Recipe loops | Open | Closed | Strict | Strict |

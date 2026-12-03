@@ -6,6 +6,71 @@ description, and the pull request from `main` into `dev` after the release renam
 
 ## Unreleased
 
+Existing saves keep their spoil-time modifier on the first update because Razi cannot tell who last set it. After Razi
+has applied a value to a new map, later difficulty changes update it only while the save still has Razi's last value;
+a value changed by the player stays in place.
+
+- The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
+  utility, and military science research. Already researched technologies stay researched.
+- The intergalactic transceiver signal now requires the research that unlocks its parts, including Foliax's
+  promethium chunks. The Journal asks to build and charge the transceiver instead of researching the signal. An
+  activated transceiver in an existing save still opens the signal.
+- Outer Frontier Mastery now requires research for a laboratory that accepts its Beetlejuice and Umbra cards. With
+  Corrundum installed, this is Pressure laboratory research; if that lab is absent, another installed lab that accepts
+  all of the research packs is used when available. Completed technologies stay researched; an unfinished mastery may
+  return to the research queue until its lab is researched.
+- Solar orbits from SLP - Dyson Sphere Reworked and Solar Halo locations now use their research gates to set route
+  danger and asteroid quality.
+  Existing saves may show changed hints and asteroid quality on those solar routes.
+- Routes styled by another mod in Space Route Overlay, such as Nuclear Steps' Gargante black-hole route, now keep that mod's appearance.
+- With Lithium Battery installed, huge asteroids no longer spawn on the required route from Umbra to Crucible.
+  Platforms on this route may encounter fewer huge asteroids in an existing save.
+- With Eneas installed, the Nauvis–Eneas route now has fewer medium asteroids and remains 8,000 km long. Existing
+  platforms on it may encounter fewer medium asteroids.
+- With “Use curated space routes” set to Off, the Solaris and Nyxaris approaches to Aegis are added when both endpoints
+  exist. Existing saves can use these connections to reach the Aegis gate.
+- With Lithium Battery's default 75/s speed, Promethium belts, underground belts, and splitters now run at 120/s to
+  match the loader and Tenebris copy. A player-selected 90/s speed stays unchanged.
+- Mineral water from sand takes 60 sand per 100 mineral water instead of 50.
+- With Recipe loops set to Closed or Strict, Skewer's Lava cooling recipe takes 500 lava instead of 5. Linox's Stone
+  extraction and Athos's Lava recipe no longer gain productivity. On Strict, Lava cooling no longer accepts quality
+  modules.
+  Existing Skewer stone lines may need more lava to keep running.
+- With Recipe loops set to Closed or Strict, Tenebris's Sulfur crystallization takes 400 acid per sulfur on Closed and
+  750 on Strict. Corrundum's Sulfur combustion and Hydrogen sulfide combustion no longer gain productivity. Existing
+  lines may produce less sulfur.
+- With Recipe loops set to Closed or Strict, Igrys's Magic Glass recycling returns 1.25 stone and no Krastorio 2 glass.
+  Existing recycling lines return less material.
+- Recycling items with several recipes now returns ingredients from the item's regular recipe instead of an
+  alternative. With BZ Carbon, recycling low-density structure and space platform foundation returns the ingredients
+  of their regular recipes, without nanotubes. Existing recycling setups may return different materials.
+- With Recipe loops set to Closed or Strict and BZ Zirconium installed, Sort stone for zircon and Sort zircon for stone
+  no longer gain productivity.
+- With BZ Zirconium installed, stone and zircon sorting use one item per craft, keep the same output rate, and no longer
+  stall on an item of another quality in the recycler.
+- With Recipe loops set to Closed or Strict, BZ Silicon's Maraxsis silica recipe no longer gains productivity, and
+  its silica-to-matter recipe produces 0.45 matter instead of 0.65.
+- With Recipe loops set to Closed or Strict and BZ Zirconium installed, converting zircon to matter yields 5 instead of
+  6. Existing conversion lines may produce less matter.
+- With Recipe loops set to Closed or Strict and BZ Carbon installed, its synthetic diamond recipe no longer gains
+  productivity.
+- With Recipe loops set to Closed or Strict, Secretas's Solid fuel liquefaction returns 75 heavy oil on Closed and
+  60 on Strict instead of 120, and gains no productivity. Existing liquefaction lines may produce less oil.
+- With Recipe loops set to Closed or Strict, Rabbasca's recipe for recycling explosives returns 0.125 each of sulfur
+  and coal instead of the larger sulfur and carbon amounts. Existing recycling lines return less and yield coal
+  instead of carbon.
+- With Recipe loops set to Closed or Strict, Foliax fluorine barrel recipes no longer gain productivity. Existing
+  fill and drain lines produce fewer filled barrels and less fluorine.
+- With Recipe loops set to Closed or Strict, Krastorio 2 crushing recipes no longer gain productivity from machine
+  bonuses, productivity modules or research. Existing crushers may produce less.
+- E.A.R.S. electrochemical plants no longer make organic recipes. Existing plants can stop if they were using one.
+  E.A.R.S. Ribbonia beacons now have the same distribution effectivity as the balanced original.
+- Nexus 1.4.1 or newer is required. Update Nexus before loading a save; its current Paracelsin compatibility handles the renamed resource keys.
+- Chemistry tab is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
+- Lithium Battery is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
+
+## 3.6.0
+
 If a base stops after an update from 3.4 or 3.5, check the affected machines' recipes and crafting categories. For a
 save that started without BZ, the startup setting "BZ: leave other recipes alone" keeps BZ ores and recipes while BZ
 does not change recipes of the game, Krastorio 2, and other mods. Set it before loading the save. Turning off an
@@ -48,10 +113,16 @@ under Coming from 3.5. These add loaders, inserter controls, armor, information,
 Abacayba, Aircraft, Fulgora Replicators, Shield Projector, and `aai-industry` are optional now. They remain enabled in an existing
 save that already has them.
 
+The AAI loader conversion and Smart Inserters settings described under Coming from 3.3 also apply to saves from 3.4.
+
 ### Coming from 3.3
 
 The changes listed above also apply. Updating Razi adds 15 recommended mods that were not in 3.3, and the 16 listed under
 Coming from 3.5:
+
+Existing AAI loaders are converted to Krastorio 2 loaders, which need electricity. AAI's lubricant mode is disabled.
+
+Razi fixes Smart Inserters settings: reach follows inserter type, long inserters and their power use stay enabled, and belt chasing stays on. Range, diagonal and offset technologies are disabled.
 
 - Production and equipment: Mech Armor Expanded, Smart Inserters, and AAI Loaders.
 - Planets and moons: Cerys and Rabbasca.

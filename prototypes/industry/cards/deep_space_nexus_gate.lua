@@ -1,35 +1,11 @@
 local M = {}
+local Graph = require("__razi_lib__/lib/technology_graph")
 
 local gate_name = "promethium-882-research"
 local card_name = "deep-space-tech-card"
 
 local function technologies()
 	return data.raw.technology or {}
-end
-
-local function ancestor(start, wanted, seen)
-	if start == wanted then
-		return true
-	end
-
-	local technology = technologies()[start]
-	if not technology then
-		return false
-	end
-
-	seen = seen or {}
-	if seen[start] then
-		return false
-	end
-	seen[start] = true
-
-	for _, prerequisite in ipairs(technology.prerequisites or {}) do
-		if ancestor(prerequisite, wanted, seen) then
-			return true
-		end
-	end
-
-	return false
 end
 
 local function uses_deep_space_card(technology)
@@ -64,7 +40,8 @@ function M.data_final_fixes()
 	table.sort(names)
 
 	for _, name in ipairs(names) do
-		if not ancestor(name, gate_name) and not ancestor(gate_name, name) then
+		if not Graph.reaches(techs, name, gate_name)
+			and not Graph.reaches(techs, gate_name, name) then
 			local technology = techs[name]
 			technology.prerequisites = technology.prerequisites or {}
 			technology.prerequisites[#technology.prerequisites + 1] = gate_name

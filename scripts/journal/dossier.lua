@@ -156,7 +156,7 @@ local function render_details(parent,player,quest,p,context,size,view)
   -- Always display the *actual* success criterion, even if a
   -- long blocker list collapses below the first three pending steps.
   local finish=wrap(mission,L("mission-finish-line",
-    L("mission-step-"..plan.kind,plan.target)),text_width-28)
+    objectives.caption(plan,plan.rows[#plan.rows],L)),text_width-28)
   finish.style.font_color=COLOR.muted
   -- The top line is always the next verifiable action, never a made-up
   -- logistical task. For bosses and deliveries the source owns the result.
@@ -165,9 +165,8 @@ local function render_details(parent,player,quest,p,context,size,view)
     done.style.font_color=COLOR.green
   elseif plan.next_step then
     local step=plan.next_step
-    local key=step.kind=="goal" and plan.kind or step.kind
     local next_caption=L("mission-next",
-      L("mission-step-"..key,step.name))
+      objectives.caption(plan,step,L))
     local action
     if step.link then
       action=mission.add{type="label",style="clickable_label",
@@ -226,8 +225,7 @@ local function render_details(parent,player,quest,p,context,size,view)
       or row.kind=="goal" and theme.primary or COLOR.amber
     marker.tooltip=L(row.done and "mission-goal-status-done"
       or "mission-goal-status-open")
-    local kind=row.kind=="goal" and plan.kind or row.kind
-    local caption=L("mission-step-"..kind,row.name)
+    local caption=objectives.caption(plan,row,L)
     if row.link then
       local link=item.add{type="label",style="clickable_label",
         caption=caption,tooltip=L("open-prerequisite"),

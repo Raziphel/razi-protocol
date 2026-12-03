@@ -148,6 +148,55 @@ check(logs[1]:find("^razi%-protocol: "), "The line does not start with the mod n
 copies.data_final_fixes()
 check(logged("takes the crafting categories") == 1, "The repeated run touched the copy again")
 
+-- Only the confirmed beneficial K2 inserter fields and train equipment grids pass to visible Tenebris copies.
+raw = tenebris_world()
+raw.inserter = {
+	["kr-superior-inserter"] = {stack_size_bonus = 4, max_belt_stack_size = 103},
+	["bioluminescent-kr-superior-inserter"] = {bioluminescent = true, stack_size_bonus = 2,
+		max_belt_stack_size = 1},
+	["kr-superior-long-inserter"] = {stack_size_bonus = 4, max_belt_stack_size = 103},
+	["bioluminescent-kr-superior-long-inserter"] = {bioluminescent = true},
+}
+raw.locomotive = {
+	locomotive = {equipment_grid = "kr-locomotive-grid", weight = 10000},
+	["bioluminescent-locomotive"] = {bioluminescent = true, weight = 2000},
+}
+raw["cargo-wagon"] = {
+	["cargo-wagon"] = {equipment_grid = "kr-wagons-grid", weight = 2000},
+	["bioluminescent-cargo-wagon"] = {bioluminescent = true, weight = 1000},
+}
+raw["fluid-wagon"] = {
+	["fluid-wagon"] = {equipment_grid = "kr-wagons-grid", weight = 2000},
+	["bioluminescent-fluid-wagon"] = {bioluminescent = true, weight = 1000},
+}
+raw.recipe = {
+	["bioluminescent-kr-superior-inserter"] = infusion(),
+	["bioluminescent-kr-superior-long-inserter"] = infusion(),
+	["bioluminescent-locomotive"] = infusion(),
+	["bioluminescent-cargo-wagon"] = infusion(),
+	["bioluminescent-fluid-wagon"] = infusion(),
+}
+copies.data_final_fixes()
+check(raw.inserter["bioluminescent-kr-superior-inserter"].stack_size_bonus == 4
+	and raw.inserter["bioluminescent-kr-superior-inserter"].max_belt_stack_size == 103,
+	"The superior inserter copy takes the base's stack bonuses")
+check(raw.inserter["bioluminescent-kr-superior-long-inserter"].stack_size_bonus == 4
+	and raw.inserter["bioluminescent-kr-superior-long-inserter"].max_belt_stack_size == 103,
+	"The superior long inserter copy takes the base's stack bonuses")
+check(raw.locomotive["bioluminescent-locomotive"].equipment_grid == "kr-locomotive-grid"
+	and raw["cargo-wagon"]["bioluminescent-cargo-wagon"].equipment_grid == "kr-wagons-grid"
+	and raw["fluid-wagon"]["bioluminescent-fluid-wagon"].equipment_grid == "kr-wagons-grid",
+	"The Tenebris train copies take the base equipment grids")
+check(raw.locomotive["bioluminescent-locomotive"].weight == 2000
+	and raw["cargo-wagon"]["bioluminescent-cargo-wagon"].weight == 1000,
+	"The copy's other balance fields stay as designed")
+check(logged("bioluminescent-kr-superior-inserter takes stack_size_bonus") == 1
+	and logged("bioluminescent-locomotive takes equipment_grid") == 1,
+	"Each beneficial field change is logged")
+local beneficial_log_count = #logs
+copies.data_final_fixes()
+check(#logs == beneficial_log_count, "A repeated run changes no already synchronized field")
+
 -- fluid boxes and mirroring
 raw = tenebris_world()
 local port = {production_type = "input", pipe_connections = {{flow_direction = "input", position = {0, -1}}}}

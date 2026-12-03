@@ -4,6 +4,7 @@ package.path="./?.lua;./?/init.lua;"..package.path
 local function check(ok,message) if not ok then error(message,2) end end
 local defs=require("scripts.journal.data")
 local M=require("scripts.journal.journal")
+local widgets=require("scripts.journal.widgets")
 check(#defs.chapters==19,"Nineteen expedition chapters expected")
 check(#defs.quests==227,"Protocol Codex must include 227 source-backed expedition milestones")
 local seen={}
@@ -22,6 +23,16 @@ end
 for _,q in ipairs(defs.quests) do
   for _,req in ipairs(q.requires) do
     check(quest_ids[req],"Unregistered prerequisite "..req)
+  end
+end
+for _,id in ipairs({"solaris-gate","nyxaris-gate"}) do
+  local gate=defs.by_id[id]
+  for _,required in ipairs({"production-science","utility-science","military-science"}) do
+    local found=false
+    for _,req in ipairs(gate.requires) do
+      if req==required then found=true break end
+    end
+    check(found,id.." must require "..required)
   end
 end
 -- Industry missions are tied to existing optional research, not new
@@ -176,6 +187,9 @@ force.technologies["razi-network-umbra-pressure-frame"]=guarded
 local a=defs.by_id["solaris-gate"]
 local b=defs.by_id["nyxaris-gate"]
 force.technologies["space-science-pack"].researched=true
+for _,name in ipairs({"production-science-pack","utility-science-pack","military-science-pack"}) do
+  force.technologies[name].researched=true
+end
 check(M.state(force,a)=="active" and M.state(force,b)=="active",
   "Parallel opening worlds must never block each other")
 force.technologies["solaris-discovery"].researched=true
@@ -299,6 +313,21 @@ storage.razi_journal_pending_forces=nil
 M.on_research({research={name="unrelated",force=force}})
 check(not storage.razi_journal_pending_forces,
   "Unrelated research must not schedule a journal refresh")
+local opened_player={index=43,force=force,gui={
+  screen={[M.FRAME]={valid=true}},left={[widgets.TRACKER]={valid=true}}
+}}
+---@type any
+local game_mock=game
+game_mock.connected_players={opened_player}
+storage.razi_expedition_journal={[43]={view="quests",tracker=true,
+  pinned="first-signal"}}
+M.on_research({research={name="unrelated",force=force}})
+check(storage.razi_journal_pending_forces
+  and storage.razi_journal_pending_forces.player.count==1,
+  "A prerequisite research must refresh an open Journal and tracker")
+storage.razi_journal_pending_forces=nil
+storage.razi_expedition_journal={}
+game_mock.connected_players={}
 -- Single research completes promptly on the next maintenance tick.
 M.on_research({research={name="automation",force=force}})
 check(storage.razi_journal_pending_forces.player.count==1,

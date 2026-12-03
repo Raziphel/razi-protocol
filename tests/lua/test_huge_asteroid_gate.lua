@@ -40,31 +40,46 @@ local function on_orbit(kind, name)
 end
 
 local shared
-local function setup(level)
+local function setup(level, options)
+	options = options or {}
 	local startup = {}
 	if level then
 		startup["razi-difficulty-preset"] = {value = level}
 		startup["razi-asteroid-difficulty-scale"] = {value = "balanced"}
 	end
 	rawset(_G, "settings", {startup = startup})
+	rawset(_G, "mods", options.lithium and {LithiumBattery = "8.2.3"} or {})
 	shared = {
 		{type = "entity", asteroid = "huge-carbonic-asteroid", spawn_points = points(0.1, 0.5, 0.9)},
 		{type = "entity", asteroid = "big-carbonic-asteroid", spawn_points = points(0.1, 0.5, 0.9)},
 		{type = "asteroid-chunk", asteroid = "carbonic-asteroid-chunk", spawn_points = points(0.5)},
 	}
+	local connections = {
+		-- levels 7 and 7, 30 000 km: about 7.75 in the middle
+		["aquilo-balack"] = {from = "aquilo", to = "bm-balack", length = 30000, asteroid_spawn_definitions = shared},
+		-- levels 7 to 10: level 9 is passed on the way
+		["aquilo-edge"] = {from = "aquilo", to = "solar-system-edge", length = 30000, asteroid_spawn_definitions = shared},
+		["edge-shattered"] = {from = "solar-system-edge", to = "shattered-planet", length = 30000,
+			asteroid_spawn_definitions = shared},
+	}
+	if options.paths then
+		connections["umbra-outer"] = {from = "sye-umbra", to = "razi-umbra-belt-outer",
+			length = 18000, asteroid_spawn_definitions = shared}
+		connections["umbra-belt"] = {from = "razi-umbra-belt-inner", to = "razi-umbra-belt-outer",
+			length = 8000, asteroid_spawn_definitions = shared}
+		connections["inner-tenebris"] = {from = "razi-umbra-belt-inner", to = "tenebris",
+			length = 10000, asteroid_spawn_definitions = shared}
+		connections["tenebris-orbit"] = {from = "tenebris", to = "crucible-orbit",
+			length = 20000, asteroid_spawn_definitions = shared}
+		connections["crucible-orbit"] = {from = "crucible-orbit", to = "crucible",
+			length = 10000, asteroid_spawn_definitions = shared}
+	end
 	rawset(_G, "data", {raw = {
 		asteroid = {
 			["huge-carbonic-asteroid"] = {name = "huge-carbonic-asteroid"},
 			["big-carbonic-asteroid"] = {name = "big-carbonic-asteroid"},
 		},
-		["space-connection"] = {
-			-- levels 7 and 7, 30 000 km: about 7.75 in the middle
-			["aquilo-balack"] = {from = "aquilo", to = "bm-balack", length = 30000, asteroid_spawn_definitions = shared},
-			-- levels 7 to 10: level 9 is passed on the way
-			["aquilo-edge"] = {from = "aquilo", to = "solar-system-edge", length = 30000, asteroid_spawn_definitions = shared},
-			["edge-shattered"] = {from = "solar-system-edge", to = "shattered-planet", length = 30000,
-				asteroid_spawn_definitions = shared},
-		},
+		["space-connection"] = connections,
 		planet = {
 			vulcanus = {asteroid_spawn_definitions = orbit()}, -- level 2
 			fulgora = {asteroid_spawn_definitions = orbit()}, -- level 4
@@ -143,5 +158,20 @@ check(middle and #middle.spawn_points == 3 and #live(middle) == 1 and live(middl
 rawset(_G, "data", {raw = {}})
 package.loaded["prototypes.world.asteroids.huge_asteroid_gate"] = nil
 check(require("prototypes.world.asteroids.huge_asteroid_gate").data_final_fixes() == 0, "empty data changed")
+
+setup(nil, {paths = true})
+local before_railgun = find("umbra-outer", "huge-carbonic-asteroid")
+check(before_railgun and #live(before_railgun) > 0,
+	"Without LithiumBattery the usual route-level gate should retain its late Umbra spawns")
+setup(nil, {paths = true, lithium = true})
+for _,name in ipairs({"umbra-outer", "umbra-belt", "inner-tenebris",
+	"tenebris-orbit", "crucible-orbit"}) do
+	check(find(name, "huge-carbonic-asteroid") == nil,
+		"Huge asteroids must stay off the Crucible railgun path before railgun research: " .. name)
+end
+check(find("edge-shattered", "huge-carbonic-asteroid") ~= nil,
+	"The pre-railgun exception must not remove huge asteroids outside the Crucible path")
+check(find("umbra-outer", "big-carbonic-asteroid") ~= nil,
+	"The pre-railgun exception must leave big asteroids unchanged")
 
 print("test_huge_asteroid_gate: ok")

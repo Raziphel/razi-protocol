@@ -27,9 +27,9 @@ See [Releases in the README](README.md#releases):
 ## Before a release
 
 1. Land big changes, such as new chapters, compatibility modules or reworks of progression or the starmap, in `dev` at least a day before the release pull request. After that, merge fixes only.
-2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. Run both checks on that exact commit. The release job itself waits for `Load` on the merge commit in `main` and does not publish when it fails.
+2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. On the push to `main`, Load runs the required and recommended mods on Normal and Nightmare with FUnit, the optional mods on Normal and the upgrades from the latest tags of three minor releases; the release job waits for that run and does not publish when it fails. If the push changes no path watched by Load, it uses the latest Load push run on `main`.
    Put the text under Unreleased in `docs/save-changes.md` into the release description.
-3. Load a hotfix that goes straight into `main` on an existing save before merging it. A pull request from `main` into `dev` brings the release commits back. That pull request renames Unreleased to the version CI gave.
+3. For a hotfix, open a pull request into `main` and apply the `hotfix` label before merging. Keep the PR checks green and load it on an existing save before merging. On the resulting push, the gate waits for the `load hotfix` job: stable Factorio, Normal difficulty, without FUnit. The full Load still runs in parallel; if it fails or is cancelled, CI opens or updates an issue with the `hotfix-load` label. A later release whose push starts no Load run of its own needs that full Load to have passed. Review that issue and bring the release commits back to `dev` with a pull request from `main`; that pull request renames Unreleased to the version CI gave.
 
 ## Where a file goes
 
@@ -60,7 +60,9 @@ Past about 500 lines a file is split by meaning. Moves and splits go in their ow
 - CI (`check`: Lua 5.2 syntax, luacheck, emmylua_check against the Factorio API, `changelog.txt` format, Lua tests) must be green before merging.
 - `Load` (`.github/workflows/load.yml`) loads the mod with its dependencies in a headless game on Normal and Nightmare when a pull request changes code, data, settings or locale; a pull request from a fork gets no mod download and skips it. It then runs the tests of `tests/funit/`. `tests/load/run.sh` runs the same checks locally and fails on new warnings in the game log; put known lines from other mods in `tests/load/log-allowed.txt` with a reason. The last mod of the load, `tests/load/check-mod/`, fails it from 90 % of an engine limit (tile effects, trivial smokes, collision layers; recipes from 55000) and on the rules of `invariants.lua`: a recycling recipe built from another recipe of the item, an E.A.R.S. or Tenebris copy that lacks a crafting category, lab input or surface condition of its machine, a foundation tile that lets Nuclear Steps trains in, a visible item nothing the player unlocks makes. Accept a case in `tests/load/check-mod/exceptions.lua` with a reason. A nightly run also loads the optional mods of `tests/load/optional-mods.txt` on Normal; once a week, each mod in that file is loaded on its own as well. Add a mod there when razi gets code for it.
 
-`pelagos` and `dea-dia-system` have no 2.1 release; their compatibility is checked only in the pack.
+`pelagos` and `dea-dia-system` have no Factorio 2.1 release. The automated load checks exclude both mods, so their
+compatibility is not covered by routine tests. When changing compatibility code for either mod, test a separate load
+with that mod enabled.
 
 ## Story text
 

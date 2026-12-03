@@ -4,3 +4,6 @@
 @__nulls-k2so-tweaks__/k2so-tweaks/util/log\.lua:\d+: WARNING: Patch '[^']+' is instanced during phase '[a-z_]+' but does not have a valid callback
 # 0-things logs the level of its own log, not a problem.
 @__0-things__/lib/core/strace\.lua:\d+: \[STRACE: 0-things\] Log level set to ERROR
+# A save made with Lignumis keeps its map generation settings; loaded after Lignumis is removed (upgrade without former
+# mods), the game ignores the noise expressions it no longer has.
+CompiledMapGenSettings\.cpp:\d+: Noise expression 'lignumis_[a-z_]+' \(attempted to use for '[a-z_]+'\) is not defined; ignoring

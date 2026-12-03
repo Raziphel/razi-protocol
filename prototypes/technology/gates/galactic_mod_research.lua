@@ -2,24 +2,13 @@
 -- in the appropriate Razi research chapter. No new recipes, new sciences,
 -- or technology costs. All links are guarded against prerequisite cycles.
 local M={}
+local Graph=require("__razi_lib__/lib/technology_graph")
 local function tech(name) return (data.raw.technology or {})[name] end
-local function ancestor(start,wanted,seen)
-  if start==wanted then return true end
-  local t=tech(start)
-  if not t then return false end
-  seen=seen or {}
-  if seen[start] then return false end
-  seen[start]=true
-  for _,parent in ipairs(t.prerequisites or {}) do
-    if ancestor(parent,wanted,seen) then return true end
-  end
-  return false
-end
 local function safe_link(name,prereq)
   local node,required=tech(name),tech(prereq)
   if not (node and required) or node.enabled==false or node.hidden
-    or ancestor(prereq,name) then return false end
-  if not ancestor(name,prereq) then
+    or Graph.reaches(data.raw.technology or {},prereq,name) then return false end
+  if not Graph.reaches(data.raw.technology or {},name,prereq) then
     node.prerequisites=node.prerequisites or {}
     node.prerequisites[#node.prerequisites+1]=prereq
   end

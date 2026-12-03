@@ -119,9 +119,6 @@ local charter_paths={
 function M.charter_for_quest(quest)
   return quest and charters[quest.id] and quest.id or nil
 end
-function M.charter_for_site(site)
-  return type(site)=="string" and charters[site] and site or nil
-end
 function M.visible_related(quest,by_id,visible,limit)
   local result={}
   if not (quest and by_id and type(visible)=="function") then return result end

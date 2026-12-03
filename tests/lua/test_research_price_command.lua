@@ -64,9 +64,12 @@ check(key(command("level", 1)) == "razi-research-price.unchanged", "The same val
 local before = #console
 M.command({ name = "razi-research-price", tick = 0, parameter = "4" })
 check(difficulty.technology_price_multiplier == 4, "The server console may change the price")
+local status_logs = #logged
 M.command({ name = "razi-research-price", tick = 0, parameter = "" })
 check(#console == before + 1 and key(console[#console]) == "razi-research-price.status",
 	"Console replies must go to rcon")
+check(#logged == status_logs + 1 and key(logged[#logged]) == "razi-research-price.status",
+	"Console replies must also be written to the log")
 
 -- Without the mod-data entry, level cannot be resolved.
 rawset(_G, "prototypes", { mod_data = {} })

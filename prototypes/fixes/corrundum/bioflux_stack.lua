@@ -1,15 +1,19 @@
 local bioflux_stack = {}
 
--- The ice box of Corrundum counts the stacks of what it keeps cold with stack sizes written into its script, 100 for
--- bioflux (control.lua:276-279 and 503-506 of 1.0.51). Krastorio2-spaced-out raises bioflux to 200
--- (prototypes/updates/adjust-stack-sizes.lua:23), so with 101 to 200 bioflux in an ice box the script looks for a stack
--- that is not there and the game stops every second, and a save with such a box no longer loads. Open pull request #88
--- of Corrundum reads the stack size from the item prototype; until it is released bioflux stacks to 100 again.
+-- The ice box of Corrundum counts stacks using values written into control.lua: bioflux and raw-fish are both 100
+-- (1.0.51: lines 276-279, 292-295, 503-506). K2 raises bioflux to 200 and raw-fish to 50. Until Corrundum PR #88
+-- reads sizes from item prototypes, keep these two values within the sizes its runtime expects.
 function bioflux_stack.data_final_fixes()
 	local bioflux = data.raw.capsule and data.raw.capsule.bioflux
 	if mods["corrundum"] and bioflux and bioflux.stack_size > 100 then
 		bioflux.stack_size = 100
 		log("razi-protocol: bioflux stack_size = 100 (corrundum ice box, until corrundum #88)")
+	end
+
+	local raw_fish = data.raw.capsule and data.raw.capsule["raw-fish"]
+	if mods["corrundum"] and raw_fish and raw_fish.stack_size and raw_fish.stack_size < 100 then
+		raw_fish.stack_size = 100
+		log("razi-protocol: raw-fish stack_size = 100 (corrundum ice box, until corrundum #88)")
 	end
 end
 

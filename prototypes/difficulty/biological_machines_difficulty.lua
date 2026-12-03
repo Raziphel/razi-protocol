@@ -5,7 +5,7 @@
 -- nothing.
 --
 -- Not covered: the research count of Promethium Belts. Its technology has
--- the id of LithiumBattery's (a recommended dependency of Razi), which
+-- the id of LithiumBattery (an optional Razi dependency), which
 -- takes its count from its own setting, so the setting of Promethium Belts
 -- does not decide the count where both are installed.
 --
@@ -60,13 +60,15 @@ local function ratio(startup,setting,target)
  return target/value
 end
 
--- True when apply() sets the speed of the bio fabricators for this level.
--- The factory speed of the level (razi_industrial_difficulty.lua) then
--- leaves them alone, so the two never multiply.
+-- True when Balack's profile sets speed without a manual Razi factory-throughput override.
+-- Otherwise razi_industrial_difficulty.lua applies the player's selected throughput.
 function M.covers_speed(startup,enabled)
  local selected=startup and startup["razi-difficulty-preset"]
+ local throughput=startup and startup["razi-factory-throughput"]
+ local manual_throughput=throughput and throughput.value~="normal"
  return M.profiles[selected and selected.value]~=nil
     and (enabled or {})["biological-machines-planet-balack"]~=nil
+    and not manual_throughput
 end
 
 function M.apply(raw,startup,enabled)

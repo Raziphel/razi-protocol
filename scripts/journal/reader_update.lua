@@ -174,6 +174,7 @@ local function update_reader(player,preserve_reader)
       end
     end
   end
+  local no_search_results=false
   local empty=column["razi_journal_no_results"]
   if empty then
     local any=false
@@ -182,6 +183,7 @@ local function update_reader(player,preserve_reader)
       if card and card.visible then any=true;break end
     end
     empty.visible=not any
+    no_search_results=p.query~="" and not any
   end
   local lead=column["razi_journal_lead"]
   local lead_link=lead and lead["razi_journal_lead_link"]
@@ -228,6 +230,11 @@ local function update_reader(player,preserve_reader)
   reader.clear()
   if p.chapter_cover and render_chapter_cover(
     reader,player,p,context,size,view) then -- luacheck: ignore 542
+  elseif no_search_results then
+    local none=reader.add{type="frame", -- luacheck: ignore 421
+      style="inside_shallow_frame_with_padding"}
+    none.style.width=size.reader
+    wrap(none,L("nothing-found"),size.reader-40)
   elseif selected then
     render_details(reader,player,selected,p,context,size,view)
   else

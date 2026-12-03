@@ -9,9 +9,9 @@ name: Load
 # The nightly and manually dispatched runs also load the optional worlds and compatibilities from
 # tests/load/optional-mods.txt on Normal. The optional job restores the mod cache but does not save another copy.
 # Once a week, each optional mod is loaded on its own with its dependencies on the stable game build.
-# The nightly run also creates maps with the mods released by the dates of the three latest razi tags, then loads each
-# map with the current mod set for 600 ticks. A fourth check creates a map with formerly recommended mods and loads it
-# without the ones that razi no longer recommends; these upgrade checks use the stable game build.
+# The nightly run also creates maps with the mods released by the dates of the latest tags from three minor releases,
+# then loads each map with the current mod set for 600 ticks. Upgrade checks also cover removing former recommendations
+# and keeping them enabled; these checks use the stable game build.
 #
 # The mods come from the mod portal with the secret FACTORIO_PLAYER_TOKEN (a player token, not the API key of the
 # release) and the account it belongs to, Raziphel unless the variable FACTORIO_USERNAME says otherwise. A pull request from a fork gets no
@@ -28,6 +28,7 @@ on:
     - cron: "0 2 * * *"
     - cron: "0 4 * * 0"
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
       - .github/workflows/load.yml
       - control.lua
@@ -85,9 +86,14 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       matrix: ${{ steps.versions.outputs.matrix }}
       stable: ${{ steps.versions.outputs.stable }}
+      hotfix: ${{ steps.hotfix.outputs.hotfix }}
+      release_checks: ${{ steps.hotfix.outputs.release_checks }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -95,6 +101,19 @@ jobs:
           ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
       - name: Test mod resolver
         run: python3 -I tests/load/test_mods.py
+      - name: Detect hotfix label on main commit
+        id: hotfix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          pull_requests='[]'
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            pull_requests="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls")"
+          fi
+          hotfix="$(python3 -I tests/load/ci.py hotfix "$GITHUB_EVENT_NAME" "$GITHUB_REF" <<< "$pull_requests")"
+          echo "hotfix=$hotfix" >> "$GITHUB_OUTPUT"
+          echo "release_checks=$(python3 -I tests/load/ci.py release-checks "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$BASE_REF" "$hotfix")" >> "$GITHUB_OUTPUT"
       - name: Resolve stable and experimental
         id: versions
         run: python3 -I tests/load/mods.py versions >> "$GITHUB_OUTPUT"
@@ -166,10 +185,76 @@ jobs:
           # .load is a hidden folder, and upload-artifact skips hidden files by default
           include-hidden-files: true
 
+  load-hotfix:
+    name: load hotfix
+    needs: versions
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.versions.outputs.hotfix == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      FACTORIO_USERNAME: ${{ vars.FACTORIO_USERNAME || 'Raziphel' }}
+      FACTORIO_TOKEN: ${{ secrets.FACTORIO_PLAYER_TOKEN }}
+      GAME_VERSION: ${{ needs.versions.outputs.stable }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Resolve the mods
+        id: mods
+        run: |
+          python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load-hotfix/mods.lock
+          echo "key=$(python3 -I tests/load/mods.py key --lock .load-hotfix/mods.lock)" >> "$GITHUB_OUTPUT"
+      - name: Restore the mod cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load-hotfix/mods-cache
+          key: mods-slim-${{ steps.mods.outputs.key }}
+          restore-keys: mods-slim-
+      - name: Download the mods that are not cached
+        run: python3 -I tests/load/mods.py fetch --lock .load-hotfix/mods.lock --dir .load-hotfix/mods-cache
+      - name: Load the game
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-funit --difficulty normal --work .load-hotfix
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load-hotfix-logs
+          path: |
+            .load-hotfix/run-*/*.txt
+            .load-hotfix/run-*/*.log
+            .load-hotfix/run-*/factorio-current.log
+          retention-days: 7
+          include-hidden-files: true
+
+  report-hotfix-load:
+    name: report hotfix Load failure
+    needs: [versions, load]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.versions.outputs.hotfix == 'true' && (needs.load.result == 'failure' || needs.load.result == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Create or update the hotfix-load issue
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh label create hotfix-load --color d73a4a --description "Full Load failed after a hotfix release" || true
+          issue_number="$(gh issue list --repo "$GH_REPO" --label hotfix-load --state open --limit 1 --json number --jq '.[0].number // empty')"
+          body="$(printf 'Full Load failed or was cancelled for hotfix commit %s.\n\nRun: %s' "$GITHUB_SHA" "$RUN_URL")"
+          if [[ -n "$issue_number" ]]; then
+            gh issue comment "$issue_number" --repo "$GH_REPO" --body "$body"
+          else
+            gh issue create --repo "$GH_REPO" --title "Full Load failed after hotfix" --label hotfix-load --body "$body"
+          fi
+
   load-optional:
     name: load with optional mods, Factorio ${{ matrix.version }}
     needs: versions
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !(github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0')
+    if: ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !(github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0')) || needs.versions.outputs.release_checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -341,7 +426,8 @@ jobs:
 
   upgrade-list:
     name: list upgrade tags
-    if: (github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') || github.event_name == 'workflow_dispatch'
+    needs: versions
+    if: ((github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') || github.event_name == 'workflow_dispatch') || needs.versions.outputs.release_checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -352,25 +438,14 @@ jobs:
         with:
           ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
           fetch-depth: 0
-      - name: Choose the latest release tags
+      - name: Choose the latest release tags from three minor versions
         id: tags
-        run: |
-          python3 -I - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          import subprocess
-
-          tags = subprocess.run(
-              ["git", "tag", "--sort=-v:refname"], check=True, capture_output=True, text=True
-          ).stdout.splitlines()
-          if len(tags) < 3:
-              raise SystemExit("expected at least three release tags")
-          print("matrix=" + json.dumps({"from": tags[:3] + ["former"]}, separators=(",", ":")))
-          PY
+        run: git tag --sort=-v:refname | python3 -I tests/load/mods.py upgrade-tags >> "$GITHUB_OUTPUT"
 
   upgrade:
     name: upgrade from ${{ matrix.from }}
     needs: [versions, upgrade-list]
-    if: (github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') || github.event_name == 'workflow_dispatch'
+    if: ((github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') || github.event_name == 'workflow_dispatch') || needs.versions.outputs.release_checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -393,11 +468,14 @@ jobs:
           key: mods-slim-upgrade
           restore-keys: mods-slim-
       - name: Load a map from a previous release
-        if: matrix.from != 'former'
+        if: matrix.from != 'former' && matrix.from != 'former-kept'
         run: tests/load/upgrade.sh --from "${{ matrix.from }}" --game "$GAME_VERSION"
       - name: Load without formerly recommended mods
         if: matrix.from == 'former'
         run: tests/load/upgrade.sh --without-former --game "$GAME_VERSION"
+      - name: Load with formerly recommended mods kept enabled
+        if: matrix.from == 'former-kept'
+        run: tests/load/upgrade.sh --keep-former --game "$GAME_VERSION"
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -417,6 +495,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: read
+      contents: read
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -434,6 +513,10 @@ jobs:
       MATRIX_JSON: ${{ needs.versions.outputs.matrix }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
+      - name: Checkout the scheduled branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
       - name: Report the scheduled load result
         shell: bash
         env:
@@ -509,53 +592,7 @@ jobs:
               curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GH_REPO/actions/jobs/$job_id/logs" \
                 -o "$report_dir/job-logs/$job_id.log" || true
             done < "$report_dir/failed-jobs.tsv"
-            first_error="$(python3 -I - "$report_dir" <<'PY'
-          from pathlib import Path
-          import re
-          import sys
-
-          root = Path(sys.argv[1])
-          error = re.compile(r"Failed to load| Error |^error:|FAILED\b|__FUNIT__.*(?:FAILURE|ERROR)__", re.IGNORECASE)
-          timestamp = re.compile(r"^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ?")
-          generic = re.compile(r"exit code \d+|^FAILED$")
-
-
-          def read(path):
-              try:
-                  return [timestamp.sub("", line).strip() for line in path.read_text(errors="replace").splitlines()]
-              except OSError:
-                  return []
-
-
-          def from_job_log(lines):
-              # lines echoed from a step's script are marked with the color code [36;1m
-              lines = [line for line in lines if "[36;1m" not in line]
-              for line in lines:
-                  if error.search(line) and not generic.search(line):
-                      return line
-              for line in lines:
-                  if line.startswith("##[error]") and not generic.search(line):
-                      return line.removeprefix("##[error]")
-              return None
-
-
-          found = []
-          jobs = root / "failed-jobs.tsv"
-          for row in jobs.read_text().splitlines() if jobs.is_file() else []:
-              job_id, _, name = row.partition("\t")
-              line = from_job_log(read(root / "job-logs" / f"{job_id}.log"))
-              if line:
-                  found.append(f"{name}: {line[:500]}")
-          if not found:
-              for path in sorted((root / "artifacts").rglob("*")):
-                  if path.is_file():
-                      line = next((line for line in read(path) if error.search(line)), None)
-                      if line:
-                          found.append(f"{path.relative_to(root / 'artifacts')}: {line[:500]}")
-                          break
-          print("\n".join(found[:10]))
-          PY
-          )"
+            first_error="$(python3 -I tests/load/first_error.py "$report_dir")"
 
             body_file="$(mktemp)"
             {

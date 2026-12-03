@@ -20,8 +20,8 @@ local function setup(options)
   ["razi-outer-frontier-mastery"]=tech(),
   ["razi-singularity-test-fire"]=tech({"razi-singularity-theory"}),
   ["razi-singularity-theory"]=tech(),
-  ["planet-discovery-sunorbit"]=tech({},unlock("slp-solar-orbit-outer")),
-  ["slp-solar-system-sun2"]=tech({},unlock("slp-solar-orbit-inner")),
+  ["planet-discovery-sunorbit"]=tech({},unlock("slp-solar-system-sun")),
+  ["slp-solar-system-sun2"]=tech({},unlock("slp-solar-system-sun2")),
   ["slp-dyson-sphere"]=tech(),
   ["slp-dyson-sphere-grounded"]=tech(),
   ["ds-energy-loader-mk2"]=tech(),
@@ -31,8 +31,8 @@ local function setup(options)
   t["maraxsis-project-seadragon"].prerequisites={"ds-energy-loader-mk2"}
  end
  local loc={
-  ["slp-solar-orbit-outer"]={icon="source-outer",orbit={sprite="original-outer"}},
-  ["slp-solar-orbit-inner"]={icon="source-inner",orbit={sprite="original-inner"}}
+  ["slp-solar-system-sun"]={icon="source-outer",orbit={sprite="original-outer"}},
+  ["slp-solar-system-sun2"]={icon="source-inner",orbit={sprite="original-inner"}}
  }
  local raw={technology=t,["space-location"]=loc,
    planet={},["space-connection"]={}}
@@ -73,15 +73,24 @@ for _,stage in ipairs(mod.stages) do
 end
 check(has(raw.technology["razi-singularity-test-fire"],
  "slp-dyson-sphere-grounded"),"Dyson receiver absent from endgame test-fire")
-local outer=raw["space-location"]["slp-solar-orbit-outer"]
-local inner=raw["space-location"]["slp-solar-orbit-inner"]
+local outer=raw["space-location"]["slp-solar-system-sun"]
+local inner=raw["space-location"]["slp-solar-system-sun2"]
 check(outer.distance==10 and inner.distance==5,
  "Solar locations not arranged as two Calidus inner orbits")
 check(outer.orbit.sprite=="original-outer" and inner.icon=="source-inner",
  "A native solar orbit icon or sprite was replaced")
+local asteroid_levels=require("lib.difficulty.asteroids")
+check(asteroid_levels.location_level("slp-solar-system-sun")==4,
+ "The outer Dyson orbit should match its Fulgora research gate")
+check(asteroid_levels.location_level("slp-solar-system-sun2")==5,
+ "The inner Dyson orbit should match its Gleba/Cerys research gate")
+local lower,higher=asteroid_levels.route_range({
+ from="slp-solar-system-sun",to="slp-solar-system-sun2",length=10000})
+check(lower==4 and higher==5,
+ "The Dyson route hint should rise from the outer to the inner research gate")
 raw["space-location"]["sye-calidus"]={icon="home-hub"}
 mod.connect_calidus()
-check(#routes==1 and routes[1].to=="slp-solar-orbit-outer"
+check(#routes==1 and routes[1].to=="slp-solar-system-sun"
  and routes[1].from=="sye-calidus" and routes[1].length==10500,
  "Calidus solar access corridor not constructed")
 mod.connect_calidus()
@@ -90,7 +99,7 @@ local connected,c=setup()
 connected["space-location"]["sye-calidus"]={icon="home-hub"}
 connected["space-connection"]["source-nauvis-solar-orbit"]={
   name="source-nauvis-solar-orbit",from="nauvis",
-  to="slp-solar-orbit-outer",length=9500,shape="arc"}
+  to="slp-solar-system-sun",length=9500,shape="arc"}
 c.connect_calidus()
 check(not connected["space-connection"]["razi-calidus-stellar-orbit"],
   "Existing Nauvis solar-orbit access must not get a second crossing hub link")
@@ -105,7 +114,7 @@ check(not has(cycle.technology["ds-energy-loader-mk2"],
 local disabled,d=setup({no_research=true,no_layout=true})
 d.data_final_fixes()
 check(#disabled.technology["slp-dyson-sphere"].prerequisites==0
- and disabled["space-location"]["slp-solar-orbit-outer"].distance==nil,
+ and disabled["space-location"]["slp-solar-system-sun"].distance==nil,
  "Disabling Razi Dyson rework changed source orbital research/layout")
 check(not has(disabled.technology["razi-singularity-test-fire"],
  "slp-dyson-sphere-grounded"),

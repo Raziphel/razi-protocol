@@ -91,8 +91,7 @@ function M.gui_click(event)
   end
   if action=="tracker-open" then
     local p=pref(player.index)
-    p.selected=p.pinned
-    open(player)
+    if not M.open_quest(player,p.pinned) then open(player) end
     return
   end
   local p=pref(player.index)
@@ -252,14 +251,17 @@ function M.gui_click(event)
     p.view="quests"
     p.filter="ready"
     p.query=""
+    p.chapter_cover=false
     -- The counter is an actual navigation shortcut: open a ready entry
     -- rather than keeping a stale selection from another chapter.
     local context=M.context(player.force,player)
     local target=M.next_quest(player.force,context)
-    if not (target and M.state(player.force,target,context)=="active") then
+    if not (target and M.journal_visible(player.force,target,context)
+        and M.state(player.force,target,context)=="active") then
       target=nil
       for _,candidate in ipairs(defs.quests) do
-        if M.state(player.force,candidate,context)=="active" then
+        if M.journal_visible(player.force,candidate,context)
+          and M.state(player.force,candidate,context)=="active" then
           target=candidate
           break
         end
@@ -346,12 +348,15 @@ end
 local function follow_search(player,p)
   local prior=p.selected
   local prior_cover=p.chapter_cover
+  local found=p.query==""
   if p.query~="" then
+    p.chapter_cover=false
     local context=M.context(player.force,player)
     local translated=search_names.names(player.index)
     for _,quest in ipairs(defs.quests) do
       if M.show_in_filter(player.force,quest,p.filter,context)
         and matches_query(quest,p.query,translated) then
+        found=true
         p.selected=quest.id
         p.chapter=quest.chapter
         p.chapter_cover=false
@@ -359,7 +364,8 @@ local function follow_search(player,p)
       end
     end
   end
-  update_reader(player,p.selected==prior and p.chapter_cover==prior_cover)
+  update_reader(player,p.query~="" and found and p.selected==prior
+    and p.chapter_cover==prior_cover)
 end
 function M.text_changed(event)
   local element=event and event.element

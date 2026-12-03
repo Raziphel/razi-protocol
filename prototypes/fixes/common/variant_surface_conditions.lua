@@ -85,7 +85,7 @@ local function sync_rigor_recyclers()
 	end
 end
 
-local function sync_minimal_rails()
+function variant_surface_conditions.sync_minimal_rails()
 	for type_name, prototypes in pairs(data.raw) do
 		if type_name:find("rail", 1, true) then
 			for name, rail in pairs(prototypes) do
@@ -101,7 +101,7 @@ end
 function variant_surface_conditions.data_final_fixes()
 	sync_roboports()
 	sync_rigor_recyclers()
-	sync_minimal_rails()
+	variant_surface_conditions.sync_minimal_rails()
 end
 
 return variant_surface_conditions
