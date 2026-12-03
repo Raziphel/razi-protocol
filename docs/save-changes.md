@@ -12,30 +12,32 @@ a value changed by the player stays in place.
 
 - The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
   utility, and military science research. Already researched technologies stay researched.
-- SLP solar orbits and Solar-Halo locations now use their research-gate levels for route danger and asteroid quality.
+- Solar orbits from SLP - Dyson Sphere Reworked and Solar Halo locations now use their research gates to set route
+  danger and asteroid quality.
   Existing saves may show changed hints and asteroid quality on those solar routes.
 - Routes styled by another mod in Space Route Overlay, such as Nuclear Steps' Gargante black-hole route, now keep that mod's appearance.
-- With Lithium Battery, huge asteroids are removed from the required Umbra-to-Crucible route before railgun research.
+- With Lithium Battery installed, huge asteroids no longer spawn on the required route from Umbra to Crucible.
   Platforms on this route may encounter fewer huge asteroids in an existing save.
-- Nauvis–Eneas now uses the level-one starter asteroid profile. Existing platforms on this route may encounter fewer
-  medium asteroids; its 8,000 km length stays the same.
-- With curated space routes disabled, the Solaris and Nyxaris approaches to Aegis are now added when their endpoints
+- With Eneas installed, the Nauvis–Eneas route now has fewer medium asteroids and remains 8,000 km long. Existing
+  platforms on it may encounter fewer medium asteroids.
+- With “Use curated space routes” set to Off, the Solaris and Nyxaris approaches to Aegis are added when both endpoints
   exist. Existing saves can use these connections to reach the Aegis gate.
 - With Lithium Battery's default 75/s speed, Promethium belts, underground belts, and splitters now run at 120/s to
   match the loader and Tenebris copy. A player-selected 90/s speed stays unchanged.
 - Mineral water from sand takes 60 sand per 100 instead of 50.
-- On `closed` resource loops, `ske_stone` takes 500 lava instead of 5, and stone-to-lava recipes no longer gain
-  productivity. Existing Skewer stone lines may need more lava to keep running.
-- On `closed` resource loops, `sulfur-from-acid` takes 200 acid per sulfur and no productivity. Existing lines may
-  produce less sulfur.
-- On `closed` resource loops, `solid-fuel-liquefaction` returns 75 heavy oil instead of 120 and takes no
-  productivity. Existing liquefaction lines may produce less oil.
-- On `closed` resource loops, `explosives-recycling` returns 0.125 sulfur and coal instead of the intercepted
-  sulfur and carbon amounts. Existing recycling lines return less and yield coal instead of carbon.
-- On `closed` resource loops, Foliax fluorine barrels no longer gain productivity. Existing fill and drain lines
-  produce fewer filled barrels and less fluorine.
-- On `closed` resource loops, Krastorio 2 crushing recipes no longer gain machine base productivity. Existing crushers
-  may produce less without productivity modules.
+- With Recipe loops set to Closed or Strict, Skewer's Lava cooling recipe takes 500 lava instead of 5, and
+  stone-to-lava recipes no longer gain productivity. Existing Skewer stone lines may need more lava to keep running.
+- With Recipe loops set to Closed or Strict, Tenebris's Sulfur crystallization takes 200 acid per sulfur and gains no
+  productivity. Existing lines may produce less sulfur.
+- With Recipe loops set to Closed or Strict, Secretas's Solid fuel liquefaction returns 75 heavy oil instead of 120
+  and gains no productivity. Existing liquefaction lines may produce less oil.
+- With Recipe loops set to Closed or Strict, Rabbasca's recipe for recycling explosives returns 0.125 each of sulfur
+  and coal instead of the larger sulfur and carbon amounts. Existing recycling lines return less and yield coal
+  instead of carbon.
+- With Recipe loops set to Closed or Strict, Foliax fluorine barrel recipes no longer gain productivity. Existing
+  fill and drain lines produce fewer filled barrels and less fluorine.
+- With Recipe loops set to Closed or Strict, Krastorio 2 crushing recipes no longer gain machine base productivity.
+  Existing crushers may produce less without productivity modules.
 - E.A.R.S. electrochemical plants no longer make organic recipes. Existing plants can stop if they were using one.
   E.A.R.S. Ribbonia beacons now have the same distribution effectivity as the balanced original.
 - Nexus 1.4.1 or newer is required. Update Nexus before loading a save; its current Paracelsin compatibility handles the renamed resource keys.
