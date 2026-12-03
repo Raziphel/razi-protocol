@@ -83,9 +83,8 @@ local function render_tracker(player)
     local live=objective_snapshot(player,quest,context)
     if live.next_step then
       local step=live.next_step
-      local kind=step.kind=="goal" and live.kind or step.kind
       local next_action=wrap(frame,L("tracker-next",
-        L("mission-step-"..kind,step.name)),253)
+        objectives.caption(live,step,L)),253)
       next_action.style.font_color=theme.soft
     end
     local research=frame.add{type="label",

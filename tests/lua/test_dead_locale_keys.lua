@@ -68,6 +68,7 @@ razi-route-intel.mix-unclassified
 razi-route-intel.mix-unlisted
 recipe-name.razi-kr-sand-crushing
 recipe-description.razi-kr-sand-crushing
+journal-ui.mission-step-goal
 ]]
 
 local expected = {}

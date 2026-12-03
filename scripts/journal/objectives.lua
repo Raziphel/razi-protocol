@@ -4,6 +4,66 @@
 local data=require("scripts.journal.data")
 local M={}
 
+local function prototype_name(value)
+  if type(value)=="string" then return value end
+  if type(value)=="table" then return value.name end
+end
+
+local function icon(kind,name)
+  return name and "["..kind.."="..name.."]" or nil
+end
+
+local function research_trigger_caption(technology)
+  local trigger=technology and technology.research_trigger
+  if type(trigger)~="table" then return nil end
+  if trigger.type=="craft-item" then
+    local item=icon("item",prototype_name(trigger.item))
+    if item then
+      return {"journal-ui.mission-trigger-craft-item",
+        trigger.count or 1,item}
+    end
+  elseif trigger.type=="mine-entity" then
+    local entities={}
+    for _,entity in ipairs(trigger.entities or {}) do
+      local entity_icon=icon("entity",prototype_name(entity))
+      if entity_icon then entities[#entities+1]=entity_icon end
+    end
+    if #entities>0 then
+      return {"journal-ui.mission-trigger-mine-entity",
+        table.concat(entities,", ")}
+    end
+  elseif trigger.type=="build-entity" then
+    local entity=icon("entity",prototype_name(trigger.entity))
+    if entity then
+      return {"journal-ui.mission-trigger-build-entity",entity}
+    end
+  elseif trigger.type=="craft-fluid" then
+    local fluid=icon("fluid",prototype_name(trigger.fluid))
+    if fluid then
+      if type(trigger.amount)=="number" and trigger.amount>0 then
+        return {"journal-ui.mission-trigger-craft-fluid-amount",
+          trigger.amount,fluid}
+      end
+      return {"journal-ui.mission-trigger-craft-fluid",fluid}
+    end
+  elseif trigger.type=="send-item-to-orbit" then
+    local item=icon("item",prototype_name(trigger.item))
+    if item then
+      return {"journal-ui.mission-trigger-send-item-to-orbit",item}
+    end
+  elseif trigger.type=="capture-spawner" then
+    local entity=icon("entity",prototype_name(trigger.entity))
+    if entity then
+      return {"journal-ui.mission-trigger-capture-spawner-entity",entity}
+    end
+    return {"journal-ui.mission-trigger-capture-spawner"}
+  elseif trigger.type=="create-space-platform" then
+    return {"journal-ui.mission-trigger-create-space-platform"}
+  elseif trigger.type=="scripted" and trigger.trigger_description then
+    return trigger.trigger_description
+  end
+end
+
 local function sorted_prerequisites(technology)
   local result={}
   for _,tech in pairs(technology and technology.prerequisites or {}) do
@@ -68,6 +128,7 @@ function M.snapshot(quest,technology,status,options)
     target=technology and technology.localised_name
       or quest.world or quest.tech or quest.id
   end
+  local goal_caption=research_trigger_caption(technology)
   add("goal",quest.id,target,status=="complete",nil)
   local next_step
   for _,row in ipairs(rows) do
@@ -87,8 +148,17 @@ function M.snapshot(quest,technology,status,options)
     disabled=technology and technology.enabled==false
       and not technology.researched and status~="complete" or false,
     research_percent=percent,
+    goal_caption=goal_caption,
     has_more=#rows>4,
   }
+end
+
+function M.caption(plan,step,localize)
+  if step.kind=="goal" and plan.goal_caption then
+    return plan.goal_caption
+  end
+  local kind=step.kind=="goal" and plan.kind or step.kind
+  return localize("mission-step-"..kind,step.name)
 end
 
 -- The summary already displays the next action and final success
