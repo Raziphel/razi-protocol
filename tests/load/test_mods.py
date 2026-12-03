@@ -522,6 +522,12 @@ class WorkflowDecisionTests(TestCase):
         decision = self.ci.gate_decision(failed, skipped)
         self.assertEqual((decision["mode"], decision["state"]), ("full", "failure"))
 
+    def test_gate_on_an_earlier_commit_ignores_its_hotfix_job(self):
+        failed = {"status": "completed", "conclusion": "failure", "url": "run-url"}
+        jobs = [{"name": "load hotfix", "status": "completed", "conclusion": "success", "html_url": "hotfix-url"}]
+        decision = self.ci.gate_decision(failed, jobs, full_only=True)
+        self.assertEqual((decision["mode"], decision["state"]), ("full", "failure"))
+
     def test_release_checks_run_for_non_hotfix_main_pushes(self):
         should_run = self.ci.should_run_release_checks
         self.assertFalse(should_run("pull_request", "refs/pull/12/merge", "main", False))

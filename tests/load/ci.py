@@ -19,11 +19,14 @@ def should_run_release_checks(event_name, ref, base_ref, is_hotfix):
     return event_name == "push" and ref == "refs/heads/main" and not is_hotfix
 
 
-def gate_decision(run, jobs):
-    """Return which part of a Load run the release gate must wait for and its current result."""
+def gate_decision(run, jobs, full_only=False):
+    """Return which part of a Load run the release gate must wait for and its current result.
+
+    full_only: the run belongs to an earlier commit, so its hotfix job does not stand for this release.
+    """
     run = run if isinstance(run, dict) else {}
     jobs = jobs if isinstance(jobs, list) else []
-    hotfix_jobs = [
+    hotfix_jobs = [] if full_only else [
         job for job in jobs
         if isinstance(job, dict) and job.get("name") == "load hotfix" and job.get("conclusion") != "skipped"
     ]
@@ -55,13 +58,13 @@ def main(argv):
     if len(argv) == 6 and argv[1] == "release-checks":
         print(str(should_run_release_checks(argv[2], argv[3], argv[4], argv[5].lower() == "true")).lower())
         return 0
-    if len(argv) == 2 and argv[1] == "gate-decision":
+    if len(argv) in (2, 3) and argv[1] == "gate-decision" and argv[2:] in ([], ["--full"]):
         payload = json.load(sys.stdin)
-        decision = gate_decision(payload.get("run"), payload.get("jobs"))
+        decision = gate_decision(payload.get("run"), payload.get("jobs"), full_only=argv[2:] == ["--full"])
         json.dump(decision, sys.stdout, separators=(",", ":"))
         sys.stdout.write("\n")
         return 0
-    print("usage: ci.py hotfix EVENT REF | release-checks EVENT REF BASE_REF HOTFIX | gate-decision", file=sys.stderr)
+    print("usage: ci.py hotfix EVENT REF | release-checks EVENT REF BASE_REF HOTFIX | gate-decision [--full]", file=sys.stderr)
     return 2
 
 
