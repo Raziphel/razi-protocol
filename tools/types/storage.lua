@@ -57,6 +57,7 @@
 ---@field razi_rubia_spoiler_pending table<integer, integer> due tick by force index
 ---@field razi_spoiler_technologies table
 ---@field razi_spoil_time_modifier_applied number? last spoilage modifier written by Razi for this save
+---@field razi_spoil_time_modifier_last_configured number? last configured modifier used to avoid repeating mismatch notices
 ---@field razi_story_pending table<integer, table> story messages waiting to be sent by force index
 ---@field razi_story_sent table<integer, table> sent story ids by force index
 ---@field razi_victory_guard table

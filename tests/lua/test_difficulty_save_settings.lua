@@ -52,6 +52,8 @@ rawset(_G, "game", { difficulty_settings = { spoil_time_modifier = 0.65 } })
 module.on_init()
 check(storage.razi_spoil_time_modifier_applied == 0.65,
 	"A new map must record the spoilage value selected by razi")
+check(storage.razi_spoil_time_modifier_last_configured == 0.65,
+	"A new map must record the selected value for future spoilage notices")
 
 local function run_runtime(saved_spoil, saved_price, old_version, include_fork, original, applied_spoil)
 	local logs = {}
@@ -91,7 +93,18 @@ end
 local saved, logs, printed = run_runtime(1, 2, nil, false)
 check(saved.spoil_time_modifier == 1 and #logs == 0,
 	"A save without an applied marker must keep its saved spoilage choice")
-check(#printed == 0, "The spoilage change must not print a price message")
+check(#printed == 1 and printed[1][1] == "razi-difficulty.spoil-time-kept"
+	and printed[1][2] == "1" and printed[1][3] == 0.65,
+	"An unchanged saved spoilage modifier must be announced once with the selected value")
+module.on_configuration_changed({ mod_changes = {} })
+check(#printed == 1, "An unchanged configuration must not repeat the spoilage notice")
+prototypes.mod_data["razi-difficulty"].data.spoil_time_modifier = 0.82
+module.on_configuration_changed({ mod_changes = {} })
+check(#printed == 2 and printed[2][1] == "razi-difficulty.spoil-time-kept"
+	and printed[2][2] == "1" and printed[2][3] == 0.82,
+	"A second selected spoilage value must produce one new notice")
+module.on_configuration_changed({ mod_changes = {} })
+check(#printed == 2, "A repeated configuration at the second value must not repeat the notice")
 check(storage.razi_spoil_time_modifier_applied == nil,
 	"A first 3.x configuration change must not claim the saved value")
 
@@ -179,6 +192,8 @@ for _, language in ipairs({ "en", "ru" }) do
 	file:close()
 	check(source:find("[razi-difficulty]\nprice-restored=", 1, true),
 		language .. " must have the restored research price message")
+	check(source:find("spoil-time-kept=", 1, true),
+		language .. " must have the unchanged spoilage modifier message")
 end
 
 print("test_difficulty_save_settings: ok")
