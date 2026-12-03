@@ -14,6 +14,11 @@ def is_hotfix_push(event_name, ref, pull_requests):
     return False
 
 
+def should_run_release_checks(event_name, ref, base_ref, is_hotfix):
+    """Run optional-mod and upgrade loads on ordinary pushes to main, so the release gate waits for them."""
+    return event_name == "push" and ref == "refs/heads/main" and not is_hotfix
+
+
 def gate_decision(run, jobs):
     """Return which part of a Load run the release gate must wait for and its current result."""
     run = run if isinstance(run, dict) else {}
@@ -47,13 +52,16 @@ def main(argv):
         pull_requests = json.load(sys.stdin)
         print(str(is_hotfix_push(argv[2], argv[3], pull_requests)).lower())
         return 0
+    if len(argv) == 6 and argv[1] == "release-checks":
+        print(str(should_run_release_checks(argv[2], argv[3], argv[4], argv[5].lower() == "true")).lower())
+        return 0
     if len(argv) == 2 and argv[1] == "gate-decision":
         payload = json.load(sys.stdin)
         decision = gate_decision(payload.get("run"), payload.get("jobs"))
         json.dump(decision, sys.stdout, separators=(",", ":"))
         sys.stdout.write("\n")
         return 0
-    print("usage: ci.py hotfix EVENT REF | gate-decision", file=sys.stderr)
+    print("usage: ci.py hotfix EVENT REF | release-checks EVENT REF BASE_REF HOTFIX | gate-decision", file=sys.stderr)
     return 2
 
 

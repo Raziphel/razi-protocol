@@ -520,6 +520,14 @@ class WorkflowDecisionTests(TestCase):
         decision = self.ci.gate_decision(failed, skipped)
         self.assertEqual((decision["mode"], decision["state"]), ("full", "failure"))
 
+    def test_release_checks_run_for_non_hotfix_main_pushes(self):
+        should_run = self.ci.should_run_release_checks
+        self.assertFalse(should_run("pull_request", "refs/pull/12/merge", "main", False))
+        self.assertTrue(should_run("push", "refs/heads/main", "", False))
+        self.assertFalse(should_run("push", "refs/heads/main", "", True))
+        self.assertFalse(should_run("pull_request", "refs/pull/12/merge", "dev", False))
+        self.assertFalse(should_run("push", "refs/heads/dev", "", False))
+
 
 if __name__ == "__main__":
     main()

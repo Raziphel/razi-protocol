@@ -93,6 +93,7 @@ jobs:
       matrix: ${{ steps.versions.outputs.matrix }}
       stable: ${{ steps.versions.outputs.stable }}
       hotfix: ${{ steps.hotfix.outputs.hotfix }}
+      release_checks: ${{ steps.hotfix.outputs.release_checks }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -104,12 +105,15 @@ jobs:
         id: hotfix
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           pull_requests='[]'
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
             pull_requests="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls")"
           fi
-          echo "hotfix=$(python3 -I tests/load/ci.py hotfix "$GITHUB_EVENT_NAME" "$GITHUB_REF" <<< "$pull_requests")" >> "$GITHUB_OUTPUT"
+          hotfix="$(python3 -I tests/load/ci.py hotfix "$GITHUB_EVENT_NAME" "$GITHUB_REF" <<< "$pull_requests")"
+          echo "hotfix=$hotfix" >> "$GITHUB_OUTPUT"
+          echo "release_checks=$(python3 -I tests/load/ci.py release-checks "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$BASE_REF" "$hotfix")" >> "$GITHUB_OUTPUT"
       - name: Resolve stable and experimental
         id: versions
         run: python3 -I tests/load/mods.py versions >> "$GITHUB_OUTPUT"
@@ -250,7 +254,7 @@ jobs:
   load-optional:
     name: load with optional mods, Factorio ${{ matrix.version }}
     needs: versions
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !(github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0')
+    if: ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !(github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0')) || needs.versions.outputs.release_checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -422,7 +426,8 @@ jobs:
 
   upgrade-list:
     name: list upgrade tags
-    if: (github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') || github.event_name == 'workflow_dispatch'
+    needs: versions
+    if: ((github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') || github.event_name == 'workflow_dispatch') || needs.versions.outputs.release_checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -440,7 +445,7 @@ jobs:
   upgrade:
     name: upgrade from ${{ matrix.from }}
     needs: [versions, upgrade-list]
-    if: (github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') || github.event_name == 'workflow_dispatch'
+    if: ((github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') || github.event_name == 'workflow_dispatch') || needs.versions.outputs.release_checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
