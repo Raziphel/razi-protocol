@@ -1,0 +1,61 @@
+"""Small, offline-testable decisions used by the Load and Release workflows."""
+import json
+import sys
+
+
+def is_hotfix_push(event_name, ref, pull_requests):
+    """A hotfix is a main-branch push whose associated pull request has the hotfix label."""
+    if event_name != "push" or ref != "refs/heads/main":
+        return False
+    for pull_request in pull_requests if isinstance(pull_requests, list) else []:
+        labels = pull_request.get("labels", []) if isinstance(pull_request, dict) else []
+        if any(isinstance(label, dict) and label.get("name") == "hotfix" for label in labels):
+            return True
+    return False
+
+
+def gate_decision(run, jobs):
+    """Return which part of a Load run the release gate must wait for and its current result."""
+    run = run if isinstance(run, dict) else {}
+    jobs = jobs if isinstance(jobs, list) else []
+    hotfix_jobs = [
+        job for job in jobs
+        if isinstance(job, dict) and job.get("name") == "load hotfix" and job.get("conclusion") != "skipped"
+    ]
+    if hotfix_jobs:
+        if any(job.get("status") != "completed" for job in hotfix_jobs):
+            state = "pending"
+        elif all(job.get("conclusion") == "success" for job in hotfix_jobs):
+            state = "success"
+        else:
+            state = "failure"
+        failed = [job.get("html_url") for job in hotfix_jobs if job.get("conclusion") not in (None, "success", "skipped")]
+        return {"mode": "hotfix", "state": state, "failed_urls": [url for url in failed if url]}
+
+    if run.get("status") != "completed":
+        state = "pending"
+    elif run.get("conclusion") == "success":
+        state = "success"
+    else:
+        state = "failure"
+    failed_urls = [run.get("url")] if state == "failure" and run.get("url") else []
+    return {"mode": "full", "state": state, "failed_urls": failed_urls}
+
+
+def main(argv):
+    if len(argv) == 4 and argv[1] == "hotfix":
+        pull_requests = json.load(sys.stdin)
+        print(str(is_hotfix_push(argv[2], argv[3], pull_requests)).lower())
+        return 0
+    if len(argv) == 2 and argv[1] == "gate-decision":
+        payload = json.load(sys.stdin)
+        decision = gate_decision(payload.get("run"), payload.get("jobs"))
+        json.dump(decision, sys.stdout, separators=(",", ":"))
+        sys.stdout.write("\n")
+        return 0
+    print("usage: ci.py hotfix EVENT REF | gate-decision", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

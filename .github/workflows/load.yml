@@ -28,6 +28,7 @@ on:
     - cron: "0 2 * * *"
     - cron: "0 4 * * 0"
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
       - .github/workflows/load.yml
       - control.lua
@@ -85,9 +86,13 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       matrix: ${{ steps.versions.outputs.matrix }}
       stable: ${{ steps.versions.outputs.stable }}
+      hotfix: ${{ steps.hotfix.outputs.hotfix }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -95,6 +100,16 @@ jobs:
           ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
       - name: Test mod resolver
         run: python3 -I tests/load/test_mods.py
+      - name: Detect hotfix label on main commit
+        id: hotfix
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pull_requests='[]'
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            pull_requests="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls")"
+          fi
+          echo "hotfix=$(python3 -I tests/load/ci.py hotfix "$GITHUB_EVENT_NAME" "$GITHUB_REF" <<< "$pull_requests")" >> "$GITHUB_OUTPUT"
       - name: Resolve stable and experimental
         id: versions
         run: python3 -I tests/load/mods.py versions >> "$GITHUB_OUTPUT"
@@ -165,6 +180,72 @@ jobs:
           retention-days: 7
           # .load is a hidden folder, and upload-artifact skips hidden files by default
           include-hidden-files: true
+
+  load-hotfix:
+    name: load hotfix
+    needs: versions
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.versions.outputs.hotfix == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      FACTORIO_USERNAME: ${{ vars.FACTORIO_USERNAME || 'Raziphel' }}
+      FACTORIO_TOKEN: ${{ secrets.FACTORIO_PLAYER_TOKEN }}
+      GAME_VERSION: ${{ needs.versions.outputs.stable }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Resolve the mods
+        id: mods
+        run: |
+          python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load-hotfix/mods.lock
+          echo "key=$(python3 -I tests/load/mods.py key --lock .load-hotfix/mods.lock)" >> "$GITHUB_OUTPUT"
+      - name: Restore the mod cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load-hotfix/mods-cache
+          key: mods-slim-${{ steps.mods.outputs.key }}
+          restore-keys: mods-slim-
+      - name: Download the mods that are not cached
+        run: python3 -I tests/load/mods.py fetch --lock .load-hotfix/mods.lock --dir .load-hotfix/mods-cache
+      - name: Load the game
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-funit --difficulty normal --work .load-hotfix
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load-hotfix-logs
+          path: |
+            .load-hotfix/run-*/*.txt
+            .load-hotfix/run-*/*.log
+            .load-hotfix/run-*/factorio-current.log
+          retention-days: 7
+          include-hidden-files: true
+
+  report-hotfix-load:
+    name: report hotfix Load failure
+    needs: [versions, load]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.versions.outputs.hotfix == 'true' && (needs.load.result == 'failure' || needs.load.result == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Create or update the hotfix-load issue
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh label create hotfix-load --color d73a4a --description "Full Load failed after a hotfix release" || true
+          issue_number="$(gh issue list --repo "$GH_REPO" --label hotfix-load --state open --limit 1 --json number --jq '.[0].number // empty')"
+          body="$(printf 'Full Load failed or was cancelled for hotfix commit %s.\n\nRun: %s' "$GITHUB_SHA" "$RUN_URL")"
+          if [[ -n "$issue_number" ]]; then
+            gh issue comment "$issue_number" --repo "$GH_REPO" --body "$body"
+          else
+            gh issue create --repo "$GH_REPO" --title "Full Load failed after hotfix" --label hotfix-load --body "$body"
+          fi
 
   load-optional:
     name: load with optional mods, Factorio ${{ matrix.version }}

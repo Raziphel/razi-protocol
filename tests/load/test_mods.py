@@ -20,6 +20,14 @@ MODS_PATH = Path(__file__).with_name("mods.py")
 SPEC = importlib.util.spec_from_file_location("load_mods", MODS_PATH)
 mods = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(mods)
+CI_PATH = Path(__file__).with_name("ci.py")
+
+
+def load_helper(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 LUA_TOKEN = re.compile(
@@ -473,6 +481,44 @@ class OptionalListTests(TestCase):
 
     def test_the_list_names_each_mod_once(self):
         self.assertEqual(sorted(self.listed), sorted(set(self.listed)))
+
+
+class WorkflowDecisionTests(TestCase):
+    def setUp(self):
+        self.assertTrue(CI_PATH.is_file(), "tests/load/ci.py must hold the workflow decisions")
+        self.ci = load_helper("load_ci", CI_PATH)
+
+    def test_hotfix_requires_a_labeled_pull_request_for_a_main_push(self):
+        pull_requests = [{"labels": [{"name": "released"}, {"name": "hotfix"}]}]
+        self.assertTrue(self.ci.is_hotfix_push("push", "refs/heads/main", pull_requests))
+        self.assertFalse(self.ci.is_hotfix_push("pull_request", "refs/heads/main", pull_requests))
+        self.assertFalse(self.ci.is_hotfix_push("push", "refs/heads/dev", pull_requests))
+        self.assertFalse(self.ci.is_hotfix_push("push", "refs/heads/main", [{"labels": [{"name": "released"}]}]))
+
+    def test_gate_uses_only_a_present_non_skipped_hotfix_job(self):
+        run = {"status": "in_progress", "conclusion": None, "url": "run-url"}
+        jobs = [
+            {"name": "load hotfix", "status": "completed", "conclusion": "success", "html_url": "hotfix-url"},
+            {"name": "load, Factorio 2.1.25 (stable)", "status": "in_progress", "conclusion": None},
+        ]
+        decision = self.ci.gate_decision(run, jobs)
+        self.assertEqual((decision["mode"], decision["state"]), ("hotfix", "success"))
+
+    def test_gate_waits_for_and_propagates_the_hotfix_job_result(self):
+        run = {"status": "in_progress", "conclusion": None, "url": "run-url"}
+        queued = [{"name": "load hotfix", "status": "queued", "conclusion": None}]
+        self.assertEqual(self.ci.gate_decision(run, queued)["state"], "pending")
+        failed = [{"name": "load hotfix", "status": "completed", "conclusion": "failure", "html_url": "hotfix-url"}]
+        self.assertEqual(self.ci.gate_decision(run, failed)["state"], "failure")
+
+    def test_gate_falls_back_to_the_whole_run_if_hotfix_job_is_missing_or_skipped(self):
+        running = {"status": "in_progress", "conclusion": None, "url": "run-url"}
+        self.assertEqual(self.ci.gate_decision(running, [])["mode"], "full")
+        self.assertEqual(self.ci.gate_decision(running, [])["state"], "pending")
+        failed = {"status": "completed", "conclusion": "failure", "url": "run-url"}
+        skipped = [{"name": "load hotfix", "status": "completed", "conclusion": "skipped"}]
+        decision = self.ci.gate_decision(failed, skipped)
+        self.assertEqual((decision["mode"], decision["state"]), ("full", "failure"))
 
 
 if __name__ == "__main__":
