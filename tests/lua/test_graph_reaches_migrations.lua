@@ -26,7 +26,12 @@ local migrated={
   "prototypes/technology/gates/campaign_weave.lua",
   "prototypes/technology/gates/regional_research_bridges.lua",
   "prototypes/compatibility/248k-Redux/chapter_gates.lua",
-  "prototypes/industry/cards/deep_space_nexus_gate.lua"
+  "prototypes/industry/cards/deep_space_nexus_gate.lua",
+  "prototypes/world/systems/community_expansions.lua",
+  "prototypes/world/systems/abacayba_integration.lua",
+  "prototypes/compatibility/aai-signal-transmission/aai_signal_partnerships.lua",
+  "prototypes/technology/gates/aquilo_breakthroughs.lua",
+  "prototypes/technology/gates/planet_arrival_pacing.lua"
 }
 for _,path in ipairs(migrated) do
   local file=assert(io.open(path,"r"))
