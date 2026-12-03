@@ -17,18 +17,18 @@ return {
 	recycling = by_name({
 		{
 			reason = "known on 2026-12-02 (post-release audit, N2): the recycler took another recipe of the item; "
-				.. "to be fixed by prototypes/fixes/common/recycling_sources.lua for every category, ESI at its source",
+				.. "prototypes/fixes/common/recycling_sources.lua rebuilds it from any category since 2026-12-03; the rest is "
+				.. "checked on the optional set (ESI at its source)",
 			names = {
 			"advanced-circuit", "algite-iron-alloy", "atomic-bomb", "basic-gun-turret", "basic-repair-pack", "battery",
-			"bm-radiation-sheilding", "burner-agricultural-tower", "burner-crusher", "desiccation-furnace", "diamond",
-			"ei-advanced-semiconductor", "ei-carbon-structure", "ei-coke", "ei-crushed-iron", "ei-electronic-parts",
-			"ei-fission-tech", "ei-insulated-wire", "ei-magnet", "ei-neutron-container", "ei-rocket-control-unit",
-			"ei-rocket-parts", "ei-sand", "ei-semiconductor", "electric-engine-unit", "electronic-circuit",
-			"feron-molybdenum-alloy", "fi_empty_solution", "fi_energy_crystal", "fi_gold", "fi_neodym", "fi_titan",
-			"fu_empty_container", "fu_lead", "fusion-reactor-equipment", "gold-plate", "kr-coke", "landfill",
-			"lead-plate", "low-density-structure", "neodymium-powder", "omega-canister", "rail", "rocket-fuel",
-			"ske_algea_clump_rare", "slp-ds-satellite", "space-platform-foundation", "storage-tank", "supercapacitor",
-			"titanium-plate", "turbo-underground-belt", "ufp_void_core", "zirconia",
+			"burner-agricultural-tower", "burner-crusher", "desiccation-furnace", "ei-advanced-semiconductor",
+			"ei-carbon-structure", "ei-coke", "ei-crushed-iron", "ei-electronic-parts", "ei-fission-tech",
+			"ei-insulated-wire", "ei-magnet", "ei-neutron-container", "ei-rocket-control-unit", "ei-rocket-parts",
+			"ei-sand", "ei-semiconductor", "electric-engine-unit", "electronic-circuit", "feron-molybdenum-alloy",
+			"fi_empty_solution", "fi_energy_crystal", "fi_gold", "fi_neodym", "fi_titan", "fu_empty_container",
+			"fu_lead", "gold-plate", "kr-coke", "landfill", "lead-plate", "rail", "rocket-fuel",
+			"ske_algea_clump_rare", "storage-tank", "titanium-plate", "turbo-underground-belt", "ufp_void_core",
+			"zirconia",
 			},
 		},
 		{

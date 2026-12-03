@@ -33,6 +33,9 @@ a value changed by the player stays in place.
   lines may produce less sulfur.
 - With Recipe loops set to Closed or Strict, Igrys's Magic Glass recycling returns 1.25 stone and no Krastorio 2 glass.
   Existing recycling lines return less material.
+- Recycling items with several recipes now returns ingredients from the item's regular recipe instead of an
+  alternative. With BZ Carbon, low-density structure recycling returns ingredients from its regular recipe instead of
+  nanotubes. Existing recycling setups may return different materials.
 - With Recipe loops set to Closed or Strict and BZ Zirconium installed, Sort stone for zircon and Sort zircon for stone
   no longer gain productivity.
 - With BZ Zirconium installed, stone and zircon sorting use one item per craft, keep the same output rate, and no longer
