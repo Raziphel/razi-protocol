@@ -21,6 +21,7 @@ SPEC = importlib.util.spec_from_file_location("load_mods", MODS_PATH)
 mods = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(mods)
 CI_PATH = Path(__file__).with_name("ci.py")
+FIRST_ERROR_PATH = Path(__file__).with_name("first_error.py")
 
 
 def load_helper(name, path):
@@ -527,6 +528,37 @@ class WorkflowDecisionTests(TestCase):
         self.assertFalse(should_run("push", "refs/heads/main", "", True))
         self.assertFalse(should_run("pull_request", "refs/pull/12/merge", "dev", False))
         self.assertFalse(should_run("push", "refs/heads/dev", "", False))
+
+
+class FirstErrorTests(TestCase):
+    def setUp(self):
+        self.assertTrue(FIRST_ERROR_PATH.is_file(), "tests/load/first_error.py must extract Load errors")
+        self.first_error = load_helper("load_first_error", FIRST_ERROR_PATH)
+
+    def test_report_extracts_the_first_error_from_each_failed_job_log(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "job-logs").mkdir()
+            (root / "failed-jobs.tsv").write_text("123\tload, Factorio 2.1.25 (stable)\n")
+            (root / "job-logs/123.log").write_text(
+                "Run tests/load/run.sh\n"
+                "exit code 1\n"
+                "##[error]Error: Failed to load prototype\n"
+            )
+            errors = self.first_error.first_errors([root])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("load, Factorio 2.1.25 (stable)", errors[0])
+        self.assertIn("Error: Failed to load prototype", errors[0])
+
+    def test_run_summary_reads_game_logs_without_treating_exit_code_as_the_error(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "run-normal"
+            root.mkdir()
+            (root / "create.txt").write_text("exit code 1\n")
+            (root / "create.log").write_text("2026-12-03T12:00:00.000Z Error while loading prototype\n")
+            errors = self.first_error.first_errors([root])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Error while loading prototype", errors[0])
 
 
 if __name__ == "__main__":

@@ -300,6 +300,22 @@ for level in $levels; do
   run_level "$level" || failed=1
 done
 
+if [ "$failed" -ne 0 ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  first_error="$(py first_error.py "$work"/run-*)"
+  {
+    echo
+    echo "### First Load error"
+    echo
+    if [ -n "$first_error" ]; then
+      echo '```text'
+      printf '%s\n' "$first_error"
+      echo '```'
+    else
+      echo "No error line was found in the Load logs."
+    fi
+  } >> "$GITHUB_STEP_SUMMARY"
+fi
+
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   {
     echo "### Game load, Factorio $game"

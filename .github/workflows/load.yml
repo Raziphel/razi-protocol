@@ -495,6 +495,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: read
+      contents: read
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -512,6 +513,10 @@ jobs:
       MATRIX_JSON: ${{ needs.versions.outputs.matrix }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
+      - name: Checkout the scheduled branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
       - name: Report the scheduled load result
         shell: bash
         env:
@@ -587,53 +592,7 @@ jobs:
               curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GH_REPO/actions/jobs/$job_id/logs" \
                 -o "$report_dir/job-logs/$job_id.log" || true
             done < "$report_dir/failed-jobs.tsv"
-            first_error="$(python3 -I - "$report_dir" <<'PY'
-          from pathlib import Path
-          import re
-          import sys
-
-          root = Path(sys.argv[1])
-          error = re.compile(r"Failed to load| Error |^error:|FAILED\b|__FUNIT__.*(?:FAILURE|ERROR)__", re.IGNORECASE)
-          timestamp = re.compile(r"^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ?")
-          generic = re.compile(r"exit code \d+|^FAILED$")
-
-
-          def read(path):
-              try:
-                  return [timestamp.sub("", line).strip() for line in path.read_text(errors="replace").splitlines()]
-              except OSError:
-                  return []
-
-
-          def from_job_log(lines):
-              # lines echoed from a step's script are marked with the color code [36;1m
-              lines = [line for line in lines if "[36;1m" not in line]
-              for line in lines:
-                  if error.search(line) and not generic.search(line):
-                      return line
-              for line in lines:
-                  if line.startswith("##[error]") and not generic.search(line):
-                      return line.removeprefix("##[error]")
-              return None
-
-
-          found = []
-          jobs = root / "failed-jobs.tsv"
-          for row in jobs.read_text().splitlines() if jobs.is_file() else []:
-              job_id, _, name = row.partition("\t")
-              line = from_job_log(read(root / "job-logs" / f"{job_id}.log"))
-              if line:
-                  found.append(f"{name}: {line[:500]}")
-          if not found:
-              for path in sorted((root / "artifacts").rglob("*")):
-                  if path.is_file():
-                      line = next((line for line in read(path) if error.search(line)), None)
-                      if line:
-                          found.append(f"{path.relative_to(root / 'artifacts')}: {line[:500]}")
-                          break
-          print("\n".join(found[:10]))
-          PY
-          )"
+            first_error="$(python3 -I tests/load/first_error.py "$report_dir")"
 
             body_file="$(mktemp)"
             {
