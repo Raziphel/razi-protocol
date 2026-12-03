@@ -3,10 +3,31 @@ local recipe_matches = require("prototypes.balance.common.recipe_matches")
 
 -- Both recipes form BZ Silicon's sand, silica, matter, and sand loop
 -- (bzsilicon/prototypes/silica-recipe.lua:136-144; bzsilicon/recipes/silica-matter.lua:3-15).
-local silica_ingredients = { { type = "item", name = "sand", amount = 1 } }
+-- Krastorio 2 rewrites the sand ingredient in the final prototype.
+local silica_ingredient_options = {
+	{ { type = "item", name = "sand", amount = 1 } },
+	{ { type = "item", name = "kr-sand", amount = 1 } },
+}
 local silica_results = { { type = "item", name = "silica", amount = 5 } }
 local matter_ingredients = { { type = "item", name = "silica", amount = 20 } }
 local matter_results = { { type = "fluid", name = "kr-matter", amount = 0.65 } }
+
+local function matches_silica_recipe(recipe)
+	for _, ingredients in ipairs(silica_ingredient_options) do
+		if recipe_matches.matches(recipe, ingredients, silica_results) then
+			return true
+		end
+	end
+	return false
+end
+
+local function matches_matter_recipe(recipe)
+	if not recipe_matches.matches(recipe, matter_ingredients, matter_results) then
+		return false
+	end
+	local result = recipe.results[1]
+	return result.ignored_by_productivity == 0.65 and result.ignored_by_stats == 0.65
+end
 
 function loops.data_final_fixes()
 	local recipes = data.raw.recipe or {}
@@ -14,12 +35,14 @@ function loops.data_final_fixes()
 	local matter = recipes["kr-silica-to-matter"]
 	local matter_products = matter and matter.results
 	if silica and silica.allow_productivity == true and silica.maximum_productivity == nil
-		and recipe_matches.matches(silica, silica_ingredients, silica_results)
+		and matches_silica_recipe(silica)
 		and matter and matter_products and matter.allow_productivity == true and matter.maximum_productivity == nil
-		and recipe_matches.matches(matter, matter_ingredients, matter_results) then
+		and matches_matter_recipe(matter) then
 		silica.maximum_productivity = 0
 		log("razi-protocol: silica-from-sand-maraxsis takes no productivity")
 		matter_products[1].amount = 0.45
+		matter_products[1].ignored_by_productivity = 0.45
+		matter_products[1].ignored_by_stats = 0.45
 		log("razi-protocol: kr-silica-to-matter gives 0.45 matter")
 	end
 end
