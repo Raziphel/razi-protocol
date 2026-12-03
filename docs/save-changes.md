@@ -36,6 +36,8 @@ a value changed by the player stays in place.
   no longer gain productivity.
 - With Recipe loops set to Closed or Strict, BZ Silicon's Maraxsis silica recipe no longer gains productivity, and
   its silica-to-matter recipe produces 0.45 matter instead of 0.65.
+- With Recipe loops set to Closed or Strict and BZ Carbon installed, its synthetic diamond recipe no longer gains
+  productivity.
 - With Recipe loops set to Closed or Strict, Secretas's Solid fuel liquefaction returns 75 heavy oil on Closed and
   60 on Strict instead of 120, and gains no productivity. Existing liquefaction lines may produce less oil.
 - With Recipe loops set to Closed or Strict, Rabbasca's recipe for recycling explosives returns 0.125 each of sulfur
