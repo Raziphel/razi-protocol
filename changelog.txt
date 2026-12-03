@@ -2,940 +2,1009 @@
 Version: 3.6.1
 Date: 2026-12-02
   Bugfixes:
-    - [asteroids] quality asteroids no longer crash the game on a route; the danger level loaded the route length module inside an event
+    - Fixed a crash on space routes with quality asteroids.
 ---------------------------------------------------------------------------------------------------
 Version: 3.6.0
 Date: 2026-12-02
-  Info:
-    - [foliax] in an existing save the Foliax technologies that now wait for a later chapter leave the research queue, and the one in research loses the progress of its current level; their researched levels stay
+  Major Features:
+    - The BZ mods, Lignumis and most side worlds are optional again. Updating razi no longer rewrites the recipes and ores of a running game, and a new install loads about 40% less graphics.
   Features:
-    - a Route length setting scales the travel length of space routes: Easy 75%, Nightmare 125%, Normal and Hard unchanged; asteroid danger and route icons keep the old lengths
-    - [bz] zircon from sand, graphite from coke and mineral water from water and sand; zirconia and graphite research follow sand and coke
-    - [compat] the startup setting "BZ: leave other recipes alone" keeps the BZ mods off vanilla, Space Age, Krastorio 2 and other mods' recipes, for a save that started without BZ
-    - [deps] razi recommends Belt Visualizer, Bottleneck Lite, Chemistry group, Filter Helper, GUI Unifier, Milestones, Module Inserter Simplified, Mining Patch Planner, P.U.M.P., Pipe Visualizer and Resource Monitor; Factory Planner and FNEI are optional
-    - [deps] recommend Sun heat and cooling, Reinforced Wall, Promethium Belts (speed pinned to 120) and Heavy Trucks Autopilot; twelve pack mods and the YIR add-ons become optional; ArcanyxContainment and logistics-insights are incompatible; seven optional mods without Razi code are dropped
-    - [difficulty] /razi-research-price shows the research price multiplier of the save and lets an admin set it to a number or back to the Razi level
-    - [migration] turning off an optional mod such as BZ or Lignumis in a running game says in the chat what the save lost and that recipes may have changed
-    - [tests] the load check fails from 90 % of an engine limit and on four rules of the finished prototypes; E.A.R.S. machines take the crafting categories their machines got after the copy
-    - [ui] RenaiTransportation keeps throwers only for the six base inserters and gets a tab of its own; throwers of other inserters lose their recipe and item, built ones keep working, and the thrower, ramp, cannon, train and zipline subgroups move from Logistics and Combat to the new tab
-    - [ui] the inserters of Logistics get rows by power source and reach: burner and steam, electric, long, heat, lubricant
-    - [world] Nauvis no longer generates zircon, graphite, mineral water, Imersite and ESI lead when their replacements are installed; Imersite moves to Fulgora
+    - Startup setting Route length: space routes are 75% as long on Easy and 125% on Nightmare; Normal and Hard are unchanged.
+    - BZ resources come from recipes: zircon from sand, graphite from coke, mineral water from water and sand; zirconia and graphite research follow sand and coke.
+    - Nauvis no longer spawns zircon, graphite, mineral water, Imersite and ESI lead when their replacements are installed; Imersite moves to Fulgora.
+    - Startup setting "BZ: leave other recipes alone" keeps the BZ mods off the recipes of the base game and other mods, for a save that started without BZ.
+    - Renai Transportation gets a crafting tab of its own and keeps throwers only for the six base inserters; throwers already built keep working.
+    - Inserters in the Logistics tab are sorted in rows by power source and reach.
+    - /razi-research-price shows the research price of the save; an admin can set it to a number or back to the Razi level.
+    - Turning off an optional mod such as BZ or Lignumis in a running game says in the chat what the save lost.
   Balancing:
-    - [foliax] Foliax belts run at 60/s and drop their +12 bulk inserter capacity, robot, weapon, quality, military, promethium and research productivity technologies wait for their chapter, the Foliax silo is built only on Foliax and the Arcane Infuser stops at epic and leaves science packs alone
-    - [foliax] the Foliax armor battery holds 150 MJ instead of 600 MJ and its solar panel gives 192 kW instead of 300 kW, like their Krastorio 2 counterparts of the same size
+    - Foliax: belts run at 60/s without the +12 bulk inserter bonus; its productivity, robot, weapon, quality and military research waits for its chapter; its rocket silo is built only on Foliax; the Arcane Infuser stops at epic and leaves science packs alone.
+    - Foliax armor battery holds 150 MJ (was 600 MJ) and its solar panel gives 192 kW (was 300 kW), like their Krastorio 2 counterparts.
+    - UMR production machines lose their base productivity, the UMR labs keep it; the UMR heavy production plant keeps its own recipe categories.
   Bugfixes:
-    - [aai-loaders] a loader faster than every K2 tier (the Promethium loader at the pinned 120/s) takes power from the fastest K2 loader
-    - [balance] sand recipes for mineral water and zircon no longer make matter from nothing
-    - [balance] UMR production machines lose their base productivity, so recycling and matter conversions stop making items from nothing; the UMR labs keep theirs
-    - [compat] asteroid crushing keeps its products with BZ Tin and BZ Carbon
-    - [compat] drop the Muluna data category stopgap for Rigor Module, which skips unknown categories since 2.0.1; razi asks for Rigor Module 2.0.1 or newer when it is installed
-    - [compat] five visible items of other mods that nothing makes are hidden while they have no source
-    - [compat] Krastorio 2 loaders that aai-loaders had switched off for lack of lubricant work again when aai-loaders is removed
-    - [compat] Nuclear Steps handles platform tiles itself, razi keeps trains off Cerys only
-    - [compat] optical fibre is crafted by hand and in assemblers again; Iridescent Industry left it to the red voidworks alone, about 265 technologies after the combinators, beacons and the K2 advanced lab that need it
-    - [compat] razi stays far below the 65 535 recipe limit: generator recipes that can never run and the disabled white-hole cycles are removed, and an item gets one arcane infusion recipe for all quality steps
-    - [compat] Renai throwers and Tenebris copies that nothing makes are hidden
-    - [compat] the E.A.R.S. copies of Rabbasca take the final surface conditions of their machines, so the Gaia-only machines of Exotic Space Industries, the Arcanyx voidworks and the Krastorio 2 greenhouse no longer stand where the machine cannot
-    - [compat] the Exotic Space Industries big turbine capped at 200 MW burns steam for the power it gives, not for 400 MW
-    - [compat] with BZ Lead, the metallic asteroid crushing that keeps iron is shown again (Crushing Industry hides it)
-    - [compat] with BZ Tin, Fulgora scrap gives tin ore
-    - [compat] with BZ Tin, Water separation and the water recipe of Krastorio 2 follow their research again; BZ Tin switched them as if they were alloy separation of its own
-    - [deps] aai-industry becomes optional, as it changes vanilla recipes in a running save
-    - [deps] Abacayba, Yuoki Industries Railway, Fulgora Replicators, Shield Projector, Aircraft and Vehicle Wagon 2 are optional again, so a new install loads about 40% less graphics and fits more graphics cards
-    - [deps] side worlds and gameplay mods are optional again (248k Redux, Exotic Space Industries, OMNI, Rocket-Silo Construction, Eneas, Nuclear Steps, Solar Halo, Shchierbin, Terra Palus, Quality Asteroids Expanded, AAI Signal Transmission, Auto Deconstruct, Assembler Group, Frozeta: Nuclear Winter and the rocket turrets MK1-MK4), Queue To Front and Advanced Target Priorities are recommended, Heavy Trucks: Autopilot is dropped
-    - [deps] the six BZ mods and Lignumis are optional again, so updating razi no longer rewrites recipes and ores of a running game; the portal description lists them as optional overhauls for a new game
-    - [difficulty] a save keeps a research price its player chose, the level price comes back only where the Exotic Space Industries fork left 1 in a save it took over or updated
-    - [foliax] the Arcane Infuser takes the ordinary parts Ribbonia researches with again, only science packs stay out
-    - [gates] Foliax discovery again comes before Vibrant and Vespera like the other worlds of Solaris and Nyxaris; a pack recipe enabled from the start no longer makes a world look already required
-    - [load] upgrade.sh resolves relative paths from the caller's folder, like run.sh
-    - [locale] distinct ru names for the three collisions of the optional load: ESI ingot recipes take their deep-ingot names, alchemy-khemia brimstone extraction names its fluid, ESI deep mining follows its en name
-    - [locale] the Exotic Space Industries gate and steam power technology get names apart from the vanilla gate and steam power, which no longer get other names from aai-industry
-    - [locale] the Exotic Space Industries steam inserters become steam age inserters and its deep drill gets a Russian name of its own, apart from those of Lignumis
-    - [migration] Uranium mining counts as researched again after BZ is turned off when Uranium processing is researched, so drills on uranium ore do not stop
-    - [tests] the load check counts loot, fixed recipes and shortcuts as item sources; the accepted unobtainable items are grouped by verdict
-    - [umr] the UMR heavy production plant keeps its own crafting categories instead of every category of the game, so its +200 % productivity no longer makes items from nothing through matter conversion and recycling
-    - [usnr] aperture control no longer synthesizes items that razi or other mods took out of the game: hidden items, the Tenebris copies outside the kept list, the AAI loaders replaced by K2 and the extra assembling machines 4
-    - [welcome] the startup chat is not cleared once the intro is over, so a hint other mods print at its end, like the Smart Inserters one, stays
-    - [world] existing saves stop generating the moved resources in new Nauvis chunks, and Fulgora gets Imersite
+    - No more items from nothing: sand recipes for mineral water and zircon, UMR productivity with recycling and matter, usnr aperture control making items that were taken out of the game.
+    - Optical fibre can be crafted by hand and in assemblers again.
+    - Foliax is discovered before Vibrant and Vespera again, like the other worlds of Solaris and Nyxaris.
+    - BZ: asteroid crushing keeps its products with BZ Tin and BZ Carbon, Fulgora scrap gives tin ore, water separation follows its research again, and the metallic asteroid crushing that keeps iron is shown again with BZ Lead.
+    - Krastorio 2 loaders work again when aai-loaders is removed; the Promethium loader draws power like the fastest Krastorio 2 loader.
+    - Rabbasca copies of machines stand only where the original machine can.
+    - The Exotic Space Industries big turbine burns steam for the 200 MW it gives, not for 400 MW.
+    - Nuclear Steps handles platform tiles itself; razi keeps trains off Cerys only.
+    - Uranium mining stays researched after BZ is turned off, so drills on uranium ore keep working.
+    - A save keeps the research price its player chose.
+    - Items that nothing makes are hidden while they have no source.
+    - razi stays far below the game's limit of 65 535 recipes.
+    - The welcome message no longer clears hints that other mods print, such as the Smart Inserters one.
+  Locale:
+    - Russian names: no two different things share a name; Exotic Space Industries gate, steam power, steam inserters and deep drill get names of their own.
+  Info:
+    - Existing saves: Foliax technologies that now wait for a later chapter leave the research queue, and the one in progress loses the progress of its current level; researched levels stay.
+    - Existing saves stop spawning the moved resources in new Nauvis chunks, and Fulgora gets Imersite.
+  Mods recommended:
+    - Advanced Target Priorities (new)
+    - Belt Visualizer (new)
+    - Biological Machines: Reinforced Wall (new)
+    - Bottleneck Lite (new)
+    - Bradythehuman's Promethium Belts (new)
+    - Chemistry group (new)
+    - Filter Helper (new)
+    - GUI Unifier (new)
+    - Milestones (new)
+    - Mining Patch Planner (new)
+    - Module Inserter Simplified (new)
+    - P.U.M.P. (new)
+    - Pipe Visualizer 2.1 Support (new)
+    - Queue To Front (was optional)
+    - Resource Monitor (new)
+    - Sun heat and cooling for Moshine (new)
+  Mods optional:
+    - 248k Redux Mod (was recommended)
+    - AAI Industry (was recommended)
+    - AAI Signal Transmission (was recommended)
+    - Abacayba: Infested Death Twin of Aquilo (was recommended)
+    - Aircraft (was recommended)
+    - Assembler Group (was recommended)
+    - Asteroid Collector MK2 (new)
+    - Auto Deconstruct (was recommended)
+    - Big solar panel (new)
+    - Biological Machines: Warp Drive (new)
+    - Elevated pipes (new)
+    - Eneas (was recommended)
+    - Exotic Space Industries: Razi Protocol (was recommended)
+    - Factory Planner (new)
+    - FNEI (new)
+    - Focused gun turrets (new)
+    - Frozeta: Nuclear Winter (was recommended)
+    - Fulgora Replicators (was recommended)
+    - Graphite & Diamonds (was recommended)
+    - Heavy Trucks (Vanilla+) (new)
+    - Hypercell substation (new)
+    - Larger Lamps (new)
+    - Lead (was recommended)
+    - Lignumis (was recommended)
+    - Long Stack Inserter (new)
+    - Maglev Rails (WIP) (new)
+    - Nuclear Steps (was recommended)
+    - Planet OMNI (was recommended)
+    - Pollution detector (new)
+    - Quality Asteroids Expanded (was recommended)
+    - Rocket Turrets Upgraded (was recommended)
+    - Rocket-Silo Construction (was recommended)
+    - SE Space Trains (new)
+    - Shchierbin (was recommended)
+    - Shield Projector (was recommended)
+    - Silica & Silicon (was recommended)
+    - Solar Halo (was recommended)
+    - Terra Palus (2.1) (was recommended)
+    - Tin (was recommended)
+    - Titanium (was recommended)
+    - Two more Turrets (new)
+    - Vehicle Wagon 2 (was recommended)
+    - YIR - Americans (new)
+    - YIR - Uranium Power Trains (new)
+    - YIR - Yuoki Industries - Railroads (new)
+    - Yuoki Industries - Railways (was recommended)
+    - Zirconium (was recommended)
+  Mods incompatible:
+    - Arcanyx Containment (new)
+    - Logistics Insights (new)
+  Mods removed:
+    - Arachnids on normal enemy force (was recommended)
+    - Armoured Biters (was recommended)
+    - Belt Line Upgrade (was optional)
+    - Bullet Trails (was optional)
+    - Cleaned Concrete (was optional)
+    - Enemy Alert (was optional)
+    - Fulgoran enemies (was recommended)
+    - Heavy Trucks: Autopilot (was optional)
+    - Mimi's graphics part 2 (was recommended)
+    - Spiderbots (2.1 Fork) (was optional)
+    - Toxic Biters (was recommended)
+    - Turret activation delay (was optional)
+    - UPS Friendly Nixie Tubes (was optional)
 ---------------------------------------------------------------------------------------------------
 Version: 3.5.0
 Date: 2026-12-01
-  Features:
-    - [deps] razi recommends the mods it integrates: AAI Loaders, Lignumis, Rocket-Silo Construction, Mech Armor Expanded, Smart Inserters, the six BZ mods, Vehicle Wagon 2, Yuoki Industries Railway and omni
+  Mods recommended:
+    - AAI Loaders (was optional)
+    - Graphite & Diamonds (was optional)
+    - Lead (was optional)
+    - Lignumis (was optional)
+    - Mech Armor Expanded (MK2 - MK4) (was optional)
+    - Planet OMNI (was optional)
+    - Rocket-Silo Construction (was optional)
+    - Silica & Silicon (was optional)
+    - Smart Inserters (was optional)
+    - Tin (was optional)
+    - Titanium (was optional)
+    - Vehicle Wagon 2 (was optional)
+    - Yuoki Industries - Railways (was optional)
+    - Zirconium (was optional)
 ---------------------------------------------------------------------------------------------------
 Version: 3.4.0
 Date: 2026-12-01
-  Info:
-    - razi needs Factorio 2.1.25, which takes 255 tile effects, so the optional reduce-tile-effects that kept it under the old limit of 32 is gone
   Features:
-    - [compat] BZ Carbon synthetic diamonds get their own technology and Vulcanus no longer waits for a diamond ore it does not have
-    - [compat] BZ flake graphite crushes into graphite again, electronics and steel no longer wait for graphite, PlanetsLib oxygen values are back
-    - [compat] bzlead's "More entities" is the player's choice again, Foliax 3.0.13 copies the expansion bolt with its own lead
-    - [compat] Gaia of Exotic Space Industries is a side trip of Vibrant from Fulgora
-    - [compat] keep the 248k Redux purifier on Nauvis and its roboports off platforms, stop white hole duplication
-    - [compat] leave the 248k Redux Krastorio 2 end-game setting to the player
-    - [compat] omni as a side branch at the solar system edge
-    - [compat] optional 248k Redux dependency, pin its K2 endgame setting, default its KI to one surface
-    - [compat] optional BZ dependencies, pin their recipe bypass, bzlead entities and early zircon
-    - [compat] optional Vehicle Wagon 2, its winch takes own vehicles only and vehicles without an item stay off its wagons
-    - [compat] optional Yuoki Industries Railway: its trains go where the vanilla ones go, its coke gives 20 MJ, its u1 and u3 fuel recipes make their own fuel, and the vanilla locomotive keeps its stats
-    - [compat] pack gold and lead plates melt into Exotic Space Industries' molten metal, its deep-deposit metals get their own names
-    - [compat] place optional Mech Armor Expanded in the Vibrant, Beetlejuice and Deep Space chapters and fit its tiers between mech armor and the armor of the pack
-    - [compat] put the 248k Redux fission, fusion and gravitation stages behind the Solaris, Vibrant and Deep Space cards
-    - [compat] put the Exotic Space Industries ages behind the razi chapter cards and labs
-    - [compat] Real Smoke leaves death smoke off by default, as it would trail black smoke from every asteroid shot near a platform; the player can turn it on
-    - [compat] Rocket-Silo Construction builds the first rocket silo
-    - [compat] support Smart Inserters with inserter speeds, upgrades and fast-replace groups unchanged
-    - [compat] Tenebris keeps bioluminescent copies only of the vanilla, Space Age, K2 and Tenebris machines; the copies of other machines and of the power-hungry K2 machines are hidden
-    - [deps] recommended mods are the content and tools razi builds in: Cerys, Solar Halo, Eneas, Shchierbin, Terra Palus, Abacayba, Rabbasca, Nuclear Steps, 248k Redux, Fulgora Replicators, all enemy mods with their K2 bridges, Celestial Weather Next, Visible Planets, Aircraft, AAI Industry and more; Factory Palette, Belt Draw, Real Rain and other new mods are optional
-    - [difficulty] items that spoil within 5 minutes keep their spoil time on every level, Hard and Nightmare no longer slow machines, and the level tooltip explains Custom and Big Monsters
-    - one set of loaders: the Krastorio 2 loaders replace the AAI loaders of the same tiers, and the planet loaders of AAI take electricity
+    - One set of loaders: the Krastorio 2 loaders replace the AAI loaders of the same tiers, and the AAI planet loaders run on electricity. With AAI Loaders installed the Krastorio 2 loaders stay on, and an iridescent loader without power keeps its recipe.
+    - One material instead of two: 248k Redux hydrogen, oxygen, ceramic and crushed stone and Skewer graphite become those of Krastorio 2, Vesta, Muluna and PlanetAthos; Muria's chains use the Krastorio 2 hydrogen chloride, and the retired fluids lose their barrels and flare recipes.
+    - Difficulty: items that spoil within 5 minutes keep their spoil time on every level, Hard and Nightmare no longer slow machines, and the level tooltip explains Custom and Big Monsters.
+    - 248k Redux is supported: its fission, fusion and gravitation stages sit behind the Solaris, Vibrant and Deep Space cards, its Krastorio 2 end-game setting is left to the player, and its KI defaults to one surface.
+    - Exotic Space Industries is supported: its ages sit behind the razi chapter cards and labs, the pack's gold and lead plates melt into its molten metal, its deep-deposit metals get their own names, and Gaia is a side trip of Vibrant from Fulgora (route danger, icons and galactic catalog included).
+    - BZ mods are supported: their recipe bypass, BZ Lead entities and early zircon settings are set by razi, BZ Lead's "More entities" stays the player's choice, and Foliax 3.0.13 copies the expansion bolt with its own lead.
+    - BZ Carbon synthetic diamonds get their own technology, and Vulcanus no longer waits for a diamond ore it does not have.
+    - Omni is a side branch at the solar system edge.
+    - Yuoki Industries Railway is supported: its trains go where the vanilla ones go and its big cargo wagons stay off space platforms, its heavy-oil and petroleum diesel recipes make the Diesel Fuel Unit, its other two fuels are hidden, industrial coke is capped at 20 MJ (1.4.1 gives 16 MJ itself), and the vanilla locomotive keeps its stats.
+    - Vehicle Wagon 2 is supported: its winch takes only your own vehicles, and vehicles without an item, such as spidertrons and long range delivery drones, stay off its wagons.
+    - Mech Armor Expanded sits in the Vibrant, Beetlejuice and Deep Space chapters, its tiers between mech armor and the armor of the pack.
+    - Smart Inserters is supported with inserter speeds, upgrades and fast-replace groups unchanged; a new player gets one hint after the intro on where its panel is and that its hotkeys need keys.
+    - Rocket-Silo Construction builds the first rocket silo.
+    - Real Smoke has death smoke off by default, as it trailed black smoke from every asteroid shot near a platform; the player can turn it on.
+    - Tenebris keeps bioluminescent copies only of the vanilla, Space Age, Krastorio 2 and Tenebris machines; copies of other machines and of the power-hungry Krastorio 2 machines are hidden.
+    - Heavy Trucks autopilot trucks drive around the water that Noxys Swimming makes passable.
+    - With Skewer Shattered Planet, the Space Age Shattered Planet and the Balack technology that opens it are named the approach.
   Balancing:
-    - [248k] productivity no longer multiplies the lead coolant that 248k recipes return, and the Arcanyx crushed voidstone brick takes no productivity, like crushed gold
-    - cap the 248k Redux power buildings at the razi power of their chapter
-    - cap the Exotic Space Industries power buildings at the razi power of their chapter
-    - [esi] the Exotic Space Industries loops that break even without productivity (crushed brick, copper parts, sulfur water) close on Normal like the other free loops; the loops that need modules stay on Strict
-    - Foliax K2 buildings wait for the chapter where K2 gives them, K2 fusion waits for the Solaris card, and five late planet discoveries cost system cards like their neighbours
-    - the 248k black hole gives up to 6 GW, two antimatter reactors, instead of 3 GW
-    - the Ferrum fabricator takes only the base modules and its dock modules, AI control units stay out of beacons and the biobeacon no longer passes productivity, the Ribbonia beacon gives 2 instead of 3, and the Arig advanced solar panels give 350 kW
-    - the iridescent AAI loader, which runs on power in razi, costs the normal recipe of IridescentIndustry, not the expensive one for a loader without power
-    - the road from the solar system edge to Nexus is 300,000 km instead of 2,000,000
-    - Voidcraft's safe disposal keeps the empty void-pure container out of productivity
-  Compatibility:
-    - Heavy Trucks autopilot trucks go round the water Noxys Swimming makes passable
+    - 248k Redux: power buildings are capped at the razi power of their chapter, the black hole gives up to 6 GW (two antimatter reactors) instead of 3 GW, productivity no longer multiplies the returned lead coolant, and its loops close on Normal.
+    - Exotic Space Industries: power buildings are capped at the razi power of their chapter; its loops that break even without productivity (crushed brick, copper parts, sulfur water) close on Normal, those that need modules stay on Strict.
+    - Foliax Krastorio 2 buildings wait for the chapter where Krastorio 2 gives them, Krastorio 2 fusion waits for the Solaris card, and five late planet discoveries cost system cards like their neighbours.
+    - The Ferrum fabricator takes only the base modules and its dock modules, AI control units stay out of beacons, the Tenebris biobeacon no longer passes productivity, the Ribbonia beacon gives 2 instead of 3, and the Arig advanced solar panels give 350 kW.
+    - The iridescent AAI loader, which runs on power in razi, costs the normal IridescentIndustry recipe, not the expensive one for a loader without power.
+    - The road from the solar system edge to Nexus is 300,000 km instead of 2,000,000.
+    - The Arcanyx crushed voidstone brick takes no productivity, like crushed gold, and Voidcraft's safe disposal keeps the empty void-pure container out of productivity.
   Bugfixes:
-    - [compat] a save that skips the previous release still loses the vanilla nests that enemy expansion built on Castra before Castra Prime stopped it
-    - [compat] a technology whose recipe only the electromagnetic or cryogenic plant makes requires that plant; K2 card cooling opens with the quantum computer; the superior lane splitter opens with superior logistics
-    - [compat] Arig and Muria stop asking for the bzlead expansion bolt when bzlead makes none
-    - [compat] declare the Muluna data crafting category in data-updates, so Rigor Module 2.0.0 finds it on the K2 advanced assembler and the game loads
-    - [compat] Foliax' Arcane Infuser processes Nature's Bounty again, which Castra Prime left to the forge alone
-    - [compat] in old saves, machines that made the AAI loaders replaced by Krastorio 2 make the Krastorio 2 loaders
-    - [compat] in old saves, titanium barrels of 248k hydrogen and oxygen become those of Krastorio 2
-    - [compat] keep the saved diamond-processing prerequisites in a mod-data prototype instead of a field on the technology
-    - [compat] lava recipes give half of their stone as zircon again, as BZ Zirconium means them to
-    - [compat] long range delivery drones stay off Vehicle Wagon 2 wagons, as spidertrons without an item do
-    - [compat] mech armor MK2 to MK4 keep their inventory and resistances under water on Maraxsis
-    - [compat] Nexus technology visibility repair also knows nexus-diamond-processing, the new name of its diamond processing
-    - [compat] Nuclear Steps 0.4 stays off the required path under its new names, and its radioactivity property has Russian
-    - [compat] razi-protocol loads with bzcarbon alone; the Nexus diamond-processing has no prerequisites while bzcarbon and Athos run their data-updates, so Athos no longer overflows on the loop bzcarbon makes
-    - [compat] recycling a promethium loader returns the Krastorio 2 advanced loader, not the hidden AAI turbo loader
-    - [compat] require Castra Prime 0.9.5, which stops enemy expansion on Castra itself, and drop our copy of that fix
-    - [compat] require Foliax 3.0.12, whose Arcane Infuser takes Nature's Bounty under Castra Prime itself, and drop our copy of that fix
-    - [compat] research that costs the deep space card waits for the omega lab of Nexus, the 248k white hole without recipes is hidden, and the 248k loops close on Normal
-    - [compat] saves that already had 248k Redux lose the white hole recipes that double every item
-    - [compat] Solar Halo no longer unlocks charged copies of the hidden Rabbasca pylon modules, which cannot be made
-    - [compat] superior logistics requires the fluid recycler, the only machine that presses the superior lane splitter it unlocks
-    - [compat] the big cargo wagons of the YIR addon z_yira_yuokirails stay off space platforms like the other YIR trains
-    - [compat] the E.A.R.S. labs of Rabbasca take the final inputs of their labs, so they accept the system cards and the packs other mods add after Rabbasca copies them
-    - [compat] the hyper inserter of Secretas is researched after superior inserters, whose inserter its recipe takes with the K2SO enhancements
-    - [compat] the last seven 248k gravitation technologies can be researched again; they take no Deep Space card, which their lab does not accept
-    - [compat] the Moshine magnet is cast in the foundry, so the data chain of Moshine works in chapter 1; the Panglia quests that need Fulgora science belong to Vibrant, and six journal quests no longer wait for a quest researched later
-    - [compat] the Muluna script no longer grants nanofoamed polymers before Fulgora, and roboports of other mods stay off space platforms like the vanilla roboport
-    - [compat] the rocket silo is researched after rocket fuel again, which Krastorio 2 takes off its prerequisites while the rocket part still needs the fuel
-    - [compat] the Smart Inserters hint is printed once, by Smart Inserters after the intro, with the razi text, so the startup chat cleanup no longer erases it and it no longer comes twice
-    - [compat] the Tenebris biobeacon keeps quality modules when its setting allows them and loses only productivity
-    - [compat] type the saved prerequisite list for the checker
-    - [compat] visible bioluminescent copies of Tenebris no longer upgrade into copies that cannot be made
-    - [compat] with AAI Loaders the Krastorio 2 loaders stay on, so the AAI loaders of a save become K2 loaders instead of vanishing, and an iridescent loader without power keeps its recipe
-    - [compat] with Ferrum, rocket turret Mk2 to Mk4 unlock in their own chapter again, not after Ferrum
-    - [compat] with Nuclear Steps and Cerys, trains and rails can be built on Nulla again; only Cerys keeps them off
-    - [compat] with Nuclear Steps, rails and trains need heavy foundation on the platform tiles of Muluna and Rabbasca too, and stay off Cerys
-    - [compat] with Skewer Shattered Planet, the Space Age Shattered Planet and the Balack technology that opens it are named the approach
-    - [compat] with Smart Inserters a new player is told where its panel is and that its hotkeys need keys
-    - [compat] YIR heavy-oil and petroleum diesel recipes make the Diesel Fuel Unit again, as YIR means them to; its other two fuels are hidden and unnamed
-    - [compat] YIR industrial coke is capped at 20 MJ only when it gives more; yi_railway 1.4.1 lowered it to 16 MJ itself
-    - [convergence] the final Convergence research costs the system cards, the expedition skips optional far arms, the ark counts every thruster and shows its 1000 t in tonnes, non-vanilla radars count as witnesses, and player and force caches are cleared
-    - [deps] Factory Palette is optional, as the new list of optional mods meant it
-    - [deps] razi asks for Real Wind 1.0.13 or newer, which Celestial Weather Next needs
-    - [deps] razi requires LithiumBattery 8.2.2, which no longer crashes when it is added to an existing save
-    - [difficulty] a save takes the spoil time of its difficulty level when the level changes, so short spoilage keeps its compensation, and a save where the Exotic Space Industries fork resets the research price gets the price of its level back
-    - items, fluids, buildings, technologies and recipes of different mods get distinct names, and the load check fails on a new match
-    - [locale] Azoth is "алхимический азот" in the crystal growth description
-    - [locale] bioluminescent copies and the Shattered Planet approach keep their translated names in languages other than Russian
-    - [locale] Exotic Space Industries buildings, modules, intermediates and technologies get names of their own next to the same names in other mods; the same substances under one name are accepted collisions
-    - [locale] Russian bioluminescent rotary calciner, rotary trommel and Omega locomotive take the masculine form
-    - [locale] Russian names voidcraft "пустотное ремесло", MK2 in Cyrillic as the game writes it, and fixes typos in Explosive biters, Electric flying enemies and Foliax pyrite processing
-    - [locale] the names of Exotic Space Industries robots, void engine and module technologies take effect: buildings are named by their entity, technology levels by the key without the level; its modules 4 to 6 keep their number
-    - one hydrogen chloride: Muria's chains take K2's fluid, and retired fluids lose their barrels and flare recipes
-    - one material instead of two: 248k hydrogen, oxygen, ceramic and crushed stone and Skewer graphite become those of K2, Vesta, Muluna and PlanetAthos
-    - [routes] Gaia of Exotic Space Industries belongs to Vibrant, where its route from Fulgora starts, for route danger, icons and the galactic catalog
-    - [tests] omni FUnit reads technology prerequisites by name
-    - [tests] omni tests check copies, Igrys copies and PlanetsLib refusals; ru Beninium spelling
-    - the Arig advanced solar panel requires solar energy and the electromagnetic plant that its recipe needs
-    - the rocket turret Mk4 no longer upgrades to Mk1, Solar Halo charged modules open with their technology, recipes that nothing unlocks are hidden, and two Nuclear Steps discoveries that cannot be researched are hidden
-    - with Eneas' Lignumis integration on, Iron processing unlocks the iron stick, the iron steam inserters and the other recipes Eneas drops from it
+    - 248k Redux: the purifier stays on Nauvis, its roboports stay off platforms, the white hole no longer duplicates items and is hidden, and the last seven gravitation technologies can be researched again (they no longer take the Deep Space card their lab does not accept).
+    - Research that costs the Deep Space card waits for the omega lab of Nexus.
+    - BZ flake graphite crushes into graphite again, electronics and steel no longer wait for graphite, and PlanetsLib oxygen values are back.
+    - Lava recipes give half of their stone as zircon again, as BZ Zirconium means them to; Arig and Muria stop asking for the BZ Lead expansion bolt when BZ Lead makes none.
+    - The game loads with BZ Carbon alone, and Athos no longer overflows on the loop BZ Carbon makes; Nexus diamond processing is handled under its new name.
+    - The game loads with Rigor Module 2.0.0 again.
+    - A technology whose recipe only the electromagnetic or cryogenic plant makes requires that plant; Krastorio 2 card cooling opens with the quantum computer; superior logistics requires the fluid recycler and opens the superior lane splitter.
+    - Foliax's Arcane Infuser processes Nature's Bounty again, which Castra Prime had left to the forge alone.
+    - Recycling a promethium loader returns the Krastorio 2 advanced loader, not the hidden AAI turbo loader.
+    - Mech armor MK2 to MK4 keep their inventory and resistances under water on Maraxsis.
+    - Nuclear Steps 0.4 stays off the required path under its new names; with Nuclear Steps, rails and trains need heavy foundation on the platform tiles of Muluna and Rabbasca too, and can be built on Nulla again (only Cerys keeps them off).
+    - Solar Halo no longer unlocks charged copies of the hidden Rabbasca pylon modules, which cannot be made, and its charged modules open with their technology.
+    - The E.A.R.S. labs of Rabbasca accept the system cards and the packs other mods add after Rabbasca copies its labs.
+    - The Secretas hyper inserter is researched after superior inserters, whose inserter its recipe takes with the K2SO enhancements.
+    - The Moshine magnet is cast in the foundry, so the Moshine data chain works in chapter 1; the Panglia quests that need Fulgora science belong to Vibrant, and six journal quests no longer wait for a quest researched later.
+    - Muluna no longer grants nanofoamed polymers before Fulgora, and roboports of other mods stay off space platforms like the vanilla roboport.
+    - The rocket silo is researched after rocket fuel again, which Krastorio 2 removes from its prerequisites while the rocket part still needs the fuel.
+    - The Tenebris biobeacon keeps quality modules when its setting allows them and loses only productivity; visible bioluminescent copies no longer upgrade into copies that cannot be made.
+    - With Ferrum, rocket turret Mk2 to Mk4 unlock in their own chapter again, not after Ferrum.
+    - The rocket turret Mk4 no longer upgrades to Mk1, recipes that nothing unlocks are hidden, and two Nuclear Steps discoveries that cannot be researched are hidden.
+    - The Arig advanced solar panel requires solar energy and the electromagnetic plant that its recipe needs.
+    - With Eneas' Lignumis integration on, Iron processing unlocks the iron stick, the iron steam inserters and the other recipes Eneas drops from it.
+    - Convergence: the final research costs the system cards, the expedition skips optional far arms, the ark counts every thruster and shows its 1000 t in tonnes, and radars of other mods count as witnesses.
+    - Changing the difficulty level gives a save the spoil time of its new level, so short spoilage keeps its compensation, and a save where the Exotic Space Industries fork reset the research price gets the price of its level back.
+    - Adding Lithium Battery to an existing save no longer crashes (razi requires Lithium Battery 8.2.2).
+  Locale:
+    - Items, fluids, buildings, technologies and recipes of different mods get distinct names.
+    - Exotic Space Industries buildings, modules, intermediates and technologies get names of their own next to the same names in other mods; its robots, void engine and module technologies show their names, and its modules 4 to 6 keep their number.
+    - Bioluminescent copies and the Shattered Planet approach keep their translated names in languages other than Russian.
+    - Russian: Azoth is "алхимический азот" in the crystal growth description; bioluminescent rotary calciner, rotary trommel and Omega locomotive take the masculine form; Voidcraft is "пустотное ремесло" and MK2 is written in Cyrillic as the game does it.
+    - Russian: fixed typos in Explosive biters, Electric flying enemies and Foliax pyrite processing, and added the Nuclear Steps radioactivity property.
+  Info:
+    - Razi needs Factorio 2.1.25, which allows 255 tile effects instead of 32, so Reduce Tile Effects is no longer needed.
+    - In old saves, AAI loaders replaced by Krastorio 2 become Krastorio 2 loaders instead of vanishing, and machines that made them make the Krastorio 2 loaders.
+    - In old saves, titanium barrels of 248k Redux hydrogen and oxygen become those of Krastorio 2, and saves that already had 248k Redux lose the white hole recipes that double every item.
+    - A save that skips the previous release still loses the vanilla nests that enemy expansion built on Castra.
+  Mods recommended:
+    - 248k Redux Mod (new)
+    - AAI Industry (was optional)
+    - AAI Signal Transmission (was optional)
+    - Abacayba: Infested Death Twin of Aquilo (new)
+    - Aircraft (was optional)
+    - Arachnids on normal enemy force (was optional)
+    - Armoured Biters (was optional)
+    - Assembler Group (was optional)
+    - Auto Deconstruct (was optional)
+    - Barrel Fluid Icons (new)
+    - Celestial Weather Next (was optional)
+    - Cerys (was optional)
+    - Dynamic Platform Lighting (new)
+    - Eneas (was optional)
+    - Even Distribution Fork (was optional)
+    - Exotic Space Industries: Razi Protocol (new)
+    - Explosive Biters K2 Compatibility (was optional)
+    - Frost Biters K2 Compatibility (was optional)
+    - Fulgora Replicators (was optional)
+    - Fulgoran enemies (was optional)
+    - Krastorio 2 - air purifier helper (2.1) (was optional)
+    - Mimi's graphics part 2 (was optional)
+    - Mined Inserters Don't Leave Items (new)
+    - Nuclear Steps (was optional)
+    - Quality Asteroids Expanded (was optional)
+    - Rabbasca, the forgotten Moon (was optional)
+    - Shchierbin (was optional)
+    - Shield Projector (was optional)
+    - Solar Halo (was optional)
+    - Terra Palus (2.1) (was optional)
+    - Toxic Biters (was optional)
+    - Toxic Biters K2 Compatibility (was optional)
+    - Visible Planets in Space (was optional)
+  Mods optional:
+    - AAI Loaders (new)
+    - Belt Draw (new)
+    - Belt Line Upgrade (new)
+    - Factory Palette (new)
+    - Graphite & Diamonds (new)
+    - Heavy Trucks: Autopilot (new)
+    - Lead (new)
+    - Mech Armor Expanded (MK2 - MK4) (new)
+    - Planet OMNI (new)
+    - Queue To Front (new)
+    - Real Rain (new)
+    - Real Smoke (new)
+    - Real Steam (new)
+    - Real Wind (new)
+    - Rocket-Silo Construction (new)
+    - Silica & Silicon (new)
+    - Smart Inserters (new)
+    - Tin (new)
+    - Titanium (new)
+    - Vehicle Wagon 2 (new)
+    - Yuoki Industries - Railways (new)
+    - Zirconium (new)
+  Mods removed:
+    - Reduce Tile Effects (was optional)
 ---------------------------------------------------------------------------------------------------
 Version: 3.3.0
 Date: 2026-11-23
-  Features:
-    - [locale] Russian for the mods comes with the optional razi-protocol-ru, Celestial Weather Next ships its own
   Bugfixes:
-    - [cards] the Calidus card takes the wood and steam science packs of Lignumis when it is installed
-    - [compat] galvanization research data of Paracelsin is made in the electrochemical plant again, not in the research server
-    - [compat] razi-protocol loads next to Space Route Overlay again; both mods ordered themselves after each other and the game refused to start
-    - [compat] Reduce Tile Effects is an optional dependency, so a game with all optional mods stays under the tile effect limit of Factorio 2.1.24
-    - [compat] the electrochemical plant of Paracelsin is researched after the advanced chemical plant that its recipe needs
-    - [journal] the warp key goes into the reliquary of the Nexus vault
-    - [portal] the portal title is Razi Protocol 3.0 again, the details workflow had reset it
+    - The Calidus card takes the wood and steam science packs of Lignumis when it is installed.
+    - Paracelsin galvanization research data is made in the electrochemical plant again, not in the research server.
+    - The Paracelsin electrochemical plant is researched after the advanced chemical plant that its recipe needs.
+    - Razi loads next to Space Route Overlay again; both mods ordered themselves after each other and the game refused to start.
+    - A game with all optional mods stays under the tile effect limit of Factorio 2.1.24.
+    - Journal: the warp key goes into the reliquary of the Nexus vault.
+  Locale:
+    - Russian for the mods comes with the optional razi-protocol-ru; Celestial Weather Next ships its own.
+  Mods optional:
+    - Razi Protocol: Russian for the mods (new)
+    - Reduce Tile Effects (new)
 ---------------------------------------------------------------------------------------------------
 Version: 3.2.1
 Date: 2026-11-18
   Bugfixes:
-    - [compat] Better Aquilo is marked incompatible, Lithium Battery 8.0 refuses to load next to it
-    - [compat] Eneas with its Lignumis integration no longer stops the game from loading on the missing copper robotics technology
-    - [compat] enemy expansion no longer builds vanilla nests on Castra
-    - [compat] Lithium Battery 8.0 keeps its assembling machine 4 hidden and its promethium belts craftable
-    - [compat] take over the pack's fixes for Panglia, Cerys, Krastorio 2, Planetaris Dyes, Nexus, Big-Monsters and Eneas
-    - [compat] Tenebris bioluminescent copies take the fluid boxes and mirroring of their base
-    - [compat] the Lignumis burner assembling machine no longer needs automation cores from Nauvis with AAI Industry and Krastorio 2
-    - [journal] the Skybridge next step names the orbital catapult research or its missing prerequisite before asking for catapults
-    - [locale] English names of the nitrogen and nitric acid recipes of Krastorio 2
-    - [locale] Russian for Planet Ferrum, which ships English only
-    - [locale] Russian for the mods of the pack that ship it incomplete or wrong
-    - [locale] Russian names for the surface properties of nuclear-steps, PlanetsLib and Rubia
-    - [progression] imersite asteroid crushing waits for the discovery of Fulgora
+    - Eneas with its Lignumis integration no longer stops the game from loading on the missing copper robotics technology.
+    - Enemy expansion no longer builds vanilla nests on Castra.
+    - Lithium Battery 8.0 keeps its assembling machine 4 hidden and its promethium belts craftable.
+    - Fixes for Panglia, Cerys, Krastorio 2, Planetaris Dyes, Nexus, Big-Monsters and Eneas that the pack used to make are now part of razi.
+    - Tenebris bioluminescent copies take the fluid boxes and mirroring of their base machine.
+    - The Lignumis burner assembling machine no longer needs automation cores from Nauvis with AAI Industry and Krastorio 2.
+    - Imersite asteroid crushing waits for the discovery of Fulgora.
+    - Journal: the Skybridge next step names the orbital catapult research or its missing prerequisite before asking for catapults.
+  Locale:
+    - English names of the Krastorio 2 nitrogen and nitric acid recipes.
+    - Russian for Planet Ferrum, which ships English only, and for the mods of the pack that ship it incomplete or wrong.
+    - Russian names for the surface properties of Nuclear Steps, PlanetsLib and Rubia.
+  Mods incompatible:
+    - Aquilo Overhaul: Better Aquilo (was optional)
 ---------------------------------------------------------------------------------------------------
 Version: 3.2.0
 Date: 2026-11-16
   Features:
-    - Advanced Target Priorities lists every asteroid of the game
-    - asteroid armor on Hard and Nightmare: every size is tougher against the weapon meant for it
-    - Lignumis can be the start: with the mod enabled a new game begins on that wooden moon of Nauvis, without it on Nauvis as before; the moon belongs to Calidus
-    - Nuclear Steps joins Nyxaris as a side trip from Gleba
-    - Rate Calculator and What Items Do I Have? are recommended, EvoFilter is optional
-    - [settings] setting to let loaders fill machines past the insertion limit
-    - Solar Halo joins Calidus next to the Dyson sphere
-    - Space Route Overlay draws the routes in the colours of their levels
-    - the heavy gun turret follows Krastorio 2's gun turret bonuses
+    - Lignumis can be the start: with the mod enabled a new game begins on that wooden moon of Nauvis, without it on Nauvis as before; the moon belongs to Calidus.
+    - Nuclear Steps joins Nyxaris as a side trip from Gleba, and Solar Halo joins Calidus next to the Dyson sphere.
+    - Asteroid armor on Hard and Nightmare: every asteroid size is tougher against the weapon meant for it.
+    - Added a setting to let loaders fill machines past the insertion limit.
+    - Advanced Target Priorities lists every asteroid of the game, and Space Route Overlay draws the routes in the colours of their levels.
+    - The heavy gun turret follows Krastorio 2's gun turret bonuses.
+    - The Lab-ready science cards are gone.
+  Balancing:
+    - Concrete, ore melting, thruster oxidizer, tungsten plate and holmium solution take ore again; crushing stays optional.
+    - Hyarion and Foliax promethium recipes make research data, so every card takes a blank tech card.
+    - Krastorio 2 glass recycling returns half a sand also with AAI Industry.
+    - Tellus magnesium sheets take productivity like the other plates.
+    - Crushing Industry coal crushing is off by default.
   Bugfixes:
-    - asteroid armor on Hard and Nightmare reaches huge asteroids hit by Rubia's railgun damage and big ones hit by K2 rockets, and applies to saves already started
-    - [balance] concrete, ore melting, thruster oxidizer, tungsten plate and holmium solution take ore again, crushing stays optional
-    - [balance] Hyarion and Foliax promethium recipes make research data, so every card takes a blank tech card
-    - [balance] Krastorio 2 glass recycling returns half a sand also with AAI Industry
-    - [cards] the Lab-ready science cards are gone, cards in saves turn back into their packs
-    - [compat] drop fixes the upstream mods already ship, Carna spire copies work as spires again
-    - [compat] Krastorio 2 with AAI Industry unlocks wood from sand again and the lab only once
-    - [compat] the Paracelsin planet keeps its calcium crystals and cryovolcanic vents when Nexus loads after Paracelsin
-    - Dea Dia, Pelagos and Flare Stack always load before razi, which patches them; checks for the Nexus forks are gone
-    - Dyson Sphere (legacy) is marked incompatible: it defines the same prototypes as the Dyson Sphere fork that razi requires
-    - Eneas supply deliveries no longer stop the game with an unknown Construction_Drone item
-    - Eneas's friend-tech research has a name and a description instead of an unknown key
-    - Even Distribution (updated) by johnmart19 is incompatible: the Even Distribution fork by Jhorr, which razi recommends, refuses to load next to it
-    - Flare Stack flares crude oil, heavy oil, ethanol and other fluids with the pollution of their fluid
-    - [journal] status marks on quest rows and chapter heads fit their buttons
-    - K2 rockets meet the asteroid armor on Hard and Nightmare also when an asteroid mod declares its own kr-explosion resistance
-    - [migration] a 2.x save gets the route to every planet it has unlocked
-    - [progression] K2 sand opens with stone processing, Convergence order in the tech tree, AAI partnerships wired
-    - [progression] technologies of hidden tier-4 assemblers are hidden instead of staying empty
-    - requires Bellicos and Aegis 0.4.7, which unlocks its Hyarion alternate recipes together with the originals
-    - [routes] Bellicos native route, deep-space catalog, belt-edge and difficulty checks for asteroids
-    - [runtime] 2.x restore skips unknown prototypes, Skybridge contracts survive force merges, cached Convergence radar check
-    - [settings] Crushing Industry coal crushing is off by default
-    - Solar Halo's discovery follows the Dyson orbit whatever its other prerequisites
-    - Tellus magnesium sheets take productivity like the other plates
-    - the game loads with Crushing Industry's crushed ore off
-    - the journal redraws when research is reversed
-    - the radar milestone of the journal comes after green science, which Krastorio 2 requires for the radar
-    - [types] great projects record fields are declared, the EmmyLua check on dev passes again
-    - [ui] fluid barreling group finds 2.x barrel recipes, railgun turrets keep their own groups, resource-loop setting covers the water loop
+    - Asteroid armor on Hard and Nightmare reaches huge asteroids hit by Rubia's railgun damage and big ones hit by Krastorio 2 rockets, also when an asteroid mod sets its own explosion resistance, and applies to saves already started.
+    - Carna spire copies work as spires again.
+    - Krastorio 2 with AAI Industry unlocks wood from sand again and the lab only once.
+    - The Paracelsin planet keeps its calcium crystals and cryovolcanic vents when Nexus loads after Paracelsin.
+    - Eneas supply deliveries no longer stop the game with an unknown Construction_Drone item, and Eneas's friend-tech research has a name and a description.
+    - Flare Stack flares crude oil, heavy oil, ethanol and other fluids with the pollution of their fluid.
+    - Krastorio 2 sand opens with stone processing, Convergence sits in order in the tech tree, and the AAI partnerships are connected.
+    - Technologies of hidden tier-4 assemblers are hidden instead of staying empty.
+    - The Hyarion alternate recipes of Bellicos and Aegis unlock together with the originals.
+    - Bellicos gets its native route, and asteroids are checked for the deep-space catalog, belt edges and difficulty.
+    - Solar Halo's discovery follows the Dyson orbit whatever its other prerequisites.
+    - The game loads with Crushing Industry's crushed ore off.
+    - Journal: status marks on quest rows and chapter heads fit their buttons, the journal redraws when research is reversed, and the radar milestone comes after green science, which Krastorio 2 requires for the radar.
+    - Skybridge contracts survive force merges.
+    - The fluid barreling group finds 2.x barrel recipes, railgun turrets keep their own groups, and the resource-loop setting covers the water loop.
+  Info:
+    - A 2.x save gets the route to every planet it has unlocked, and restoring a 2.x save skips things that no longer exist.
+    - Lab-ready cards in saves turn back into their packs.
+  Mods required:
+    - Heavy Gun Turret (new)
+    - Heavy Gun Turret - Krastorio 2 compatibility (new)
+  Mods recommended:
+    - Rate Calculator (new)
+    - What Items Do I Have? (new)
+  Mods optional:
+    - EvoFilter (new)
+    - Lignumis (was incompatible)
+    - Nuclear Steps (new)
+    - Solar Halo (new)
+  Mods incompatible:
+    - SLP Dyson Sphere: Legacy (new)
+  Mods removed:
+    - Space Route Overlay (was incompatible)
 ---------------------------------------------------------------------------------------------------
 Version: 3.1.3
 Date: 2026-11-12
-  Bugfixes:
-    - Even Distribution (updated) by johnmart19 is incompatible: the Even Distribution fork by Jhorr, which razi recommends, refuses to load next to it
+  Mods incompatible:
+    - Even Distribution: Updated (new)
 ---------------------------------------------------------------------------------------------------
 Version: 3.1.2
 Date: 2026-11-12
   Balancing:
-    - cross-planet exchange recipes take productivity up to +200%; without it the electromagnetic plant made more with the normal recipe than with the exchange
-    - huge asteroids on space routes only from route level 9, where railguns are within reach; Khemia - Ribbonia, Aquilo - Balack and Beetlejuice - Umbra had them from about level 6 ([#240](https://github.com/Raziphel/razi-protocol/issues/240))
-    - quality asteroids follow the difficulty level, off on Easy and Normal, on for Hard and Nightmare; their chunks with quality clogged belts and collector filters
+    - Cross-planet exchange recipes take productivity up to +200%; without it the electromagnetic plant made more with the normal recipe than with the exchange.
+    - Huge asteroids on space routes only from route level 9, where railguns are within reach; Khemia - Ribbonia, Aquilo - Balack and Beetlejuice - Umbra had them from about level 6 (#240).
+    - Quality asteroids follow the difficulty level: off on Easy and Normal, on for Hard and Nightmare; their chunks with quality clogged belts and collector filters.
+    - No big or huge asteroids of Razi More Asteroids on early orbits: Vulcanus, Gleba and Fulgora lose both, Aquilo the huge ones (big from level 6, huge from level 9, as on routes).
   Bugfixes:
-    - a system card no longer takes raw K2 research data next to the science pack made from it; Solaris, Nyxaris, Vibrant, Vespera and Deep Space cards took the same family twice
-    - enemy homes no longer turn on pollution on planets that have none; their nests attack only in response, and the planets load no chunks for a pollution cloud
-    - no big or huge asteroids of Razi More Asteroids on early orbits: Vulcanus, Gleba and Fulgora lose both, Aquilo the huge ones (big from level 6, huge from level 9, as on routes)
-    - platforms without thrust drift to the nearer end of every route; star systems, belt edges and some other locations had no gravity pull, so a platform out of fuel next to them stopped for good
-    - recommend the Even Distribution fork by Jhorr, which keeps quality and freshness on Ctrl+drag and takes over the settings of the original
-    - the description of the Easy, Hard and Nightmare map presets says why their sliders stay at 100 % when the mod setting picks the same difficulty
-    - the game starts with Lithium Battery and Vesta without its legacy recipes
-    - the game starts with Ribbonia when the Renai Transportation bounce plates, throwers or train ramps were turned off; these settings are pinned on
-    - the original Even Distribution is incompatible: its Factorio 2.1 release crashes when a game starts (fuel_category was removed in 2.1.20)
-    - [weave] ignore Nexus omega labs for campaign science ([#247](https://github.com/Raziphel/razi-protocol/issues/247))
+    - A system card no longer takes raw Krastorio 2 research data next to the science pack made from it; Solaris, Nyxaris, Vibrant, Vespera and Deep Space cards took the same family twice.
+    - Enemy homes no longer turn on pollution on planets that have none; their nests attack only in response, and those planets load no chunks for a pollution cloud.
+    - Platforms without thrust drift to the nearer end of every route; star systems, belt edges and some other locations had no gravity pull, so a platform out of fuel next to them stopped for good.
+    - The description of the Easy, Hard and Nightmare map presets says why their sliders stay at 100% when the mod setting picks the same difficulty.
+    - The game starts with Lithium Battery and Vesta without its legacy recipes.
+    - The game starts with Ribbonia when the Renai Transportation bounce plates, throwers or train ramps were turned off; these settings are now always on.
+    - Nexus omega labs are ignored for campaign science (#247).
+  Mods optional:
+    - Even Distribution Fork (new)
+  Mods incompatible:
+    - Even Distribution (new)
+  Mods removed:
+    - Even Distribution: Updated (was optional)
 ---------------------------------------------------------------------------------------------------
 Version: 3.1.1
 Date: 2026-11-11
   Bugfixes:
-    - the game loads again with Krastorio 2 and roboports that have no logistic radius, such as construction pylons ([#246](https://github.com/Raziphel/razi-protocol/issues/246))
+    - The game loads again with Krastorio 2 and roboports that have no logistic radius, such as construction pylons (#246).
 ---------------------------------------------------------------------------------------------------
 Version: 3.1.0
 Date: 2026-11-11
   Features:
-    - [balance] Muluna barrels open with the technology of their fluid, not all at once
-    - [journal] add the Cargo Network project with the fleet and catapult corridor overview
-    - [journal] add the freight desk to the Cargo Network project
+    - Journal: added the Cargo Network project with the fleet and catapult corridor overview and the freight desk.
+    - Muluna barrels open with the technology of their fluid, not all at once.
   Balancing:
-    - advanced circuits from silicon take at most +100 % productivity
-    - calcite from oxide asteroids after Vulcanus
-    - the crusher no longer gets Crushing Industry's base quality, its chunks and crushed products came out with quality on every platform
+    - Advanced circuits from silicon take at most +100% productivity.
+    - Calcite from oxide asteroids after Vulcanus.
+    - The crusher no longer gets Crushing Industry's base quality; its chunks and crushed products came out with quality on every platform.
   Bugfixes:
-    - a platform parked at a slipstream collects asteroid chunks; the slipstreams and Eneas had no asteroids, and More Asteroids skipped them; belt edges get no More Asteroids chunks while edge harvesting is off
-    - a technology never needs a hidden one; without Dea Dia, Frozeta hides the bulk heat inserter technology that the neodymium bulk heat inserter of heat-inserter needed, so it could never be researched
-    - drop the optional dependencies that have no Factorio 2.1 release
-    - game start failed on the system card copy of Igrys copper plate productivity
-    - [journal] count only placeable Orbital Catapult machines in the Cargo Network overview
-    - [journal] remove the quests of the dropped exchanges
-    - makes the prototypes of nexus-bosses at the end of its data-final-fixes; nexus-bosses 2.5.2 loads before Nexus, which lists it as an optional dependency since 1.3.8, so the game no longer reports circular dependencies
-    - recommend spiderbots-21, the Factorio 2.1 fork of Spiderbots
-    - recommend the Factorio 2.1 forks of Even Distribution and the Krastorio 2 air purifier helper
-    - recommend the Factorio 2.1 forks of Noxys Swimming and Tenebris plants retexture
-    - the card on the icons of infinite research continued on system cards is half the size and stays inside the icon
-    - the inner edge of the Vibrant asteroid belt leads to Fulgora instead of Ribbonia, Fulgora could only be reached through Ribbonia, whose research needs Fulgora's science
-    - the lab copies of science packs are called "Lab-ready <pack>", with K2 packs the name read "tech card card"
-    - the quality asteroids setting says that their chunks come out with the same quality
+    - A platform parked at a slipstream collects asteroid chunks; the slipstreams and Eneas had no asteroids, and More Asteroids skipped them. Belt edges get no More Asteroids chunks while edge harvesting is off.
+    - A technology never needs a hidden one; without Dea Dia, Frozeta hid the bulk heat inserter technology that the neodymium bulk heat inserter needed, so it could never be researched.
+    - Fixed the game failing to start on the system card copy of Igrys copper plate productivity.
+    - The game no longer reports circular dependencies between nexus-bosses 2.5.2 and Nexus.
+    - The inner edge of the Vibrant asteroid belt leads to Fulgora instead of Ribbonia; Fulgora could only be reached through Ribbonia, whose research needs Fulgora's science.
+    - The card on the icons of infinite research continued on system cards is half the size and stays inside the icon.
+    - Journal: the Cargo Network overview counts only placeable Orbital Catapult machines, and the quests of the dropped exchanges are removed.
+    - The lab copies of science packs are called "Lab-ready <pack>"; with Krastorio 2 packs the name read "tech card card".
+    - The quality asteroids setting says that their chunks come out with the same quality.
+  Mods optional:
+    - Even Distribution: Updated (new)
+    - Krastorio 2 - air purifier helper (2.1) (new)
+    - Noxys Swimming (2.1) (new)
+    - Spiderbots (2.1 Fork) (new)
+    - Tenebris plants retexture (2.1) (new)
+  Mods removed:
+    - Dea Dia System (ALPHA) (was optional)
+    - Even Distribution (was optional)
+    - Krastorio 2 - air purifier helper (was optional)
+    - Noxys Swimming (was optional)
+    - Planet Pelagos (was optional)
+    - Spiderbots (was optional)
+    - Spidertron Unit-07 (was optional)
+    - Tenebris plants retexture (was optional)
 ---------------------------------------------------------------------------------------------------
 Version: 3.0.1
 Date: 2026-11-10
   Bugfixes:
-    - game start failed on the system card copy of Igrys copper plate productivity
+    - Fixed the game failing to start on the system card copy of Igrys copper plate productivity.
 ---------------------------------------------------------------------------------------------------
 Version: 3.0.0
 Date: 2026-11-10
   Major Features:
-    - 3.0 changes the star map, progression and difficulty. See docs/updating-from-2x.md.
+    - New star map: seven star systems, with six around Calidus and Deep Space to the north. The new Vespera and Umbra systems are added, Razi has her own route network with asteroid profiles and danger levels, and ten more planets join the main path.
+    - Added the Expedition Journal with quests, Projects (Dyson sphere, great projects, catapult network, Deep Space expedition) and the Convergence finale, which replaces the Krastorio 2 victory.
+    - Added difficulty levels that set the asteroid and progression settings, the map, enemies, prices and machines in one place.
   Features:
-    - Aquilo's foundation, fusion and legendary quality research move later in the campaign
-    - [asteroids] add the eight-family geography of Razi More Asteroids
-    - Balack joins Vespera beyond Aquilo and keeps the armoured biters on Razi's planets
-    - barreling recipes grouped in the crafting menu, optional grouping of spoilable products
-    - [compat] make Fulgora Replicators optional, move Electric enemies to Corrundum with it
-    - continue infinite research from the levels saved by /razi-prepare-3
-    - [convergence] add the Convergence finale and suppress the Krastorio 2 victory
-    - [deps] recommend the enemy, science, Aquilo and trade mods
-    - [difficulty] add difficulty levels over the existing asteroid and progression settings
-    - [difficulty] add pollution, raid, colony, spoilage, ore, research and evolution levers
-    - [difficulty] add razi-resource-loops: open on Easy, closed on Normal, strict on Hard and Nightmare
-    - [difficulty] add rocket launch cost, factory speed and wall strength levers
-    - [difficulty] scale rocket silos, machines and walls by level
-    - [difficulty] scale the map and the global map settings by level
-    - [difficulty] set numeric options of other mods by level
-    - distribute planetary industry research (off by default)
-    - eight system tech cards: Vespera and Umbra cards and a nested card tree
-    - [enemies] drop Vesta and Obsidiax from the homes, keep Nauvis free on old surfaces
-    - [enemies] grow the enemy homes with the difficulty level
-    - [enemies] place each enemy family on its own homes and switch the shared-control nests off elsewhere
-    - Igrys and Foliax join Solaris and Nyxaris, K2SO research data in the system cards
-    - [industry] add the Deep mode of planetary interdependence
-    - [industry] add the interplanetary exchanges and network components
-    - [journal] add journal, project and Convergence prototypes
-    - [journal] add quest data, story switch and spoiler fog
-    - [journal] add the Dyson research and layout settings
-    - [journal] add the expedition journal window
-    - [journal] add the journal text
-    - [journal] connect the journal, projects and Convergence to the runtime
-    - [journal] search quests by their translated names
-    - [journal] show game names and plain text while the story is off
-    - lab cards and platform positions prepared in 2.x come back after the update
-    - labs by tier and bulk multiplex recipes for system cards
-    - list the optional worlds the required path must not need
-    - [locale] translate Projects, Dyson and Convergence into Russian
-    - [locale] translate the journal interface into Russian
-    - [locale] translate the settings, commands and plain texts into Russian
-    - machine-only recipes leave the character crafting menu
-    - [migration] rename the space routes 3.0 renamed
-    - [migration] research the new gates and belt surveys a 2.x save has already passed
-    - new star map layout: six systems around Calidus and Deep Space to the north
-    - Nulla and Athos join Vespera, with Crushing Industry on Krastorio 2's terms
-    - Obsidiax and Carna join the Umbra system
-    - optional quality asteroids and asteroid performance options, off by default
-    - optional worlds join their systems, Bellicos on the new map, expedition briefings in planet descriptions
-    - planet branches within each system require each other's science, essential tech filter shows every discovery
-    - [progression] gate the star systems on interplanetary partnerships
-    - [progression] let the required path need Ferrum's robotics pack
-    - [progression] open the Aegis survey from both first-frontier discoveries
-    - [progression] research installed worlds before the gateways of the next system
-    - [projects] add Dyson, great projects, catapult network and Deep Space expedition
-    - quality asteroids on by default
-    - Razi's own seven-system route network with asteroid profiles and danger levels
-    - runtime on RAZI Library events and a staged /razi-cheat for testers
-    - Russian locale for the debug commands and pack-consistent names
-    - [salvage] require Razi Rocket Reusability and add the rocket salvage tiers
-    - [science] add science tech cards as a difficulty lever
-    - [settings] group settings into coloured sections
-    - seven-system research gates: discoveries follow the system order and cost the previous tier's cards
-    - star map visuals: system backgrounds, belt artwork, route highlights and route intel
-    - [starmap] add Cinematic star clusters, coronas and sector dust
-    - [starmap] move Aegis and Bellicos below Solaris and Nyxaris
-    - [story] add a writer mode with story slots
-    - [story] hide expedition briefings and route notes behind a story switch
-    - Velora, Alchemy Khemia and Arcanyx join Nyxaris, Vibrant and Umbra
-    - Vespera and Umbra star systems, their discoveries and the transceiver gate to Deep Space
-    - Vibrant and Umbra asteroid belts with surveys, edge harvesting and belt settings
+    - New planets on the main path: Igrys and Foliax join Solaris and Nyxaris, Velora joins Nyxaris, Alchemy Khemia joins Vibrant, Nulla, Athos and Balack join Vespera (Balack beyond Aquilo), and Obsidiax, Carna and Arcanyx join Umbra.
+    - Athos comes with Crushing Industry on Krastorio 2's terms. Balack keeps the armoured biters on Razi's planets. Accumulators of other mods cannot be built on Igrys either.
+    - Optional worlds join their systems, Bellicos is on the new map, and Aegis and Bellicos sit below Solaris and Nyxaris.
+    - Planet descriptions have expedition briefings, including Skewer Shattered Planet and Lost Beyond. Deep Space routes have route notes, and the Shattered Planet hop on the star map is closer.
+    - Star map visuals: system backgrounds, asteroid belt artwork, route highlights and route intel, and Cinematic star clusters, coronas and sector dust.
+    - Added the eight-family asteroid geography of Razi More Asteroids, and the Vibrant and Umbra asteroid belts with surveys, edge harvesting and belt settings.
+    - Asteroids can come in higher quality, on by default. Added asteroid performance options, off by default.
+    - Research follows the system order: each discovery costs the previous tier's cards, the next star system opens after the installed worlds of the current one and its interplanetary partnerships, and the transceiver opens the way to Deep Space.
+    - Planet branches within each system require each other's science, the Aegis survey opens from either first-frontier discovery, the main path can need Ferrum's robotics pack, and the essential technologies filter shows every discovery.
+    - Eight system tech cards, with Vespera and Umbra cards and a nested card tree. System cards need Krastorio 2 research data, labs come in tiers that each accept some of the cards, and bulk multiplex recipes make the cards.
+    - Infinite research that costs a system's packs keeps its first five levels and then goes on in system tech cards.
+    - Added the Deep mode of planetary interdependence, interplanetary exchanges and network components, and a setting to distribute planetary industry research (off by default; robots and logistics stay out of it).
+    - Added rocket salvage tiers.
+    - Each enemy family lives on its own home planets, and the shared nests are off elsewhere. Enemy homes grow with the difficulty level. Vesta and Obsidiax are no longer homes, Frozeta is the only Cold Biters home, and Nauvis gets no new enemies on surfaces made before the update.
+    - Fulgora Replicators is optional. With it, Electric flying enemies leave Fulgora for Corrundum; only their own spawners move.
+    - Difficulty levels change pollution, raids, colonies, spoilage, ore, research cost, evolution, rocket launch cost, factory speed and wall strength, and scale rocket silos, machines, walls, the map, the global map settings and numeric options of other mods. Science tech cards are a difficulty setting too.
+    - Added the Recipe loops setting: open on Easy, closed on Normal, strict on Hard and Nightmare.
+    - Journal: quest search by translated names, spoiler fog, Dyson research and layout settings, and a writer mode with story slots. A story switch shows game names and plain text and hides briefings and route notes while it is off.
+    - Settings are grouped into coloured sections. Barreling recipes are grouped in the crafting menu, with optional grouping of spoilable products, and machine-only recipes leave the character crafting menu.
+    - Added the /razi-cheat command for testers.
   Balancing:
-    - bio processing circuits take at most +50 % productivity, quartz gives 0.48 matter, and planting a decoration costs twice what mining it drops
-    - calcite from particle manipulation costs 24 quartz, and matter no longer makes quartz
-    - Corrundum recrystallization is removed, the sulfate solution comes from chalcopyrite only, and force reduction takes no productivity
-    - Corrundum sulfuric acid dilution and concentration take no productivity
-    - Crucible space electrolysis gives 250 hydrogen without productivity, and hot hydrogen from ammonia is hidden
-    - crushing without productivity takes no bonus from a crusher
-    - cubic latent recovery takes no quality
-    - filling and emptying a container no longer gains from productivity or quality
-    - Hyarion particle manipulation pairs take no quality, carbon nanotubes take productivity
-    - infinite research goes on for system cards after its fifth level
-    - items and fluids that a recipe only gives back no longer gain from productivity
-    - Krastorio 2 crushing recipes take no productivity
-    - matter no longer makes bones
-    - nutrient spoiling, rapid distillation, gel and slime weed processing take at most a little productivity, and uranium 238 sells for 20 matter
-    - planting a greenhouse decoration costs twice its drop from Normal on, not only on Hard
-    - plasma carbon fiber gives its hot fluoroketone back outside productivity
-    - recycling glass, gold plates and burner inserters returns a quarter of the cheapest recipe at most
-    - recycling the volcanic universe precursor and the sentient processor no longer returns panglite
-    - solid fuel liquefaction gives 90 heavy oil and takes no productivity
-    - the electrochemical plant no longer makes organic recipes, so the biochamber stays needed
-    - the hot fluoroketone of dry ice stays out of productivity
-    - Vesta water synthesis gives 6 water, not 30
-    - wood, coal, carbon and stone no longer go round through matter
-  Optimizations:
-    - [compat] check only the recipes a research unlocks for Voidcraft variants
-  Compatibility:
-    - accumulators of other mods cannot be built on Igrys either
-    - Requires the original Nexus 1.3.6 instead of the fork Nexus-Updated, and nexus-bosses 2.5.1, which needs it too
+    - Aquilo's foundation, fusion and legendary quality research move later in the campaign, the Vespera and Umbra cards are spent on late technologies, and the Aegis depths are softer for the fleet that reaches them.
+    - Stack inserter, toolbelt equipment and belt capacity 1 and 2 no longer wait for Gleba's science and carbon fiber. Stack inserter and toolbelt equipment are made of low density structure and plastic, not carbon fiber and jelly.
+    - Bio processing circuits take at most +50 % productivity. Nutrient spoiling, rapid distillation, gel and slime weed processing take only a little.
+    - No productivity for Corrundum sulfuric acid dilution and concentration, force reduction, Krastorio 2 crushing and solid fuel liquefaction (now 90 heavy oil). Crushing without productivity takes no bonus from a crusher.
+    - Items and fluids that a recipe only gives back, such as the hot fluoroketone of plasma carbon fiber and dry ice, gain nothing from productivity. Filling and emptying a container gains nothing from productivity or quality.
+    - Cubic latent recovery and Hyarion particle manipulation pairs take no quality. Carbon nanotubes take productivity.
+    - Quartz gives 0.48 matter, uranium 238 sells for 20 matter, and calcite from particle manipulation costs 24 quartz. Matter no longer makes quartz or bones, and wood, coal, carbon and stone no longer go round through matter.
+    - Corrundum recrystallization is removed, and the sulfate solution comes from chalcopyrite only. Crucible space electrolysis gives 250 hydrogen without productivity, and hot hydrogen from ammonia is hidden.
+    - Planting a greenhouse decoration costs twice what mining it drops, from Normal on.
+    - Recycling glass, gold plates and burner inserters returns at most a quarter of the cheapest recipe. Recycling the volcanic universe precursor and the sentient processor no longer returns panglite.
+    - The electrochemical plant no longer makes organic recipes, so the biochamber stays needed. Vesta water synthesis gives 6 water, not 30.
   Bugfixes:
-    - anchor the Rocket Turrets Upgraded technologies by their real identifiers
-    - [asteroids] soften the Aegis depths for the fleet that reaches them
-    - [cards] unlock the Deep Space card multiplex with the singularity theory
-    - [compat] a mini locomotive or wagon that is picked up keeps its color and its equipment grid
-    - [compat] Apia no longer makes a freshness recipe for nutrients, so lymph does not keep them fresh for ever
-    - [compat] Armoured Biters 2.1.0 replaces the fork ArmouredBiters21Compat
-    - [compat] artillery shell range research of Krastorio 2 Spaced Out no longer adds the vanilla +0.3 next to the +0.4 of Krastorio 2
-    - [compat] bioflux stacks to 100 again, so the ice box of Corrundum does not stop the game with 101 to 200 of it inside
-    - [compat] bioluminescent copies of Tenebris Prime take the crafting categories of their machines, and copies of machines that cannot work on Tenebris or that nothing makes can no longer be made
-    - [compat] construction mode roboports of Krastorio 2 keep a logistic radius of 1 so repair robots can take repair packs
-    - [compat] crushers of Krastorio 2 no longer destroy their input through a void crushing recipe of an item that has a real crushing recipe
-    - [compat] Factoriopedia shows the enemy units of other mods as themselves, not as the vanilla unit they were copied from
-    - [compat] give the radiation damage back to the vehicle of a Krastorio 2 player
-    - [compat] keep the Iridescent Industry deep mines and entropic creation on Arcanyx
-    - [compat] keep the voidworks fusion and inverse voidcrafting on Arcanyx
-    - [compat] load with Lithium Battery 7.5.1, which keeps its science pack copies
-    - [compat] load with Lithium Battery and keep its promethium belts craftable
-    - [compat] loaders of Krastorio 2 respect the insertion limit, so crushers no longer spill stone when the mod set changes
-    - [compat] move the removed fuel_category to fuel_categories so Khemia loads on Factorio 2.1.20+
-    - [compat] Nexus machines, the cloning vat and the fluid recycler take their usual modules with Voidcraft's module categories
-    - [compat] only Electric flying enemies' own spawners move to its homes
-    - [compat] piercing shotgun shells of Krastorio 2 Spaced Out fire piercing pellets
-    - [compat] quantum processors and fusion reactors and generators are no longer made on Arig, and the Aquilo atomic bomb leaves no ammonia crater there
-    - [compat] recycling an engine unit or a mythril plate returns the parts of the main recipe, not those of the foundry casting
-    - [compat] remove the lamp that Cerys leaves behind a radiative tower
-    - [compat] rigor-module recycler copies obey the Ribbonia ban and minimal rails can no longer be placed on Cerys
-    - [compat] roboport modes of Krastorio 2 show the name and description of their roboport instead of an unknown key
-    - [compat] scale the Muluna satellite radar when it is a radar prototype
-    - [compat] the Aegis pulsar is drawn at the centre of the Bellicos system
-    - [compat] the basic hard drive of Muluna takes 5 seconds to craft instead of half a second
-    - [compat] the colored refined concrete of Planetaris Dyes can be mined into its item
-    - [compat] the connectors of the Dyson sphere give power as generators do, not with the priority of accumulators
-    - [compat] the corpses of the Arachnids bugs, the bug hole and the bosses have names instead of "Unknown key"
-    - [compat] the cubic galvanization science recipe of Cubium no longer returns 1000 notes with every craft
-    - [compat] the electronic components of Pelagos are unlocked with the coconuts, not before the planet is found
-    - [compat] the freshness restoration recipe of an item that the game names by its entity, like the spawners of Pelagos, has a name instead of "Unknown key"
-    - [compat] the hidden poles under the electric rails of minimalist-rails cannot be destroyed and leave no corpse
-    - [compat] the Khemia glyph smelting recipes open with the glyphs, not at the start of the game
-    - [compat] the Krastorio 2 tank and the Muluna buggy brake as their authors wrote, not as the vanilla car
-    - [compat] the lane splitter of a hidden splitter is hidden with its unlocks, so no recipe asks for an item no one can make
-    - [compat] the logistic and construction modes of the Muluna burner roboport are mined into a burner roboport, not a roboport
-    - [compat] the names of the Renai Transportation throwers are read from the locale, so their translations show
-    - [compat] the planes of Aircraft Space Age take the fuel of Krastorio 2 too
-    - [compat] the pressure dome and the regulator of Maraxsis and the bioluminescent roboports of Tenebris keep the pressure Cerys relaxed for every roboport
-    - [compat] the pristine heavy oil filter of Eneas is unlocked by pristine-servofish and gives coal in the right range
-    - [compat] the recycling of the open chest of Renai Transportation no longer sits in the crafting menu from the start of the game
-    - [compat] the scrap recycling recipes of Cerys, Cubium, Frozeta, Nulla and Balack that Eneas switched on stay behind their technologies
-    - [compat] the spidertron bosses of Big-Monsters take no passengers and cannot be mined
-    - [compat] the technology rail-support-foundations shows the line about Arig in its description
-    - [compat] the throwers that Panglia, Tenebris and Rabbasca copy have a range, so building one no longer stops the game
-    - [compat] the unused Aquilo data card of Eneas is hidden and has a name instead of "Unknown key"
-    - [compat] the upgrade planner takes the advanced loader to the hyper loader and the hyper belts of Arig to superior ones
-    - [compat] unlock the orbital catapult with its own technology
-    - [convergence] drop the array core and subassemblies that the finale never uses
-    - [convergence] move the audit command text to the locale
-    - copies of the Carna spire no longer crash the game every ten seconds
-    - Deep Space route notes and their text, closer Shattered Planet hop on the star map
-    - [deps] require Arcanyx 1.1.6 and drop the Voidcraft gap patch
-    - [deps] require Muluna 2.9.9 and Tenebris Prime 1.3.20, which fix crashes and broken bioluminescent copies
-    - [deps] require the latest 2.1 releases of all dependencies
-    - [difficulty] keep the game's own gathering group count above the raid cap
-    - [difficulty] leave Balack's bio fabricators to Balack's own speed setting
-    - [difficulty] scale rich-soil and apia_soil as ore, not as oil
-    - [difficulty] scale the variants that mods put in place of a player's machine
-    - [difficulty] shorten the difficulty description
-    - drop duplicate caption directions for Obsidiax and Arcanyx
-    - electrochemical research data stays on Corrundum when XY is installed
-    - [enemies] Frozeta is the only Cold Biters home, Aquilo had no land for their nests
-    - Ferrum's science and magnets stay out of the research that Ferrum needs
-    - [gates] the card cycle breaker no longer strips a card to its fallback
-    - [journal] add the AAI signal research lookup that the quest data requires
-    - [journal] add the optional-quest production note
-    - [journal] define the catapult corridor strings in journal-ui
-    - [journal] describe the Dyson research setting correctly
-    - [journal] draw journal status marks with sprites instead of font glyphs
-    - [journal] hide the Relay Fragments chapter while the story is off
-    - [journal] keep the Convergence prerequisites of the original module
-    - [journal] look planets up among the space locations
-    - [journal] point quests at technologies the installed packs define
-    - [journal] recognise a game player object in writer mode
-    - [journal] remove quests whose technology is not in the mod
-    - [journal] show the Archive Relay records only with the story on
-    - [journal] silence luacheck findings in the journal modules
-    - [journal] silence type-check warnings in the journal modules
-    - [journal] the Archive tab opens in writer mode with the storyline off
-    - [journal] the quest filter row keeps the bottom of its letters
-    - [journal] type the translation request for the API check
-    - [locale] a machine keeps a hidden recipe but does not work
-    - [locale] align Russian names with the game
-    - [locale] plain names for exchange recipes, technologies and system card recipes
-    - [locale] replace flavor in item, recipe and technology descriptions with facts
-    - Nulla's radio interference keeps the other pollutants of an entity
-    - pin rigor-module compatibility mode to stay under the recipe limit
-    - [recipe] stack inserter and toolbelt equipment are made of low density structure and plastic, not Gleba's carbon fiber and jelly
-    - [recipe] use independent_probability for recipe products
-    - [science] spend the Vespera and Umbra cards on late technologies
-    - [settings] keep voidcraft on Arcanyx
-    - Skewer Shattered Planet and Lost Beyond get an expedition briefing
-    - Skewer Shattered recipes that nothing unlocked under Vesta are unlocked again
-    - [starmap] color the Aegis inner routes and merge aliased corridors
-    - [starmap] colour the two Aegis rim crossings
-    - [starmap] move Paracelsin's label off the Vibrant outer rim
-    - [technology] keep robots and logistics out of planetary distribution
-    - [technology] stack inserter, toolbelt equipment and belt capacity 1 and 2 no longer wait for Gleba's science and carbon fiber research
+    - Fixed the copies of the Carna spire crashing the game every ten seconds.
+    - Fixed the game not loading with Factorio 2.1.7 and later, and Khemia not loading with Factorio 2.1.20 and later.
+    - Research: the Calidus system card no longer loses packs, the Deep Space card multiplex unlocks with the singularity theory, the orbital catapult has its own technology, and Ferrum's science and magnets no longer sit in the research that Ferrum needs.
+    - Unlocks: Skewer Shattered recipes that nothing unlocked under Vesta are unlocked again, Pelagos electronic components come with the coconuts, Khemia glyph smelting opens with the glyphs, and the Rocket Turrets Upgraded MK3 turret comes after the Aquilo discovery.
+    - Electrochemical research data stays on Corrundum with XY installed. Nulla's radio interference keeps the other pollutants of a machine.
+    - Difficulty: the raid cap no longer drops below the game's gathering group count, Balack's bio fabricators follow Balack's own speed setting, rich soil and Apia soil scale as ore, and machine variants that mods put in place of a player's machine scale too.
+    - Journal: status marks are drawn as icons, the quest filter row no longer cuts the bottom of letters, the Relay Fragments chapter and Archive Relay records are hidden while the story is off, and the Dyson research setting is described correctly. Convergence no longer has the array core and subassemblies it never used.
+    - Krastorio 2: crushers no longer destroy items that have a real crushing recipe, loaders respect the insertion limit so crushers no longer spill stone, and construction mode roboports keep a logistic radius of 1 for repair packs.
+    - Krastorio 2: the player's vehicle takes radiation damage again, roboport modes show their names, the tank and Muluna buggy brake as their authors wrote, and Aircraft Space Age planes take Krastorio 2 fuel.
+    - Krastorio 2 Spaced Out: piercing shotgun shells fire piercing pellets, and artillery range research gives +0.4, not +0.7.
+    - Muluna: the basic hard drive takes 5 seconds to craft instead of 0.5, the burner roboport modes are mined into a burner roboport, and the satellite radar scales correctly.
+    - Tenebris Prime: bioluminescent copies take the crafting categories of their machines, and copies of machines that cannot work on Tenebris or that nothing makes can no longer be made.
+    - Bioflux stacks to 100 again, so the Corrundum ice box no longer stops the game with 101 to 200 bioflux inside. Apia no longer makes a freshness recipe for nutrients, so lymph no longer keeps them fresh for ever.
+    - Arig no longer makes quantum processors, fusion reactors and fusion generators, and the Aquilo atomic bomb leaves no ammonia crater there. The upgrade planner takes the advanced loader to the hyper loader and Arig's hyper belts to superior ones.
+    - Arcanyx keeps the Iridescent Industry deep mines, entropic creation, voidworks fusion and inverse voidcrafting. Nexus machines, the cloning vat and the fluid recycler take their usual modules with Voidcraft.
+    - Recycling an engine unit or a mythril plate returns the parts of the main recipe, not the foundry casting. Cubium's cubic galvanization science recipe no longer returns 1000 notes with every craft.
+    - Cerys: no lamp is left behind a radiative tower, minimal rails cannot be placed there, rigor module recycler copies obey the Ribbonia ban, and the Maraxsis pressure dome and regulator and the Tenebris bioluminescent roboports keep the pressure Cerys relaxed for roboports.
+    - Eneas: the pristine heavy oil filter is unlocked by pristine servofish and gives coal in the right range, its scrap recycling of Cerys, Cubium, Frozeta, Nulla and Balack stays behind their technologies, and its unused Aquilo data card is hidden.
+    - Renai Transportation: the open chest recycling is no longer in the crafting menu from the start, and the throwers copied by Panglia, Tenebris and Rabbasca have a range, so building one no longer stops the game.
+    - Lithium Battery promethium belts stay craftable, Planetaris Dyes colored refined concrete can be mined into its item, and Dyson sphere connectors give power as generators do, not with the priority of accumulators.
+    - The hidden poles under minimalist rails cannot be destroyed and leave no corpse, Big Monsters spidertron bosses take no passengers and cannot be mined, and a picked-up mini locomotive or wagon keeps its color and equipment grid.
+    - A hidden splitter's lane splitter is hidden too, so no recipe asks for an item no one can make.
+    - Factoriopedia shows enemy units of other mods as themselves, not as the vanilla unit they were copied from. The Arachnids corpses, bug hole and bosses, the freshness restoration recipes of Pelagos spawners and similar items, and the Eneas Aquilo data card have names instead of "Unknown key".
+    - Star map: the Aegis pulsar is drawn at the centre of the Bellicos system, the Aegis inner routes and the two rim crossings are coloured, and Paracelsin's label is off the Vibrant outer rim. The rail support foundations technology shows the line about Arig.
+  Locale:
+    - Russian translation of the journal, Projects, Dyson, Convergence, the settings, commands, debug commands and plain texts. Russian names match the game, and the Renai Transportation thrower names and the Convergence audit command text can be translated.
+    - Plain names for exchange recipes, technologies and system card recipes. Item, recipe and technology descriptions give facts instead of flavour text.
+    - Shorter difficulty description. The Recipe loops description says that a machine keeps a hidden recipe but does not work.
+  Info:
+    - Before updating a 2.x save, run /razi-prepare-3 in the newest 2.x and save. After the update the system cards in labs, platform positions and infinite research levels come back.
+    - In a 2.x save, space routes that 3.0 renamed are renamed, and the new gates and belt surveys you have already passed are marked as researched. The full list is in docs/updating-from-2x.md on the mod's GitHub page.
+    - Rigor Module runs in its compatibility mode to stay under the game's recipe limit, so rigor modules work only on vanilla recipes and those Planet Crucible and Muluna allow.
+  Mods required:
+    - Arcanyx (new)
+    - Biological Machines: Planet Balack (new)
+    - Carna (new)
+    - Corrundum Krastorio Compatibility+ (new)
+    - Igrys (new)
+    - K2 Dyson Sphere Rebalance (new)
+    - Khemia: Age of Alchemy (new)
+    - Nexus Bosses (new)
+    - Nexus Extended Promethium Endgame (was optional)
+    - Orbital Catapult (new)
+    - Planet Athos (new)
+    - Planet Foliax (new)
+    - Planet Nulla (new)
+    - Planet Obsidiax (new)
+    - Razi More Asteroids (new)
+    - Razi Rocket Reusability (new)
+    - SLP - Dyson Sphere Reworked (2.1 Port) (new)
+    - Velora (new)
+  Mods recommended:
+    - Aquilo Overhaul (was optional)
+    - Explosive Biters (was optional)
+    - Frost Biters (was required)
+    - Frozeta: Nuclear Winter (new)
+    - Krastorio 2 Imersite Asteroids (was optional)
+    - Planet Express (new)
+    - Planet Ferrum (new)
+    - Rabbasca underground (new)
+    - Rocket Turrets Upgraded (new)
+    - Science group (was required)
+    - Secretas/Frozeta Orbit Patch (new)
+    - Shattered Planet (new)
+    - Void Processing (2.1) (was optional)
+  Mods optional:
+    - Fulgora Replicators (new)
+    - Rabbasca, the forgotten Moon (new)
+    - Shchierbin (was required)
+    - Terra Palus (2.1) (new)
+  Mods incompatible:
+    - Asteroid Belt (new)
+    - Better Asteroid Belt (new)
+    - Space Route Overlay (new)
+  Mods removed:
+    - Cargo bay inserters (was optional)
+    - Castra Prime — K2 Turret Ammo Fix (was optional)
+    - Celestial Weather (2.1 Fork) (was optional)
+    - Circular Collider Lab (Aquilo Overhaul add-on) (was optional)
+    - Nexus Extended Promethium Endgame (2.1) (was optional)
+    - Rocket Reusability (was optional)
+    - SLP - Dyson Sphere Reworked (was optional)
+    - Terra Palus (was optional)
 ---------------------------------------------------------------------------------------------------
 Version: 2.2.2
 Date: 2026-11-10
   Bugfixes:
-    - save the levels of infinite technologies in /razi-prepare-3
+    - /razi-prepare-3 now also saves the levels of infinite technologies.
 ---------------------------------------------------------------------------------------------------
 Version: 2.2.1
 Date: 2026-11-07
   Bugfixes:
-    - [bellicos] support native Aegis pulsar in Factorio 2.1
+    - Fixed loading with Aegis 0.4.4 and newer, which replaced its pulsar with a new one for Factorio 2.1; older Aegis versions still work.
 ---------------------------------------------------------------------------------------------------
 Version: 2.2.0
 Date: 2026-11-06
   Features:
-    - /razi-prepare-3 saves lab cards and platform positions for the update to 3.0
+    - Added the /razi-prepare-3 command: it saves lab cards and platform positions so a save can be updated to Razi Protocol 3.0.
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.13
 Date: 2026-11-06
-  Bugfixes:
-    - [compat] Armoured Biters 2.1.0 replaces the fork ArmouredBiters21Compat
+  Mods optional:
+    - Armoured Biters (new)
+  Mods removed:
+    - Armoured Biters (2.1 Compat, obsolete) (was optional)
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.12
 Date: 2026-11-06
-  Compatibility:
-    - Loads after the original Nexus too, which has a 2.1 release since 1.3.5
+  Mods optional:
+    - Nexus Extended Promethium Endgame (new)
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.11
 Date: 2026-10-28
   Bugfixes:
-    - [starmap] deduplicate Aegis expedition routes without changing hazards
-    - [starmap] set Paracelsin orbit orientation to 0.75
+    - Removed duplicate routes between the Aegis expedition locations; the route with the full asteroid hazards is kept.
+    - Paracelsin's orbit is turned to 0.75 on the starmap.
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.10
 Date: 2026-10-28
   Bugfixes:
-    - [starmap] move Paracelsin clear of Vibrant belt labels
+    - Paracelsin no longer overlaps the Vibrant belt labels on the starmap.
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.9
 Date: 2026-10-24
   Bugfixes:
-    - [compat] load with Lithium Battery 7.5 next to Planet Crucible and Maraxsis
+    - Fixed loading with Lithium Battery 7.5 together with Planet Crucible and Maraxsis.
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.8
 Date: 2026-10-23
-  Compatibility:
-    - PlanetsLib 2.2.1 and Muluna 2.7.41 are required: PlanetsLib now updates the fluid box temperatures and water textures that Factorio 2.1.22 removed, so Razi Protocol's own temporary conversion is gone
+  Info:
+    - No changes for players.
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.7
 Date: 2026-10-20
   Bugfixes:
-    - Linox 1.8.10 is required: its magnet generator loads on Factorio 2.1.22 and its science packs no longer break other mods' labs
+    - Linox 1.8.10: its magnet generator loads on Factorio 2.1.22 and its science packs no longer break other mods' labs.
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.6
 Date: 2026-10-16
-  Compatibility:
-    - The game loads with Corrundum Krastorio Compatibility+: the omega lab no longer lists XY's removed electrochemical research data
   Bugfixes:
-    - Moon Eneas' volatile nutrients and spoilage stay in their own crafting tab instead of Razi's surfaces tab
-    - Muria's acidworking science pack sits with the other planet science packs in Science Tab
-    - Updating any other mod no longer re-enables Nexus technologies that were switched off on purpose
-    - With Armoured Biters' nest setting off, armoured biters still come out of the vanilla biter nests
+    - Fixed loading with Corrundum Krastorio Compatibility+: the Omega Lab no longer lists XY's removed electrochemical research data.
+    - Moon Eneas' volatile nutrients and spoilage stay in their own crafting tab instead of Razi's surfaces tab.
+    - Muria's acidworking science pack sits with the other planet science packs in Science Tab.
+    - Updating any other mod no longer re-enables Nexus technologies that were switched off on purpose.
+    - With Armoured Biters' nest setting off, armoured biters still come out of the vanilla biter nests.
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.5
 Date: 2026-10-16
-  Compatibility:
-    - Tenebris Prime Tooltip Debloat is no longer required: Tenebris Prime 1.3.15 keeps its bioluminescent copies out of the Made in row of recipe tooltips itself
   Bugfixes:
-    - The Tenebris copy of Moshine's processing grid can no longer be made: built on Tenebris, it crashed the game a few seconds later
+    - The Tenebris copy of Moshine's processing grid can no longer be made: built on Tenebris, it crashed the game a few seconds later.
+  Mods removed:
+    - Tenebris Prime Tooltip Debloat (was required)
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.4
 Date: 2026-10-16
-  Compatibility:
-    - Imersite-Asteroids' inner imersite belt is on the routes to Aquilo again, now that Razi Protocol replaces the Gleba and Fulgora routes it was placed on
-    - Nexus' fusion generator MK2 takes the crystalization limit of the fusion generator, so it can no longer be built on Hyarion
-    - The game loads on Factorio 2.1.22: until Krastorio2-spaced-out, Corrundum, Linox, Panglia, Hyarion, Tellus, Cubium and Vesta are updated, their fluid box temperature limits move to the machines and their water effects take the new texture fields
-    - The game loads with Moon Eneas and LTN together again: the Eneas gantry no longer inherits LTN's upgrade of the train stop
-    - The K2SO cooling recipes of the tech cards make fresh agricultural science packs, and the cooling recipes that no machine can run on any surface are hidden instead of showing in the menus
-    - The logistic and construction mode copies of the Krastorio 2 roboports and Tellus' roboports take the surface conditions of their base roboport, so they no longer stand where Arig's dust or Cerys' pressure keeps the base out
   Bugfixes:
-    - Agricultural towers without their own seed list no longer plant Moshine's data cells, which belong to the processing grid
-    - Hiding the redundant assembler tiers no longer hides unrelated technologies without effects, such as Nexus storm prediction, the Lurker, Friend and Supply technologies and Rubia's unknown technologies
-    - Muluna's nanofoamed polymers research costs 1000 of the vanilla and planetary science packs again: science packs that Factorio 2.1 defines as items are no longer skipped
-    - The Muluna space telescope keeps the vanilla science packs and the K2 tech cards, which Factorio 2.1 defines as items, instead of only the packs defined as tools
-    - The singularity theory, test fire and stable singularity technologies cost the system tech cards, K2 tech cards and promethium science again instead of nothing
+    - The game loads on Factorio 2.1.22 with Krastorio 2 Spaced Out, Corrundum, Linox, Panglia, Hyarion, Tellus, Cubium and Vesta, until those mods are updated.
+    - The game loads with Moon Eneas and LTN together again: the Eneas gantry no longer inherits LTN's upgrade of the train stop.
+    - Imersite-Asteroids' inner imersite belt is on the routes to Aquilo again, now that Razi Protocol replaces the Gleba and Fulgora routes it was placed on.
+    - Nexus' fusion generator MK2 can no longer be built on Hyarion, the same as the fusion generator.
+    - The K2SO cooling recipes of the tech cards make fresh agricultural science packs; cooling recipes that no machine can run anywhere are hidden from the menus.
+    - The logistic and construction mode copies of the Krastorio 2 and Tellus roboports can no longer be built where Arig's dust or Cerys' pressure keeps the base roboport out.
+    - Agricultural towers without their own seed list no longer plant Moshine's data cells, which belong to the processing grid.
+    - Hiding the redundant assembler tiers no longer hides unrelated technologies, such as Nexus storm prediction, the Lurker, Friend and Supply technologies and Rubia's unknown technologies.
+    - Muluna's nanofoamed polymers research costs 1000 of the vanilla and planetary science packs again.
+    - The Muluna space telescope accepts the vanilla science packs and the Krastorio 2 tech cards again.
+    - The singularity theory, test fire and stable singularity technologies cost the system tech cards, Krastorio 2 tech cards and promethium science again instead of nothing.
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.3
-Date: 08. 10. 2026
-  Compatibility:
-    - Require PlanetsLib 2.0.0 or newer for native starmap orbit rendering.
-  Graphics:
-    - Removed legacy orbit sprite overrides throughout Razi Protocol's systems so the base game and PlanetsLib draw standard orbit rings.
-    - Preserve third-party custom orbit styles, including special dashed orbits, instead of replacing them with Razi Protocol's standard ring textures.
+Date: 2026-10-08
+  Features:
+    - Planet orbits on the starmap are drawn as the standard rings of the base game and PlanetsLib.
+  Bugfixes:
+    - Custom orbit styles of other mods, such as dashed orbits, are kept instead of being replaced with Razi Protocol's rings.
+  Mods optional:
+    - Celestial Weather (2.1 Fork) (new)
+    - Celestial Weather Next (new)
+    - Nexus Extended Promethium Endgame (2.1) (new)
+  Mods removed:
+    - Armoured Biters (was optional)
+    - Celestial Weather (was optional)
+    - Celestial Weather Additions (was optional)
+    - Nexus Extended Promethium Endgame (was optional)
+    - Void Processing (was optional)
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.2
-Date: 07. 10. 2026
-  Compatibility:
-    - Added support for ArmouredBiters21Compat so the Factorio 2.1 fork receives the intended enemy autoplace and Hyarion pollution handling.
+Date: 2026-10-07
   Bugfixes:
-    - Gated the Auric Tech Card behind steam recycler research so it is no longer offered at the start of the game when K2SO Enhancements removes its original prerequisite.
-    - Adjusted black hole discovery costs when Nexus is absent so the technology no longer requires a Deep Space Tech Card that no available lab can accept.
+    - The Armoured Biters fork for Factorio 2.1 gets the intended enemy placement and Hyarion pollution handling.
+    - The Auric Tech Card needs steam recycler research, so it is no longer offered at the start of the game when K2SO Enhancements removes its original prerequisite.
+    - Without Nexus, black hole discovery no longer needs a Deep Space Tech Card that no lab can accept.
+  Mods optional:
+    - Armoured Biters (2.1 Compat, obsolete) (new)
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.1
-Date: 05. 10. 2026
-  Compatibility:
-    - Added optional support for VoidProcessing-Updated, the maintained Factorio 2.1 fork of Void Processing.
-  Bugfixes:
-    - Corrected the duplicate 1.3.0 changelog heading so the historical 1.3.1 release is displayed with its proper version and date.
+Date: 2026-10-05
+  Mods optional:
+    - Void Processing (2.1) (new)
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.0
-Date: 03. 10. 2026
+Date: 2026-10-03
   Features:
-    - Added full Russian localization for Razi Protocol's system names, technology names, compatibility labels, and startup settings.
-    - Made Razi Protocol's previously hardcoded English prototype names fully localizable while preserving their existing English text.
-  Compatibility:
-    - Added pollution absorption to Arig and Hyarion terrain so pollution now dissipates normally on the enemy planets instead of spreading indefinitely across their surfaces.
-    - Added the Calidus, Solaris, Nyxaris, Vibrant, Beetlejuice, and Deep Space Tech Cards to the Omega Lab so it can research the endgame technologies that consume them.
-    - Updated Planetaris compression and agricultural-tower research triggers to recognize Krastorio's `kr-glass` item.
-    - Kept the K2SO molten and cast rare-metals recipes on the Foundry unlock, preventing them from appearing before a compatible crafting machine is available.
+    - Pollution now dissipates on Arig and Hyarion instead of spreading indefinitely across their surfaces.
+    - The Omega Lab accepts the Calidus, Solaris, Nyxaris, Vibrant, Beetlejuice and Deep Space Tech Cards, so it can research the endgame technologies that use them.
   Bugfixes:
-    - Corrected the Void Processing and Nexus-Threat recipe identifiers used by progression gating, preventing their late-game recipes from being craftable at the start of the game.
-    - Added the missing English name and description for the redundant assembler tier startup setting.
-    - Repaired changelog formatting so Factorio can parse and display the complete in-game changelog.
+    - Planetaris compression and condensing agricultural tower research recognize Krastorio 2's glass.
+    - The K2SO molten and cast rare-metals recipes stay on the Foundry unlock, so they no longer appear before a machine can craft them.
+    - Void Processing and Nexus-Threat late-game recipes can no longer be crafted at the start of the game.
+    - Added the missing English name and description of the redundant assembler tiers startup setting.
+  Locale:
+    - Added Russian translation of system names, technology names, compatibility labels and startup settings; all of Razi Protocol's names can now be translated.
 ---------------------------------------------------------------------------------------------------
 Version: 2.0.2
-Date: 30. 09. 2026
+Date: 2026-09-30
   Bugfixes:
-    - Improved the active transceiver gate check for existing saves and configuration changes. It now uses Factorio's per-force entity count instead of searching every surface, preserving the existing unlock behavior with less periodic work.
+    - The active transceiver check in existing saves does less periodic work; unlocks work as before.
 ---------------------------------------------------------------------------------------------------
 Version: 2.0.1
-Date: 27. 09. 2026
+Date: 2026-09-27
   Bugfixes:
-    - Restored system and chapter Tech Card requirements across the progression tree by applying progression after the Tech Card prototypes are created. This fixes upgraded and new Factorio 2.1 games where only Vibrant-linked discoveries retained their intended system cards.
+    - Restored the system and chapter Tech Card costs across the progression tree; in new and upgraded Factorio 2.1 games only Vibrant discoveries had kept them.
+  Mods required:
+    - RAZI Library (new)
 ---------------------------------------------------------------------------------------------------
 Version: 2.0.0
-Date: 21. 09. 2026
-  Changes:
-    - Released Razi Protocol 2.0, the major compatibility release for Factorio 2.1.
-    - Added RAZI Library 1.0.0 as a required shared foundation for prototype, recipe, technology, and collection helpers.
-    - Added dedicated illustrated icons for the Calidus, Solaris, Nyxaris, Vibrant, Beetlejuice, and Deep Space Tech Cards.
-    - Retargeted Razi Protocol to Factorio 2.1 and updated every dependency with a verified native 2.1 release to require that release or newer.
-    - Converted Dea Dia, Pelagos, Nexus, Celestial Weather, and Celestial Weather Additions into optional integrations so their 2.0-only releases no longer block the native 2.1 pack.
-    - Removed duplicate dependency and incompatibility declarations from the mod metadata.
-    - Added Bellicos and Aegis 0.4.0 as a required Factorio 2.1 expedition, including its verified asset, turret, asteroid-fix, and PlanetsLib dependency closure.
-  Compatibility:
-    - Replaced Razi Protocol's duplicated technology, prototype lookup, recipe mutation, and unique-list operations with the corresponding RAZI Library APIs while preserving the existing progression and starmap behavior.
-    - Rehomed the Aegis expedition beyond the solar-system edge, removed its direct Nauvis/Fulgora and former Calidus bypasses, and preserved the complete Aegis, Warden, and Bellicos internal route.
-    - Placed the massive Bellicos pulsar 240 starmap units beyond the edge on an unused deep-space bearing, with its return gate on the inward face so the route does not cross the pulsar image.
-    - Gated Outer Aegis on solar-system-edge discovery and moved Lightweight and Pulsar Science out of the early system cards into Deep Space mastery without creating a Promethium research cycle.
-    - Added both Bellicos science packs to compatible K2SO labs and Science Tab organization.
-    - Guarded Dea Dia and Pelagos orbit/route rewrites, added a standalone Pelagos discovery fallback, and made the Deep Space card unlock without Nexus.
-    - Updated Muria route cleanup for its current Nauvis and Fulgora connections and later compatibility routes, preserving only Razi Protocol's intended Muria-to-Aquilo link.
-    - Reoriented Linox within the Beetlejuice system so its Cubium route no longer crosses through the star on the starmap.
-    - Migrated Razi-owned recipe rewrites to Factorio 2.1's `categories` schema and cleared conflicting legacy recipe-category fields.
-    - Ensured the normal system tech cards remain accepted by regular labs when Nexus is absent.
-    - Audited the complete required dependency closure against the official Factorio Mod Portal; every portal-hosted mod on the required path now has a native Factorio 2.1 release.
-    - Validated the complete required-only mod set with Factorio 2.1.19 through all data stages and final prototype validation.
+Date: 2026-09-21
+  Major Features:
+    - Razi Protocol 2.0 runs on Factorio 2.1.
+    - Added the Bellicos and Aegis expedition beyond the solar system edge, with the Aegis, Warden and Bellicos route inside it.
+  Features:
+    - Added illustrated icons for the Calidus, Solaris, Nyxaris, Vibrant, Beetlejuice and Deep Space Tech Cards.
+    - The Bellicos pulsar sits 240 starmap units beyond the edge, with its return gate on the inward side so the route does not cross the pulsar.
+    - Aegis no longer has direct routes from Nauvis, Fulgora or Calidus; Outer Aegis needs solar system edge discovery.
+    - Lightweight and Pulsar Science moved from the early system cards to Deep Space mastery.
+    - Both Bellicos science packs work in the K2SO labs and are sorted in Science Tab.
+    - Pelagos can be discovered without the other route mods, and the Deep Space card unlocks without Nexus.
+    - Muria keeps only its route to Aquilo; its Nauvis, Fulgora and later added routes are removed.
+    - Linox is turned within the Beetlejuice system so its Cubium route no longer crosses the star on the starmap.
+  Bugfixes:
+    - Fixed crashes when Dea Dia or Pelagos is not installed.
+    - Without Nexus, regular labs accept the system tech cards.
+  Mods required:
+    - Aegis & Bellicos (new)
+    - Tenebris Prime Tooltip Debloat (was optional)
+  Mods optional:
+    - Celestial Weather (was required)
+    - Celestial Weather Additions (was required)
+    - Dea Dia System (ALPHA) (was required)
+    - Nexus Extended Promethium Endgame (was required)
+    - Planet Pelagos (was required)
 ---------------------------------------------------------------------------------------------------
 Version: 1.6.13
-Date: 07. 09. 2026
+Date: 2026-09-07
   Bugfixes:
-    - Removed Cerys from Cold Biters' enemy routing and tile restrictions, so its compact moon surface no longer receives frost-biter generation or the related pollution mechanics.
+    - Cold Biters no longer spawn frost biters or apply their pollution mechanics on Cerys.
 ---------------------------------------------------------------------------------------------------
 Version: 1.6.12
-Date: 06. 09. 2026
+Date: 2026-09-06
   Bugfixes:
-    - Fixed the Nexus technology visibility upgrade repair crashing on Factorio 2.0 saves. The repair now reads Factorio's active-mod table from the runtime script interface.
+    - Fixed a crash when loading Factorio 2.0 saves with the Nexus technology repair from 1.6.9.
 ---------------------------------------------------------------------------------------------------
 Version: 1.6.11
-Date: 06. 09. 2026
-  Bugfixes:
-    - Stopped adding every science pack to Nexus's Omega Lab. The K2 Singularity Lab now accepts only the Promethium-882, Antimatter, and Deep Space science packs needed for the late-game route.
+Date: 2026-09-06
+  Balancing:
+    - The Omega Lab no longer accepts every science pack; the Krastorio 2 Singularity Lab accepts only the Promethium-882, Antimatter and Deep Space science packs needed for the late game.
 ---------------------------------------------------------------------------------------------------
 Version: 1.6.10
-Date: 06. 09. 2026
-  Bugfixes:
-    - Restore every Nexus 1.3.4 technology node that may remain disabled after an upgrade. Existing research is preserved and prerequisites still gate each node; this only lets the normal Nexus research tree become visible and researchable again.
+Date: 2026-09-06
+  Info:
+    - Every Nexus 1.3.4 technology that stayed disabled after an update is shown and researchable again; existing research and prerequisites are kept.
 ---------------------------------------------------------------------------------------------------
 Version: 1.6.9
-Date: 06. 09. 2026
-  Bugfixes:
-    - Restore the disabled `rare-metal-refining`, `nexus-sand-processing`, and `promethium-882-research` technologies when upgrading with Nexus installed, so existing saves show their normal unresearched technology nodes again without unlocking research early.
+Date: 2026-09-06
+  Info:
+    - With Nexus, the rare metal refining, Nexus sand processing and Promethium-882 research technologies that were disabled in existing saves are shown again, without unlocking anything early.
 ---------------------------------------------------------------------------------------------------
 Version: 1.6.8
-Date: 02. 09. 2026
-  Bugfixes:
-    - Made the Atomizer, Atomic Separator, and Photon Enrichment Chamber recipes portable so players can build and ship the Nexus bootstrap machines before travelling there, while keeping later Nexus material processing planet-bound.
+Date: 2026-09-02
+  Balancing:
+    - The Atomizer, Atomic Separator and Photon Enrichment Chamber can be crafted off Nexus, so they can be shipped there; later Nexus material processing stays on the planet.
+  Mods removed:
+    - Krastorio 2 (was incompatible)
 ---------------------------------------------------------------------------------------------------
 Version: 1.6.7
-Date: 09. 07. 2026
-  Changes:
-    - Re-gated the early sand route so the surviving `kr-sand` / `sand` recipe no longer starts exposed before the crusher-side unlock.
-    - Restored the older AAI/K2SO-style sand branch cleanup by forcing `sand-processing` behind the crusher path again, stripping stale direct sand unlocks from that tech, and hiding the dead node entirely if the active stack leaves it with no remaining purpose.
-    - Forced `glass-processing` to sit after `sand-processing` when that legacy branch exists, so the old AAI industry path stops presenting glass before the sand/crusher ladder settles.
-    - Re-gated reported open-chest recycling recipes behind `recycler` / `fluid-recycler` when those recipe IDs are present in the active stack.
-    - Re-gated `sand-compaction` behind the pneumatic-press/fluid-recycler step instead of leaving it available from the start when present.
-    - Re-gated `void-data-disk` and `black-hole-void-data-disk` behind `black-hole-discovery` when Void Processing is installed.
-    - Re-gated the Nexus atmospheric stabilization recipe behind the Nexus chapter progression instead of leaving it start-visible when that recipe prototype exists.
-    - Re-gated the K2SO rare-metals melt/cast chain behind `kr-fluids-chemistry` / `fluid-chemistry` so the chlorine-backed rare-metals path does not appear before its real chemistry gate.
-    - Added `steel-processing` as an explicit prerequisite for `military` when `slowdown-capsule` still uses steel in the merged recipe set.
-    - Moved the K2SO `kr-coke-carbon` unlock off `steel-processing` and onto `carbonic-asteroid-crushing`.
-    - Added `electricity` as an explicit prerequisite for `radar`.
-    - Reversed the reported K2 fuel/power ordering by removing the `kr-fuel` dependency from `electricity` and making `kr-fuel` depend on `electricity` instead.
-    - Added `electricity` as an explicit prerequisite for `electronics`, moved `inserter`, `long-handed-inserter`, and `kr-loader` onto the electronics unlock, and removed the stray early loader/long-inserter unlocks from the wrong techs.
-    - Added `gun-turret` as an explicit prerequisite for K2SO captivity tech so the Copper Spitter captivity branch no longer floats ahead of turret progression.
-    - Added `fast-inserter` as an explicit prerequisite for `cube-jelly`.
-    - Added `metallurgic-science-pack`, `electromagnetic-science-pack`, and `agricultural-science-pack` as explicit prerequisites for `solaris-discovery` so it no longer appears far earlier than its real science cost suggests.
-    - Added a guarded `metallurgic-science-pack` prerequisite for `access-to-suns-orbit` / `access-to-sun-orbit` if that technology ID is present.
-    - Added a guarded `electromagnetic-science-pack` prerequisite for `aircraft-energy-shields` / `lex-aircraft-energy-shields` if that technology ID is present.
-    - Reordered the most confusing reported research band so crusher/sand/glass, electricity/electronics/logistics/fast inserters, the Nexus reveal chain, Cubium jelly progression, and black-hole discovery now sort more closely to the intended route in the technology menu.
+Date: 2026-07-09
+  Features:
+    - The technology menu orders crusher, sand and glass, electricity and logistics, the Nexus chain, Cubium jelly and black hole discovery closer to the intended route.
+  Balancing:
+    - Sand from the crusher, sand processing and glass processing now come after the crusher research.
+    - Open-chest recycling recipes need the recycler or fluid recycler; sand compaction needs the pneumatic press and fluid recycler step.
+    - Void data disks and black hole void data disks need black hole discovery.
+    - The Nexus atmospheric stabilization recipe follows the Nexus chapter instead of being available from the start.
+    - The K2SO rare-metals melting and casting recipes need fluid chemistry.
+    - Military needs steel processing while the slowdown capsule uses steel; Krastorio 2 coke moved from steel processing to carbonic asteroid crushing.
+    - Radar and electronics need electricity; Krastorio 2 fuel now comes after electricity instead of before it.
+    - Inserters, long-handed inserters and the Krastorio 2 loader unlock with electronics instead of earlier technologies.
+    - The K2SO Copper Spitter captivity research needs gun turrets; Cube jelly needs fast inserters.
+    - Solaris discovery needs metallurgic, electromagnetic and agricultural science; access to the sun's orbit needs metallurgic science; aircraft energy shields need electromagnetic science.
 ---------------------------------------------------------------------------------------------------
 Version: 1.6.5
-Date: 30. 06. 2026
-  Bugfixes:
-    - Kept Cerys support wired into the Calidus chapter without letting it become the preferred unlock gate for `calidus-tech-card`, so Muluna remains the main progression entry and Cerys can stay a temporary optional side path.
-    - Removed `cerysian-science-pack` from the Calidus tech-card recipe compression, so enabling Cerys no longer turns that optional branch into a mandatory craft cost for the rest of the chapter.
+Date: 2026-06-30
+  Balancing:
+    - Cerys is an optional side path of the Calidus chapter: Muluna stays the main unlock of the Calidus Tech Card, and Cerysian science is no longer part of its recipe.
 ---------------------------------------------------------------------------------------------------
 Version: 1.6.4
-Date: 29. 06. 2026
-  Changes:
-    - Returned `moon-eneas` to an optional dependency in `info.json` so Eneas stays a supported Calidus side branch instead of a mandatory content gate for the whole pack.
-    - Updated the pack overview copy to describe Eneas as optional support again, keeping the README and mod description aligned with the actual guarded route/progression integration.
+Date: 2026-06-29
+  Mods required:
+    - Krastorio 2 Assets (new)
+  Mods optional:
+    - Eneas (was required)
 ---------------------------------------------------------------------------------------------------
 Version: 1.6.3
-Date: 26. 06. 2026
-  Bugfixes:
-    - Rolled back K2SO dependency!  Now requires older version.
+Date: 2026-06-26
+  Info:
+    - No changes for players.
 ---------------------------------------------------------------------------------------------------
 Version: 1.6.1
-Date: 26. 06. 2026
+Date: 2026-06-26
   Bugfixes:
-    - Guarded the deep-space orbit and route rewrites so Razi Protocol only updates `black-hole-approach`, `black-hole`, `oort-cloud`, `sol`, and their connections when those space-location prototypes actually exist, preventing startup crashes from `PlanetsLib:update() - space-location not found: black-hole-approach` in current public modpack builds.
+    - Fixed a crash at startup when the black hole approach, black hole, Oort cloud or Sol locations do not exist.
 ---------------------------------------------------------------------------------------------------
 Version: 1.6.0
-Date: 24. 06. 2026
-  Changes:
-    - Made Eneas, Linox, Shchierbin, and Muria required content mods in `info.json` instead of leaving them marked optional after their route and progression integration landed.
-    - Updated the pack overview copy so Calidus, Solaris, and Vibrant now describe those planets as real parts of the intended route rather than optional side support.
-    - Moved Linox off the Solaris slipstream and into the later Solaris branch through Hyarion, while restoring Aquilo as the direct Vibrant slipstream destination and leaving Muria as an Aquilo side planet instead of a slipstream replacement.
-    - Integrated the new planet entry techs more cleanly by pushing Linox discovery onto the later Solaris card tier and aligning Muria/Shchierbin science-pack unlocks with the Vibrant chapter gate.
-    - Moved Linox fully out of Solaris and into the Beetlejuice chapter as a Cubium-side branch, so its map placement and discovery gate now reflect a later-system role.
-    - Rebranched Shchierbin from Paracelsin instead of the Vibrant slipstream, and moved its discovery prerequisite to the Paracelsin branch so the map route and tech tree match.
-    - Nudged Linox farther north in the Beetlejuice system so its orbit placement reads more cleanly on the starmap after the system move.
-    - Returned `VoidProcessing` to an optional dependency in `info.json` instead of forcing it as a required content mod for the main pack.
+Date: 2026-06-24
+  Features:
+    - Linox moved out of Solaris into the Beetlejuice chapter as a Cubium side branch, placed farther north, with its discovery on the later card tier.
+    - Aquilo is the direct Vibrant slipstream destination again; Muria is an Aquilo side planet.
+    - Shchierbin branches from Paracelsin instead of the Vibrant slipstream, on the map and in the tech tree.
+    - Muria and Shchierbin science pack unlocks follow the Vibrant chapter.
+  Mods required:
+    - Eneas (new)
+    - Planet Linox (new)
+    - Planet Muria (new)
+    - Shchierbin (new)
+  Mods optional:
+    - Informatron (new)
+    - MFerrari lib (new)
+    - Mimi's graphics part 2 (new)
+    - RPG System (new)
+    - Spiderbots (new)
+    - Spidertron Unit-07 (new)
+    - Updated Construction Drones - Forked (new)
+    - Void Processing (was required)
 ---------------------------------------------------------------------------------------------------
 Version: 1.5.4
-Date: 23. 06. 2026
-  Changes:
-    - Added optional support for Linox, Shchierbin, and Muria, and listed those planets in the pack metadata and overview docs.
-    - Slotted Linox into the Solaris chapter as an optional side branch while routing Muria and Shchierbin into the Vibrant chapter instead of leaving them on disconnected vanilla-style routes.
-  Bugfixes:
-    - Added guarded route rewrites for `linox-planet_linox`, `muria`, and `shchierbin`, so their starmap positions and travel links now fit the Razi Protocol layout when those mods are present.
-    - Added Science Tab grouping for `muriatic-science-pack`, `vanadium-science-pack`, and Linox's data cards, so those planets no longer leave their science surfaces scattered across default subgroups.
-    - Made Muria optionally gate Aquilo when installed and forced Muria/Shchierbin discovery technologies onto the same Vibrant chapter card pattern as the rest of that branch.
+Date: 2026-06-23
+  Features:
+    - Added support for Linox, Shchierbin and Muria: Linox is a side branch of the Solaris chapter, Muria and Shchierbin are in the Vibrant chapter, with starmap positions and routes that fit the Razi Protocol layout.
+    - Muria, when installed, is required for Aquilo; Muria and Shchierbin discovery use the Vibrant chapter cards.
+    - Muriatic, vanadium and Linox science are grouped in Science Tab.
 ---------------------------------------------------------------------------------------------------
 Version: 1.5.3
-Date: 23. 06. 2026
-  Changes:
-    - Added optional Eneas modpack support, including recommended companion dependencies for `moon-eneas` and its required support mods.
-    - Slotted Eneas into the Calidus chapter as an optional side moon instead of turning Solaris or later system progression into an Eneas gate.
-  Bugfixes:
-    - Added a guarded Eneas starmap normalization pass that re-anchors the `eneas` moon onto Nauvis when the planet exists, so it fits the Calidus layout more cleanly.
-    - Added Science Tab subgroup handling for `ambition-science-pack`, so Eneas science stays grouped with the other planet packs when both mods are loaded.
+Date: 2026-06-23
+  Features:
+    - Added support for Eneas as an optional side moon of the Calidus chapter, placed at Nauvis on the starmap.
+    - Eneas' ambition science is grouped with the other planet packs in Science Tab.
 ---------------------------------------------------------------------------------------------------
 Version: 1.5.2
-Date: 22. 06. 2026
+Date: 2026-06-22
   Bugfixes:
-    - Re-applied the Paracelsin gas standardization in final fixes when both `paracelsin-krastorio-compatibility-plus` and `nulls-k2so-tweaks` are present, so Paracelsin nitrogen lakes and late-touched recipes now agree on the common `nitrogen` / `nitric-acid` fluids instead of soft-locking planet recipes behind atmospheric condensers.
-    - Forced the late K2 antimatter chain back onto `promethium-science-pack` if another compat pass injects `deep-space-tech-card`, preventing the Deep Space card route from looping back through `kr-antimatter-reactor`.
-    - Added an explicit `planet-crucible-science-pack` prerequisite to technologies that consume Crucible/high-pressure science aliases, so high-pressure branches no longer appear in the tree before their actual science gate.
-    - Added explicit `planet-crucible-science-pack` prerequisites to reported late-tech outliers such as `kr-matter-processing`, the Dyson Sphere branch, `foundation`, `captive-biter-spawner`, `planet-crucible-lithium-hydride`, `muluna-fertilized-greenhouses-vulcanus`, and `maraxsis-nuclear-submarine`, so they stop appearing researchable long before the Crucible gate in this progression pack.
+    - With Paracelsin Krastorio Compatibility+ and K2SO Tweaks, Paracelsin's nitrogen lakes and recipes use the same nitrogen and nitric acid, so planet recipes no longer need atmospheric condensers.
+    - The Deep Space card route no longer loops back through the Krastorio 2 antimatter reactor.
+    - High-pressure technologies, Krastorio 2 matter processing, the Dyson Sphere branch, foundation, captive biter spawner, Crucible lithium hydride, Muluna fertilized greenhouses on Vulcanus and the Maraxsis nuclear submarine now need Crucible science.
 ---------------------------------------------------------------------------------------------------
 Version: 1.5.1
-Date: 15. 06. 2026
+Date: 2026-06-15
   Bugfixes:
-    - Added `kr-ai-core` back to `kr-automation` as an explicit prerequisite, so advanced assembling machines no longer unlock before the AI-core research their recipe depends on.
-    - Stripped non-tool research ingredients from `muluna-space-telescope` in final fixes, preventing placeholder items like `qw-debug-cone_inverted-empty` from crashing the mod stack during menu load.
+    - Advanced assembling machines need the AI core research again.
+    - Fixed a crash at the main menu caused by placeholder research ingredients in the Muluna space telescope.
+  Mods optional:
+    - Castra Prime — K2 Turret Ammo Fix (was required)
 ---------------------------------------------------------------------------------------------------
 Version: 1.4.9
-Date: 13. 06. 2026
+Date: 2026-06-13
   Bugfixes:
-    - Hardened the K2 sand compatibility seam against `nulls-k2so-tweaks` renaming `kr-sand` to `sand`, so the forced crusher recipe now follows the surviving sand prototype and mirrors old `kr-sand` tech unlocks onto the renamed recipe instead of leaving progression or accepted-input checks behind.
+    - With K2SO Tweaks renaming Krastorio 2 sand, the crusher sand recipe and its unlocks follow the renamed sand.
+  Mods required:
+    - Castra Prime — K2 Turret Ammo Fix (new)
 ---------------------------------------------------------------------------------------------------
 Version: 1.4.3
-Date: 12. 06. 2026
+Date: 2026-06-12
   Bugfixes:
-    - Cleared invalid hidden `next_upgrade` targets after redundant-tier cleanup, so Mini/Micro Machines no longer crash when copied assembler upgrade chains point at hidden tier-4 machines from Lithium Battery or similar optional mods.
+    - Fixed a crash with Mini/Micro Machines when assembler upgrades pointed at the hidden tier-4 machines from Lithium Battery and similar mods.
 ---------------------------------------------------------------------------------------------------
 Version: 1.4.2
-Date: 6. 06. 2026
-  Bugfixes:
-    - Made `paracelsin-krastorio-compatibility-plus` a required dependency instead of leaving it on the incompatible list, so the intended Paracelsin + Krastorio 2 Spaced Out compat layer now loads with the pack.
+Date: 2026-06-06
+  Mods required:
+    - Paracelsin Krastorio Compatibility+ (was incompatible)
 ---------------------------------------------------------------------------------------------------
 Version: 1.4.1
-Date: 6. 06. 2026
-  Bugfixes:
-    - Added a new `razi-hide-redundant-assembler-tiers` startup setting, enabled by default.
-    - Hid the redundant Hyarion and Lithium Battery assembly-machine-4 tiers so Krastorio 2's earlier advanced assembler no longer leaves those later sidegrades cluttering progression and Factoriopedia.
+Date: 2026-06-06
+  Features:
+    - Added the Hide redundant assembler tiers startup setting, on by default: it hides the Hyarion and Lithium Battery assembling machine 4, since Krastorio 2's advanced assembler comes earlier.
+  Mods required:
+    - Castra Krastorio Compatibility+ (new)
+    - Castra Prime (new)
+  Mods optional:
+    - Cerys (was required)
+    - Tenebris Prime Tooltip Debloat (was required)
+  Mods incompatible:
+    - Planet Castra (was required)
 ---------------------------------------------------------------------------------------------------
 Version: 1.4.0
-Date: 2. 06. 2026
-  Changes:
-    - Replaced the old required `castra` dependency with `castra-prime` and added `castra-krastorio-compatibility-plus`.
-    - Made Cerys optional while keeping Calidus Tech Card unlocks available through Muluna/space-science fallback progression.
+Date: 2026-06-02
+  Features:
+    - Without Cerys, the Calidus Tech Card unlocks through Muluna and space science.
   Bugfixes:
-    - Added detected Cerys science packs/tech cards to Biolab inputs without re-adding them to every generic lab.
+    - Cerys science packs and tech cards work in the Biolab without being added to every other lab.
 ---------------------------------------------------------------------------------------------------
 Version: 1.3.9
-Date: 2. 06. 2026
-  Bugfixes:
-    - Removed the Cerys science/card requirement from `solaris-discovery` again, so Cerys can stay an optional side path while Solaris unlocks from the base inner-system progression.
+Date: 2026-06-02
+  Balancing:
+    - Solaris discovery no longer needs Cerys science, so Cerys stays an optional side path.
 ---------------------------------------------------------------------------------------------------
 Version: 1.3.8
-Date: 2. 06. 2026
+Date: 2026-06-02
   Bugfixes:
-    - Removed additional unwanted Ribbonia routes in final fixes by deleting `moshine-ribbonia` and `igrys-orbit-ribbonia`.
+    - Removed the Moshine and Igrys orbit routes to Ribbonia.
 ---------------------------------------------------------------------------------------------------
 Version: 1.3.7
-Date: 1. 06. 2026
+Date: 2026-06-01
   Bugfixes:
-    - Removed the extra Crucible-to-Ribbonia orbit route by deleting `crucible-orbit-ribbonia` in final fixes.
-    - Reverted the generic-lab Cerys science input injection, so Cerys science packs/tech cards are no longer globally added to non-Cerys research labs.
-    - Reverted the Solaris Cerys-path simplification by requiring `moon-discovery-cerys` for `solaris-discovery` again and restoring Solaris discovery to the pre-1.3.4 inner-system science tier.
+    - Removed the route from Crucible's orbit to Ribbonia.
+    - Cerys science packs and tech cards are no longer accepted by labs outside Cerys.
+    - Solaris discovery needs the Cerys discovery again, with the science cost it had before 1.3.4.
 ---------------------------------------------------------------------------------------------------
 Version: 1.3.6
-Date: 27. 05. 2026
+Date: 2026-05-27
   Bugfixes:
-    - Added explicit research triggers for Planetaris progression techs in final fixes:
-      `planetaris-compression` now unlocks after crafting 50 `glass`,
-      `planetaris-raw-diamond-production` now unlocks after crafting 50 `kr-quartz`,
-      and `condensing-agricultural-tower` now unlocks after crafting 25 `glass`.
+    - Planetaris research unlocks by crafting: compression after 50 glass, raw diamond production after 50 quartz, condensing agricultural tower after 25 glass.
 ---------------------------------------------------------------------------------------------------
 Version: 1.3.5
-Date: 22. 05. 2026
+Date: 2026-05-22
   Bugfixes:
-    - Removed the legacy `prototypes/technology/system_cards.lua` path so system tech-card handling now lives in the compat flow without duplicate definitions.
-    - Updated Solaris and Castra progression wiring so both use the intended post-base card-driven science routing.
-    - Narrowed Calidus unlock candidate injection in lab-card compat to avoid forcing older Castra/Muluna unlock wiring.
+    - Solaris and Castra discovery use the intended system card science.
+    - Calidus card unlocks no longer force the older Castra and Muluna unlocks.
 ---------------------------------------------------------------------------------------------------
 Version: 1.3.4
-Date: 21. 05. 2026
+Date: 2026-05-21
   Bugfixes:
-    - Fixed Cerys science packs/tech cards not being accepted by non-Cerys research labs by adding detected Cerys science inputs to generic lab inputs in final fixes.
-    - Removed the Cerys path from Solaris discovery by dropping `moon-discovery-cerys` as a prerequisite and restoring Solaris discovery science to the base tier.
+    - Cerys science packs and tech cards are accepted by labs outside Cerys.
+    - Solaris discovery no longer needs the Cerys discovery and costs base science again.
 ---------------------------------------------------------------------------------------------------
 Version: 1.3.1
-Date: 18. 05. 2026
-  Bugfixes:
-    - Added Paracelsin to the required mod list.
+Date: 2026-05-18
+  Mods required:
+    - Planet Paracelsin (new)
 ---------------------------------------------------------------------------------------------------
 Version: 1.3.0
-Date: 15. 05. 2026
+Date: 2026-05-15
   Bugfixes:
-    - Cery's science packs/tech cards can no properly leave Cerys to be used for research on any planet!
-    - Added more mods to the incompatible list to prevent crashes from missing content when optional dependencies are not present, including a new incompatibility for Redrawn Space Connections to prevent crashes from its removed space connection entities.
+    - Cerys science packs and tech cards can leave Cerys and be used for research on any planet.
+  Mods incompatible:
+    - Paracelsin Krastorio Compatibility+ (was required)
+    - Redrawn Space Connections (new)
 ---------------------------------------------------------------------------------------------------
 Version: 1.2.6
-Date: 12. 05. 2026
+Date: 2026-05-12
   Bugfixes:
-    - Fixed circular dependency in Castra planet discovery so it now requires base science packs instead of inner-system science packs, allowing players to unlock it sooner after discovering Solaris.
+    - Fixed a circular dependency: Castra discovery needs base science packs instead of inner-system ones, so it unlocks sooner after Solaris.
+  Mods required:
+    - Celestial Weather Additions (new)
+    - K2SO Cubium Compatibility+ (new)
+  Mods optional:
+    - SLP - Dyson Sphere Reworked (was required)
+    - Terra Palus (was required)
 ---------------------------------------------------------------------------------------------------
 Version: 1.2.5
-Date: 6. 05. 2026
-  Changes:
-    - Made `Imersite-Asteroids` an optional dependency instead of a required one.
-    - Restored modded science packs and custom system tech cards to vanilla science-pack weight so they match the default packs again.
+Date: 2026-05-06
+  Balancing:
+    - Modded science packs and the system tech cards weigh the same as vanilla science packs again.
+  Mods optional:
+    - Krastorio 2 Imersite Asteroids (was required)
 ---------------------------------------------------------------------------------------------------
 Version: 1.2.4
-Date: 4. 05. 2026
+Date: 2026-05-04
   Bugfixes:
-    - Fixed labs and biolabs so the system tech cards and required K2 tech cards are accepted properly.
-    - Fixed the Vibrant branch planet discoveries so Ribbonia, Paracelsin, Aquilo, Rubia, and Maraxsis all use the same compact Calidus/Solaris/Nyxaris card requirement pattern as the other system planet discoveries.
-    - Removed the stray Vulcanus to Ribbonia route again by deleting the connection by endpoints instead of only one route id spelling.
+    - Labs and biolabs accept the system tech cards and the needed Krastorio 2 tech cards.
+    - Ribbonia, Paracelsin, Aquilo, Rubia and Maraxsis discoveries use the same Calidus, Solaris and Nyxaris card pattern as the other system planets.
+    - Removed the stray Vulcanus to Ribbonia route again.
 ---------------------------------------------------------------------------------------------------
 Version: 1.2.3
-Date: 3. 05. 2026
+Date: 2026-05-03
   Bugfixes:
-    - Fixed the stupid labs not showing the right science packs, oh my god...
+    - Fixed labs not showing the right science packs.
 ---------------------------------------------------------------------------------------------------
 Version: 1.2.1
-Date: 22. 04. 2026
+Date: 2026-04-22
+  Features:
+    - Tenebris got extra companion mods that hide its clutter.
   Bugfixes:
-    - Hardened the K2 sand recipe so `kr-sand` stays a crusher recipe with stone input instead of being left to late-stage category drift.
-    - Added a compatibility for Planetaris Tellus/Arig so `planetaris-cactus-mash` drops its invalid `planetaris-cactus-seeds` result if the seed item prototype is missing.
-    - Added a late compatibility guard for Hyarion's refraction K2SO branch so Crucible's broad science-pack sweep no longer strands the refraction tech card and downstream Hyarion refraction techs behind Beetlejuice science.
-    - Fixed the Beetlejuice discovery chain after the starmap moves so Vesta now follows Crucible and Secretas now branches from Cubium.
-    - Restored Cerys and Moshine lab uniqueness by keeping protected science packs out of generic lab propagation and by stopping system/deep-space cards from being injected into those specialty labs.
-    - Restored distinct Vibrant-branch discovery science so Aquilo and the other moved planets no longer get flattened onto the same post-Nyxaris pack set.
-    - Removed the weird route from Vulcanus to Ribbonia that was added an update.
-    - Added some new dependencies for Tenebris to make it a whole lot better all around and hide bloat.
+    - Krastorio 2 sand stays a crusher recipe made from stone.
+    - Fixed Planetaris cactus mash with Tellus or Arig when cactus seeds do not exist.
+    - Hyarion's refraction tech card and refraction technologies no longer need Beetlejuice science.
+    - Vesta discovery follows Crucible and Secretas branches from Cubium.
+    - Cerys and Moshine labs accept only their own science again; system and deep space cards are no longer added to them.
+    - Aquilo and the other moved Vibrant planets have their own discovery science again.
+    - Removed the route from Vulcanus to Ribbonia added in an earlier update.
+  Mods required:
+    - Frost Biters (was optional)
+    - Tenebris Prime Tooltip Debloat (new)
+  Mods optional:
+    - Tenebris plants retexture (new)
 ---------------------------------------------------------------------------------------------------
 Version: 1.1.5
-Date: 20. 04. 2026
-  Changes:
-    - Moved railguns and railgun ammo back into the combat tab instead of Vehicles & Infrastructure.
-    - Added a startup setting to disable Razi Protocol's enemy routing and vanilla enemy suppression changes.
-    - Made the supported enemy mods optional dependencies instead of required dependencies.
-    - Moved Aquilo into the Vibrant branch and moved Secretas/Frozeta together into the late Beetlejuice route toward deep space.
-    - Kept Secretas and Frozeta paired on the starmap, with Secretas leading into Frozeta before the solar system edge.
-    - Moved Secretas' golden science into the Beetlejuice tech card tier so system cards match the new layout.
-    - Removed Razi's item, recipe, entity, and technology title/description overrides from the planet unlock polish pass.
-    - Updated the deep-space gate so Nexus, promethium, and the transceiver route follow Frozeta's new late-game position.
+Date: 2026-04-20
+  Features:
+    - Railguns and railgun ammo moved back to the combat tab.
+    - Added a startup setting to turn off Razi Protocol's enemy routing and vanilla enemy suppression.
+    - Aquilo moved into the Vibrant branch; Secretas and Frozeta moved together into the late Beetlejuice route, Secretas leading into Frozeta before the solar system edge.
+    - Secretas' golden science moved into the Beetlejuice tech card tier.
+    - The deep space gate (Nexus, promethium, the transceiver route) follows Frozeta's new late position.
+    - Razi Protocol no longer renames or redescribes items, recipes, buildings and technologies of the planet mods.
+  Mods optional:
+    - Arachnids on normal enemy force (was required)
+    - Armoured Biters (was required)
+    - Explosive Biters (was required)
+    - Explosive Biters K2 Compatibility (was required)
+    - Frost Biters (was required)
+    - Frost Biters K2 Compatibility (was required)
+    - Fulgoran enemies (was required)
+    - Toxic Biters (was required)
+    - Toxic Biters K2 Compatibility (was required)
 ---------------------------------------------------------------------------------------------------
 Version: 1.1.4
-Date: 18. 04. 2026
-  Changes:
-    - Replaced the original xy-k2so-enhancements dependency with xy-k2so-enhancements-nulls-fork.
-    - Marked the original xy-k2so-enhancements mod as incompatible so both forks are not loaded together.
-    - Updated the XY/K2SO compatibility patches so they detect the Nulls fork.
+Date: 2026-04-18
+  Mods required:
+    - xyrc's K2SO Enhancements (Null's Fork) (new)
+  Mods incompatible:
+    - xyrc's K2SO Enhancements (was required)
 ---------------------------------------------------------------------------------------------------
 Version: 1.1.3
-Date: 17. 04. 2026
+Date: 2026-04-17
   Features:
-    - Added a new Vehicles & Infrastructure crafting group to reduce clutter in the default logistics tab.
-    - Moved vehicles, rail infrastructure, power distribution, floors, foundations, landfill, scaffolding, and platform items into the new infrastructure group.
-    - Added small balance tweaks so overlapping planet unlocks feel less like direct duplicates.
-    - Adjusted Moshine big accumulators toward high storage with slower charge/discharge behavior.
-    - Adjusted Moshine and Rubia long inserter behavior so the two unlock lines feel less identical.
-    - Made Cubium dream belt recipes slower conversion routes with quality support.
-    - Adjusted tiny solar panels to behave as compact but fragile layout pieces.
-  Changes:
-    - Removed the K2SO Singularity Tech Card ingredient from the Deep Space Tech Card recipe so singularity science stays in the final transceiver chain instead of appearing too early.
-    - Reworked Muluna green plastic research so it still requires several Space Age planets, but no longer pulls in confusing unrelated modded planet requirements.
-    - Added Rubia's long stack inserter dependency on Moshine's normal long stack inserter when both technologies exist.
-    - Added Imersite asteroid spawns to late Beetlejuice and Deep Space routes so Imersite is no longer effectively locked around Fulgora.
-    - Kept Terra Palus as a required content mod while leaving its route alone, since it is handled as a moon of Gleba by its source mod.
-    - Split Beetlejuice progression into clearer branches, keeping Cubium/Vesta progression separate from the Tenebris/Crucible side route.
+    - Added a Vehicles & Infrastructure crafting group with vehicles, rails, power poles, floors, foundations, landfill, scaffolding and platform items, to declutter the logistics tab.
+    - Imersite asteroids spawn on the late Beetlejuice and Deep Space routes, so Imersite is no longer locked around Fulgora.
+    - Beetlejuice progression splits into Cubium and Vesta on one side and Tenebris and Crucible on a separate route.
+    - Razi Protocol includes the Maraxsis and K2SO drill collision fix.
+  Balancing:
+    - Overlapping planet unlocks differ more: Moshine big accumulators store more but charge and discharge slower; Moshine and Rubia long inserters behave differently; Cubium dream belt recipes are slower conversions with quality support; tiny solar panels are compact but fragile.
+    - The Deep Space Tech Card no longer needs the K2SO Singularity Tech Card, which stays in the final transceiver chain.
+    - Muluna green plastic research still needs several Space Age planets but no longer unrelated modded ones, and no longer becomes available with only Muluna and early space science.
+    - Rubia's long stack inserter research needs Moshine's long stack inserter when both exist.
   Bugfixes:
-    - Integrated the Maraxsis/K2SO collision-mask drill compatibility behavior directly into Razi Protocol and marked the standalone fix-fix mod as incompatible.
-    - Fixed late-game Deep Space card recipe clutter caused by the Singularity Tech Card appearing before the intended finale.
-    - Fixed Muluna green plastic becoming researchable with only Muluna and early space science.
-    - Fixed K2SO 1.6 Matter research data being hard-locked to Aquilo pressure only, which stranded the matter tech card in Razi's moved progression.
-    - Fixed Beetlejuice routes so Vesta sits between Cubium and Aquilo, with Tenebris and Crucible on their own side route.
-    - Added final-fixes guards around several optional prototype polish changes so missing optional content does not crash data stage.
-  Info:
-    - Updated README and mod page description to document the new crafting tab, prototype polish, Imersite asteroid route changes, and current compatibility notes.
+    - The K2SO 1.6 matter research data is no longer limited to Aquilo pressure, which stranded the matter tech card.
+    - Vesta sits between Cubium and Aquilo on the Beetlejuice routes, with Tenebris and Crucible on their own route.
+    - Fixed crashes when optional mods are missing.
