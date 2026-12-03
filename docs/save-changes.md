@@ -24,9 +24,10 @@ a value changed by the player stays in place.
   exist. Existing saves can use these connections to reach the Aegis gate.
 - With Lithium Battery's default 75/s speed, Promethium belts, underground belts, and splitters now run at 120/s to
   match the loader and Tenebris copy. A player-selected 90/s speed stays unchanged.
-- Mineral water from sand takes 60 sand per 100 instead of 50.
-- With Recipe loops set to Closed or Strict, Skewer's Lava cooling recipe takes 500 lava instead of 5, and
-  stone-to-lava recipes no longer gain productivity. On Strict, Lava cooling no longer accepts quality modules.
+- Mineral water from sand takes 60 sand per 100 mineral water instead of 50.
+- With Recipe loops set to Closed or Strict, Skewer's Lava cooling recipe takes 500 lava instead of 5. Linox's Stone
+  extraction and Athos's Lava recipe no longer gain productivity. On Strict, Lava cooling no longer accepts quality
+  modules.
   Existing Skewer stone lines may need more lava to keep running.
 - With Recipe loops set to Closed or Strict, Tenebris's Sulfur crystallization takes 400 acid per sulfur on Closed and
   750 on Strict. Corrundum's Sulfur combustion and Hydrogen sulfide combustion no longer gain productivity. Existing
@@ -34,8 +35,8 @@ a value changed by the player stays in place.
 - With Recipe loops set to Closed or Strict, Igrys's Magic Glass recycling returns 1.25 stone and no Krastorio 2 glass.
   Existing recycling lines return less material.
 - Recycling items with several recipes now returns ingredients from the item's regular recipe instead of an
-  alternative. With BZ Carbon, low-density structure recycling returns ingredients from its regular recipe instead of
-  nanotubes. Existing recycling setups may return different materials.
+  alternative. With BZ Carbon, recycling low-density structure and space platform foundation returns the ingredients
+  of their regular recipes, without nanotubes. Existing recycling setups may return different materials.
 - With Recipe loops set to Closed or Strict and BZ Zirconium installed, Sort stone for zircon and Sort zircon for stone
   no longer gain productivity.
 - With BZ Zirconium installed, stone and zircon sorting use one item per craft, keep the same output rate, and no longer
@@ -53,8 +54,8 @@ a value changed by the player stays in place.
   instead of carbon.
 - With Recipe loops set to Closed or Strict, Foliax fluorine barrel recipes no longer gain productivity. Existing
   fill and drain lines produce fewer filled barrels and less fluorine.
-- With Recipe loops set to Closed or Strict, Krastorio 2 crushing recipes no longer gain machine base productivity.
-  Existing crushers may produce less without productivity modules.
+- With Recipe loops set to Closed or Strict, Krastorio 2 crushing recipes no longer gain productivity from machine
+  bonuses, productivity modules or research. Existing crushers may produce less.
 - E.A.R.S. electrochemical plants no longer make organic recipes. Existing plants can stop if they were using one.
   E.A.R.S. Ribbonia beacons now have the same distribution effectivity as the balanced original.
 - Nexus 1.4.1 or newer is required. Update Nexus before loading a save; its current Paracelsin compatibility handles the renamed resource keys.
