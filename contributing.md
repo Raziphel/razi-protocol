@@ -27,9 +27,9 @@ See [Releases in the README](README.md#releases):
 ## Before a release
 
 1. Land big changes, such as new chapters, compatibility modules or reworks of progression or the starmap, in `dev` at least a day before the release pull request. After that, merge fixes only.
-2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. Run both checks on that exact commit. The release job itself waits for `Load` on the merge commit in `main` and does not publish when it fails.
+2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. On the push to `main`, Load runs the required and recommended mods on Normal and Nightmare with FUnit, the optional mods on Normal and the upgrades from the latest tags of three minor releases; the release job waits for that run and does not publish when it fails. If the push changes no path watched by Load, it uses the latest Load push run on `main`.
    Put the text under Unreleased in `docs/save-changes.md` into the release description.
-3. Load a hotfix that goes straight into `main` on an existing save before merging it. A pull request from `main` into `dev` brings the release commits back. That pull request renames Unreleased to the version CI gave.
+3. For a hotfix, open a pull request into `main` and apply the `hotfix` label before merging. Keep the PR checks green and load it on an existing save before merging. On the resulting push, the gate waits for the `load hotfix` job: stable Factorio, Normal difficulty, without FUnit. The full Load still runs in parallel; if it fails or is cancelled, CI opens or updates an issue with the `hotfix-load` label. Review that issue and bring the release commits back to `dev` with a pull request from `main`; that pull request renames Unreleased to the version CI gave.
 
 ## Where a file goes
 

@@ -157,6 +157,10 @@ This is especially true for large combat, terrain, water, vehicle, and planet ex
 
 Releases are made by CI from `main` ([.github/workflows/release.yml](.github/workflows/release.yml), through [factorio-mod-tools](https://github.com/GreenTech-Solutions/factorio-mod-tools)): a push to `main` with releasable commits since the last tag bumps `info.json`, writes the `changelog.txt` section, uploads the zip to the mod portal and makes a GitHub release.
 
+Before a normal release, the push to `main` runs the full Load: required and recommended mods on Normal and Nightmare with FUnit, optional mods on Normal, and upgrades from the latest tags of three minor releases. The release gate waits for that run. If the push changes no path watched by Load, the gate uses the latest Load push run on `main`.
+
+For a hotfix, open a PR into `main` and apply the `hotfix` label before merging. The main-branch Load run adds `load hotfix` on stable Factorio and Normal without FUnit; the release gate waits for that job while the full Load continues in parallel. A failed or cancelled full Load opens or updates an issue labeled `hotfix-load`. The nightly and weekly reports use their own labels and do not close that issue. Keep the PR checks green and load a hotfix on an existing save before merging.
+
 After a release, [.github/workflows/main-into-dev.yml](.github/workflows/main-into-dev.yml) opens a pull request from `main` into `dev`; merge it with a merge commit.
 
 - Commit messages, and pull request titles when squash merging, are [conventional commits](https://www.conventionalcommits.org/); the subject becomes the changelog line as it is written. `feat:` is a minor release; `fix:`, `balance:`, `compat:`, `gui:`, `graphics:`, `sound:`, `locale:`, `perf:` and `control:` are patch releases; a breaking change is a major one. `ci:`, `docs:`, `chore:`, `test:` and `refactor:` release nothing.
