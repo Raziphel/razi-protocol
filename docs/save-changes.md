@@ -12,6 +12,10 @@ a value changed by the player stays in place.
 
 - The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
   utility, and military science research. Already researched technologies stay researched.
+- Outer Frontier Mastery now requires research for a laboratory that accepts its Beetlejuice and Umbra cards. With
+  Corrundum installed, this is Pressure laboratory research; if that lab is absent, another installed lab that accepts
+  all of the research packs is used when available. Completed technologies stay researched; an unfinished mastery may
+  return to the research queue until its lab is researched.
 - Solar orbits from SLP - Dyson Sphere Reworked and Solar Halo locations now use their research gates to set route
   danger and asteroid quality.
   Existing saves may show changed hints and asteroid quality on those solar routes.

@@ -29,6 +29,13 @@ local function count(lab, input)
 	return n
 end
 
+local function has_prerequisite(technology, name)
+	for _, prerequisite in ipairs(technology.prerequisites or {}) do
+		if prerequisite == name then return true end
+	end
+	return false
+end
+
 ---@return table<string, table>
 local function build(with_thermodynamics, with_circular_collider)
 	local tools = {}
@@ -129,4 +136,65 @@ module.data_final_fixes()
 check(contains(labs["kr-singularity-lab"], "deep-space-tech-card"),
 	"Rescue gives the card to a lab that accepts the other packs of the technology")
 check(not contains(labs["omega-lab"], "utility-science-pack"), "Rescue never adds a native pack to a lab")
+
+local function rank_four_case(lab_names, target_prerequisites, lab_prerequisites, enabled_recipe,
+	target_unlocks_lab, omit_lab_technology)
+	local test_labs, technologies, recipes, tools, logged = {}, {}, {}, {}, {}
+	for _, name in ipairs(card_names) do tools[name] = {type = "tool", name = name} end
+	for _, name in ipairs(lab_names) do
+		test_labs[name] = {type = "lab", name = name, inputs = {"test-science-pack"}}
+		if not omit_lab_technology then
+			technologies[name] = {
+				type = "technology", name = name, prerequisites = lab_prerequisites or {},
+				effects = {{type = "unlock-recipe", recipe = name}}
+			}
+		end
+		recipes[name] = {type = "recipe", name = name, enabled = enabled_recipe == true}
+	end
+	technologies["rank-four-research"] = {
+		type = "technology", name = "rank-four-research", prerequisites = target_prerequisites or {},
+		unit = {ingredients = {{"beetlejuice-tech-card", 1}, {"umbra-tech-card", 1}, {"test-science-pack", 1}}}
+	}
+	if target_unlocks_lab then
+		technologies["rank-four-research"].effects = {{type = "unlock-recipe", recipe = "pressure-lab"}}
+	end
+	rawset(_G, "log", function(message) logged[#logged + 1] = message end)
+	rawset(_G, "data", {raw = {
+		lab = test_labs, tool = tools, technology = technologies, recipe = recipes, item = {}
+	}})
+	module.data_final_fixes()
+	return technologies, logged
+end
+
+local techs = rank_four_case({"pressure-lab", "kr-singularity-lab"})
+check(has_prerequisite(techs["rank-four-research"], "pressure-lab"),
+	"Rank-four research requires the preferred Pressure laboratory unlock")
+check(not has_prerequisite(techs["rank-four-research"], "kr-singularity-lab"),
+	"Rank-four research chooses one lab unlock deterministically")
+
+techs = rank_four_case({"kr-singularity-lab"})
+check(has_prerequisite(techs["rank-four-research"], "kr-singularity-lab"),
+	"Rank-four research uses the singularity lab when the Pressure laboratory is absent")
+
+techs = rank_four_case({"pressure-lab", "kr-singularity-lab"}, {"pressure-lab"})
+check(#techs["rank-four-research"].prerequisites == 1,
+	"An existing ancestor lab unlock does not add another prerequisite")
+
+local cycle_logs
+techs, cycle_logs = rank_four_case({"pressure-lab"}, nil, {"rank-four-research"})
+check(not has_prerequisite(techs["rank-four-research"], "pressure-lab"),
+	"A lab prerequisite that would create a cycle is not added")
+check(#cycle_logs == 1 and cycle_logs[1]:find("cycle", 1, true),
+	"A skipped lab prerequisite caused by a cycle is logged")
+
+local self_cycle_logs
+techs, self_cycle_logs = rank_four_case({"pressure-lab"}, nil, nil, false, true, true)
+check(#techs["rank-four-research"].prerequisites == 0,
+	"A research cannot unlock the lab it needs to run")
+check(#self_cycle_logs == 1 and self_cycle_logs[1]:find("cycle", 1, true),
+	"A self-unlocked lab is logged as a cycle")
+
+techs = rank_four_case({"pressure-lab"}, nil, nil, true)
+check(#techs["rank-four-research"].prerequisites == 0,
+	"A lab with an enabled recipe is available from the start")
 print("Native labs: tiered system-card inputs, no new entities and no recipe changes passed")

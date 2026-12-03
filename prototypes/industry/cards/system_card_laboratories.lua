@@ -1,5 +1,7 @@
 -- Tier the system cards across the EXISTING laboratories of other mods.
 -- This module defines no entities, items, recipes or labs and does not touch lab recipes.
+local TechnologyGraph = require("__razi_lib__/lib/technology_graph")
+
 local M = {}
 
 local cards = {
@@ -32,6 +34,10 @@ M.native = {
 local fallback_labs = {
 	"thermodynamics-lab", "kr-advanced-lab", "kr-singularity-lab",
 	"pressure-lab", "omega-lab", "biolab", "lab"
+}
+
+local research_lab_priority = {
+	"pressure-lab", "kr-singularity-lab", "cryolab", "omega-lab"
 }
 
 local function tool(name)
@@ -141,9 +147,172 @@ local function restore_science()
 	end
 end
 
+local function recipe_results_item(recipe, item_names)
+	local function has_item(result)
+		local name = type(result) == "table" and (result.name or result[1]) or result
+		return item_names[name] == true
+	end
+	local function has_results(prototype)
+		if has_item(prototype.result) then return true end
+		for _, result in ipairs(prototype.results or {}) do
+			if has_item(result) then return true end
+		end
+		return false
+	end
+	if has_results(recipe) then return true end
+	return has_results(recipe.normal or {}) or has_results(recipe.expensive or {})
+end
+
+local function lab_recipes(lab_name)
+	local recipes, found, names = data.raw.recipe or {}, {}, {}
+	local function add_recipe(name)
+		if recipes[name] and not found[name] then
+			found[name] = true
+			names[#names + 1] = name
+		end
+	end
+	add_recipe(lab_name)
+
+	local item_names = {}
+	for _, item_type in ipairs({"item", "item-with-entity-data"}) do
+		for name, item in pairs(data.raw[item_type] or {}) do
+			if item.place_result == lab_name then item_names[name] = true end
+		end
+	end
+	for name, recipe in pairs(recipes) do
+		if recipe_results_item(recipe, item_names) then add_recipe(name) end
+	end
+	table.sort(names, function(a, b)
+		if a == b then return false end
+		if a == lab_name then return true end
+		if b == lab_name then return false end
+		return a < b
+	end)
+	return names
+end
+
+local function recipe_available_from_start(recipe)
+	if recipe.enabled ~= nil then return recipe.enabled ~= false end
+	local variant = recipe.normal or recipe.expensive
+	return not variant or variant.enabled ~= false
+end
+
+-- A rank-four card is useless until a lab taking every pack is available to the player.
+-- Prefer the Pressure laboratory, then K2's singularity lab when both can run the research.
+local function require_accessible_card_lab()
+	local technologies, labs = data.raw.technology or {}, data.raw.lab or {}
+	local unlocks = TechnologyGraph.unlock_index(technologies)
+	local rank_priority = {}
+	for index, name in ipairs(research_lab_priority) do rank_priority[name] = index end
+
+	local lab_names = {}
+	for name in pairs(labs) do lab_names[#lab_names + 1] = name end
+	table.sort(lab_names, function(a, b)
+		local a_priority, b_priority = rank_priority[a] or (#research_lab_priority + 1),
+			rank_priority[b] or (#research_lab_priority + 1)
+		if a_priority ~= b_priority then return a_priority < b_priority end
+		return a < b
+	end)
+
+	local recipes_by_lab, unlockers_by_lab, available_by_lab = {}, {}, {}
+	local function lab_access(lab_name)
+		if not recipes_by_lab[lab_name] then recipes_by_lab[lab_name] = lab_recipes(lab_name) end
+		if available_by_lab[lab_name] == nil then
+			available_by_lab[lab_name] = false
+			for _, recipe_name in ipairs(recipes_by_lab[lab_name]) do
+				if recipe_available_from_start(data.raw.recipe[recipe_name]) then
+					available_by_lab[lab_name] = true
+					break
+				end
+			end
+		end
+		if unlockers_by_lab[lab_name] == nil then
+			local unlockers, seen = {}, {}
+			for _, recipe_name in ipairs(recipes_by_lab[lab_name]) do
+				for _, name in ipairs(unlocks[recipe_name] or {}) do
+					local technology = technologies[name]
+					if technology and technology.enabled ~= false and not technology.hidden and not seen[name] then
+						seen[name] = true
+						unlockers[#unlockers + 1] = name
+					end
+				end
+			end
+			table.sort(unlockers)
+			unlockers_by_lab[lab_name] = unlockers
+		end
+		return available_by_lab[lab_name], unlockers_by_lab[lab_name]
+	end
+
+	local technology_names = {}
+	for name in pairs(technologies) do technology_names[#technology_names + 1] = name end
+	table.sort(technology_names)
+	for _, technology_name in ipairs(technology_names) do
+		local technology = technologies[technology_name]
+		local unit = technology.unit
+		if technology.enabled ~= false and not technology.hidden
+			and unit and unit.ingredients and #unit.ingredients > 0 then
+			local ingredients, has_system_card = {}, false
+			for _, ingredient in ipairs(unit.ingredients) do
+				---@cast ingredient table
+				local name = ingredient.name or ingredient[1]
+				if name then
+					ingredients[#ingredients + 1] = name
+					if M.rank[name] then has_system_card = true end
+				end
+			end
+			if has_system_card then
+				local candidates = {}
+				for _, lab_name in ipairs(lab_names) do
+					if accepts(labs[lab_name], ingredients) then
+						local available, unlockers = lab_access(lab_name)
+						candidates[#candidates + 1] = {
+							name = lab_name, available = available, unlockers = unlockers
+						}
+					end
+				end
+
+				local already_accessible = false
+				for _, candidate in ipairs(candidates) do
+					if candidate.available then
+						already_accessible = true
+						break
+					end
+					for _, unlocker in ipairs(candidate.unlockers) do
+						if technology_name ~= unlocker
+							and TechnologyGraph.reaches(technologies, technology_name, unlocker) then
+							already_accessible = true
+							break
+						end
+					end
+					if already_accessible then break end
+				end
+
+				if not already_accessible then
+					local added = false
+					for _, candidate in ipairs(candidates) do
+						for _, unlocker in ipairs(candidate.unlockers) do
+							if TechnologyGraph.reaches(technologies, unlocker, technology_name) then
+								log("[Razi Protocol/system-cards] skipped " .. technology_name .. " -> " .. unlocker
+									.. ": it would create a cycle")
+							elseif TechnologyGraph.add_prerequisite(technologies, technology_name, unlocker) then
+								log("[Razi Protocol/system-cards] " .. technology_name .. " now requires " .. unlocker
+									.. ": it unlocks " .. candidate.name)
+								added = true
+								break
+							end
+						end
+						if added then break end
+					end
+				end
+			end
+		end
+	end
+end
+
 function M.data_final_fixes()
 	assign_labs()
 	restore_science()
+	require_accessible_card_lab()
 end
 
 return M
