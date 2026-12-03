@@ -8,7 +8,6 @@ local widgets=require("scripts.journal.widgets")
 local TRACKER=widgets.TRACKER
 local L=widgets.L
 local COLOR=widgets.COLOR
-local label=widgets.label
 local wrap=widgets.wrap
 local accent_rule=widgets.accent_rule
 local show_player_option=widgets.show_player_option
@@ -17,7 +16,27 @@ local quest_state=require("scripts.journal.quest_state")
 local technology=quest_state.technology
 local art=require("scripts.journal.quest_art")
 local quest_art=art.quest_art
-local objective_snapshot
+
+local function objective_snapshot(player,quest,context)
+  local tech=technology(player.force,quest,context)
+  return objectives.snapshot(quest,tech,
+    M.state(player.force,quest,context),{
+      available=function(id)
+        local required=defs.by_id[id]
+        return required and M.available(player.force,required,context) or false
+      end,
+      visible=function(id)
+        local required=defs.by_id[id]
+        return required and M.journal_visible(player.force,required,context) or false
+      end,
+      complete=function(id)
+        local required=defs.by_id[id]
+        return required and M.complete(player.force,required,context) or false
+      end,
+      current_research=player.force.current_research,
+      research_progress=player.force.research_progress
+    })
+end
 
 local function render_tracker(player)
   local area=player.gui.left
@@ -78,27 +97,6 @@ local function render_tracker(player)
   end
 end
 
-objective_snapshot=function(player,quest,context)
-  local tech=technology(player.force,quest,context)
-  return objectives.snapshot(quest,tech,
-    M.state(player.force,quest,context),{
-      available=function(id)
-        local required=defs.by_id[id]
-        return required and M.available(player.force,required,context) or false
-      end,
-      visible=function(id)
-        local required=defs.by_id[id]
-        return required and M.journal_visible(player.force,required,context) or false
-      end,
-      complete=function(id)
-        local required=defs.by_id[id]
-        return required and M.complete(player.force,required,context) or false
-      end,
-      current_research=player.force.current_research,
-      research_progress=player.force.research_progress
-    })
-end
-
 function M.refresh_tracker_research(player)
   if not (player and player.valid and player.gui and player.gui.left) then
     return
@@ -121,6 +119,4 @@ function M.refresh_tracker_research(player)
     text.caption=L("mission-research-progress",tostring(percent))
   end
 end
-M.render_tracker=render_tracker
-
 return render_tracker

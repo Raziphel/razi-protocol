@@ -4,6 +4,7 @@ package.path="./?.lua;./?/init.lua;"..package.path
 local function check(ok,message) if not ok then error(message,2) end end
 local defs=require("scripts.journal.data")
 local M=require("scripts.journal.journal")
+local widgets=require("scripts.journal.widgets")
 check(#defs.chapters==19,"Nineteen expedition chapters expected")
 check(#defs.quests==227,"Protocol Codex must include 227 source-backed expedition milestones")
 local seen={}
@@ -300,9 +301,11 @@ M.on_research({research={name="unrelated",force=force}})
 check(not storage.razi_journal_pending_forces,
   "Unrelated research must not schedule a journal refresh")
 local opened_player={index=43,force=force,gui={
-  screen={[M.FRAME]={valid=true}},left={[M.TRACKER]={valid=true}}
+  screen={[M.FRAME]={valid=true}},left={[widgets.TRACKER]={valid=true}}
 }}
-game.connected_players={opened_player}
+---@type any
+local game_mock=game
+game_mock.connected_players={opened_player}
 storage.razi_expedition_journal={[43]={view="quests",tracker=true,
   pinned="first-signal"}}
 M.on_research({research={name="unrelated",force=force}})
@@ -311,7 +314,7 @@ check(storage.razi_journal_pending_forces
   "A prerequisite research must refresh an open Journal and tracker")
 storage.razi_journal_pending_forces=nil
 storage.razi_expedition_journal={}
-game.connected_players={}
+game_mock.connected_players={}
 -- Single research completes promptly on the next maintenance tick.
 M.on_research({research={name="automation",force=force}})
 check(storage.razi_journal_pending_forces.player.count==1,

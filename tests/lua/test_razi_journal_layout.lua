@@ -5,6 +5,8 @@
 package.path="./?.lua;./?/init.lua;"..package.path
 local function check(ok,message) if not ok then error(message,2) end end
 local journal=require("scripts.journal.journal")
+local render_tracker=require("scripts.journal.tracker")
+local widgets=require("scripts.journal.widgets")
 local defs=require("scripts.journal.data")
 local themes=require("scripts.journal.themes")
 local created={}
@@ -22,6 +24,8 @@ local function gui_style(kind)
   return style
 end
 local function node(spec)
+  ---@type any[]
+  local children={}
   local element={valid=true,type=spec.type,name=spec.name,tags=spec.tags,
     caption=spec.caption,tooltip=spec.tooltip,
     selected_index=spec.selected_index,items=spec.items,
@@ -29,7 +33,7 @@ local function node(spec)
     text=spec.text,
     horizontal_scroll_policy=spec.horizontal_scroll_policy,
     vertical_scroll_policy=spec.vertical_scroll_policy,
-    style=gui_style(spec.type),children={}}
+    style=gui_style(spec.type),children=children}
   created[#created+1]=element
   function element.add(child)
     local item=node(child)
@@ -533,8 +537,8 @@ tracker_preferences.tracker=true
 tracker_preferences.pinned="first-signal"
 force.technologies.automation.researched=false
 player.gui.left=node{type="flow",name="player-left"}
-journal.render_tracker(player)
-local tracker=player.gui.left[journal.TRACKER]
+render_tracker(player)
+local tracker=player.gui.left[widgets.TRACKER]
 local tracker_percent=tracker
   and tracker["razi_journal_tracker_research_percent"]
 check(tracker_percent and not tracker_percent.visible,
@@ -559,9 +563,11 @@ journal.on_research({research={name="automation",force=force}})
 check(storage.razi_journal_pending_forces.player,
   "Finishing a journal goal must queue the existing debounced refresh")
 journal.flush_research_refreshes()
-local live_tracker=player.gui.left[journal.TRACKER]
+local live_tracker=player.gui.left[widgets.TRACKER]
+---@type any[]
+local tracker_children=live_tracker.children
 local tracker_done=false
-for _,element in ipairs(live_tracker.children) do
+for _,element in ipairs(tracker_children) do
   if element.caption and element.caption[1]=="journal-ui.tracker-done" then
     tracker_done=true
   end
@@ -580,7 +586,7 @@ tracker_preferences.chapter_cover=true
 tracker_preferences.filter="done"
 tracker_preferences.query="stale filter"
 local tracker_heading
-for _,element in ipairs(live_tracker.children) do
+for _,element in ipairs(tracker_children) do
   for _,child in ipairs(element.children or {}) do
     if child.tags and child.tags.razi_journal_action=="tracker-open" then
       tracker_heading=child
