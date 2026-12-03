@@ -28,8 +28,9 @@ a value changed by the player stays in place.
 - With Recipe loops set to Closed or Strict, Skewer's Lava cooling recipe takes 500 lava instead of 5, and
   stone-to-lava recipes no longer gain productivity. On Strict, Lava cooling no longer accepts quality modules.
   Existing Skewer stone lines may need more lava to keep running.
-- With Recipe loops set to Closed or Strict, Tenebris's Sulfur crystallization takes 400 acid per sulfur, and
-  Corrundum's Sulfur combustion no longer gains productivity. Existing lines may produce less sulfur.
+- With Recipe loops set to Closed or Strict, Tenebris's Sulfur crystallization takes 400 acid per sulfur on Closed and
+  750 on Strict. Corrundum's Sulfur combustion and Hydrogen sulfide combustion no longer gain productivity. Existing
+  lines may produce less sulfur.
 - With Recipe loops set to Closed or Strict, Igrys's Magic Glass recycling returns 1.25 stone and no Krastorio 2 glass.
   Existing recycling lines return less material.
 - With Recipe loops set to Closed or Strict and BZ Zirconium installed, Sort stone for zircon and Sort zircon for stone
