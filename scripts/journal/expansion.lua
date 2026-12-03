@@ -72,7 +72,7 @@ return {
   {id="gas-manipulation",chapter="sciences",tech="s1_gas_manipulation_science_pack",requires={"vesta"}},
   {id="promethium",chapter="sciences",tech="promethium-science-pack",requires={"outer-mastery"}},
   {id="antimatter",chapter="sciences",tech="antimatter-science-pack",requires={"singularity-theory"}},
-  {id="matter-card",chapter="sciences",tech="kr-matter-tech-card",requires={"outer-mastery"}},
+  {id="matter-card",chapter="sciences",tech="kr-matter-tech-card",requires={"aquilo"}},
   {id="singularity-card",chapter="sciences",tech="kr-singularity-tech-card",requires={"singularity-theory"}},
   {id="military-science",chapter="defense",tech="military-science-pack",requires={"chemical-science"}},
   {id="gun-turrets",chapter="defense",tech="gun-turret",requires={"green-science"}},
