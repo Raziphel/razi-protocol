@@ -1,4 +1,5 @@
 local M = {}
+local Graph = require("__razi_lib__/lib/technology_graph")
 
 -- 248k generates one cycle recipe per stackable item; this module removes them.
 -- migrations/248k-white-hole-disable.lua disabled them in saves that already had the mod. Its separate gr_white recipe uses the fusor category, not the
@@ -17,31 +18,6 @@ end
 
 local function has_recipe_prefix(name)
 	return name:sub(1, #recipe_prefix) == recipe_prefix
-end
-
-local function ancestor(start, wanted, seen)
-	if start == wanted then
-		return true
-	end
-
-	local technology = (data.raw.technology or {})[start]
-	if not technology then
-		return false
-	end
-
-	seen = seen or {}
-	if seen[start] then
-		return false
-	end
-	seen[start] = true
-
-	for _, prerequisite in ipairs(technology.prerequisites or {}) do
-		if ancestor(prerequisite, wanted, seen) then
-			return true
-		end
-	end
-
-	return false
 end
 
 local function hide_white_hole_prototypes()
@@ -85,8 +61,8 @@ local function replace_data_prerequisite()
 
 	data_research.prerequisites = remaining
 	local added = false
-	if not ancestor(data_technology, charger_technology) then
-		if ancestor(charger_technology, data_technology) then
+	if not Graph.reaches(technologies, data_technology, charger_technology) then
+		if Graph.reaches(technologies, charger_technology, data_technology) then
 			data_research.prerequisites = original
 			return
 		end

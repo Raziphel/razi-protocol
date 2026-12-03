@@ -31,7 +31,12 @@ local migrated={
   "prototypes/world/systems/abacayba_integration.lua",
   "prototypes/compatibility/aai-signal-transmission/aai_signal_partnerships.lua",
   "prototypes/technology/gates/aquilo_breakthroughs.lua",
-  "prototypes/technology/gates/planet_arrival_pacing.lua"
+  "prototypes/technology/gates/planet_arrival_pacing.lua",
+  "prototypes/compatibility/248k-Redux/white_hole.lua",
+  "prototypes/compatibility/bzcarbon/graphite_from_coke.lua",
+  "prototypes/industry/components/network_components.lua",
+  "prototypes/technology/gates/galactic_mod_research.lua",
+  "prototypes/technology/gates/distributed_industry.lua"
 }
 for _,path in ipairs(migrated) do
   local file=assert(io.open(path,"r"))
@@ -39,6 +44,8 @@ for _,path in ipairs(migrated) do
   file:close()
   check(source:find("Graph%.reaches%s*%("),path.." must use Graph.reaches")
   for _,helper in ipairs({"reaches","depends_on","ancestor"}) do
+    check(not source:find("local function "..helper.."(",1,true),
+      path.." still defines a local "..helper.." traversal")
     check(not source:find("if "..helper.."(",1,true),
       path.." still has a recursive "..helper.." traversal")
   end

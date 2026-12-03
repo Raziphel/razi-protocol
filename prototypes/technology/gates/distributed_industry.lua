@@ -2,22 +2,11 @@
 -- This operates on the final loaded prototype graph, never on players,
 -- inventories, recipes or technology IDs. Old researched tech stays researched.
 local M={}
+local Graph=require("__razi_lib__/lib/technology_graph")
 local function active(node)
   return node and node.enabled~=false and node.hidden~=true
 end
-local function reaches(techs,source,target,seen)
-  if source==target then return true end
-  local node=techs[source]
-  if not node then return false end
-  seen=seen or {}
-  if seen[source] then return false end
-  seen[source]=true
-  for _,parent in ipairs(node.prerequisites or {}) do
-    if reaches(techs,parent,target,seen) then return true end
-  end
-  return false
-end
-M.reaches=reaches
+M.reaches=Graph.reaches
 
 -- This is a deliberate selection, not an all-technologies scan. It never
 -- gates rockets, robot frames, labs, the first two discoveries, or science
@@ -108,7 +97,7 @@ function M.apply(raw,rule)
     needed[name]=true
   end
   for _,parent in ipairs(rule.parents) do
-    if not active(techs[parent]) or reaches(techs,parent,rule.tech) then
+    if not active(techs[parent]) or Graph.reaches(techs,parent,rule.tech) then
       return false,"prerequisite-unavailable-or-cycle"
     end
   end
