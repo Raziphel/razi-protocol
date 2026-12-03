@@ -10,6 +10,8 @@ Existing saves keep their spoil-time modifier on the first update because Razi c
 has applied a value to a new map, later difficulty changes update it only while the save still has Razi's last value;
 a value changed by the player stays in place.
 
+- The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
+  utility, and military science research. Already researched technologies stay researched.
 - SLP solar orbits and Solar-Halo locations now use their research-gate levels for route danger and asteroid quality.
   Existing saves may show changed hints and asteroid quality on those solar routes.
 - With Lithium Battery, huge asteroids are removed from the required Umbra-to-Crucible route before railgun research.
