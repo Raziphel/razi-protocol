@@ -20,10 +20,12 @@ See [Releases in the README](README.md#releases):
 
 1. Use the real prototype IDs, dependencies and callers of the source mods.
 2. Keep saves working: no renamed settings, quest IDs, technologies or locations without a migration.
+   If a razi-owned prototype or setting name is removed or renamed, add a migration in `migrations/` and update
+   `tests/load/own-names.txt` in the same pull request.
 3. A change that a running save notices — `+` dependencies, minimum versions of required mods, pinned or default values of startup settings, removed recipes or crafting categories, map generation — gets a line under Unreleased in `docs/save-changes.md`, and a migration where one is possible.
 4. Change the English locale, translations and tests together with the code.
 5. Describe a new field of `storage` in `tools/types/storage.lua`: the check reads its type from there.
-6. Run the tests: `tests/run.sh`, with RaziLib next to this folder and Lua 5.2 from `lua/setup.sh` of [factorio-mod-tools](https://github.com/GreenTech-Solutions/factorio-mod-tools). For changes to prototypes, the tech tree, the starmap or the UI, also load the game with the full mod set and an existing save.
+6. Run `tests/check.sh`; it runs the same checks as the `check` job in CI and needs the factorio-mod-tools toolchain and RaziLib next to this folder. For changes to prototypes, the tech tree, the starmap or the UI, also load the game with the full mod set and an existing save.
 
 ## Before a release
 
@@ -65,6 +67,34 @@ Past about 500 lines a file is split by meaning. Moves and splits go in their ow
 `pelagos` and `dea-dia-system` have no Factorio 2.1 release. The automated load checks exclude both mods, so their
 compatibility is not covered by routine tests. When changing compatibility code for either mod, test a separate load
 with that mod enabled.
+
+## Pull requests from forks
+
+`Load` is skipped for pull requests from forks because GitHub does not provide the mod-download secret to that run.
+Before merging, push the same commit to a branch in this repository, run `Load` on that branch with
+`gh workflow run load.yml --ref YOUR_BRANCH` (replace `YOUR_BRANCH` with the internal branch name), and add the run link
+to the pull request.
+
+## When a release fails
+
+If `check` or `load gate` fails, the `release` job has not run and nothing was published. Fix the failure and rerun the
+Release workflow.
+
+If `release` fails, take the version from its log and check the tag, GitHub release and mod portal:
+
+```bash
+tag=vX.Y.Z # use the version from the Release log
+git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}"
+gh release view "$tag"
+curl -fsS https://mods.factorio.com/api/mods/razi-protocol | jq -r '.releases[-1].version'
+```
+
+| Tag | Portal | GitHub Release | What to do |
+| --- | --- | --- | --- |
+| absent | absent | absent | Nothing was published. If `main` already has a `chore(release): …` commit without a tag, revert it with `git revert` in a pull request. Fix the cause and rerun Release. |
+| present | absent | absent | Build the zip from the tag and upload it to the portal manually: run `git checkout vX.Y.Z`, then `git archive --prefix=razi-protocol_X.Y.Z/ -o razi-protocol_X.Y.Z.zip vX.Y.Z`. This includes the `razi-protocol_X.Y.Z/` folder and omits files marked `export-ignore`, like the release pack. On the mod page, choose **Upload new version**. Then create the GitHub Release as in the next row. Do not move or delete the tag. |
+| present | present | absent | Create the GitHub Release with `gh release create vX.Y.Z razi-protocol_X.Y.Z.zip --title vX.Y.Z --notes "<the section of this version in changelog.txt>"`. |
+| present | present | present | The release passed. Do not rerun Release. |
 
 ## Story text
 

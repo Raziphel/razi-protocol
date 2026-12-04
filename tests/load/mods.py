@@ -2,7 +2,9 @@
 """Mod and game versions for the load check (tests/load/run.sh). Standard library only.
 
   mods.py versions                          game versions of the stable and experimental headless builds, as a CI matrix
-  mods.py optional-list --file FILE         optional mod names as a JSON matrix
+  mods.py optional-list --file FILE [--only NAME]
+                                                optional mod names as a JSON matrix
+  mods.py diff --old LOCK --new LOCK           changes between two resolved mod lists
   mods.py upgrade-tags                      latest release tag from each of the three latest minor versions, as a matrix
   mods.py resolve --info info.json --game 2.1.24 --out mods.lock [--pool DIR ...] [--extra-mod NAME ...]
                   [--released-before ISO-8601]
@@ -153,7 +155,29 @@ def cmd_versions(args):
 def cmd_optional_list(args):
     with open(args.file) as file:
         names = [line.strip() for line in file if line.strip() and not line.lstrip().startswith("#")]
+    if args.only:
+        if args.only not in names:
+            fail("optional mod is not in %s: %s" % (args.file, args.only))
+        names = [args.only]
     print("matrix=" + json.dumps(names, separators=(",", ":")))
+    return 0
+
+
+def cmd_diff(args):
+    old = {entry["name"]: entry["version"] for entry in read_lock(args.old)["mods"]}
+    new = {entry["name"]: entry["version"] for entry in read_lock(args.new)["mods"]}
+    changes = []
+    for name in sorted(old.keys() | new.keys()):
+        if name not in old:
+            changes.append((name, "added %s %s" % (name, new[name])))
+        elif name not in new:
+            changes.append((name, "removed %s %s" % (name, old[name])))
+        elif old[name] != new[name]:
+            changes.append((name, "updated %s %s -> %s" % (name, old[name], new[name])))
+    if changes:
+        print("\n".join(line for _, line in sorted(changes)))
+    else:
+        print("no changes")
     return 0
 
 
@@ -478,7 +502,12 @@ def main():
     sub.add_parser("versions").set_defaults(run=cmd_versions)
     optional_list = sub.add_parser("optional-list")
     optional_list.add_argument("--file", required=True)
+    optional_list.add_argument("--only")
     optional_list.set_defaults(run=cmd_optional_list)
+    diff = sub.add_parser("diff")
+    diff.add_argument("--old", required=True)
+    diff.add_argument("--new", required=True)
+    diff.set_defaults(run=cmd_diff)
     upgrade_tags = sub.add_parser("upgrade-tags")
     upgrade_tags.set_defaults(run=cmd_upgrade_tags)
     resolve = sub.add_parser("resolve")
