@@ -258,6 +258,29 @@ check(same(manual_raw.recipe, manual_before) and #logs == 0,
 check(same(manual_raw.technology.recycling.effects, manual_effects),
 	"The unlocks changed with a hand-written recycling recipe and alternative source")
 
+-- Rabbasca owns the explosives recycling output until the Closed/Strict loop balance pass.
+raw = fresh()
+raw.recipe = {
+	["explosives"] = {
+		type = "recipe", name = "explosives",
+		ingredients = { { type = "item", name = "sulfur", amount = 1 }, { type = "item", name = "coal", amount = 1 } },
+		results = { { type = "item", name = "explosives", amount = 1 } },
+	},
+	["rabbasca-explosives"] = {
+		type = "recipe", name = "rabbasca-explosives",
+		ingredients = { { type = "item", name = "sulfur", amount = 3 }, { type = "item", name = "carbon", amount = 4 } },
+		results = { { type = "item", name = "explosives", amount = 1 } },
+	},
+}
+raw.technology = { recycling = { effects = {} } }
+local explosives_recycler = require("__recycler__.recycling")
+explosives_recycler.generate_recycling_recipe(raw.recipe.explosives)
+explosives_recycler.generate_recycling_recipe(raw.recipe["rabbasca-explosives"])
+local rabbasca_returns = deepcopy(raw.recipe["explosives-recycling"])
+recycling_sources.data_final_fixes()
+check(same(raw.recipe["explosives-recycling"], rabbasca_returns) and #logs == 0,
+	"Rabbasca explosives recycling must be left for the Closed/Strict loop balance pass")
+
 -- a hand-written recipe with the amounts of an alternative but its own probability is not the generated one
 local odds_raw, odds_recycler = engine_world()
 odds_raw.recipe["pelagos-casting-engine-unit"] = nil

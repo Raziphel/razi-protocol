@@ -55,12 +55,18 @@ check(storage.razi_spoil_time_modifier_applied == 0.65,
 check(storage.razi_spoil_time_modifier_last_configured == 0.65,
 	"A new map must record the selected value for future spoilage notices")
 
-local function run_runtime(saved_spoil, saved_price, old_version, include_fork, original, applied_spoil)
+local function run_runtime(saved_spoil, saved_price, old_version, include_fork, original, applied_spoil, last_configured,
+			razi_old_version)
 	local logs = {}
 	local printed = {}
-	rawset(_G, "storage", applied_spoil ~= nil and {
-		razi_spoil_time_modifier_applied = applied_spoil,
-	} or {})
+	local saved_storage = {}
+	if applied_spoil ~= nil then
+		saved_storage.razi_spoil_time_modifier_applied = applied_spoil
+	end
+	if last_configured ~= nil then
+		saved_storage.razi_spoil_time_modifier_last_configured = last_configured
+	end
+	rawset(_G, "storage", saved_storage)
 	rawset(_G, "prototypes", {
 		mod_data = {
 			["razi-difficulty"] = {
@@ -85,33 +91,68 @@ local function run_runtime(saved_spoil, saved_price, old_version, include_fork, 
 	if include_fork then
 		mod_changes["exotic-space-industries-razi"] = { old_version = old_version }
 	end
+	if razi_old_version then
+		mod_changes["razi-protocol"] = { old_version = razi_old_version }
+	end
 	mod_changes["exotic-space-industries"] = original
 	module.on_configuration_changed({ mod_changes = mod_changes })
 	return game.difficulty_settings, logs, printed, storage
 end
 
 local saved, logs, printed = run_runtime(1, 2, nil, false)
-check(saved.spoil_time_modifier == 1 and #logs == 0,
-	"A save without an applied marker must keep its saved spoilage choice")
-check(#printed == 1 and printed[1][1] == "razi-difficulty.spoil-time-kept"
-	and printed[1][2] == "1" and printed[1][3] == 0.65,
-	"An unchanged saved spoilage modifier must be announced once with the selected value")
+check(saved.spoil_time_modifier == 0.65 and storage.razi_spoil_time_modifier_applied == 0.65
+	and storage.razi_spoil_time_modifier_last_configured == 0.65,
+	"An old save without a Razi marker and with the default modifier must take the selected value")
+check(#logs == 1 and logs[1]:find("spoil time modifier 1 -> 0.65 (save without Razi marker)", 1, true),
+	"The first spoilage update for an old save must be logged as a save without a Razi marker")
+check(#printed == 1 and printed[1][1] == "razi-difficulty.spoil-time-set" and printed[1][2] == 0.65,
+	"The selected spoilage modifier must be announced once for an old save")
 module.on_configuration_changed({ mod_changes = {} })
 check(#printed == 1, "An unchanged configuration must not repeat the spoilage notice")
 prototypes.mod_data["razi-difficulty"].data.spoil_time_modifier = 0.82
 module.on_configuration_changed({ mod_changes = {} })
-check(#printed == 2 and printed[2][1] == "razi-difficulty.spoil-time-kept"
-	and printed[2][2] == "1" and printed[2][3] == 0.82,
-	"A second selected spoilage value must produce one new notice")
+check(saved.spoil_time_modifier == 0.82 and storage.razi_spoil_time_modifier_applied == 0.82,
+	"After the first update, the old save must follow the next selected value")
+check(#logs == 2 and logs[2]:find("spoil time modifier 0.65 -> 0.82", 1, true) and #printed == 1,
+	"A later level change must use the normal owned-value rule without another notice")
 module.on_configuration_changed({ mod_changes = {} })
-check(#printed == 2, "A repeated configuration at the second value must not repeat the notice")
-check(storage.razi_spoil_time_modifier_applied == nil,
-	"A first 3.x configuration change must not claim the saved value")
+check(#logs == 2 and #printed == 1, "A repeated configuration at the second value must do nothing")
 
-saved, logs, _, storage = run_runtime(2, 2, nil, false)
+saved, logs, printed, storage = run_runtime(2, 2, nil, false)
 check(saved.spoil_time_modifier == 2 and #logs == 0
 	and storage.razi_spoil_time_modifier_applied == nil,
 	"A custom value in a legacy save must stay unclaimed and untouched")
+check(storage.razi_spoil_time_modifier_last_configured == 0.65,
+	"A custom legacy value must still record the configuration that was checked")
+check(#printed == 1 and printed[1][1] == "razi-difficulty.spoil-time-kept"
+	and printed[1][2] == "2" and printed[1][3] == 0.65,
+	"A custom legacy value must keep its spoil-time notice")
+
+local new_map_logs, new_map_printed = {}, {}
+rawset(_G, "storage", {})
+rawset(_G, "prototypes", { mod_data = { ["razi-difficulty"] = { data = { spoil_time_modifier = 0.82 } } } })
+rawset(_G, "game", {
+	difficulty_settings = { spoil_time_modifier = 1 },
+	print = function(message) new_map_printed[#new_map_printed + 1] = message end,
+})
+rawset(_G, "log", function(message) new_map_logs[#new_map_logs + 1] = message end)
+module.on_init()
+check(storage.razi_spoil_time_modifier_last_configured == 0.82
+	and storage.razi_spoil_time_modifier_applied == nil,
+	"A new map must mark its configured value without claiming a custom value")
+prototypes.mod_data["razi-difficulty"].data.spoil_time_modifier = 0.65
+module.on_configuration_changed({ mod_changes = {} })
+check(game.difficulty_settings.spoil_time_modifier == 1 and #new_map_logs == 0,
+	"A new map with its own marker must not be treated as an unmarked old save")
+check(#new_map_printed == 1 and new_map_printed[1][1] == "razi-difficulty.spoil-time-kept",
+	"A new map's custom spoilage modifier must remain a player choice")
+
+saved, logs, printed, storage = run_runtime(0.82, 2, nil, false, nil, nil, nil, "3.6.1")
+check(saved.spoil_time_modifier == 0.65 and storage.razi_spoil_time_modifier_applied == 0.65,
+	"A save last configured by Razi 3.4.0-3.6.1 must follow the new preset from its saved value")
+check(#logs == 1 and logs[1]:find("spoil time modifier 0.82 -> 0.65", 1, true),
+	"A save last configured by Razi 3.4.0-3.6.1 must use the normal owned-value log")
+check(#printed == 0, "A save last configured by Razi must not be announced as keeping its value")
 
 saved, logs, _, storage = run_runtime(0.82, 2, nil, false, nil, 0.82)
 check(saved.spoil_time_modifier == 0.65,
@@ -194,6 +235,8 @@ for _, language in ipairs({ "en", "ru" }) do
 		language .. " must have the restored research price message")
 	check(source:find("spoil-time-kept=", 1, true),
 		language .. " must have the unchanged spoilage modifier message")
+	check(source:find("spoil-time-set=", 1, true),
+		language .. " must have the old-save spoilage modifier message")
 end
 
 print("test_difficulty_save_settings: ok")

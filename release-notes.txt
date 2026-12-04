@@ -33,5 +33,5 @@
     - Russian text keeps the colour and icon tags of English.
   Info:
     - Update Nexus to 1.4.1 or newer before loading a save.
-    - Existing saves keep their spoil time, also after a later difficulty change. On a new map, a difficulty change updates it unless the player changed it.
+    - Existing saves with a spoil time modifier of 1 now take the selected difficulty's value because short-spoilage items are adjusted for it; a save with another modifier keeps its value.
     - Existing saves: researched technologies stay researched; an unfinished Outer Frontier Mastery may go back to the research queue until its lab is researched.
