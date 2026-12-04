@@ -13,7 +13,9 @@ See [Releases in the README](README.md#releases):
 
 - commit subjects are conventional commits (`feat:`, `fix:`, `balance:`, `compat:`…); the type picks the version;
 - never edit the version in `info.json` or write a section into `changelog.txt`: CI writes both when it releases;
-- the changelog of the next release lives in `release-notes.txt`, written for players when the release pull request from `dev` to `main` is made: what changes in the game or in a save, in plain words, without scopes, file names or internal ids; tests, CI and refactors stay out. Categories in this order, only those that have entries: `Major Features`, `Features`, `Balancing`, `Bugfixes`, `Locale`, `Info` (what an existing save should know). The mod list is not written there: the release adds it from `info.json`;
+- every pull request with a player-visible change adds a fragment under [`changes/`](changes/README.md); keep one topic per fragment, with one player-facing entry per line. Use the `info` type for anything players must do when updating a save. Pull requests without a player-visible change use the `no-notes` label;
+- CI builds the release notes from fragments and adds mod-list changes from `info.json` without reasons. Do not include the mod list in a fragment;
+- keep `release-notes.txt` comment-only in regular pull requests. In a release pull request from `dev` or `canary` to `main`, non-empty text in that file replaces the generated notes in full;
 - text that players see (locale) is `fix:` or `feat:`, not `docs:`: `docs:` makes no release.
 
 ## Before a pull request
@@ -32,7 +34,7 @@ See [Releases in the README](README.md#releases):
 1. Land big changes, such as new chapters, compatibility modules or reworks of progression or the starmap, in `dev` at least a day before the release pull request. After that, merge fixes only.
 2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. On the push to `main`, Load runs the required and recommended mods on Normal and Nightmare with FUnit, the optional mods on Normal and the upgrades from the latest tags of three minor releases; the release job waits for that run and does not publish when it fails. If the push changes no path watched by Load, it uses the latest Load push run on `main`.
    Put the text under Unreleased in `docs/save-changes.md` into the release description.
-   Write `release-notes.txt` in that pull request (see Commits and versions): read the commits since the last tag, keep what a player notices, merge related lines.
+   Leave `release-notes.txt` comment-only to use the fragments collected from pull requests. Edit it only in the release pull request when replacing the generated notes in full; do not make partial edits to the generated text.
 3. For a hotfix, open a pull request into `main` and apply the `hotfix` label before merging. Keep the PR checks green and load it on an existing save before merging. On the resulting push, the gate waits for the `load hotfix` job: stable Factorio, Normal difficulty, without FUnit. The full Load still runs in parallel; if it fails or is cancelled, CI opens or updates an issue with the `hotfix-load` label. A later release whose push starts no Load run of its own needs that full Load to have passed. Review that issue and bring the release commits back to `dev` with a pull request from `main`; that pull request renames Unreleased to the version CI gave.
 
 ## Where a file goes
