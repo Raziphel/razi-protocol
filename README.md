@@ -159,9 +159,11 @@ Releases are made by CI from `main` ([.github/workflows/release.yml](.github/wor
 
 Before a normal release, the push to `main` runs the full Load: required and recommended mods on Normal and Nightmare with FUnit, optional mods on Normal, and upgrades from the latest tags of three minor releases. The release gate waits for that run. If the push changes no path watched by Load, the gate uses the latest Load push run on `main`.
 
-For a hotfix, open a PR into `main` and apply the `hotfix` label before merging. The main-branch Load run adds `load hotfix` on stable Factorio and Normal without FUnit; the release gate waits for that job while the full Load continues in parallel. A failed or cancelled full Load opens or updates an issue labeled `hotfix-load`. The nightly and weekly reports use their own labels and do not close that issue. Keep the PR checks green and load a hotfix on an existing save before merging.
+For a hotfix, fix on `dev` and open a release PR from `dev` to `main` with the `hotfix` label. The main-branch Load run adds `load hotfix` on stable Factorio and Normal without FUnit; the release gate waits for that job while the full Load continues in parallel. A failed or cancelled full Load opens or updates an issue labeled `hotfix-load`. The nightly and weekly reports use their own labels and do not close that issue. Keep the PR checks green and load a hotfix on an existing save before merging.
 
-After a release, [.github/workflows/main-into-dev.yml](.github/workflows/main-into-dev.yml) opens a pull request from `main` into `dev`; merge it with a merge commit.
+Razi has two release lines: fixes go through `dev`, and new content through `canary`; see [Branches and release lines](contributing.md#branches-and-release-lines).
+
+After a release, [.github/workflows/main-into-lines.yml](.github/workflows/main-into-lines.yml) merges `main` into both `dev` and `canary` automatically.
 
 - Every pull request with a player-visible change adds a fragment under [changes/](changes/README.md); CI builds the release notes from those fragments and adds mod-list changes from `info.json`. `release-notes.txt` is reserved for a release pull request, where non-empty text replaces the generated notes.
 - Commit messages, and pull request titles when squash merging, are [conventional commits](https://www.conventionalcommits.org/). `feat:` is a minor release; `fix:`, `balance:`, `compat:`, `gui:`, `graphics:`, `sound:`, `locale:`, `perf:` and `control:` are patch releases; a breaking change is a major one. `ci:`, `docs:`, `chore:`, `test:` and `refactor:` release nothing.

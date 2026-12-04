@@ -1,0 +1,93 @@
+name: Main into dev and canary
+
+# Merge the release commits back into both release lines. main already passed CI before the release.
+# Pull requests created with GITHUB_TOKEN do not start the check, notes or Load workflows; nightly Load covers both lines.
+# A conflict leaves the pull request open for a maintainer to resolve.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  main-into-lines:
+    name: Merge main into ${{ matrix.branch }}
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: main-into-${{ matrix.branch }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [dev, canary]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Open and merge the pull request
+        shell: bash
+        env:
+          BRANCH: ${{ matrix.branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            :
+          else
+            status=$?
+            if [[ "$status" -eq 2 ]]; then
+              echo "::notice::Branch $BRANCH does not exist on origin; skipping its reverse merge."
+              exit 0
+            fi
+            exit "$status"
+          fi
+
+          if [[ "$(git rev-list --count "origin/$BRANCH..origin/main")" -eq 0 ]]; then
+            echo "main has no commits that $BRANCH does not have."
+            exit 0
+          fi
+
+          pr_number="$(gh pr list --head main --base "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [[ -n "$pr_number" ]]; then
+            pr_url="$(gh pr view "$pr_number" --json url --jq .url)"
+          else
+            body="$(printf '%s\n\n%s' \
+              "This PR brings release commits from main into $BRANCH." \
+              "main already passed CI before the release. Pull request workflows created with GITHUB_TOKEN do not start, and nightly Load covers dev and canary. If the changes conflict, this PR will stay open for a maintainer to resolve.")"
+            pr_url="$(gh pr create \
+              --base "$BRANCH" \
+              --head main \
+              --title "chore: bring the release commits of main into $BRANCH" \
+              --body "$body")"
+            pr_number="${pr_url##*/}"
+          fi
+
+          git fetch origin main "$BRANCH"
+          if [[ "$(git rev-list --count "origin/$BRANCH..origin/main")" -eq 0 ]]; then
+            echo "main no longer has commits that $BRANCH does not have."
+            exit 0
+          fi
+
+          merge_error=""
+          for attempt in 1 2 3 4 5; do
+            if merge_error="$(gh pr merge "$pr_number" --merge --subject "chore: merge the release commits of main into $BRANCH" 2>&1)"; then
+              exit 0
+            fi
+            if [[ "$attempt" -lt 5 ]]; then
+              sleep 15
+            fi
+          done
+
+          merge_error="${merge_error//%/%25}"
+          merge_error="${merge_error//$'\r'/%0D}"
+          merge_error="${merge_error//$'\n'/%0A}"
+          echo "::warning::Could not merge $pr_url after 5 attempts: $merge_error"
+          exit 0

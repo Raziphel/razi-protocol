@@ -4,8 +4,8 @@ name: Load
 # on Normal and on Nightmare, so a prototype error or a bad number in the data stops a pull request before it reaches
 # a player. Then the in-game tests of tests/funit run in the same game (the FUnit mod is one more mod of the cache).
 # It runs apart from `check` (release.yml) because the mods are about 10 GB to download.
-# The daily schedule checks dev against the current Factorio builds and mod dependencies. GitHub reads scheduled
-# workflows from the default branch (main), so it starts after the next release includes this file.
+# The daily schedules check dev and canary against the current Factorio builds and mod dependencies. GitHub reads
+# scheduled workflows from the default branch (main), so they start after the next release includes this file.
 # The nightly and manually dispatched runs also load the optional worlds and compatibilities from
 # tests/load/optional-mods.txt on Normal. The optional job restores the mod cache but does not save another copy.
 # Once a week, each optional mod is loaded on its own with its dependencies on the stable game build.
@@ -20,12 +20,15 @@ name: Load
 #
 # The cache keeps the mods with their images and sounds emptied (tests/load/mods.py strip_media), about 0.4 GB instead
 # of 10; a repository holds 10 GB. The key starts with mods-slim-, so a cache of whole zips is never restored. A pull
-# request can only use caches of its own branch and of its base branch. A run on main or dev (push, workflow_dispatch,
-# or schedule) saves the cache; a pull request restores it and downloads whatever has a newer version. Run it by hand after the mods have changed a lot:
+# request can only use caches of its own branch and of its base branch. Runs on main, dev and canary save their branch
+# cache, so a pull request to canary can use it. Scheduled runs check out dev or canary but run in main's context,
+# the default branch, so they save the main cache that every branch can use.
+# Run it by hand after the mods have changed a lot:
 # gh workflow run load.yml --ref dev
 on:
   schedule:
     - cron: "0 2 * * *"
+    - cron: "0 3 * * *"
     - cron: "0 4 * * 0"
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -49,6 +52,7 @@ on:
     branches:
       - main
       - dev
+      - canary
     paths:
       - .github/workflows/load.yml
       - control.lua
@@ -82,7 +86,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.schedule || github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -103,7 +107,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+          ref: ${{ github.event.schedule == '0 3 * * *' && 'canary' || (github.event_name == 'schedule' && 'dev' || '') }}
       - name: Test mod resolver
         run: python3 -I tests/load/test_mods.py
       - name: Detect hotfix label on main commit
@@ -154,7 +158,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+          ref: ${{ github.event.schedule == '0 3 * * *' && 'canary' || (github.event_name == 'schedule' && 'dev' || '') }}
       - name: Resolve the mods
         id: mods
         run: |
@@ -170,7 +174,7 @@ jobs:
           include-hidden-files: true
       # The key is built from the resolved versions: with no new version nothing is downloaded. After a change the
       # newest older cache is restored, only the new versions are downloaded, and the result is saved under the new key.
-      # Only main and dev save it (see the top), including scheduled runs, and in its own step, so a load that fails still keeps the mods.
+      # Main, dev and canary save it (see the top), including scheduled runs, and in its own step, so a failed load still keeps the mods.
       - name: Restore the mod cache
         id: cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -181,7 +185,7 @@ jobs:
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load/mods.lock --dir .load/mods-cache
       - name: Save the mod cache
-        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.cache.outputs.cache-hit != 'true'
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/canary') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .load/mods-cache
@@ -330,7 +334,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+          ref: ${{ github.event.schedule == '0 3 * * *' && 'canary' || (github.event_name == 'schedule' && 'dev' || '') }}
       - name: Resolve the mods
         id: mods
         run: |
@@ -370,7 +374,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+          ref: ${{ github.event.schedule == '0 3 * * *' && 'canary' || (github.event_name == 'schedule' && 'dev' || '') }}
       - name: Read the optional mod list
         id: optional-list
         env:
@@ -403,7 +407,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+          ref: ${{ github.event.schedule == '0 3 * * *' && 'canary' || (github.event_name == 'schedule' && 'dev' || '') }}
       - name: Set artifact name
         id: artifact
         run: echo "name=$(printf '%s' "$OPTIONAL_MOD" | tr ' ' '-')" >> "$GITHUB_OUTPUT"
@@ -496,7 +500,7 @@ jobs:
   upgrade-list:
     name: list upgrade tags
     needs: versions
-    if: (((github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') || github.event_name == 'workflow_dispatch') || needs.versions.outputs.release_checks == 'true') && !(github.event_name == 'workflow_dispatch' && inputs['optional-mod'] != '')
+    if: (github.event.schedule == '0 2 * * *' || github.event.schedule == '0 3 * * *' || github.event_name == 'workflow_dispatch' || needs.versions.outputs.release_checks == 'true') && !(github.event_name == 'workflow_dispatch' && inputs['optional-mod'] != '')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -505,7 +509,7 @@ jobs:
       - name: Checkout all refs
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+          ref: ${{ github.event.schedule == '0 3 * * *' && 'canary' || (github.event_name == 'schedule' && 'dev' || '') }}
           fetch-depth: 0
       - name: Choose the latest release tags from three minor versions
         id: tags
@@ -514,7 +518,7 @@ jobs:
   upgrade:
     name: upgrade from ${{ matrix.from }}
     needs: [versions, upgrade-list]
-    if: (((github.event_name == 'schedule' && github.event.schedule == '0 2 * * *') || github.event_name == 'workflow_dispatch') || needs.versions.outputs.release_checks == 'true') && !(github.event_name == 'workflow_dispatch' && inputs['optional-mod'] != '')
+    if: (github.event.schedule == '0 2 * * *' || github.event.schedule == '0 3 * * *' || github.event_name == 'workflow_dispatch' || needs.versions.outputs.release_checks == 'true') && !(github.event_name == 'workflow_dispatch' && inputs['optional-mod'] != '')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -528,7 +532,7 @@ jobs:
       - name: Checkout all refs
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+          ref: ${{ github.event.schedule == '0 3 * * *' && 'canary' || (github.event_name == 'schedule' && 'dev' || '') }}
           fetch-depth: 0
       - name: Restore the mod cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -585,11 +589,12 @@ jobs:
       - name: Checkout the scheduled branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: dev
+          ref: ${{ github.event.schedule == '0 3 * * *' && 'canary' || 'dev' }}
       - name: Report the scheduled load result
         shell: bash
         env:
           WEEKLY_RUN: ${{ github.event.schedule == '0 4 * * 0' }}
+          CANARY_RUN: ${{ github.event.schedule == '0 3 * * *' }}
         run: |
           set -euo pipefail
 
@@ -599,6 +604,10 @@ jobs:
             label=weekly-load
             title="Weekly load failed"
             description="Weekly load failures"
+          elif [[ "$CANARY_RUN" == true ]]; then
+            label=nightly-load-canary
+            title="Nightly canary load failed"
+            description="Nightly canary load failures"
           else
             label=nightly-load
             title="Nightly load failed"
