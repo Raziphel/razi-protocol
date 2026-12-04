@@ -10,6 +10,7 @@ Old saves with a spoil-time modifier of 1 take the selected difficulty's value b
 are adjusted for it. Another saved value stays as the player's choice. Later difficulty changes update a save only
 while its modifier is still the last value Razi applied.
 
+- Nauvis resource settings that a player changes while Razi keeps the resource switched off stay as set when Razi restores it.
 - The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
   utility, and military science research. Already researched technologies stay researched.
 - The intergalactic transceiver signal now requires the research that unlocks its parts, including Foliax's

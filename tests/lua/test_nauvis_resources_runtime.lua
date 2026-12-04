@@ -152,6 +152,13 @@ local function includes(values, wanted)
 	return false
 end
 
+local function includes_log(logs, wanted)
+	for _, value in ipairs(logs) do
+		if value == wanted then return true end
+	end
+	return false
+end
+
 -- All five resources are switched off on old Nauvis and Imersite is enabled in both Fulgora tables.
 local world = prepare()
 local first_fulgora = assert(world.fulgora)
@@ -201,6 +208,16 @@ runtime.apply()
 check_off(entity_setting(world.nauvis, "zircon"), "zircon entity setting is switched off without a control prototype")
 check(control_setting(world.nauvis, "zircon").frequency == 1, "zircon's control entry is untouched without its prototype")
 
+world.control_prototypes.zircon = {type = "autoplace-control"}
+runtime.apply()
+check_off(control_setting(world.nauvis, "zircon"), "a control added after the snapshot is switched off")
+world.active_mods.bzzirconium = nil
+runtime.apply()
+check_off(control_setting(world.nauvis, "zircon"), "a control added after the snapshot is not restored")
+check(not includes_log(world.logs,
+	"razi-protocol: kept zircon on nauvis (changed after Razi switched it off)"),
+	"a control added after the snapshot does not produce a kept log")
+
 -- Fulgora may not exist in an old save; Nauvis still receives its removal settings.
 world = prepare({no_fulgora = true})
 changed = runtime.apply()
@@ -227,6 +244,59 @@ check(type(control_setting(world.nauvis, "kr-imersite")) == "table"
 check(entity_setting(imersite_fulgora, "kr-imersite") == nil and control_setting(imersite_fulgora, "kr-imersite") == nil,
 	"the Fulgora entries owned by razi are removed")
 check(storage.razi_nauvis_resources["kr-imersite"] == nil, "Imersite ownership marks are cleared")
+
+-- Player edits made after Razi switches a resource off survive restoration independently per entry.
+world = prepare()
+runtime.apply()
+local player_settings = world.nauvis.settings()
+player_settings.autoplace_settings.entity.settings.zircon.frequency = 3
+world.nauvis.set_settings(player_settings)
+world.active_mods.bzzirconium = nil
+runtime.apply()
+check(entity_setting(world.nauvis, "zircon").frequency == 3,
+	"a changed Nauvis entity setting is kept when its resource is restored")
+check(control_setting(world.nauvis, "zircon").frequency == 1,
+	"an unchanged Nauvis control setting is restored when its entity setting changed")
+check(storage.razi_nauvis_resources.zircon == nil, "changed Nauvis settings clear their ownership state")
+check(includes_log(world.logs,
+	"razi-protocol: kept zircon on nauvis (changed after Razi switched it off)"),
+	"a changed Nauvis setting is logged as kept")
+
+world = prepare()
+runtime.apply()
+player_settings = world.nauvis.settings()
+player_settings.autoplace_controls.zircon.frequency = 3
+world.nauvis.set_settings(player_settings)
+world.active_mods.bzzirconium = nil
+runtime.apply()
+check(entity_setting(world.nauvis, "zircon").frequency == 1,
+	"an unchanged Nauvis entity setting is restored when its control setting changed")
+check(control_setting(world.nauvis, "zircon").frequency == 3,
+	"a changed Nauvis control setting is kept when its resource is restored")
+
+-- Reapplying the disable after a player edit moves that edit into the restore snapshot.
+world = prepare()
+runtime.apply()
+player_settings = world.nauvis.settings()
+player_settings.autoplace_settings.entity.settings.zircon.frequency = 3
+player_settings.autoplace_controls.zircon.frequency = 4
+world.nauvis.set_settings(player_settings)
+runtime.apply()
+
+local repeated_snapshot = assert(storage.razi_nauvis_resources.zircon.nauvis,
+	"the repeated switch-off keeps a Nauvis snapshot")
+local repeated_entity = assert(repeated_snapshot.entity, "the repeated switch-off keeps an entity snapshot")
+local repeated_control = assert(repeated_snapshot.control, "the repeated switch-off keeps a control snapshot")
+check(repeated_entity.frequency == 3 and repeated_control.frequency == 4,
+	"a changed setting replaces the restore snapshot before being switched off again")
+check_off(entity_setting(world.nauvis, "zircon"), "a repeated switch-off writes OFF after saving the edit")
+check_off(control_setting(world.nauvis, "zircon"), "a repeated control switch-off writes OFF after saving the edit")
+world.active_mods.bzzirconium = nil
+runtime.apply()
+check(entity_setting(world.nauvis, "zircon").frequency == 3,
+	"a setting saved by a repeated switch-off is restored")
+check(control_setting(world.nauvis, "zircon").frequency == 4,
+	"a control setting saved by a repeated switch-off is restored")
 
 -- A zero size is a player choice too; preserve the independent entity and control values.
 world = prepare()
@@ -278,6 +348,15 @@ legacy_settings.autoplace_settings.entity.settings.zircon = {frequency = 0, size
 legacy_settings.autoplace_controls.zircon = {frequency = 0, size = 0, richness = 0}
 world.nauvis.set_settings(legacy_settings)
 storage.razi_nauvis_resources = {zircon = {nauvis = true}}
+legacy_settings = world.nauvis.settings()
+legacy_settings.autoplace_settings.entity.settings.zircon.frequency = 3
+legacy_settings.autoplace_controls.zircon.frequency = 3
+world.nauvis.set_settings(legacy_settings)
+runtime.apply()
+check(storage.razi_nauvis_resources.zircon.nauvis == true,
+	"a repeated switch-off leaves the legacy boolean ownership record unchanged")
+check_off(entity_setting(world.nauvis, "zircon"), "a repeated legacy switch-off restores OFF")
+check_off(control_setting(world.nauvis, "zircon"), "a repeated legacy control switch-off restores OFF")
 world.active_mods.bzzirconium = nil
 runtime.apply()
 check(next(entity_setting(world.nauvis, "zircon")) == nil and next(control_setting(world.nauvis, "zircon")) == nil,
@@ -295,6 +374,9 @@ check(includes(changed, "nauvis"), "Nauvis is reassigned when the removed zircon
 check(entity_setting(world.nauvis, "zircon") == nil and control_setting(world.nauvis, "zircon") == nil,
 	"removed zircon prototypes leave no Nauvis settings")
 check(storage.razi_nauvis_resources.zircon == nil, "the removed zircon ownership mark is cleared")
+check(not includes_log(world.logs,
+	"razi-protocol: kept zircon on nauvis (changed after Razi switched it off)"),
+	"removed prototypes do not produce a kept log")
 
 -- A resource that was not marked by razi and is not moved keeps even foreign OFF entries.
 world = prepare()

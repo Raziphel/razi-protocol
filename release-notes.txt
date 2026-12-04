@@ -26,7 +26,7 @@
     - A recycler no longer stalls on zircon or stone of another quality.
     - Solar orbits of Dyson Sphere and Solar Halo take their route danger and asteroid quality from their research; with curated routes off, Solaris and Nyxaris connect to Aegis.
     - With Lithium Battery, no huge asteroids on the route from Umbra to Crucible, which players fly before the railgun; fewer medium asteroids between Nauvis and Eneas.
-    - A save keeps the Nauvis resource settings it had.
+    - Nauvis resource settings that a player changes while Razi keeps the resource switched off stay as set when Razi restores it.
     - Manual factory throughput applies to Balack bio fabricators.
     - Fixes for Arig, Balack armoured biters, Corrundum, Tenebris, Foliax with Rigor Module, Minimalist Rails, Nuclear Steps with Muria, XY K2SO, Paracelsin and Circular Collider Lab.
     - Route styles of other mods in Space Route Overlay stay as those mods set them.

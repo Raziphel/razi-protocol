@@ -183,6 +183,13 @@ function M.apply()
 							control = has_control and copy_value(control_setting) or nil,
 							control_managed = has_control,
 						}
+					elseif type(record.nauvis) == "table" then
+						if not is_off(entity_setting) then
+							record.nauvis.entity = copy_value(entity_setting)
+						end
+						if has_control and record.nauvis.control_managed and not is_off(control_setting) then
+							record.nauvis.control = copy_value(control_setting)
+						end
 					end
 					set_resource_entry(work, entry.name,
 						{frequency = OFF.frequency, size = OFF.size, richness = OFF.richness}, false)
@@ -196,11 +203,36 @@ function M.apply()
 				end
 			elseif work and not moved and record and record.nauvis then
 				if type(record.nauvis) == "table" then
-					local entity_setting = entity_prototypes[entry.name] and copy_value(record.nauvis.entity) or nil
-					set_resource_entry(work, entry.name, entity_setting, false)
+					local kept = false
+					if entity_prototypes[entry.name] then
+						local entities = entity_entries(work.settings, false)
+						local current = entities and entities[entry.name]
+						if is_off(current) then
+							set_resource_entry(work, entry.name, copy_value(record.nauvis.entity), false)
+						else
+							kept = true
+						end
+					else
+						set_resource_entry(work, entry.name, nil, false)
+					end
 					if record.nauvis.control_managed then
-						local control_setting = has_control and copy_value(record.nauvis.control) or nil
-						set_resource_entry(work, entry.name, control_setting, true)
+						if has_control then
+							local controls = control_entries(work.settings, false)
+							local current = controls and controls[entry.name]
+							if is_off(current) then
+								set_resource_entry(work, entry.name, copy_value(record.nauvis.control), true)
+							else
+								kept = true
+							end
+						else
+							set_resource_entry(work, entry.name, nil, true)
+						end
+					end
+					clear_state(state, entry.name, "nauvis")
+					if kept then
+						log("razi-protocol: kept " .. entry.name .. " on nauvis (changed after Razi switched it off)")
+					else
+						log_change("restored", entry.name, "nauvis")
 					end
 				else
 					-- Old saves stored only true; keep their former empty-entry restoration behavior.
@@ -211,9 +243,9 @@ function M.apply()
 					else
 						set_resource_entry(work, entry.name, nil, true)
 					end
+					clear_state(state, entry.name, "nauvis")
+					log_change("restored", entry.name, "nauvis")
 				end
-				clear_state(state, entry.name, "nauvis")
-				log_change("restored", entry.name, "nauvis")
 			end
 		end
 
