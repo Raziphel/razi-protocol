@@ -1,11 +1,19 @@
 # Contributing to Razi Protocol
 
-## Branches
+## Branches and release lines
 
-- `main` holds the released versions. CI publishes every merge that has a releasable commit to the mod portal.
-- `dev` collects the work for the next release. It goes into `main` in one pull request when the release is ready.
-- New work goes on a branch from `dev`, `feat/<name>` or `fix/<name>`, one feature or fix per branch, and into a pull request into `dev`.
-- `main` and `dev` take no direct pushes and no force pushes. CI's release commits are the only exception.
+| Topic | Rule |
+| --- | --- |
+| Release lines | `main` holds released versions, and CI publishes each merge with a releasable commit. `fix/*` branches start from `dev` and merge into `dev`; release `dev` to `main` as a patch. `feat/*` branches start from `canary` and merge into `canary`; release `canary` to `main` as a minor version. After a release, CI merges `main` into both lines. |
+| Which line | Fixes for released content go to `dev`. Bugs in unreleased content go to `canary`. For a crash, a game that will not load, or save corruption, fix on `dev` and immediately open a release PR from `dev` to `main` with the `hotfix` label; the release gate runs the fast `load hotfix` check. |
+| Mod list | Change dependencies in `info.json` only in `canary`. In `dev`, remove a mod only when it breaks loading. |
+| New mods | Add a new mod as an optional dependency (`?`) in `canary`. Make it required (`+`) only after a targeted Load with `workflow_dispatch` and `optional-mod` succeeds and one release has shipped. |
+| Batches | Keep one topic per branch, up to about 15 commits or one workday. Merge with a merge commit; do not squash. Do not mix urgent and non-urgent work, mod-list changes and code, or file moves and logic changes. |
+| Stacked PRs | Keep stacks at three PRs or fewer; merge the bottom PR before starting a fourth. |
+| `canary` releases | Release `canary` at least once every two weeks. Longer gaps let reverse merges accumulate conflicts. |
+| Branch cleanup | Delete a branch after it is merged. Keep `main`, `dev` and `canary` protected from deletion. Do not rename old branches to `deprecated/*`; tag them as `archive/<name>` and delete the branch. |
+
+Do not push directly or force-push to `main`, `dev` or `canary`. CI's release commits are the only direct-write exception.
 
 ## Commits and versions
 
@@ -31,11 +39,11 @@ See [Releases in the README](README.md#releases):
 
 ## Before a release
 
-1. Land big changes, such as new chapters, compatibility modules or reworks of progression or the starmap, in `dev` at least a day before the release pull request. After that, merge fixes only.
-2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. On the push to `main`, Load runs the required and recommended mods on Normal and Nightmare with FUnit, the optional mods on Normal and the upgrades from the latest tags of three minor releases; the release job waits for that run and does not publish when it fails. If the push changes no path watched by Load, it uses the latest Load push run on `main`.
+1. Land big changes, such as new chapters, compatibility modules or reworks of progression or the starmap, in `canary` at least a day before a `canary` release pull request. After that, merge fixes only.
+2. Make a release pull request from `dev` or `canary` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev` for `dev`, or `gh workflow run load.yml --ref canary` for `canary`) and a load of an existing save with the full mod set. On the push to `main`, Load runs the required and recommended mods on Normal and Nightmare with FUnit, the optional mods on Normal and the upgrades from the latest tags of three minor releases; the release job waits for that run and does not publish when it fails. If the push changes no path watched by Load, it uses the latest Load push run on `main`.
    Put the text under Unreleased in `docs/save-changes.md` into the release description.
    Leave `release-notes.txt` comment-only to use the fragments collected from pull requests. Edit it only in the release pull request when replacing the generated notes in full; do not make partial edits to the generated text.
-3. For a hotfix, open a pull request into `main` and apply the `hotfix` label before merging. Keep the PR checks green and load it on an existing save before merging. On the resulting push, the gate waits for the `load hotfix` job: stable Factorio, Normal difficulty, without FUnit. The full Load still runs in parallel; if it fails or is cancelled, CI opens or updates an issue with the `hotfix-load` label. A later release whose push starts no Load run of its own needs that full Load to have passed. Review that issue and bring the release commits back to `dev` with a pull request from `main`; that pull request renames Unreleased to the version CI gave.
+3. For a hotfix, fix on `dev` and immediately open a release pull request from `dev` to `main` with the `hotfix` label. Keep the PR checks green and load it on an existing save before merging. On the resulting push, the gate waits for the `load hotfix` job: stable Factorio, Normal difficulty, without FUnit. The full Load still runs in parallel; if it fails or is cancelled, CI opens or updates an issue with the `hotfix-load` label. A later release whose push starts no Load run of its own needs that full Load to have passed. Review that issue; CI brings the release commits back into both lines.
 
 ## Where a file goes
 
