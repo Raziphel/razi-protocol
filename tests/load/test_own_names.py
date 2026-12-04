@@ -36,10 +36,10 @@ class OwnNamesTests(TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("item/old-name", result.stdout + result.stderr)
 
-    def test_exact_quoted_migration_name_allows_removal(self):
+    def test_a_json_rename_of_the_same_type_allows_removal(self):
         self.current.write_text("[]\n")
         self.baseline.write_text("technology/old-name\n")
-        (self.migrations / "rename.json").write_text('{"old-name": "new-name"}\n')
+        (self.migrations / "rename.json").write_text('{"technology": [["old-name", "new-name"]]}\n')
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -50,6 +50,38 @@ class OwnNamesTests(TestCase):
         result = self.check()
         self.assertEqual(result.returncode, 1)
         self.assertIn("entity/old-name", result.stdout + result.stderr)
+
+    def test_a_json_rename_of_another_type_still_fails(self):
+        self.current.write_text("[]\n")
+        self.baseline.write_text("technology/old-name\n")
+        (self.migrations / "rename.json").write_text('{"item": [["old-name", "new-name"]]}\n')
+        result = self.check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("technology/old-name", result.stdout + result.stderr)
+
+    def test_a_json_rename_target_is_no_migration_of_that_name(self):
+        self.current.write_text("[]\n")
+        self.baseline.write_text("item/new-name\n")
+        (self.migrations / "rename.json").write_text('{"item": [["old-name", "new-name"]]}\n')
+        result = self.check()
+        self.assertEqual(result.returncode, 1)
+
+    def test_a_lua_log_line_or_comment_is_no_migration(self):
+        self.current.write_text("[]\n")
+        self.baseline.write_text("recipe/old-name\nrecipe/other-name\n")
+        (self.migrations / "note.lua").write_text(
+            'log("razi-protocol: replaced " .. "old-name")\n-- "other-name" went away\n')
+        result = self.check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("recipe/old-name", result.stdout)
+        self.assertIn("recipe/other-name", result.stdout)
+
+    def test_a_lua_migration_that_uses_the_name_allows_removal(self):
+        self.current.write_text("[]\n")
+        self.baseline.write_text("mod-setting/old-setting\n")
+        (self.migrations / "settings.lua").write_text('local old = settings.global["old-setting"]\n')
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_new_name_is_reported_as_a_notice(self):
         self.current.write_text('["fluid/new-fluid", "item/old-item"]\n')

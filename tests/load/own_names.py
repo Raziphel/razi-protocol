@@ -22,22 +22,53 @@ def read_names(path):
     return set(value)
 
 
-def migrated_names(directory):
-    directory = Path(directory)
-    if not directory.is_dir():
-        raise ValueError(f"migrations directory does not exist: {directory}")
+def lua_names(text):
+    """Quoted strings of a Lua migration, except in comments and in log or print lines."""
     names = set()
-    for path in directory.rglob("*"):
-        if not path.is_file():
+    for line in text.splitlines():
+        code = line.split("--", 1)[0]
+        if re.search(r"\b(log|print)\s*\(", code):
             continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        for match in QUOTED_STRING.finditer(text):
+        for match in QUOTED_STRING.finditer(code):
             literal = '"' + match.group(1) + '"'
             try:
                 names.add(json.loads(literal))
             except json.JSONDecodeError:
                 names.add(match.group(1))
     return names
+
+
+def json_names(path, text):
+    """type/old-name of every rename pair in a JSON migration."""
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"cannot read migration {path}: {error}") from error
+    names = set()
+    if not isinstance(value, dict):
+        raise ValueError(f"{path} must be a JSON object of rename lists")
+    for kind, pairs in value.items():
+        for pair in pairs if isinstance(pairs, list) else []:
+            if isinstance(pair, list) and len(pair) == 2 and isinstance(pair[0], str):
+                names.add(f"{kind}/{pair[0]}")
+    return names
+
+
+def migrated_names(directory):
+    """(type/name renamed by JSON migrations, names a Lua migration handles by value)."""
+    directory = Path(directory)
+    if not directory.is_dir():
+        raise ValueError(f"migrations directory does not exist: {directory}")
+    typed, untyped = set(), set()
+    for path in directory.rglob("*"):
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if path.suffix == ".json":
+            typed |= json_names(path, text)
+        elif path.suffix == ".lua":
+            untyped |= lua_names(text)
+    return typed, untyped
 
 
 def annotation_text(value):
@@ -68,10 +99,10 @@ def check(current_path, baseline_path, migrations_path, write=False):
         if "/" not in name:
             raise ValueError(f"every name in {baseline_path} must start with a type and slash")
 
-    migrated = migrated_names(migrations_path)
+    typed, untyped = migrated_names(migrations_path)
     missing = sorted(
         entry for entry in baseline - current
-        if entry.partition("/")[2] not in migrated
+        if entry not in typed and entry.partition("/")[2] not in untyped
     )
     for entry in missing:
         print(f"::error title=Own name disappeared::{annotation_text(entry)}")

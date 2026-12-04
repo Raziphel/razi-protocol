@@ -45,14 +45,6 @@ return {
 	-- "<copy>.<field>": a known copy difference not fixed by this test step
 	copies = by_name({
 		{
-			reason = "04-F1: xy removes organic from the original after these copies are made; "
-				.. "keep the extra category accepted until its separate fix",
-			names = {
-				"harene-infused-electrochemical-plant.crafting_categories",
-				"bioluminescent-electrochemical-plant.crafting_categories",
-			},
-		},
-		{
 			reason = "04-F3: xy changes these originals after the Rabbasca copies are made; "
 				.. "speed synchronization was deferred",
 			names = {

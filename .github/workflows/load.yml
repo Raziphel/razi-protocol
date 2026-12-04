@@ -90,9 +90,33 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The canary line exists only after a maintainer creates it from main; until then the canary night has nothing to load.
+  line:
+    name: release line
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      exists: ${{ steps.line.outputs.exists }}
+    steps:
+      - name: Check that the scheduled branch exists
+        id: line
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANARY_RUN: ${{ github.event.schedule == '0 3 * * *' }}
+        run: |
+          exists=true
+          if [[ "$CANARY_RUN" == true ]] && ! gh api "repos/$GITHUB_REPOSITORY/branches/canary" --silent 2>/dev/null; then
+            exists=false
+            echo "::notice::No canary branch: the canary night load is skipped."
+          fi
+          echo "exists=$exists" >> "$GITHUB_OUTPUT"
+
   versions:
     name: game versions
-    if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !(github.event_name == 'pull_request' && github.event.pull_request.draft)
+    needs: line
+    if: needs.line.outputs.exists == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !(github.event_name == 'pull_request' && github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -563,7 +587,7 @@ jobs:
   report:
     name: report nightly load
     needs: [versions, load, load-optional, optional-list, load-each-optional, load-easy-hard, load-required-only, upgrade-list, upgrade]
-    if: github.event_name == 'schedule' && always()
+    if: always() && github.event_name == 'schedule' && needs.versions.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
