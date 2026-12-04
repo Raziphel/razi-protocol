@@ -84,12 +84,22 @@ local function is_recycling(recipe)
  end
  return false
 end
+-- A recipe that takes the part to make it (Foliax arcane infusion raises the quality of the same item, foliax
+-- prototypes/upcycling.lua:36-50, and is enabled from the start) cannot make the first part.
+local function consumes(recipe,item)
+ for _,variant in ipairs({recipe,recipe.normal or {},recipe.expensive or {}}) do
+  for _,ingredient in ipairs(variant.ingredients or {}) do
+   if ingredient_item(ingredient)==item then return true end
+  end
+ end
+ return false
+end
 local function part_recipes(recipes,item)
  local names={}
- if recipe_produces(recipes[item],item) then names[#names+1]=item end
+ if recipe_produces(recipes[item],item) and not consumes(recipes[item],item) then names[#names+1]=item end
  local alternatives={}
  for name,recipe in pairs(recipes) do
-  if name~=item and not is_recycling(recipe) and recipe_produces(recipe,item) then
+  if name~=item and not is_recycling(recipe) and not consumes(recipe,item) and recipe_produces(recipe,item) then
    alternatives[#alternatives+1]=name
   end
  end
