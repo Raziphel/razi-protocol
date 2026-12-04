@@ -142,16 +142,6 @@ local function is_russian_only(entry)
 end
 
 local extra,missing,placeholder_mismatches,markup_mismatches,markup_parity_mismatches={},{},{},{},{}
-local MARKUP_PARITY_KEYS={
-  ["razi-route-intel.route"]=true,
-  ["razi-route-intel.danger"]=true,
-  ["razi-route-intel.haul"]=true,
-  ["razi-route-intel.kind-belt-crossing"]=true,
-  ["razi-route-intel.required-belt"]=true,
-  ["razi-route-intel.sector"]=true,
-  ["razi-welcome-plain.links"]=true
-}
-
 local function markup_tags(value)
   local tags={}
   for token in value:gmatch("%b[]") do
@@ -195,8 +185,8 @@ for key,entry in pairs(english) do
         markup_mismatches[#markup_mismatches+1]=key.." ["..tag.."]"
       end
     end
-    if MARKUP_PARITY_KEYS[key]
-      and markup_tags(entry.value)~=markup_tags(translation.value) then
+    -- Every translated key keeps the colour and font tags of English, in the same order.
+    if markup_tags(entry.value)~=markup_tags(translation.value) then
       markup_parity_mismatches[#markup_parity_mismatches+1]=key
     end
   end
