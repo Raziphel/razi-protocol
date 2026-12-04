@@ -96,6 +96,20 @@ local function render_tracker(player)
   end
 end
 
+-- Whether the force researches the technology of the quest now: its own technology, or the research that discovers
+-- its world.
+local function researching(force,quest)
+  local current=force and force.current_research
+  if not current then return false end
+  if quest.tech and current.name==quest.tech then return true end
+  if quest.world then
+    for _,effect in pairs(current.prototype and current.prototype.effects or {}) do
+      if effect.type=="unlock-space-location" and effect.space_location==quest.world then return true end
+    end
+  end
+  return false
+end
+
 function M.refresh_tracker_research(player)
   if not (player and player.valid and player.gui and player.gui.left) then
     return
@@ -107,6 +121,12 @@ function M.refresh_tracker_research(player)
   if not (text and text.valid) then return end
   local p=pref(player.index)
   local quest=p.pinned and defs.by_id[p.pinned]
+  -- The percentage is shown only while the pinned quest's research runs, so the full context (discovery index and the
+  -- Nexus Bosses state) is built only then.
+  if not (quest and researching(player.force,quest)) then
+    text.visible=false
+    return
+  end
   local context=M.context(player.force,player)
   if not (quest and M.journal_visible(player.force,quest,context)) then
     text.visible=false

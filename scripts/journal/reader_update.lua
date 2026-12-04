@@ -225,13 +225,13 @@ local function update_reader(player,preserve_reader)
   end
   local search=navigation["razi_journal_search"]
   if search and search.text~=(p.query or "") then search.text=p.query or "" end
-  -- Keep typing focus and the chapter scrollbar untouched.
-  if preserve_reader then return end
+  -- Keep typing focus and the chapter scrollbar untouched, unless the reader still shows that nothing matched.
+  if preserve_reader and not reader["razi_journal_reader_empty"] then return end
   reader.clear()
   if p.chapter_cover and render_chapter_cover(
     reader,player,p,context,size,view) then -- luacheck: ignore 542
   elseif no_search_results then
-    local none=reader.add{type="frame", -- luacheck: ignore 421
+    local none=reader.add{type="frame",name="razi_journal_reader_empty", -- luacheck: ignore 421
       style="inside_shallow_frame_with_padding"}
     none.style.width=size.reader
     wrap(none,L("nothing-found"),size.reader-40)

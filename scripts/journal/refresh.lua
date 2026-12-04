@@ -39,12 +39,13 @@ end
 function M.sync_all()
   for _,player in pairs(game.connected_players or {}) do M.sync(player) end
 end
-function M.refresh_player_window(player)
+-- full redraws the window: after a force change the quest rows of the old force may not exist in the new one.
+function M.refresh_player_window(player,full)
   if not (player and player.valid) then return end
   local frame=player.gui and player.gui.screen
     and player.gui.screen[FRAME]
   if not (frame and frame.valid) then return end
-  if pref(player.index).view=="quests" then update_reader(player)
+  if not full and pref(player.index).view=="quests" then update_reader(player)
   else draw(player) end
 end
 function M.refresh_open()
