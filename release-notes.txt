@@ -16,7 +16,6 @@
     - With Lithium Battery and Promethium belts at the default 75/s, Promethium belts, underground belts and splitters run at 120/s, like the loader; a speed of 90/s chosen in the settings stays.
     - E.A.R.S. electrochemical plants no longer make organic recipes; the E.A.R.S. copies of the Ribbonia beacon and the long stack inserter match their originals.
   Bugfixes:
-    - The journal opens again.
     - Journal searches keep their empty state after a full redraw, and translated quest names remain searchable when a player rejoins.
     - Signed Skybridge progress stays visible without Orbital Catapult, and teammates see project updates after a consignment is signed, reissued or delivered.
     - Research paid with system cards needs a lab that takes them and the research of their science packs, so it can no longer be reached too early; recycling no longer counts as a way to get a lab or a transceiver part.

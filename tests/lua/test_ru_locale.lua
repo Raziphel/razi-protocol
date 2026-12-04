@@ -216,4 +216,11 @@ check(#missing==0,"English player-facing keys are missing in Russian: "..brief(m
 check(#placeholder_mismatches==0,"Placeholder mismatch: "..brief(placeholder_mismatches))
 check(#markup_mismatches==0,"Color/font markup mismatch: "..brief(markup_mismatches))
 check(#markup_parity_mismatches==0,"Color/font markup differs from English: "..brief(markup_parity_mismatches))
+local difficulty_preset="mod-setting-description.razi-difficulty-preset"
+for _,threshold in ipairs({"30","90"}) do
+  check(english[difficulty_preset].value:find(threshold,1,true),
+    "English difficulty preset misses the "..threshold.." threshold")
+  check(russian[difficulty_preset].value:find(threshold,1,true),
+    "Russian difficulty preset misses the "..threshold.." threshold")
+end
 print("Russian locale: every player-facing key and placeholder is aligned")
