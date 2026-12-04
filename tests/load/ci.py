@@ -22,15 +22,15 @@ def should_run_release_checks(event_name, ref, base_ref, is_hotfix):
 def gate_decision(run, jobs, full_only=False):
     """Return which part of a Load run the release gate must wait for and its current result.
 
-    full_only: the run belongs to an earlier commit, so its hotfix job does not stand for this release.
+    full_only: the run belongs to an earlier commit, so wait for its completed full Load result.
     """
     run = run if isinstance(run, dict) else {}
     jobs = jobs if isinstance(jobs, list) else []
-    hotfix_jobs = [] if full_only else [
+    hotfix_jobs = [
         job for job in jobs
         if isinstance(job, dict) and job.get("name") == "load hotfix" and job.get("conclusion") != "skipped"
     ]
-    if hotfix_jobs:
+    if hotfix_jobs and not full_only:
         if any(job.get("status") != "completed" for job in hotfix_jobs):
             state = "pending"
         elif all(job.get("conclusion") == "success" for job in hotfix_jobs):
@@ -41,13 +41,38 @@ def gate_decision(run, jobs, full_only=False):
         return {"mode": "hotfix", "state": state, "failed_urls": [url for url in failed if url]}
 
     if run.get("status") != "completed":
-        state = "pending"
-    elif run.get("conclusion") == "success":
-        state = "success"
+        return {"mode": "full", "state": "pending", "failed_urls": []}
+
+    failed_urls = []
+    missing_groups = []
+    failed = run.get("conclusion") != "success"
+    required_groups = ["load, Factorio"]
+    if hotfix_jobs:
+        required_groups.append("load hotfix")
     else:
-        state = "failure"
-    failed_urls = [run.get("url")] if state == "failure" and run.get("url") else []
-    return {"mode": "full", "state": state, "failed_urls": failed_urls}
+        required_groups.extend(["load with optional mods", "upgrade from"])
+
+    for prefix in required_groups:
+        group = [
+            job for job in jobs
+            if isinstance(job, dict) and isinstance(job.get("name"), str) and job["name"].startswith(prefix)
+        ]
+        if not group:
+            failed = True
+            missing_groups.append(prefix)
+            continue
+        for job in group:
+            if job.get("conclusion") != "success":
+                failed = True
+                url = job.get("html_url")
+                if url:
+                    failed_urls.append(url)
+
+    if failed:
+        if run.get("url") and (missing_groups or not failed_urls):
+            failed_urls.append(run["url"])
+        return {"mode": "full", "state": "failure", "failed_urls": list(dict.fromkeys(failed_urls))}
+    return {"mode": "full", "state": "success", "failed_urls": []}
 
 
 def main(argv):

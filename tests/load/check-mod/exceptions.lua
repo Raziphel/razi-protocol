@@ -20,15 +20,9 @@ return {
 				.. "prototypes/fixes/common/recycling_sources.lua rebuilds it from any category since 2026-12-03; the rest is "
 				.. "checked on the optional set (ESI at its source)",
 			names = {
-			"advanced-circuit", "algite-iron-alloy", "atomic-bomb", "basic-gun-turret", "basic-repair-pack", "battery",
-			"burner-agricultural-tower", "burner-crusher", "desiccation-furnace", "ei-advanced-semiconductor",
-			"ei-carbon-structure", "ei-coke", "ei-crushed-iron", "ei-electronic-parts", "ei-fission-tech",
-			"ei-insulated-wire", "ei-magnet", "ei-neutron-container", "ei-rocket-control-unit", "ei-rocket-parts",
-			"ei-sand", "ei-semiconductor", "electric-engine-unit", "electronic-circuit", "feron-molybdenum-alloy",
-			"fi_empty_solution", "fi_energy_crystal", "fi_gold", "fi_neodym", "fi_titan", "fu_empty_container",
-			"fu_lead", "gold-plate", "kr-coke", "landfill", "lead-plate", "rail", "rocket-fuel",
-			"ske_algea_clump_rare", "storage-tank", "titanium-plate", "turbo-underground-belt", "ufp_void_core",
-			"zirconia",
+			"algite-iron-alloy", "electronic-circuit", "feron-molybdenum-alloy", "fi_gold", "fi_neodym", "fi_titan",
+			"fu_lead", "gold-plate", "kr-coke", "lead-plate", "rocket-fuel", "ske_algea_clump_rare",
+			"titanium-plate", "zirconia",
 			},
 		},
 		{

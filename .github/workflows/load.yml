@@ -132,8 +132,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.schedule == '0 3 * * *' && 'canary' || (github.event_name == 'schedule' && 'dev' || '') }}
-      - name: Test mod resolver
-        run: python3 -I tests/load/test_mods.py
+      - name: Test Load tooling
+        run: python3 -I -m unittest discover -s tests/load -p 'test_*.py'
       - name: Detect hotfix label on main commit
         id: hotfix
         env:
@@ -373,7 +373,7 @@ jobs:
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load-optional/mods.lock --dir .load-optional/mods-cache
       - name: Load the game
-        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-optional --difficulty normal
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-optional --difficulty normal --extra-own-names tests/load/own-names-optional.txt
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
