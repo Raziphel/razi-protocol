@@ -312,6 +312,10 @@ local function require_accessible_card_lab()
 						end
 						if added then break end
 					end
+					if not added then
+						log("[Razi Protocol/system-cards] " .. technology_name .. ": no lab that takes its packs can be"
+							.. " unlocked before it" .. (#candidates == 0 and " (no lab takes them)" or ""))
+					end
 				end
 			end
 		end

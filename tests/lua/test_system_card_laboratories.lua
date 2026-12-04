@@ -192,15 +192,18 @@ local cycle_logs
 techs, cycle_logs = rank_four_case({"pressure-lab"}, nil, {"rank-four-research"})
 check(not has_prerequisite(techs["rank-four-research"], "pressure-lab"),
 	"A lab prerequisite that would create a cycle is not added")
-check(#cycle_logs == 1 and cycle_logs[1]:find("cycle", 1, true),
+check(#cycle_logs == 2 and cycle_logs[1]:find("cycle", 1, true),
 	"A skipped lab prerequisite caused by a cycle is logged")
+check(cycle_logs[2]:find("rank-four-research: no lab that takes its packs can be unlocked before it", 1, true),
+	"A research left without a lab it can reach is logged")
 
 local self_cycle_logs
 techs, self_cycle_logs = rank_four_case({"pressure-lab"}, nil, nil, false, true, true)
 check(#techs["rank-four-research"].prerequisites == 0,
 	"A research cannot unlock the lab it needs to run")
-check(#self_cycle_logs == 1 and self_cycle_logs[1]:find("cycle", 1, true),
-	"A self-unlocked lab is logged as a cycle")
+check(#self_cycle_logs == 2 and self_cycle_logs[1]:find("cycle", 1, true)
+	and self_cycle_logs[2]:find("no lab that takes its packs", 1, true),
+	"A self-unlocked lab is logged as a cycle, and the research as left without a lab")
 
 techs = rank_four_case({"pressure-lab"}, nil, nil, true)
 check(#techs["rank-four-research"].prerequisites == 0,
