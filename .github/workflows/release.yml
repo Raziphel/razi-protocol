@@ -29,11 +29,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check the mod
         uses: GreenTech-Solutions/factorio-mod-tools@v1
+      - name: Select required RaziLib version
+        id: razilib
+        run: echo "ref=$(python3 -I tests/load/razi_lib_version.py ref info.json)" >> "$GITHUB_OUTPUT"
       # Lua 5.2 comes from the toolchain of the check above.
       - name: Checkout RaziLib
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Raziphel/RaziLib
+          ref: ${{ steps.razilib.outputs.ref }}
           path: .razi-lib
       - name: Run the Lua tests
         env:

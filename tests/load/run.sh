@@ -23,6 +23,9 @@
 #   --tree                load the working tree; by default the committed tree as `git archive` packs it, like a release
 #   --no-funit            do not run the FUnit tests (tests/funit); the load check alone
 #   --no-names            do not look for two prototypes with one name (tests/load/names.py)
+#   --no-own-names        do not check razi-owned prototype and setting names against their baseline
+#   --update-own-names    write the current razi-owned names to tests/load/own-names.txt
+#   --force               run the game load again when this tree and mod list already passed
 #   --no-log-scan         do not scan the game logs for warnings and errors (tests/load/log_scan.py)
 #   --ref REF             pack this git ref instead of HEAD; use it with --released-before to resolve its mods
 #   --released-before DATE resolve portal releases no later than this ISO 8601 date
@@ -39,6 +42,10 @@ set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
+original_args=("$@")
+if [ "${GITHUB_ACTIONS:-}" != true ] && [ "${SANDBOX_HEAVY_HELD+x}" != x ] && [ "${SANDBOX_HEAVY:-}" != off ]; then
+  exec python3 -I "$here/heavy_lock.py" "Load" -- "$0" "$@"
+fi
 work="$root/.load"
 game=""
 bin=""
@@ -48,9 +55,12 @@ tree=0
 resolved=0
 funit=1
 check_names=1
+check_own_names=1
+update_own_names=0
 check_log_scan=1
 check_mod=1
 keep_unused=0
+force=0
 ref=""
 released_before=""
 map_out=""
@@ -74,9 +84,12 @@ while [ $# -gt 0 ]; do
     --tree) tree=1; shift ;;
     --no-funit) funit=0; shift ;;
     --no-names) check_names=0; shift ;;
+    --no-own-names) check_own_names=0; shift ;;
+    --update-own-names) update_own_names=1; shift ;;
     --no-log-scan) check_log_scan=0; shift ;;
     --no-check-mod) check_mod=0; shift ;;
     --keep-unused) keep_unused=1; shift ;;
+    --force) force=1; shift ;;
     -h|--help) sed -n '2,/^set -uo/p' "$0" | sed '$d' | cut -c3-; exit 0 ;;
     *) echo "error: unknown argument $1" >&2; exit 2 ;;
   esac
@@ -132,6 +145,33 @@ released_before_arg=()
 if [ "$resolved" -eq 0 ]; then
   py mods.py resolve --info "$info_file" --game "$game" --out "$work/mods.lock" ${extra_mod[@]+"${extra_mod[@]}"} ${released_before_arg[@]+"${released_before_arg[@]}"} ${pools[@]+"${pools[@]}"} ${optional_mods[@]+"${optional_mods[@]}"} || exit 1
 fi
+
+cacheable=1
+if [ -n "$ref" ] || [ -n "$map_in" ] || [ -n "$map_out" ] || [ "$update_own_names" -eq 1 ]; then
+  cacheable=0
+fi
+args_json="$(python3 -I -c 'import json,sys; print(json.dumps([arg for arg in sys.argv[1:] if arg != "--force"], separators=(",", ":")))' -- "${original_args[@]}")"
+if [ "$cacheable" -eq 1 ] && [ "${GITHUB_ACTIONS:-}" != true ] && [ "$force" -eq 0 ] \
+  && [ -f "$work/last-green.json" ] && [ -z "$(git -C "$root" status --porcelain)" ]; then
+  tree_hash="$(git -C "$root" rev-parse 'HEAD^{tree}')" || exit 1
+  lock_hash="$(python3 -I -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$work/mods.lock")" || exit 1
+  if python3 -I - "$work/last-green.json" "$tree_hash" "$lock_hash" "$args_json" <<'PY'
+import json
+import sys
+
+try:
+    saved = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, json.JSONDecodeError):
+    raise SystemExit(1)
+expected = {"tree": sys.argv[2], "lock": sys.argv[3], "args": json.loads(sys.argv[4])}
+raise SystemExit(0 if all(saved.get(key) == value for key, value in expected.items()) else 1)
+PY
+  then
+    echo "same tree and mods as the last green run; --force runs again"
+    exit 0
+  fi
+fi
+
 if [ ${#pools[@]} -eq 0 ]; then
   keep_unused_arg=()
   [ "$keep_unused" -eq 1 ] && keep_unused_arg=(--keep-unused)
@@ -164,6 +204,7 @@ names=$check_names
 map_written=0
 run_level() {
   local level="$1" dir="$work/run-$1" step started code check_line recipe_warning
+  local -a own_names_args=()
   rm -rf "$dir"; mkdir -p "$dir/config" || return 1
   check_mod_arg=()
   [ "$check_mod" -eq 1 ] && check_mod_arg=(--extra "$here/check-mod")
@@ -235,6 +276,12 @@ run_level() {
   if [ "$names" -eq 1 ]; then
     names=0
     run_names "$level" || return 1
+  fi
+  if [ "$level" = normal ] && [ "$check_mod" -eq 1 ] && [ -z "$map_in" ] && [ "$check_own_names" -eq 1 ]; then
+    own_names_args=()
+    [ "$update_own_names" -eq 1 ] && own_names_args=(--write)
+    py own_names.py --current "$dir/script-output/razi-load-check/own-names.json" \
+      --baseline "$here/own-names.txt" --migrations "$root/migrations" ${own_names_args[@]+"${own_names_args[@]}"} || return 1
   fi
   [ "$funit" -eq 1 ] && { run_funit "$level" || return 1; }
   return 0
@@ -324,6 +371,19 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     echo
     echo "$(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["mods"]))' "$work/mods.lock") mods besides razi-protocol."
   } >> "$GITHUB_STEP_SUMMARY"
+fi
+if [ "$failed" -eq 0 ] && [ "$cacheable" -eq 1 ] && [ -z "$(git -C "$root" status --porcelain)" ]; then
+  tree_hash="$(git -C "$root" rev-parse 'HEAD^{tree}')" || exit 1
+  lock_hash="$(python3 -I -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$work/mods.lock")" || exit 1
+  python3 -I - "$work/last-green.json" "$tree_hash" "$lock_hash" "$args_json" <<'PY' || exit 1
+import json
+import sys
+
+path, tree_hash, lock_hash, args = sys.argv[1:]
+with open(path, "w", encoding="utf-8") as file:
+    json.dump({"tree": tree_hash, "lock": lock_hash, "args": json.loads(args)}, file, indent=1)
+    file.write("\n")
+PY
 fi
 [ $failed -eq 0 ] && echo "loaded: $levels" || echo "FAILED" >&2
 exit $failed

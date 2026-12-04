@@ -527,6 +527,66 @@ class OptionalListTests(TestCase):
         self.assertTrue(expected.issubset(self.listed), "load all Real weather mods together to check smoke limits")
 
 
+class OptionalListOnlyTests(TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.file = self.root / "optional-mods.txt"
+        self.file.write_text("alpha-mod\nbeta-mod\n")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def run_list(self, name):
+        return subprocess.run(
+            [sys.executable, "-I", str(MODS_PATH), "optional-list", "--file", str(self.file), "--only", name],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_only_returns_the_requested_listed_mod(self):
+        result = self.run_list("beta-mod")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'matrix=["beta-mod"]\n')
+
+    def test_only_rejects_a_mod_not_in_the_list(self):
+        result = self.run_list("missing-mod")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing-mod", result.stderr)
+
+
+class ModsDiffTests(TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.old = self.root / "old.lock"
+        self.new = self.root / "new.lock"
+        self.old.write_text(json.dumps({"mods": [
+            {"name": "changed-mod", "version": "1.3.2"},
+            {"name": "removed-mod", "version": "2.0.0"},
+        ]}))
+        self.new.write_text(json.dumps({"mods": [
+            {"name": "added-mod", "version": "1.0.0"},
+            {"name": "changed-mod", "version": "1.3.10"},
+        ]}))
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_diff_reports_added_removed_and_changed_mods_sorted_by_name(self):
+        result = subprocess.run(
+            [sys.executable, "-I", str(MODS_PATH), "diff", "--old", str(self.old), "--new", str(self.new)],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [
+            "added added-mod 1.0.0",
+            "updated changed-mod 1.3.2 -> 1.3.10",
+            "removed removed-mod 2.0.0",
+        ])
+
+
 class WorkflowDecisionTests(TestCase):
     def setUp(self):
         self.assertTrue(CI_PATH.is_file(), "tests/load/ci.py must hold the workflow decisions")
