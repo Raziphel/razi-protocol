@@ -50,7 +50,7 @@ function entities.check_existing_transceivers()
 	for _, force in pairs(game.forces) do
 		local technology = force.technologies[transceiver_gate_technology]
 		-- Most forces already have the gate. Skip even the O(1) count
-		-- after research, including the 10-minute safeguard poll.
+		-- after research, including the 10-second safeguard poll.
 		if technology and not technology.researched
 			and force.get_entity_count(active_transceiver_name) > 0 then
 			unlock_transceiver_gate(force)
