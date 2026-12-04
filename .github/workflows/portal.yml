@@ -2,6 +2,9 @@ name: Portal details
 
 # Sets the mod portal page from tools/portal/: gh workflow run portal.yml
 on:
+  push:
+    branches: [main]
+    paths: ['tools/portal/**']
   workflow_dispatch:
 
 permissions:
@@ -15,6 +18,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set the portal details
-        run: tools/portal/details.sh
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            tools/portal/details.sh --if-changed
+          else
+            tools/portal/details.sh
+          fi
         env:
           FACTORIO_TOKEN: ${{ secrets.FACTORIO_TOKEN }}
