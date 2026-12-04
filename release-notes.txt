@@ -5,7 +5,7 @@
     - New command /razi-report writes the game and mod versions, changed mod settings and finished chapters to script-output/razi-report.txt for bug reports.
     - The journal shows what a trigger research needs, such as crafting, mining or building something.
     - The journal shows the key it is bound to, says so when a search finds nothing, and the tracker title opens the pinned quest.
-    - Skybridge can reissue a consignment for a signed pair for 20 processing units.
+    - Skybridge can reissue a signed consignment for 20 processing units even from a full inventory when paying frees a slot.
     - Turning off a recommended mod with content in the save gives a warning in the chat.
   Balancing:
     - Closed and Strict recipe loops: Krastorio 2 crushing, Foliax fluorine barrels, Corrundum sulfur and hydrogen sulfide combustion, BZ zircon sorting, BZ synthetic diamond, BZ silica from sand, Linox stone, Athos lava, Skewer lava cooling, Tenebris sulfur and solid fuel liquefaction get no productivity.
@@ -17,6 +17,8 @@
     - E.A.R.S. electrochemical plants no longer make organic recipes; the E.A.R.S. copies of the Ribbonia beacon and the long stack inserter match their originals.
   Bugfixes:
     - The journal opens again.
+    - Journal searches keep their empty state after a full redraw, and translated quest names remain searchable when a player rejoins.
+    - Signed Skybridge progress stays visible without Orbital Catapult, and teammates see project updates after a consignment is signed, reissued or delivered.
     - Research paid with system cards needs a lab that takes them and the research of their science packs, so it can no longer be reached too early; recycling no longer counts as a way to get a lab or a transceiver part.
     - The transceiver signal needs the research of the transceiver parts; the journal asks to build and charge the transceiver.
     - Gate quests list the packs of their cards, and the Solaris and Nyxaris gates wait for production, utility and military science.

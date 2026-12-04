@@ -268,6 +268,9 @@ local empty_reader=has_no_results(
 check(empty_reader,"An empty search must replace the stale reader with no-results text")
 check(journal.preferences(1).selected==selected_before_empty,
   "An empty search must preserve the saved selection")
+journal.draw(player)
+check(has_no_results(root["razi_journal_content"]["razi_journal_reader_host"]),
+  "A full redraw must keep the empty-search reader instead of showing the old quest")
 search_field.text="automation"
 journal.text_changed({player_index=1,element=search_field})
 check(journal.preferences(1).selected==selected_before_empty,

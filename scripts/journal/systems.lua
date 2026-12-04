@@ -2,6 +2,8 @@
 -- Other mods keep their control panels and gameplay authority.
 local M={}
 local storm_failure_logged=false
+local storm_snapshot_tick
+local storm_snapshot
 local ROOT="razi_journal_systems_reading"
 local FRAME="razi_expedition_journal"
 local BODY="razi_journal_systems_body"
@@ -64,9 +66,20 @@ end
 
 -- Optional, read-only source interface. Never touch the stabilizer control
 -- or source storage; one inexpensive snapshot when the reader is visible.
+local function remember_storm(tick,snapshot)
+  if tick~=nil then
+    storm_snapshot_tick=tick
+    storm_snapshot=snapshot
+  end
+  return snapshot
+end
 function M.storm()
+  local tick=game and game.tick
+  if tick~=nil and storm_snapshot_tick==tick then return storm_snapshot end
   local api=remote and remote.interfaces and remote.interfaces["nexus-threat"]
-  if not (api and api.get_state) then return {available=false} end
+  if not (api and api.get_state) then
+    return remember_storm(tick,{available=false})
+  end
   ---@diagnostic disable-next-line: param-type-mismatch
   local ok,data=pcall(remote.call,"nexus-threat","get_state")
   if not ok and not storm_failure_logged then
@@ -75,11 +88,13 @@ function M.storm()
       log("razi-protocol: nexus-threat get_state failed: "..tostring(data))
     end
   end
-  if not (ok and type(data)=="table") then return {available=false} end
-  return {available=true,instability=number(data.instability),
+  if not (ok and type(data)=="table") then
+    return remember_storm(tick,{available=false})
+  end
+  return remember_storm(tick,{available=true,instability=number(data.instability),
     shield=number(data.shield),maximum=number(data.max_shield),
     stabilizers=number(data.stabilizers),timer=number(data.storm_timer),
-    active=data.storm_active==true,warning=data.storm_warning==true}
+    active=data.storm_active==true,warning=data.storm_warning==true})
 end
 
 local function add_label(parent,name,caption,color,width)

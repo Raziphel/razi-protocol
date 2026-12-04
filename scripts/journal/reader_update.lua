@@ -26,6 +26,7 @@ local select_quest=navigator.select_quest
 local window=require("scripts.journal.window")
 local draw=window.draw
 local nexus_revision=window.nexus_revision
+local render_empty_search=window.render_empty_search
 
 -- A new quest updates only the document, leaving the original chapter
 -- scroll pane alive.
@@ -175,14 +176,14 @@ local function update_reader(player,preserve_reader)
     end
   end
   local no_search_results=false
-  local empty=column["razi_journal_no_results"]
-  if empty then
+  local no_results_label=column["razi_journal_no_results"]
+  if no_results_label then
     local any=false
     for index,_ in ipairs(defs.chapters) do
       local card=column["razi_journal_chapter_"..index]
       if card and card.visible then any=true;break end
     end
-    empty.visible=not any
+    no_results_label.visible=not any
     no_search_results=p.query~="" and not any
   end
   local lead=column["razi_journal_lead"]
@@ -231,17 +232,14 @@ local function update_reader(player,preserve_reader)
   if p.chapter_cover and render_chapter_cover(
     reader,player,p,context,size,view) then -- luacheck: ignore 542
   elseif no_search_results then
-    local none=reader.add{type="frame",name="razi_journal_reader_empty", -- luacheck: ignore 421
-      style="inside_shallow_frame_with_padding"}
-    none.style.width=size.reader
-    wrap(none,L("nothing-found"),size.reader-40)
+    render_empty_search(reader,size)
   elseif selected then
     render_details(reader,player,selected,p,context,size,view)
   else
-    local empty=reader.add{type="frame", -- luacheck: ignore 421
+    local missing_quest=reader.add{type="frame", -- luacheck: ignore 421
       style="inside_shallow_frame_with_padding"}
-    empty.style.width=size.reader
-    wrap(empty,L("missing-quest"),size.reader-40)
+    missing_quest.style.width=size.reader
+    wrap(missing_quest,L("missing-quest"),size.reader-40)
   end
 end
 
