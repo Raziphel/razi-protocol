@@ -3,6 +3,7 @@
 -- only Razi's approved pairs, not every source mod's built-in shortcuts.
 -- Critical native sub-networks remain reachable instead of being erased.
 local M={}
+local Core=require("__razi_lib__/lib/core")
 local reconcile=require("prototypes.world.routes.route_reconcile")
 local profiles=require("prototypes.world.asteroids.asteroid_profiles")
 local icons=require("prototypes.world.routes.route_icons")
@@ -70,12 +71,6 @@ local native_pairs={
 local function exists(name)
   return (data.raw.planet or {})[name]
     or (data.raw["space-location"] or {})[name]
-end
-local function ordered_names(routes)
-  local names={}
-  for name in pairs(routes) do names[#names+1]=name end
-  table.sort(names)
-  return names
 end
 local function is_stellar(id)
   for _,tech in ipairs({"planet-discovery-sunorbit",
@@ -165,7 +160,7 @@ local function preferred_name(a,b)
 end
 local function dedupe(routes,check)
   local seen,removed={},0
-  for _,name in ipairs(ordered_names(routes)) do
+  for _,name in ipairs(Core.sorted_keys(routes)) do
     local route=routes[name]
     if route and type(route.from)=="string"
       and type(route.to)=="string" then
@@ -305,7 +300,7 @@ function M.data_final_fixes()
       curated_external[spec[1]]=true
     end
   end
-  for _,name in ipairs(ordered_names(routes)) do
+  for _,name in ipairs(Core.sorted_keys(routes)) do
     local route=routes[name]
     if route and type(route.from)=="string"
       and type(route.to)=="string" then
@@ -326,7 +321,7 @@ function M.data_final_fixes()
   end
 
   local removed,exceptions=0,0
-  for _,name in ipairs(ordered_names(routes)) do
+  for _,name in ipairs(Core.sorted_keys(routes)) do
     local route=routes[name]
     if route and type(route.from)=="string"
       and type(route.to)=="string" then

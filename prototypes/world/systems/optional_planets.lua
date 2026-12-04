@@ -3,6 +3,7 @@
 -- Rabbasca is optional and off the path to Deep Space. The others are required dependencies; Igrys and Foliax are
 -- on that path through regional_research_bridges.lua (their discovery gates Vibrant and Vespera) unless interdependence is off.
 local optional_planets = {}
+local Graph = require("__razi_lib__/lib/technology_graph")
 local asteroid_profiles = require("prototypes.world.asteroids.asteroid_profiles")
 local route_icons = require("prototypes.world.routes.route_icons")
 
@@ -42,21 +43,6 @@ local function pair_key(a, b)
 	return a .. "|" .. b
 end
 
-local function has_prerequisite(tech_name, desired, visited)
-	if tech_name == desired then return true end
-	visited = visited or {}
-	if visited[tech_name] then return false end
-	visited[tech_name] = true
-	local tech = data.raw.technology and data.raw.technology[tech_name]
-	if not tech then return false end
-	for _, prerequisite in ipairs(tech.prerequisites or {}) do
-		if has_prerequisite(prerequisite, desired, visited) then
-			return true
-		end
-	end
-	return false
-end
-
 local function gate_discovery(location_name, host_gate)
 	local technology = data.raw.technology or {}
 	if not technology[host_gate] then return end
@@ -68,8 +54,8 @@ local function gate_discovery(location_name, host_gate)
 			if effect.type == "unlock-space-location" and
 				effect.space_location == location_name then
 				-- Guard against accidentally introducing a prerequisite cycle.
-				if not has_prerequisite(host_gate, tech_name) and
-					not has_prerequisite(tech_name, host_gate) then
+				if not Graph.reaches(technology, host_gate, tech_name) and
+					not Graph.reaches(technology, tech_name, host_gate) then
 					tech.prerequisites = tech.prerequisites or {}
 					tech.prerequisites[#tech.prerequisites + 1] = host_gate
 				end

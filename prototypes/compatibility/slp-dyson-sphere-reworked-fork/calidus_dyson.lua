@@ -3,6 +3,7 @@
 -- access to private third-party storage, and no scripted power generation.
 -- The K2 rebalance owns its Plasma tech-card conversion.
 local M={}
+local Graph=require("__razi_lib__/lib/technology_graph")
 local stages={
  {id="planet-discovery-sunorbit",parents={
    "planet-discovery-vulcanus","planet-discovery-fulgora"}},
@@ -24,22 +25,10 @@ local function active(id)
  local t=tech(id)
  return t and t.hidden~=true and t.enabled~=false
 end
-local function depends(start,ancestor,seen)
- if start==ancestor then return true end
- local t=tech(start)
- if not t then return false end
- seen=seen or {}
- if seen[start] then return false end
- seen[start]=true
- for _,parent in ipairs(t.prerequisites or {}) do
-   if depends(parent,ancestor,seen) then return true end
- end
- return false
-end
 function M.safe_link(target,prerequisite)
  if target==prerequisite or not active(target) or not active(prerequisite)
-   or depends(prerequisite,target) then return false end
- if depends(target,prerequisite) then return true end
+   or Graph.reaches(data.raw.technology,prerequisite,target) then return false end
+ if Graph.reaches(data.raw.technology,target,prerequisite) then return true end
  local t=tech(target)
  t.prerequisites=t.prerequisites or {}
  t.prerequisites[#t.prerequisites+1]=prerequisite

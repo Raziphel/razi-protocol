@@ -15,18 +15,6 @@ local cards={"calidus-tech-card","solaris-tech-card","nyxaris-tech-card",
  "vibrant-tech-card","vespera-tech-card","beetlejuice-tech-card",
  "umbra-tech-card"}
 local function tech(name) return (data.raw.technology or {})[name] end
-local function reachable(start,wanted,visited)
- if start==wanted then return true end
- local node=tech(start)
- if not node then return false end
- visited=visited or {}
- if visited[start] then return false end
- visited[start]=true
- for _,parent in ipairs(node.prerequisites or {}) do
-  if reachable(parent,wanted,visited) then return true end
- end
- return false
-end
 local function pre_edge_science(multi)
  local packs={}
  for _,name in ipairs(cards) do
@@ -148,7 +136,7 @@ function M.data_final_fixes()
    -- whose unlock recipe Razi already moved to Stable Singularity.
    -- Keeping it as a prerequisite can deadlock the earlier gate.
    if parent~="kr-intergalactic-transceiver"
-     and not reachable(parent,"stellar-discovery-solar-system-edge") then
+     and not TechnologyGraph.reaches(data.raw.technology,parent,"stellar-discovery-solar-system-edge") then
     filtered[#filtered+1]=parent
    end
   end
@@ -164,7 +152,7 @@ function M.data_final_fixes()
  -- Check the complete, modified chain before creating the one-way edge.
  -- If another mod moves it behind the edge, preserving the old entry
  -- requirement is preferable to a technology cycle.
- if reachable("razi-intergalactic-transceiver-signal",
+ if TechnologyGraph.reaches(data.raw.technology,"razi-intergalactic-transceiver-signal",
     "stellar-discovery-solar-system-edge") then
   if log then log("Razi: transceiver cannot gate Deep Space; source research already depends on the edge") end
   return

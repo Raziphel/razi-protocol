@@ -1,4 +1,5 @@
 local hidden_prerequisites = {}
+local Graph = require("__razi_lib__/lib/technology_graph")
 
 -- A technology that needs a hidden technology can never be researched. frozeta-nuclear-winter 1.12.7 without Dea Dia
 -- hides the long, fast and bulk heat inserter technologies of heat-inserter and moves their recipes to the heat inserter
@@ -27,18 +28,6 @@ local function unlocked_by(technologies)
 		table.sort(names)
 	end
 	return result
-end
-
--- Whether research of `from` needs `target` somewhere among its prerequisites.
-local function needs(technologies, from, target, seen)
-	if from == target then return true end
-	if seen[from] then return false end
-	seen[from] = true
-	local technology = technologies[from]
-	for _, prerequisite in ipairs(technology and technology.prerequisites or {}) do
-		if needs(technologies, prerequisite, target, seen) then return true end
-	end
-	return false
 end
 
 -- The visible technologies that stand for a hidden one: those that unlock its recipes, else its own prerequisites
@@ -99,7 +88,7 @@ function hidden_prerequisites.data_final_fixes()
 					changed = true
 					local used = {}
 					for _, replacement in ipairs(replacements(technologies, recipe_unlocks, prerequisite, {})) do
-						if not needs(technologies, replacement, name, {}) then
+						if not Graph.reaches(technologies, replacement, name) then
 							keep(replacement)
 							used[#used + 1] = replacement
 						end

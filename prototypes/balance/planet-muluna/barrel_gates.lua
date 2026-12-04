@@ -25,6 +25,7 @@
 -- Runs after razi-resource-loops, which hides technologies left with no effects (recrystallization of Corrundum when the
 -- level is strict); hidden technologies are never chosen, because barrels moved there could not be researched.
 local barrel_gates = {}
+local Core = require("__razi_lib__/lib/core")
 
 function barrel_gates.data_final_fixes()
 	if mods["planet-muluna"] == nil then
@@ -366,23 +367,13 @@ function barrel_gates.data_final_fixes()
 		end
 	end
 
-	local function sorted_keys(set)
-		local keys = {}
-		for key in pairs(set) do
-			table.insert(keys, key)
-		end
-		table.sort(keys)
-
-		return keys
-	end
-
-	for _, fluid_name in ipairs(sorted_keys(moved)) do
+	for _, fluid_name in ipairs(Core.sorted_keys(moved)) do
 		log("razi-protocol: barrels of " .. fluid_name .. " unlocked by: "
-			.. table.concat(sorted_keys(moved[fluid_name]), ", "))
+			.. table.concat(Core.sorted_keys(moved[fluid_name]), ", "))
 	end
 
-	log("razi-protocol: barrel gates: moved the barrels of " .. #sorted_keys(moved)
-		.. " fluids, kept " .. #sorted_keys(kept) .. " (" .. table.concat(sorted_keys(kept), ", ") .. ")")
+	log("razi-protocol: barrel gates: moved the barrels of " .. #Core.sorted_keys(moved)
+		.. " fluids, kept " .. #Core.sorted_keys(kept) .. " (" .. table.concat(Core.sorted_keys(kept), ", ") .. ")")
 end
 
 return barrel_gates
