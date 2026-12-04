@@ -13,6 +13,9 @@ set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
+if [ "${GITHUB_ACTIONS:-}" != true ] && [ "${SANDBOX_HEAVY_HELD+x}" != x ] && [ "${SANDBOX_HEAVY:-}" != off ]; then
+  exec python3 -I "$here/heavy_lock.py" "Load upgrade" -- "$0" "$@"
+fi
 mode=""
 from=""
 factorio_bin=""
