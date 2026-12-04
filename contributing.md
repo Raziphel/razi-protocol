@@ -55,7 +55,7 @@ See [Releases in the README](README.md#releases):
 
 Spaces in a mod name become `_` in the folder name (`prototypes/fixes/flare_stack/` for Flare Stack).
 
-A fix says what is broken and where, with `file:line` of the other mod. If the author did it on purpose, it is a balance decision of this mod: it goes to `balance/`, and its comment says so. A name that replaces a translated one keeps the original as a fallback, so other languages do not fall back to English.
+A fix says what is broken and where, with `file:line` of the other mod. Find it with `python3 tools/mod-src.py grep 'pattern' --mod MOD`; inspect context with `python3 tools/mod-src.py show MOD path`. If the author did it on purpose, it is a balance decision of this mod: it goes to `balance/`, and its comment says so. A name that replaces a translated one keeps the original as a fallback, so other languages do not fall back to English.
 
 Past about 500 lines a file is split by meaning. Moves and splits go in their own commits, without changes to the logic, and a data dump before and after has to be identical.
 
