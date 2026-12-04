@@ -18,6 +18,7 @@ README.md export-ignore
 mod_desc.txt export-ignore
 contributing.md export-ignore
 release-notes.txt export-ignore
+changes/ export-ignore
 # tests and development documents of 3.0
 tests export-ignore
 docs export-ignore
