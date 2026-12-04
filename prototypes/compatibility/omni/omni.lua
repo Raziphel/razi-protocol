@@ -15,6 +15,8 @@ local DISCOVERY_RECIPES = {
 	"lindomanium", "joaonium", "eltonium", "beninium", "omni-seed", "organic-fluid",
 	"berengotengo-juice", "berengotengo-oil", "berengotengo-gas", "berengotengo-pulp",
 	"berengotengo-refined", "berengotengo-refined-processing",
+	-- omni 0.1.9 adds the OMNI tree seed to the discovery; it is made and planted only on OMNI (omni changelog 0.1.9).
+	"tree-seed-omni",
 }
 
 local SYNTHESIS_RECIPES = {

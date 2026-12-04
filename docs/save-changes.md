@@ -33,12 +33,12 @@ a value changed by the player stays in place.
   match the loader and Tenebris copy. A player-selected 90/s speed stays unchanged.
 - Mineral water from sand takes 60 sand per 100 mineral water instead of 50.
 - With Recipe loops set to Closed or Strict, Skewer's Lava cooling recipe takes 500 lava instead of 5. Linox's Stone
-  extraction and Athos's Lava recipe no longer gain productivity. On Strict, Lava cooling no longer accepts quality
-  modules.
+  extraction, Athos's Lava recipe and Lava cooling no longer gain productivity. On Strict, Lava cooling no longer
+  accepts quality modules.
   Existing Skewer stone lines may need more lava to keep running.
 - With Recipe loops set to Closed or Strict, Tenebris's Sulfur crystallization takes 400 acid per sulfur on Closed and
-  750 on Strict. Corrundum's Sulfur combustion and Hydrogen sulfide combustion no longer gain productivity. Existing
-  lines may produce less sulfur.
+  750 on Strict, and gains no productivity. Corrundum's Sulfur combustion and Hydrogen sulfide combustion no longer gain
+  productivity. Existing lines may produce less sulfur.
 - With Recipe loops set to Closed or Strict, Igrys's Magic Glass recycling returns 1.25 stone and no Krastorio 2 glass.
   Existing recycling lines return less material.
 - Recycling items with several recipes now returns ingredients from the item's regular recipe instead of an
@@ -62,7 +62,8 @@ a value changed by the player stays in place.
 - With Recipe loops set to Closed or Strict, Foliax fluorine barrel recipes no longer gain productivity. Existing
   fill and drain lines produce fewer filled barrels and less fluorine.
 - With Recipe loops set to Closed or Strict, Krastorio 2 crushing recipes no longer gain productivity from machine
-  bonuses, productivity modules or research. Existing crushers may produce less.
+  bonuses, productivity modules or research. On Strict, Krastorio 2 sand from stone gains at most +50 % productivity.
+  Existing crushers may produce less.
 - E.A.R.S. electrochemical plants no longer make organic recipes. Existing plants can stop if they were using one.
   E.A.R.S. Ribbonia beacons now have the same distribution effectivity as the balanced original.
 - Nexus 1.4.1 or newer is required. Update Nexus before loading a save; its current Paracelsin compatibility handles the renamed resource keys.

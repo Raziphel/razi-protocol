@@ -3,12 +3,13 @@ package.path="./?.lua;./?/init.lua;"..package.path
 local function check(ok,message) if not ok then error(message,2) end end
 
 local player={valid=true,index=7}
-local calls={sync=0,window=0}
+local calls={sync=0,window=0,full=0}
 package.loaded["scripts.journal.journal"]={
   sync=function(value) check(value==player,"sync received another player")
     calls.sync=calls.sync+1 end,
-  refresh_player_window=function(value) check(value==player,
-    "window refresh received another player") calls.window=calls.window+1 end,
+  refresh_player_window=function(value,full) check(value==player,
+    "window refresh received another player") calls.window=calls.window+1
+    if full then calls.full=calls.full+1 end end,
   on_removed=function() end
 }
 package.loaded["scripts.commands.safe_cheat"]={on_player_removed=function() end}
@@ -32,9 +33,9 @@ local events={on_event=function(_,id,handler) handlers[id]=handler end}
 require("scripts.events.players").register(events)
 
 handlers.joined{player_index=player.index}
-check(calls.sync==1 and calls.window==1,
+check(calls.sync==1 and calls.window==1 and calls.full==0,
   "Joining must synchronize the tracker and refresh an open Journal")
 handlers[defines.events.on_player_changed_force]{player_index=player.index}
-check(calls.sync==2 and calls.window==2,
-  "Changing force must synchronize the tracker and refresh the Journal")
+check(calls.sync==2 and calls.window==2 and calls.full==1,
+  "Changing force must synchronize the tracker and redraw the Journal: rows of the old force may not exist")
 print("Player events: join and force changes refresh the Journal")

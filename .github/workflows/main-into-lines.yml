@@ -17,7 +17,8 @@ permissions:
 jobs:
   main-into-lines:
     name: Merge main into ${{ matrix.branch }}
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Only a Release run of a push to main: a pull request whose head branch is called main also matches branches.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     concurrency:
       group: main-into-${{ matrix.branch }}

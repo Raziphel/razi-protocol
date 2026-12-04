@@ -268,6 +268,12 @@ local empty_reader=has_no_results(
 check(empty_reader,"An empty search must replace the stale reader with no-results text")
 check(journal.preferences(1).selected==selected_before_empty,
   "An empty search must preserve the saved selection")
+search_field.text="automation"
+journal.text_changed({player_index=1,element=search_field})
+check(journal.preferences(1).selected==selected_before_empty,
+  "Fixing the search must select the same milestone again")
+check(not has_no_results(root["razi_journal_content"]["razi_journal_reader_host"]),
+  "Fixing the search must replace the no-results text with the milestone")
 journal.preferences(1).query=""
 created={}
 journal.draw(player)

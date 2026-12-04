@@ -131,8 +131,13 @@ check(contents:find("recent = 3600", 1, true), "A completed chapter must include
 check(not contents:find("unfinished", 1, true), "An unfinished chapter must be omitted")
 check(replies[1] and replies[1][1] == "razi-report.saved", "The requesting player must be told the report was saved")
 
+local console = {}
+rawset(_G, "rcon", { print = function(message) console[#console + 1] = message end })
+rawset(_G, "log", function(message) console[#console + 1] = message end)
 report.command({ name = "razi-report", tick = 0, player_index = nil })
 check(#output == 2 and output[2].player_index == 0, "The server console must write the shared report without a player index")
+check(#console == 2 and console[1][1] == "razi-report.saved" and console[2][1] == "razi-report.saved",
+	"The server console must be told through RCON and the log that the report was saved")
 
 if #failures > 0 then
 	error(table.concat(failures, "\n"), 0)

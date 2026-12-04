@@ -55,7 +55,11 @@ local function setup(late,cyclic_part)
   ["promethium-asteroid-chunk"]={enabled=false,results={{type="item",name="promethium-asteroid-chunk"}}},
   -- Recycling returns chunks (Cerys' nuclear scrap) but is no way to make them; sorted before Foliax on purpose.
   ["a-scrap-recycling"]={enabled=false,categories={"recycling"},
-   results={{type="item",name="promethium-asteroid-chunk"}}}
+   results={{type="item",name="promethium-asteroid-chunk"}}},
+  -- Foliax arcane infusion: enabled from the start, takes the part and returns it one quality higher.
+  ["kr-quantum-computer-arcane-infusion-normal"]={enabled=true,hidden=true,categories={"foliax-recycling"},
+   ingredients={{type="item",name="kr-quantum-computer",amount=1}},
+   results={{type="item",name="kr-quantum-computer",amount=1}}}
  }}})
  package.loaded["prototypes.technology.endgame.deep_space_arrival"]=nil
  return techs,require("prototypes.technology.endgame.deep_space_arrival")
@@ -82,6 +86,8 @@ end
 check(not Graph.reaches(techs,"razi-intergalactic-transceiver-signal",
  "post-edge-promethium"),
  "Promethium chunks must use a source available before the system edge")
+check(Graph.reaches(techs,"razi-intergalactic-transceiver-signal","computer-research"),
+ "A recipe that takes the part to make it is no source of a transceiver part")
 check(not Graph.reaches(techs,"razi-intergalactic-transceiver-signal","a-scrap-research"),
  "A recycling recipe is no source of a transceiver part")
 check(Graph.find_cycle(techs)==nil,
