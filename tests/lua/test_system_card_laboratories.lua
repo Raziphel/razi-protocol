@@ -212,4 +212,77 @@ techs = rank_four_case({"pressure-lab"}, {"recycling"}, nil, nil, nil, nil, "pre
 check(has_prerequisite(techs["rank-four-research"], "pressure-lab"),
 	"A recycling recipe that returns the lab does not make the lab available")
 
+-- Hidden recipes that consume and return a lab cannot be sources of that lab.
+local lab_technology = {
+	["pressure-lab-build"] = {
+		type = "technology", name = "pressure-lab-build", prerequisites = {},
+		effects = {{type = "unlock-recipe", recipe = "pressure-lab-build"}}
+	},
+	["rank-four-research"] = {
+		type = "technology", name = "rank-four-research", prerequisites = {},
+		unit = {ingredients = {{"beetlejuice-tech-card", 1}, {"test-science-pack", 1}}}
+	}
+}
+local lab_recipes = {
+	["pressure-lab"] = {
+		type = "recipe", name = "pressure-lab", enabled = true, hidden = true,
+		ingredients = {{type = "item", name = "pressure-lab"}},
+		results = {{type = "item", name = "pressure-lab", amount = 2}}
+	},
+	["pressure-lab-cycle"] = {
+		type = "recipe", name = "pressure-lab-cycle", enabled = true, hidden = true,
+		ingredients = {{type = "item", name = "pressure-lab"}},
+		results = {{type = "item", name = "pressure-lab", amount = 2}}
+	},
+	["pressure-lab-build"] = {
+		type = "recipe", name = "pressure-lab-build", enabled = false,
+		results = {{type = "item", name = "pressure-lab", amount = 1}}
+	}
+}
+rawset(_G, "data", {raw = {
+	lab = { ["pressure-lab"] = {type = "lab", name = "pressure-lab",
+		inputs = {"beetlejuice-tech-card", "test-science-pack"}} },
+	tool = { ["beetlejuice-tech-card"] = {}, ["test-science-pack"] = {} },
+	item = { ["pressure-lab"] = {type = "item", name = "pressure-lab", place_result = "pressure-lab"} },
+	technology = lab_technology,
+	recipe = lab_recipes
+}})
+module.data_final_fixes()
+check(has_prerequisite(lab_technology["rank-four-research"], "pressure-lab-build"),
+	"A lab still needs its real unlock when every enabled source consumes the lab")
+
+-- A single call builds the product index once even when several labs need a recipe scan.
+local recipe_pairs = 0
+local indexed_recipes = {
+	["pressure-lab"] = {type = "recipe", name = "pressure-lab", enabled = false},
+	["kr-singularity-lab"] = {type = "recipe", name = "kr-singularity-lab", enabled = false}
+}
+setmetatable(indexed_recipes, {
+	__pairs = function(recipes)
+		recipe_pairs = recipe_pairs + 1
+		return next, recipes, nil
+	end
+})
+rawset(_G, "data", {raw = {
+	lab = {
+		["pressure-lab"] = {type = "lab", name = "pressure-lab",
+			inputs = {"beetlejuice-tech-card", "test-science-pack"}},
+		["kr-singularity-lab"] = {type = "lab", name = "kr-singularity-lab",
+			inputs = {"beetlejuice-tech-card", "test-science-pack"}}
+	},
+	tool = { ["beetlejuice-tech-card"] = {}, ["test-science-pack"] = {} },
+	technology = {
+		["pressure-lab-research"] = {type = "technology", name = "pressure-lab-research", prerequisites = {},
+			effects = {{type = "unlock-recipe", recipe = "pressure-lab"}}},
+		["singularity-lab-research"] = {type = "technology", name = "singularity-lab-research", prerequisites = {},
+			effects = {{type = "unlock-recipe", recipe = "kr-singularity-lab"}},
+			unit = {ingredients = {{"beetlejuice-tech-card", 1}}}},
+		["rank-four-research"] = {type = "technology", name = "rank-four-research", prerequisites = {},
+			unit = {ingredients = {{"beetlejuice-tech-card", 1}, {"test-science-pack", 1}}}}
+	},
+	recipe = indexed_recipes
+}})
+module.data_final_fixes()
+check(recipe_pairs == 1, "The lab recipe index walks data.raw.recipe once per call")
+
 print("Native labs: tiered system-card inputs, no new entities and no recipe changes passed")

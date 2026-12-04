@@ -368,4 +368,52 @@ for name, expected_packs in pairs(late_discoveries) do
 		name .. " keeps its original prerequisite")
 end
 
+-- Multiple visible recipes for a pack are recorded alongside the unchanged alphabetical choice.
+local hidden_source = technology("hidden-pack-source", {}, {"calidus-tech-card"})
+hidden_source.hidden = true
+build({
+	technology("a-pack-source", {}, {"calidus-tech-card"}),
+	technology("b-pack-source", {}, {"calidus-tech-card"}),
+	hidden_source,
+	technology("gate-user", {}, nil, {"calidus-tech-card"})
+})
+local gate_logs = {}
+for _, message in ipairs(logged) do
+	if message:find("razi-protocol: gate ", 1, true) == 1 then
+		gate_logs[#gate_logs + 1] = message
+	end
+end
+check(#gate_logs == 1
+	and gate_logs[1] == "razi-protocol: gate gate-user pack calidus-tech-card unlockers a-pack-source,b-pack-source; chose a-pack-source",
+	"Multiple visible unlockers are logged for a pack-priced technology")
+
+build({
+	technology("only-pack-source", {}, {"calidus-tech-card"}),
+	technology("single-gate-user", {}, nil, {"calidus-tech-card"})
+})
+gate_logs = {}
+for _, message in ipairs(logged) do
+	if message:find("razi-protocol: gate ", 1, true) == 1 then
+		gate_logs[#gate_logs + 1] = message
+	end
+end
+check(#gate_logs == 0, "A single visible unlocker produces no selection log")
+
+build({
+	technology("a-science-source", {}, {"production-science-pack"}),
+	technology("b-science-source", {}, {"production-science-pack"}),
+	technology("card-user", {}, nil, {"calidus-tech-card"})
+}, {
+	["calidus-tech-card"] = recipe("calidus-tech-card", {"production-science-pack"}, false)
+}, {"production-science-pack"})
+gate_logs = {}
+for _, message in ipairs(logged) do
+	if message:find("razi-protocol: gate ", 1, true) == 1 then
+		gate_logs[#gate_logs + 1] = message
+	end
+end
+check(#gate_logs == 1
+	and gate_logs[1] == "razi-protocol: gate card-user pack production-science-pack unlockers a-science-source,b-science-source; chose a-science-source",
+	"Multiple visible unlockers are logged for a pack in a system-card recipe")
+
 print("test_seven_system_gates: ok")

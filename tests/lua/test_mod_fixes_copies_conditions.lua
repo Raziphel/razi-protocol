@@ -466,6 +466,7 @@ raw["straight-rail"] = {
 	["free-rail"] = {name = "free-rail"},
 	["free-rail-minimal"] = {name = "free-rail-minimal", surface_conditions = {{property = "gravity", min = 0.1}}},
 }
+rawset(_G, "mods", { ["minimalist-rails"] = "2.0.9" })
 variants.data_final_fixes()
 ---@type any
 local recycler = raw["assembling-machine"]["recycler__rigor-module"].surface_conditions

@@ -2,6 +2,7 @@
 -- The final challenge belongs to the post-edge campaign.
 local M={}
 local TechnologyGraph=require("__razi_lib__/lib/technology_graph")
+local RecipeIndex=require("prototypes.industry.cards.recipe_index")
 local function note(message)
  if log then log("razi-protocol: transceiver: "..message) end
 end
@@ -49,32 +50,6 @@ local function ingredient_item(ingredient)
  if kind and kind~="item" then return nil end
  return type(name)=="string" and name or nil
 end
-local function result_item(result)
- if not result then return nil end
- local kind=result.type
- local name=result.name
- if not kind and (result[1]=="item" or result[1]=="fluid") then
-  kind=result[1]
-  name=name or result[2]
- else
-  name=name or result[1]
- end
- if kind and kind~="item" then return nil end
- return type(name)=="string" and name or nil
-end
-local function recipe_produces(recipe,item)
- local function variant_produces(variant)
-  if not variant then return false end
-  if variant.result==item then return true end
-  for _,result in ipairs(variant.results or {}) do
-   if result_item(result)==item then return true end
-  end
-  return false
- end
- return recipe and (variant_produces(recipe)
-  or variant_produces(recipe.normal)
-  or variant_produces(recipe.expensive)) or false
-end
 -- Recycling gives back parts of what was built (Cerys' nuclear scrap recycling returns promethium chunks): it is no
 -- way to make a part before the edge.
 local function is_recycling(recipe)
@@ -86,20 +61,14 @@ local function is_recycling(recipe)
 end
 -- A recipe that takes the part to make it (Foliax arcane infusion raises the quality of the same item, foliax
 -- prototypes/upcycling.lua:36-50, and is enabled from the start) cannot make the first part.
-local function consumes(recipe,item)
- for _,variant in ipairs({recipe,recipe.normal or {},recipe.expensive or {}}) do
-  for _,ingredient in ipairs(variant.ingredients or {}) do
-   if ingredient_item(ingredient)==item then return true end
-  end
- end
- return false
-end
-local function part_recipes(recipes,item)
+local function part_recipes(recipes_by_product,item)
  local names={}
- if recipe_produces(recipes[item],item) and not consumes(recipes[item],item) then names[#names+1]=item end
  local alternatives={}
- for name,recipe in pairs(recipes) do
-  if name~=item and not is_recycling(recipe) and not consumes(recipe,item) and recipe_produces(recipe,item) then
+ for _,entry in ipairs(recipes_by_product[item] or {}) do
+  local name,recipe=entry.name,entry.recipe
+  if name==item then
+   if not RecipeIndex.consumes(recipe,item) then names[#names+1]=item end
+  elseif not is_recycling(recipe) and not RecipeIndex.consumes(recipe,item) then
    alternatives[#alternatives+1]=name
   end
  end
@@ -113,6 +82,7 @@ local function add_transceiver_part_prerequisites(signal_name,edge_name)
  -- K2SO's component list is in Krastorio2-spaced-out/prototypes/recipes/buildings.lua:63.
  local recipe=recipes["kr-intergalactic-transceiver"]
  if not recipe then return end
+ local recipes_by_product=RecipeIndex.build(recipes)
  local unlocks=TechnologyGraph.unlock_index(technologies)
  local parts={}
  for _,ingredient in ipairs(recipe.ingredients or {}) do
@@ -123,7 +93,7 @@ local function add_transceiver_part_prerequisites(signal_name,edge_name)
  for name in pairs(parts) do items[#items+1]=name end
  table.sort(items)
  for _,item in ipairs(items) do
-  local sources=part_recipes(recipes,item)
+  local sources=part_recipes(recipes_by_product,item)
   local linked=false
   -- A part that the signal can already make through any of its recipes needs no new link.
   for _,recipe_name in ipairs(sources) do
