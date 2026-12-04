@@ -283,6 +283,10 @@ run_level() {
     py own_names.py --current "$dir/script-output/razi-load-check/own-names.json" \
       --baseline "$here/own-names.txt" --migrations "$root/migrations" ${own_names_args[@]+"${own_names_args[@]}"} || return 1
   fi
+  if [ "$level" = normal ] && [ "${GITHUB_ACTIONS:-}" = true ] && [ -z "$map_in" ]; then
+    py idle_fixes.py --log "$dir/create.log" --lock "$work/mods.lock" --fixes "$root/prototypes/fixes" \
+      | tee "$dir/idle-fixes.txt"
+  fi
   [ "$funit" -eq 1 ] && { run_funit "$level" || return 1; }
   return 0
 }
