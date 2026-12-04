@@ -2,6 +2,7 @@
 local M = {}
 local journal_data = require("scripts.journal.data")
 local chapter_timing = require("scripts.journal.chapter_timing")
+local command_output = require("scripts.commands.output")
 
 local function sorted_keys(values)
 	local keys = {}
@@ -94,9 +95,7 @@ function M.command(event)
 	end
 	local force = player and player.force or game.forces.player
 	helpers.write_file("razi-report.txt", report_text(force), false, event.player_index or 0)
-	if player then
-		player.print({ "razi-report.saved" })
-	end
+	command_output.print(player, { "razi-report.saved" })
 end
 
 return M
