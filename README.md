@@ -163,7 +163,7 @@ For a hotfix, open a PR into `main` and apply the `hotfix` label before merging.
 
 After a release, [.github/workflows/main-into-dev.yml](.github/workflows/main-into-dev.yml) opens a pull request from `main` into `dev`; merge it with a merge commit.
 
-- The changelog is written for players in [release-notes.txt](release-notes.txt), in the release pull request from `dev` to `main`; the release puts it under the new version, adds the changes of the mod list (mods required, recommended, optional, incompatible or removed since the last release, under their portal titles) and empties the file. An empty file falls back to the commit subjects.
+- Every pull request with a player-visible change adds a fragment under [changes/](changes/README.md); CI builds the release notes from those fragments and adds mod-list changes from `info.json`. `release-notes.txt` is reserved for a release pull request, where non-empty text replaces the generated notes.
 - Commit messages, and pull request titles when squash merging, are [conventional commits](https://www.conventionalcommits.org/). `feat:` is a minor release; `fix:`, `balance:`, `compat:`, `gui:`, `graphics:`, `sound:`, `locale:`, `perf:` and `control:` are patch releases; a breaking change is a major one. `ci:`, `docs:`, `chore:`, `test:` and `refactor:` release nothing.
 - Do not edit the version in `info.json` or the sections of `changelog.txt` by hand, and do not upload zips to the portal: CI does both.
 - Files that stay out of the zip are marked `export-ignore` in [.gitattributes](.gitattributes).
