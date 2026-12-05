@@ -39,35 +39,43 @@ local function product_name(product)
 	return product
 end
 
-local function recipe_produces(recipe, item)
-	if recipe.result == item then
-		return true
-	end
-	for _, product in ipairs(recipe.results or {}) do
-		if product_name(product) == item then
-			return true
-		end
-	end
-	return false
-end
-
-local function science_packs_in_card(card, recipes, science_packs)
+-- The science packs in the recipes of each card: a recipe with the name of the card or one that makes it.
+-- card -> sorted list of packs. One pass over the recipes for all cards: a pass for each card cost about 50 ms in a
+-- pack of 60k recipes.
+local function science_packs_in_cards(cards, recipes, science_packs)
 	local found = {}
-	for name, recipe in pairs(recipes or {}) do
-		if name == card or recipe.name == card or recipe_produces(recipe, card) then
+	for _, card in ipairs(cards) do
+		found[card] = {}
+	end
+	-- A recipe can name the same card more than once; the packs are a set.
+	local function add(card, recipe)
+		local set = card ~= nil and found[card]
+		if set then
 			for _, ingredient in ipairs(recipe.ingredients or {}) do
 				local pack = ingredient.name or ingredient[1]
 				if science_packs[pack] then
-					found[pack] = true
+					set[pack] = true
 				end
 			end
 		end
 	end
-	local packs = {}
-	for pack in pairs(found) do
-		packs[#packs + 1] = pack
+	for name, recipe in pairs(recipes or {}) do
+		add(name, recipe)
+		add(recipe.name, recipe)
+		add(recipe.result, recipe)
+		for _, product in ipairs(recipe.results or {}) do
+			add(product_name(product), recipe)
+		end
 	end
-	table.sort(packs)
+	local packs = {}
+	for _, card in ipairs(cards) do
+		local list = {}
+		for pack in pairs(found[card]) do
+			list[#list + 1] = pack
+		end
+		table.sort(list)
+		packs[card] = list
+	end
 	return packs
 end
 
@@ -305,8 +313,10 @@ function system_gate_links.data_final_fixes()
 
 	-- A system card can itself need research packs. Make those pack recipes available before
 	-- every research that spends the card, while ignoring cards or recipes absent from the mod set.
+	-- The pass changes no recipe up to break_card_cycles, so the packs of every card can be read at once.
+	local card_packs = science_packs_in_cards(system_cards, data.raw.recipe, science_packs)
 	for _, card in ipairs(system_cards) do
-		for _, pack in ipairs(science_packs_in_card(card, data.raw.recipe, science_packs)) do
+		for _, pack in ipairs(card_packs[card]) do
 			local visible = visible_unlockers(technologies, unlock_index, pack)
 			local gates = gates_using_pack(technologies, names, card)
 			local pack_unlocker = visible[1]
