@@ -17,6 +17,7 @@
 #   --difficulty LIST     values of razi-difficulty-preset to load, default "normal nightmare"
 #   --pool DIR            take the mods from the zips in DIR (newest of each), repeatable; no portal, no account
 #   --optional-mods FILE  include optional mods from this list and their dependencies
+#   --extra-own-names FILE also check a second razi-owned name baseline
 #   --ticks N             ticks to run after the new map, default 60
 #   --work DIR            working folder, default .load in the repository
 #   --resolved            <work>/mods.lock was made by the caller (mods.py resolve): do not resolve again
@@ -67,6 +68,7 @@ map_out=""
 map_in=""
 pools=()
 optional_mods=()
+extra_own_names=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --game) game="$2"; shift 2 ;;
@@ -74,6 +76,7 @@ while [ $# -gt 0 ]; do
     --difficulty) levels="$2"; shift 2 ;;
     --pool) pools+=(--pool "$2"); shift 2 ;;
     --optional-mods) optional_mods=(--optional-mods "$2"); shift 2 ;;
+    --extra-own-names) extra_own_names="$2"; shift 2 ;;
     --ticks) ticks="$2"; shift 2 ;;
     --work) work="$2"; shift 2 ;;
     --ref) ref="$2"; shift 2 ;;
@@ -94,6 +97,16 @@ while [ $# -gt 0 ]; do
     *) echo "error: unknown argument $1" >&2; exit 2 ;;
   esac
 done
+if [ -n "$extra_own_names" ] && [ ! -f "$extra_own_names" ]; then
+  echo "error: extra own-name baseline does not exist: $extra_own_names" >&2
+  exit 2
+fi
+own_name_option_args=(--validate-options)
+[ "$update_own_names" -eq 1 ] && own_name_option_args+=(--write)
+if [ -n "$extra_own_names" ] || [ "${#optional_mods[@]}" -gt 0 ]; then
+  own_name_option_args+=(--optional-mods)
+fi
+python3 -I "$here/own_names.py" "${own_name_option_args[@]}" || exit 2
 if [ -n "$ref" ] && [ "$tree" -eq 1 ]; then
   echo "error: --ref and --tree cannot be used together" >&2
   exit 2
@@ -265,6 +278,12 @@ run_level() {
     [ -n "$map_in" ] && check_source=ticks
     check_line=$(grep -h "razi-load-check:" "$dir/$check_source.txt" | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1)
     echo "$check_line"
+    if [ "$check_source" = create ]; then
+      while IFS= read -r gate_line; do
+        echo "::notice::$gate_line"
+      done < <(grep -E 'razi-protocol: gate .* unlockers' "$dir/create.log" \
+        | sed 's/^ *[0-9.]* Script @[^ ]* //')
+    fi
     unused_line=$(grep -h "razi-load-check: unused exceptions " "$dir/$check_source.txt" \
       | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1)
     if [ -n "$unused_line" ]; then
@@ -280,6 +299,7 @@ run_level() {
   if [ "$level" = normal ] && [ "$check_mod" -eq 1 ] && [ -z "$map_in" ] && [ "$check_own_names" -eq 1 ]; then
     own_names_args=()
     [ "$update_own_names" -eq 1 ] && own_names_args=(--write)
+    [ -n "$extra_own_names" ] && own_names_args+=(--extra-baseline "$extra_own_names")
     py own_names.py --current "$dir/script-output/razi-load-check/own-names.json" \
       --baseline "$here/own-names.txt" --migrations "$root/migrations" ${own_names_args[@]+"${own_names_args[@]}"} || return 1
   fi

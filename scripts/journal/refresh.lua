@@ -14,6 +14,7 @@ local L=widgets.L
 local show_player_option=widgets.show_player_option
 local pref=require("scripts.journal.preferences")
 local render_tracker=require("scripts.journal.tracker")
+local search_names=require("scripts.journal.search_names")
 local window=require("scripts.journal.window")
 local draw=window.draw
 local nexus_revision=window.nexus_revision
@@ -45,7 +46,9 @@ function M.refresh_player_window(player,full)
   local frame=player.gui and player.gui.screen
     and player.gui.screen[FRAME]
   if not (frame and frame.valid) then return end
-  if not full and pref(player.index).view=="quests" then update_reader(player)
+  if not full and pref(player.index).view=="quests" then
+    search_names.request(player,defs.quests,defs.quest_title)
+    update_reader(player)
   else draw(player) end
 end
 function M.refresh_open()

@@ -71,7 +71,13 @@ local function has(tech,name)
  return false
 end
 local techs,m=setup()
+local recipe_pairs=0
+setmetatable(data.raw.recipe,{__pairs=function(recipes)
+ recipe_pairs=recipe_pairs+1
+ return next,recipes,nil
+end})
 m.data_final_fixes()
+check(recipe_pairs==1,"Several transceiver parts share one recipe-index pass")
 check(has(techs["stellar-discovery-solar-system-edge"],
   "razi-intergalactic-transceiver-signal"),
   "Activated source transceiver must open Deep Space")

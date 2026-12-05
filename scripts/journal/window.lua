@@ -29,6 +29,13 @@ local navigator=require("scripts.journal.navigator")
 local select_quest=navigator.select_quest
 local render_chapters=navigator.render_chapters
 
+local function render_empty_search(reader,size)
+  local none=reader.add{type="frame",name="razi_journal_reader_empty",
+    style="inside_shallow_frame_with_padding"}
+  none.style.width=size.reader
+  wrap(none,L("nothing-found"),size.reader-40)
+end
+
 -- Dimensions are in Factorio GUI units, after the player's UI scale.
 -- Explicitly budget both columns to prevent the horizontal scroll bars
 -- caused by oversized localized labels and autosizing buttons.
@@ -297,7 +304,8 @@ local function draw(player,focus_search)
     systems.render(body,player,size)
   else
     local selected=select_quest(player.force,p,context,plan)
-    local search=render_chapters(body,player,p,context,size,view,plan)
+    local search,no_search_results=render_chapters(
+      body,player,p,context,size,view,plan)
     local navigation=body["razi_journal_navigation_panel"]
     local on_small_screen=size.single_column
     if navigation then
@@ -312,6 +320,8 @@ local function draw(player,focus_search)
       reader,player,p,context,size,view) then -- luacheck: ignore 542
       -- A full chapter frontispiece replaces the quest reader until a
       -- real quest entry is selected.
+    elseif no_search_results then
+      render_empty_search(reader,size)
     elseif selected then
       render_details(reader,player,selected,p,context,size,view)
     else
@@ -407,4 +417,5 @@ function M.toggle(player)
   if player.gui.screen[FRAME] then close(player) else open(player) end
 end
 
-return {draw=draw,open=open,close=close,nexus_revision=nexus_revision}
+return {draw=draw,open=open,close=close,nexus_revision=nexus_revision,
+  render_empty_search=render_empty_search}

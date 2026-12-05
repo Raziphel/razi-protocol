@@ -40,16 +40,6 @@ local M={}
 function M.for_quest(quest)
   return quest and briefs[quest.id] or nil
 end
-function M.related(quest,by_id)
-  local result={}
-  if not (quest and by_id) then return result end
-  for _,id in ipairs(connections[quest.id] or {}) do
-    local target=by_id[id]
-    if target and target.id~=quest.id then result[#result+1]=target end
-  end
-  return result
-end
-
 -- B.1 planetary field charters are optional OPERATING ADVICE, not
 -- technologies, saved missions, shipment evidence or progression gates.
 -- Both the Journal and the recipe-backed Freight Desk share these keys.
@@ -136,7 +126,6 @@ function M.visible_related(quest,by_id,visible,limit)
   return result
 end
 M.charters=charters
-M.charter_paths=charter_paths
 -- Chapter-level system personalities. Only show a signature on its own
 -- already visible chapter cover; never unveil a sealed destination.
 local stars={
@@ -162,8 +151,6 @@ local charter_projects={
 function M.project_for_quest(quest)
   return quest and charter_projects[quest.id] or nil
 end
-M.charter_projects=charter_projects
-
 M.briefs=briefs
 M.connections=connections
 return M

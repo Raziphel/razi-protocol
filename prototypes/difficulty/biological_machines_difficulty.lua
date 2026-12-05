@@ -82,7 +82,8 @@ function M.apply(raw,startup,enabled)
  if not profile or not enabled["biological-machines-planet-balack"] then
   return changed
  end
- local speed=ratio(startup,"bm-cube-speed",profile["bm-cube-speed"])
+ local speed=M.covers_speed(startup,enabled)
+   and ratio(startup,"bm-cube-speed",profile["bm-cube-speed"]) or nil
  local pollution=ratio(startup,"bm-cube-pollution",
    profile["bm-cube-pollution"])
  -- The bio fabricator and the variants that other mods copy from it (they

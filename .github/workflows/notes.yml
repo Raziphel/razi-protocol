@@ -23,7 +23,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Check changelog fragments
-        uses: GreenTech-Solutions/factorio-mod-tools/notes@v1
+        uses: GreenTech-Solutions/factorio-mod-tools/notes@51d7854c7ba74a7ffe286b9b37047eddec43f8e3 # v1
         with:
           mode: check
 
@@ -41,7 +41,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Preview release notes
-        uses: GreenTech-Solutions/factorio-mod-tools/notes@v1
+        uses: GreenTech-Solutions/factorio-mod-tools/notes@51d7854c7ba74a7ffe286b9b37047eddec43f8e3 # v1
         with:
           mode: preview
           github-token: ${{ github.token }}

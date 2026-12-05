@@ -328,17 +328,20 @@ end
 
 function M.data_final_fixes()
   if not interdependence.enabled() or not (mods and mods["Krastorio2-spaced-out"]) then return end
+  support.reset_caches()
   for _, rule in ipairs(exchanges) do register_exchange(rule) end
 end
 
 -- A K2SO manufacturing alternative that is available from Balanced onwards.
 function M.register_k2so_balanced(rules)
   if not interdependence.enabled() or not (mods and mods["Krastorio2-spaced-out"]) then return end
+  support.reset_caches()
   for _,rule in ipairs(rules or {}) do register_exchange(rule) end
 end
 
 function M.register_additional(rules)
   if not interdependence.enabled() or not (mods and mods["Krastorio2-spaced-out"]) then return end
+  support.reset_caches()
   for _, rule in ipairs(rules or {}) do register_exchange(rule) end
 end
 

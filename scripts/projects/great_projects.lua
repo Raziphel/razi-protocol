@@ -125,9 +125,15 @@ function M.skybridge(force)
     return 3,3,{options={},chosen=chosen,installed=true,
       missing=false,transport_unverified=true}
   end
+  local signed=chosen and chosen.from and chosen.to
+  local delivered=signed and chosen.delivered
   local snapshot=lanes(force)
   if not (snapshot.installed and snapshot.enabled) then
-    return 0,3,{options={},chosen=chosen,missing=true}
+    local paired=signed
+    return (paired and 1 or 0)+(signed and 1 or 0)+
+      (delivered and 1 or 0),3,{options={},chosen=chosen,
+      installed=snapshot.installed==true,missing=not signed,
+      transport_unverified=true}
   end
   local names=native_catapults()
   local options={}
@@ -139,13 +145,11 @@ function M.skybridge(force)
     end
   end
   table.sort(options,function(a,b)return a.id<b.id end)
-  local paired=#options>0
-  local signed=chosen and chosen.from and chosen.to
-  local delivered=signed and chosen.delivered
+  local paired=#options>0 or signed
   return (paired and 1 or 0)+(signed and 1 or 0)+
     (delivered and 1 or 0),3,{
     options=options,chosen=chosen,installed=#names>0,
-    missing=#names==0,transport_unverified=true
+    missing=not signed and #names==0,transport_unverified=true
   }
 end
 local function current_planet(player)
@@ -173,11 +177,19 @@ function M.sign(player,source,target)
     if not accepted then return false end
   end
   local inv=player.get_main_inventory()
-  if not inv or inv.get_item_count("processing-unit")<20
-    or not inv.can_insert{name="razi-skybridge-consignment",count=1}
-    then return false end
-  inv.remove{name="processing-unit",count=20}
-  inv.insert{name="razi-skybridge-consignment",count=1}
+  if not inv or inv.get_item_count("processing-unit")<20 then return false end
+  local removed=inv.remove{name="processing-unit",count=20} or 0
+  if removed<20 then
+    if removed>0 then
+      inv.insert{name="processing-unit",count=removed}
+    end
+    return false
+  end
+  local inserted=inv.insert{name="razi-skybridge-consignment",count=1} or 0
+  if inserted<1 then
+    inv.insert{name="processing-unit",count=removed}
+    return false
+  end
   state.from=source
   state.to=target
   state.delivered=false

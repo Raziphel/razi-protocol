@@ -17,4 +17,28 @@ check(systems.storm().available==false and systems.storm().available==false,
 check(#logged==1 and logged[1]:find("nexus-threat",1,true),
   "a failed source snapshot must be logged once")
 
-print("Journal source remote failure logging passed")
+local calls=0
+rawset(_G,"game",{tick=120})
+rawset(_G,"remote",{
+	interfaces={ ["nexus-threat"]={get_state=true} },
+	call=function()
+		calls=calls+1
+		return {instability=12,shield=50,max_shield=100}
+	end
+})
+systems.storm()
+systems.storm()
+check(calls==1,"Nexus state should be read once during one game tick")
+game.tick=121
+systems.storm()
+check(calls==2,"Nexus state should be refreshed on the next game tick")
+rawset(_G,"game",nil)
+systems.storm()
+systems.storm()
+check(calls==4,"Tests without a game tick must not reuse the cached snapshot")
+rawset(_G,"game",{})
+systems.storm()
+systems.storm()
+check(calls==6,"A game without a tick value must not reuse the cached snapshot")
+
+print("Journal source snapshots cache once per tick and log failures once")

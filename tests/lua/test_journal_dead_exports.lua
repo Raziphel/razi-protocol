@@ -10,3 +10,9 @@ for _,name in ipairs({"chapter_theme","chapter_icon","TOP","TRACKER",
 end
 check(rawget(briefs,"charter_for_site")==nil,
   "Planet briefs still exports unused charter_for_site")
+check(rawget(briefs,"related")==nil,
+  "Planet briefs still exports unused related")
+check(rawget(briefs,"charter_paths")==nil,
+  "Planet briefs still exports unused charter_paths")
+check(rawget(briefs,"charter_projects")==nil,
+  "Planet briefs still exports unused charter_projects")

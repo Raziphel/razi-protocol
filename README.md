@@ -169,7 +169,7 @@ After a release, [.github/workflows/main-into-lines.yml](.github/workflows/main-
 - Commit messages, and pull request titles when squash merging, are [conventional commits](https://www.conventionalcommits.org/). `feat:` is a minor release; `fix:`, `balance:`, `compat:`, `gui:`, `graphics:`, `sound:`, `locale:`, `perf:` and `control:` are patch releases; a breaking change is a major one. `ci:`, `docs:`, `chore:`, `test:` and `refactor:` release nothing.
 - Do not edit the version in `info.json` or the sections of `changelog.txt` by hand, and do not upload zips to the portal: CI does both.
 - Files that stay out of the zip are marked `export-ignore` in [.gitattributes](.gitattributes).
-- The portal page (title, summary, description, tags) comes from [tools/portal/](tools/portal/): edit it there and run `gh workflow run portal.yml`.
+- The portal page (title, summary, description, tags) comes from [tools/portal/](tools/portal/): edit it there and run `gh workflow run portal.yml`, or let the Release workflow update it after a release.
 
 How to work on the mod: [contributing.md](contributing.md).
 

@@ -153,7 +153,8 @@ function recycling_sources.data_final_fixes()
 	for recipe_name, recipe in pairs(recipes) do
 		local item_name = sole_item(recipe)
 
-		if item_name and item_name ~= recipe_name and recipe.auto_recycle ~= false then
+		-- Krastorio 2 balances Rabbasca's explosives recycler only on Closed and Strict loops.
+		if item_name and item_name ~= "explosives" and item_name ~= recipe_name and recipe.auto_recycle ~= false then
 			sources[item_name] = sources[item_name] or {}
 			table.insert(sources[item_name], recipe_name)
 		end

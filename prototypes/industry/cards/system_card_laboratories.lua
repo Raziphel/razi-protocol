@@ -1,6 +1,7 @@
 -- Tier the system cards across the EXISTING laboratories of other mods.
 -- This module defines no entities, items, recipes or labs and does not touch lab recipes.
 local TechnologyGraph = require("__razi_lib__/lib/technology_graph")
+local RecipeIndex = require("prototypes.industry.cards.recipe_index")
 
 local M = {}
 
@@ -147,22 +148,6 @@ local function restore_science()
 	end
 end
 
-local function recipe_results_item(recipe, item_names)
-	local function has_item(result)
-		local name = type(result) == "table" and (result.name or result[1]) or result
-		return item_names[name] == true
-	end
-	local function has_results(prototype)
-		if has_item(prototype.result) then return true end
-		for _, result in ipairs(prototype.results or {}) do
-			if has_item(result) then return true end
-		end
-		return false
-	end
-	if has_results(recipe) then return true end
-	return has_results(recipe.normal or {}) or has_results(recipe.expensive or {})
-end
-
 -- Recycling returns the lab, it does not make one: a recycling recipe is no way to get the lab.
 local function is_recycling(recipe)
 	if recipe.category == "recycling" then return true end
@@ -172,7 +157,7 @@ local function is_recycling(recipe)
 	return false
 end
 
-local function lab_recipes(lab_name)
+local function lab_recipes(lab_name, recipes_by_product)
 	local recipes, found, names = data.raw.recipe or {}, {}, {}
 	local function add_recipe(name)
 		if recipes[name] and not found[name] then
@@ -180,16 +165,29 @@ local function lab_recipes(lab_name)
 			names[#names + 1] = name
 		end
 	end
-	if recipes[lab_name] and not is_recycling(recipes[lab_name]) then add_recipe(lab_name) end
-
 	local item_names = {}
 	for _, item_type in ipairs({"item", "item-with-entity-data"}) do
 		for name, item in pairs(data.raw[item_type] or {}) do
 			if item.place_result == lab_name then item_names[name] = true end
 		end
 	end
-	for name, recipe in pairs(recipes) do
-		if not is_recycling(recipe) and recipe_results_item(recipe, item_names) then add_recipe(name) end
+	local function consumes_lab_item(recipe)
+		if RecipeIndex.consumes(recipe, lab_name) then return true end
+		for item_name in pairs(item_names) do
+			if RecipeIndex.consumes(recipe, item_name) then return true end
+		end
+		return false
+	end
+	if recipes[lab_name] and not is_recycling(recipes[lab_name])
+		and not consumes_lab_item(recipes[lab_name]) then
+		add_recipe(lab_name)
+	end
+	for item_name in pairs(item_names) do
+		for _, entry in ipairs(recipes_by_product[item_name] or {}) do
+			if not is_recycling(entry.recipe) and not RecipeIndex.consumes(entry.recipe, item_name) then
+				add_recipe(entry.name)
+			end
+		end
 	end
 	table.sort(names, function(a, b)
 		if a == b then return false end
@@ -210,6 +208,7 @@ end
 -- Prefer the Pressure laboratory, then K2's singularity lab when both can run the research.
 local function require_accessible_card_lab()
 	local technologies, labs = data.raw.technology or {}, data.raw.lab or {}
+	local recipes_by_product = RecipeIndex.build(data.raw.recipe or {})
 	local unlocks = TechnologyGraph.unlock_index(technologies)
 	local rank_priority = {}
 	for index, name in ipairs(research_lab_priority) do rank_priority[name] = index end
@@ -225,7 +224,9 @@ local function require_accessible_card_lab()
 
 	local recipes_by_lab, unlockers_by_lab, available_by_lab = {}, {}, {}
 	local function lab_access(lab_name)
-		if not recipes_by_lab[lab_name] then recipes_by_lab[lab_name] = lab_recipes(lab_name) end
+		if not recipes_by_lab[lab_name] then
+			recipes_by_lab[lab_name] = lab_recipes(lab_name, recipes_by_product)
+		end
 		if available_by_lab[lab_name] == nil then
 			available_by_lab[lab_name] = false
 			for _, recipe_name in ipairs(recipes_by_lab[lab_name]) do

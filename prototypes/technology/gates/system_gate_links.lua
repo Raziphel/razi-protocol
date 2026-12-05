@@ -90,6 +90,40 @@ local function science_packs_in_research(technologies, tools)
 	return found
 end
 
+local function visible_unlockers(technologies, unlock_index, recipe)
+	local names = {}
+	for _, name in ipairs(unlock_index[recipe] or {}) do
+		local technology = technologies[name]
+		if technology and technology.enabled ~= false and not technology.hidden then
+			names[#names + 1] = name
+		end
+	end
+	return names
+end
+
+local function gates_using_pack(technologies, names, pack)
+	local gates = {}
+	for _, name in ipairs(names) do
+		local technology = technologies[name]
+		local ingredients = technology.enabled ~= false and technology.unit and technology.unit.ingredients
+		for _, ingredient in ipairs(ingredients or {}) do
+			if (ingredient[1] or ingredient.name) == pack then
+				gates[#gates + 1] = name
+				break
+			end
+		end
+	end
+	return gates
+end
+
+local function log_unlock_choice(gates, pack, unlockers, chosen)
+	if #unlockers <= 1 or not chosen then return end
+	local joined = table.concat(unlockers, ",")
+	for _, gate in ipairs(gates) do
+		log("razi-protocol: gate " .. gate .. " pack " .. pack .. " unlockers " .. joined .. "; chose " .. chosen)
+	end
+end
+
 -- A card keeps at least this many ingredients: with fewer, the cycle breaker would turn the card into its
 -- one-pack fallback (lab_cards.lua), and a cycle that cannot be broken without that is reported instead.
 local min_card_ingredients = 2
@@ -243,7 +277,10 @@ function system_gate_links.data_final_fixes()
 
 	for _, pack in ipairs(priced_packs) do
 		local unlockers = unlock_index[pack]
+		local visible = visible_unlockers(technologies, unlock_index, pack)
+		local gates = gates_using_pack(technologies, names, pack)
 		local first = TechnologyGraph.first_unlock(technologies, pack, true)
+		log_unlock_choice(gates, pack, visible, first)
 		for _, name in ipairs(unlockers and first and names or {}) do
 			local technology = technologies[name]
 			local ingredients = technology.enabled ~= false and technology.unit and technology.unit.ingredients
@@ -268,7 +305,10 @@ function system_gate_links.data_final_fixes()
 	-- every research that spends the card, while ignoring cards or recipes absent from the mod set.
 	for _, card in ipairs(system_cards) do
 		for _, pack in ipairs(science_packs_in_card(card, data.raw.recipe, science_packs)) do
+			local visible = visible_unlockers(technologies, unlock_index, pack)
+			local gates = gates_using_pack(technologies, names, card)
 			local pack_unlocker = TechnologyGraph.first_unlock(technologies, pack, true)
+			log_unlock_choice(gates, pack, visible, pack_unlocker)
 			if pack_unlocker then
 				for _, name in ipairs(names) do
 					local technology = technologies[name]

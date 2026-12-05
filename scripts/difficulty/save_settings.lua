@@ -1,9 +1,11 @@
 local M = {}
 
--- short_spoilage.lua compensates prototypes for the map modifier, while a save keeps its own value. The original ESI
--- changed the research price multiplier while researching; the fork resets it to 1 on its first configuration change
--- from 1.1.0 onward (exotic-space-industries-razi/control.lua:276-283). Saves reset before this fix stay untouched:
--- that reset cannot be distinguished from a player's choice.
+-- short_spoilage.lua compensates prototypes for the map modifier. Old saves without Razi's marker and with the default
+-- modifier of 1 take the selected value; another value may be the player's choice. Razi 3.4.0-3.6.1 wrote the
+-- selected modifier unconditionally, so those saves already have an implicit ownership marker.
+-- The original ESI changed the research price multiplier while researching; the fork resets it to 1 on its first
+-- configuration change from 1.1.0 onward (exotic-space-industries-razi/control.lua:276-283). Saves reset before this
+-- fix stay untouched: that reset cannot be distinguished from a player's choice.
 local function version_parts(version)
 	if type(version) ~= "string" then
 		return nil
@@ -31,6 +33,13 @@ local function version_less_than(version, target)
 		return minor < target_minor
 	end
 	return patch < target_patch
+end
+
+local function last_razi_version_wrote_spoil_modifier(event)
+	local changes = event and event.mod_changes
+	local razi = changes and changes["razi-protocol"]
+	local old_version = razi and razi.old_version
+	return type(old_version) == "string" and not version_less_than(old_version, "3.4.0")
 end
 
 -- The fork resets the price only in a save that has the old scaling state: the fork was older than 1.1.0, or it takes
@@ -68,8 +77,30 @@ function M.on_configuration_changed(event)
 	local last_configured = storage and storage.razi_spoil_time_modifier_last_configured
 	local spoil_time_modifier_changed = type(last_configured) ~= "number"
 		or last_configured ~= spoil_time_modifier
-	-- Older saves have no ownership marker. Their saved value may be a player
-	-- choice, so do not infer that Razi wrote it from the number alone.
+	local has_no_spoil_marker = applied == nil and last_configured == nil
+	local initial_spoil_time_modifier = saved_difficulty.spoil_time_modifier
+	if has_no_spoil_marker and storage and type(initial_spoil_time_modifier) == "number" then
+		if last_razi_version_wrote_spoil_modifier(event) then
+			-- Razi 3.4.0-3.6.1 always wrote the selected level into the save.
+			applied = initial_spoil_time_modifier
+			storage.razi_spoil_time_modifier_applied = applied
+		elseif initial_spoil_time_modifier == 1 then
+			if spoil_time_modifier ~= 1 then
+				saved_difficulty.spoil_time_modifier = spoil_time_modifier
+				storage.razi_spoil_time_modifier_applied = spoil_time_modifier
+				storage.razi_spoil_time_modifier_last_configured = spoil_time_modifier
+				log("razi-protocol: spoil time modifier 1 -> " .. tostring(spoil_time_modifier)
+					.. " (save without Razi marker)")
+				game.print({ "razi-difficulty.spoil-time-set", spoil_time_modifier })
+				applied = spoil_time_modifier
+			else
+				-- Record the legacy default too, so a later level change can follow it.
+				storage.razi_spoil_time_modifier_applied = 1
+				applied = 1
+			end
+		end
+	end
+	-- A save with a marker follows a new setting only while its current value is still the one Razi applied.
 	if type(applied) == "number"
 		and saved_difficulty.spoil_time_modifier == applied
 		and applied ~= spoil_time_modifier then

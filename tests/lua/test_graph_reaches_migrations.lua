@@ -26,6 +26,10 @@ local migrated={
   "prototypes/technology/gates/campaign_weave.lua",
   "prototypes/technology/gates/regional_research_bridges.lua",
   "prototypes/compatibility/248k-Redux/chapter_gates.lua",
+  "prototypes/compatibility/slp-dyson-sphere-reworked-fork/calidus_dyson.lua",
+  "prototypes/technology/endgame/deep_space_arrival.lua",
+  "prototypes/world/systems/optional_planets.lua",
+  "prototypes/fixes/common/hidden_prerequisites.lua",
   "prototypes/industry/cards/deep_space_nexus_gate.lua",
   "prototypes/world/systems/community_expansions.lua",
   "prototypes/world/systems/abacayba_integration.lua",
@@ -42,8 +46,10 @@ for _,path in ipairs(migrated) do
   local file=assert(io.open(path,"r"))
   local source=file:read("*a")
   file:close()
-  check(source:find("Graph%.reaches%s*%("),path.." must use Graph.reaches")
-  for _,helper in ipairs({"reaches","depends_on","ancestor"}) do
+  check(source:find("Graph%.reaches%s*%(") or source:find("Graph%.add_prerequisite%s*%("),
+    path.." must use the shared technology graph")
+  for _,helper in ipairs({"reaches","depends_on","ancestor","add_gate",
+    "add_prerequisite","depends","reachable","has_prerequisite","needs"}) do
     check(not source:find("local function "..helper.."(",1,true),
       path.." still defines a local "..helper.." traversal")
     check(not source:find("if "..helper.."(",1,true),

@@ -43,11 +43,16 @@ local function depends_on(start,sought)
   return Graph.reaches(technologies(),start,sought)
 end
 
--- Building an index once beats rescanning every technology for every
--- native recipe and imported supplier (especially with dozens of planets).
--- Only Razi exchange techs are created after this first lookup, so the
--- original source-mod unlocks are already stable by this final-fixes pass.
+-- Build the index once per exchange pass: later passes may see edits to the
+-- technology graph made by earlier passes.
 local indexed_technologies, unlockers_by_recipe
+local ancestor_size={}
+
+local function reset_caches()
+  indexed_technologies=nil
+  unlockers_by_recipe=nil
+  ancestor_size={}
+end
 
 local function native_unlockers()
   local techs = technologies()
@@ -63,7 +68,6 @@ end
 -- order in the modded technology index is NOT progression order (the former
 -- selected Outer Frontier Mastery-gated gold refining in one modpack).
 -- Prefer the earliest legitimate source unlocker in the *actual graph*.
-local ancestor_size={}
 local function ancestor_count(name)
   if ancestor_size[name] then return ancestor_size[name] end
   local seen={}
@@ -337,6 +341,7 @@ local function safe_template(base, output)
 end
 
 return {
+  reset_caches = reset_caches,
   raw = raw,
   deepcopy = deepcopy,
   name_of = name_of,

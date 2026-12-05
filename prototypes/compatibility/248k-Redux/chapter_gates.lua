@@ -88,34 +88,6 @@ local function only_in_lab(ingredients, lab_name)
 	return true
 end
 
-local function add_gate(technology_name, gate_name)
-	local technology = technologies()[technology_name]
-	local gate = technologies()[gate_name]
-	if not (technology and gate) or technology_name == gate_name
-		or Graph.reaches(technologies(), gate_name, technology_name)
-		or Graph.reaches(technologies(), technology_name, gate_name) then
-		return false
-	end
-
-	technology.prerequisites = technology.prerequisites or {}
-	technology.prerequisites[#technology.prerequisites + 1] = gate_name
-	return true
-end
-
-local function add_prerequisite(technology_name, prerequisite_name)
-	local technology = technologies()[technology_name]
-	local prerequisite = technologies()[prerequisite_name]
-	if not (technology and prerequisite)
-		or Graph.reaches(technologies(), technology_name, prerequisite_name)
-		or Graph.reaches(technologies(), prerequisite_name, technology_name) then
-		return false
-	end
-
-	technology.prerequisites = technology.prerequisites or {}
-	technology.prerequisites[#technology.prerequisites + 1] = prerequisite_name
-	return true
-end
-
 local function note(message)
 	if log then
 		log("razi-protocol: 248k: " .. message)
@@ -162,7 +134,7 @@ local function process_stage(stage)
 			end
 
 			if not has_stage_prerequisite(technology, stage.prefix)
-				and add_gate(name, stage.gate) then
+				and Graph.add_prerequisite(techs, name, stage.gate) then
 				new_gates[#new_gates + 1] = name
 			end
 		end
@@ -179,7 +151,7 @@ function M.data_final_fixes()
 	end
 
 	-- The sixth fission module tier needs compact fusion data (248k-Redux/prototypes/248k_techs.lua:1692,3174).
-	if add_prerequisite("fi_modules_6_tech", "gr_compact_fusion_tech") then
+	if Graph.add_prerequisite(technologies(), "fi_modules_6_tech", "gr_compact_fusion_tech") then
 		note("fi_modules_6_tech follows gr_compact_fusion_tech")
 	end
 

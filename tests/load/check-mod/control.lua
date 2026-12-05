@@ -130,6 +130,9 @@ local function write_own_names()
 	add_owned("technology", prototypes.technology)
 	add_owned("entity", prototypes.entity)
 	add_owned("space-location", prototypes.space_location)
+	add_owned("asteroid-chunk", prototypes.asteroid_chunk)
+	add_owned("custom-input", prototypes.custom_input)
+	add_owned("fuel-category", prototypes.fuel_category)
 	for _, setting in pairs(prototypes.mod_setting or {}) do
 		if setting.mod == "razi-protocol" then
 			names[#names + 1] = "mod-setting/" .. setting.name

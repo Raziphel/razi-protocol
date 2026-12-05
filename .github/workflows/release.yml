@@ -28,7 +28,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check the mod
-        uses: GreenTech-Solutions/factorio-mod-tools@v1
+        uses: GreenTech-Solutions/factorio-mod-tools@51d7854c7ba74a7ffe286b9b37047eddec43f8e3 # v1
       - name: Select required RaziLib version
         id: razilib
         run: echo "ref=$(python3 -I tests/load/razi_lib_version.py ref info.json)" >> "$GITHUB_OUTPUT"
@@ -142,7 +142,25 @@ jobs:
         with:
           fetch-depth: 0
       - name: Release
-        uses: GreenTech-Solutions/factorio-mod-tools/release@v1
+        uses: GreenTech-Solutions/factorio-mod-tools/release@51d7854c7ba74a7ffe286b9b37047eddec43f8e3 # v1
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           factorio-token: ${{ secrets.FACTORIO_TOKEN }}
+      - name: Update portal details after a release
+        continue-on-error: true
+        env:
+          FACTORIO_TOKEN: ${{ secrets.FACTORIO_TOKEN }}
+        run: |
+          if ! git fetch --tags; then
+            echo "::warning title=Portal update failed::Could not fetch release tags"
+            exit 1
+          fi
+          version_tag="$(git tag --points-at HEAD --list 'v*' | head -n 1)"
+          if [ -z "$version_tag" ]; then
+            echo "No release tag on HEAD; skipping portal update"
+            exit 0
+          fi
+          if ! tools/portal/details.sh --if-changed; then
+            echo "::warning title=Portal update failed::Could not update portal details for $version_tag"
+            exit 1
+          fi
