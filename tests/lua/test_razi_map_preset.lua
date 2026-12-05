@@ -335,4 +335,31 @@ for _,lang in ipairs({"en","ru"}) do
   check(#line<700,lang.." map preset text too long: "..line:sub(1,40))
  end
 end
+-- Start area: a default preset holds no settings and no prototype has a start
+-- area, so the selected level's start area goes to mod-data for the runtime
+-- (scripts/world/start_area.lua). Normal and a preset that is not the default
+-- leave it out.
+local function start_area_data()
+ local group=data.raw["mod-data"]
+ local entry=group and group["razi-starting-area"]
+ return entry and entry.data and entry.data.starting_area,entry
+end
+for mode,expected in pairs({easy=2.55,hard=1.15,nightmare=.90}) do
+ local mod=make(mode,true)
+ check(mod.data_final_fixes(),mode.." map presets failed")
+ local value,entry=start_area_data()
+ check(near(value,expected),mode.." start area reaches mod-data: "
+   ..tostring(value))
+ check(entry.type=="mod-data" and entry.name=="razi-starting-area",
+   mode.." start area entry is a mod-data prototype")
+ check(mod.data_final_fixes(),mode.." map presets failed twice")
+ check(near(start_area_data(),expected),mode.." start area applied twice")
+end
+for _,case in ipairs({{"normal",true},{"custom",true},{"hard",false},
+  {"easy",false}}) do
+ local mod=make(case[1],case[2])
+ check(mod.data_final_fixes(),case[1].." map presets failed")
+ check(start_area_data()==nil,case[1].." (default="..tostring(case[2])
+   ..") must not write a start area")
+end
 print("World profiles: Normal unchanged, scaled levels, cap, Curated and Custom passed")

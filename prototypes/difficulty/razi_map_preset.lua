@@ -366,6 +366,23 @@ function M.set_world_defaults(mode)
  -- Every loaded planet, not just Nauvis. Existing map-gen controls only:
  -- don't enable disabled resource slots or modify a planet's noise rules.
  M.scale_planets(mode)
+ M.record_starting_area(mode)
+end
+-- The start area has no prototype field (not on the map settings, not on a
+-- planet), and the default marker may hold no settings. The level's start
+-- area goes to mod-data, and scripts/world/start_area.lua writes it into the
+-- planet surfaces. Normal writes nothing.
+M.STARTING_AREA_DATA="razi-starting-area"
+function M.record_starting_area(mode)
+ local raw=data.raw
+ local value=number(resolve(mode,difficulty).starting_area)
+ if value==nil or value==1 then
+   if raw["mod-data"] then raw["mod-data"][M.STARTING_AREA_DATA]=nil end
+   return
+ end
+ raw["mod-data"]=raw["mod-data"] or {}
+ raw["mod-data"][M.STARTING_AREA_DATA]={type="mod-data",
+   name=M.STARTING_AREA_DATA,data={starting_area=value}}
 end
 -- Opting in to "Select Razi's map preset by default" gives Razi control of
 -- the initial selector even if another mod advertises a default (their

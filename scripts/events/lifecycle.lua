@@ -8,6 +8,7 @@ local returned_technologies = require("scripts.migration.returned_technologies")
 local bztin_separation = require("scripts.compatibility.bztin.separation_recipes")
 local enemy_surfaces = require("scripts.enemies.surfaces")
 local nauvis_resources = require("scripts.world.nauvis_resources")
+local start_area = require("scripts.world.start_area")
 local razi_journal = require("scripts.journal.journal")
 local search_names = require("scripts.journal.search_names")
 local platform_projects = require("scripts.projects.platform_projects")
@@ -42,6 +43,9 @@ end
 
 function lifecycle.register(events)
 	events:on_init(difficulty_save_settings.on_init)
+	-- The start area of the selected level, for Nauvis before its first chunks and for each planet surface made later.
+	events:on_init(start_area.apply)
+	events:on_event(defines.events.on_surface_created, start_area.on_surface_created)
 	events:on_init(prepare_journal_state)
 	events:on_init(entities.check_existing_transceivers)
 	-- Surfaces that exist already get the switched-off nests of their planet for their new chunks.
