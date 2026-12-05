@@ -49,9 +49,7 @@ function M.apply()
 	return changed
 end
 
--- The spawners and worms that the map generator places, and the units of the enemy force on the surface.
-local ENEMY_TYPES = {"unit-spawner", "turret", "unit"}
-
+-- The spawners and worms that the map generator places. An enemy that another mod placed by script stays.
 local function enemy_prototypes()
 	local names = {}
 	local found = prototypes.get_entity_filtered({
@@ -66,7 +64,7 @@ local function enemy_prototypes()
 end
 
 local function place_enemies_again(surface, names)
-	for _, entity in pairs(surface.find_entities_filtered({force = "enemy", type = ENEMY_TYPES})) do
+	for _, entity in pairs(surface.find_entities_filtered({force = "enemy", name = names})) do
 		entity.destroy()
 	end
 	surface.regenerate_entity(names)

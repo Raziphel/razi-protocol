@@ -117,7 +117,7 @@ do
 end
 
 -- on_init: the map is made before on_init, so the enemy bases of the chunks that exist are placed again with the new
--- start area. Units, spawners and worms of the enemy go; other forces and other types stay. A surface that keeps its
+-- start area. The autoplaced spawners and worms of the enemy go; other enemies and other forces stay. A surface that keeps its
 -- start area is not touched.
 do
 	local function entity(name, kind, force)
@@ -127,11 +127,11 @@ do
 	end
 	local function with_enemies(object, entities)
 		rawset(object, "find_entities_filtered", function(filter)
-			check(filter.force == "enemy", "only enemy entities are searched")
+			check(filter.force == "enemy" and filter.type == nil, "only enemy entities are searched, by name")
 			local found = {}
 			for _, e in ipairs(entities) do
-				for _, kind in ipairs(filter.type) do
-					if e.type == kind and e.force.name == "enemy" then found[#found + 1] = e end
+				for _, name in ipairs(filter.name) do
+					if e.name == name and e.force.name == "enemy" then found[#found + 1] = e end
 				end
 			end
 			return found
@@ -143,10 +143,10 @@ do
 	end
 	local spawner = entity("biter-spawner", "unit-spawner", "enemy")
 	local worm = entity("small-worm-turret", "turret", "enemy")
-	local biter = entity("small-biter", "unit", "enemy")
+	local boss = entity("boss-spawner", "unit-spawner", "enemy")
 	local rock = entity("huge-rock", "simple-entity", "neutral")
 	local player_turret = entity("gun-turret", "turret", "player")
-	local nauvis = with_enemies(surface("nauvis", 1, "planet"), {spawner, worm, biter, rock, player_turret})
+	local nauvis = with_enemies(surface("nauvis", 1, "planet"), {spawner, worm, boss, rock, player_turret})
 	local chosen = with_enemies(surface("vulcanus", 2, "planet"), {entity("big-worm-turret", "turret", "enemy")})
 	local start_area = world(2.55, {nauvis, chosen})
 	rawset(_G, "prototypes", {
@@ -159,7 +159,8 @@ do
 	})
 	start_area.on_init()
 	check(near(nauvis.settings.starting_area, 2.55), "on_init writes the start area")
-	check(not spawner.valid and not worm.valid and not biter.valid, "the enemy bases of the old start area go")
+	check(not spawner.valid and not worm.valid, "the enemy bases of the old start area go")
+	check(boss.valid, "an enemy that the map generator does not place stays")
 	check(rock.valid and player_turret.valid, "other forces stay")
 	check(#nauvis.regenerated == 1, "the enemy bases are placed again once")
 	local names = {}
