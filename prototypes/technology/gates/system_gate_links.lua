@@ -267,6 +267,8 @@ function system_gate_links.data_final_fixes()
 
 	-- A pack in the price is useless until its recipe is unlocked: some technology that unlocks
 	-- the recipe must be an ancestor of every technology priced in that pack.
+	-- The index holds for the whole pass: it adds prerequisites only. The first visible unlocker in it is what
+	-- TechnologyGraph.first_unlock returns, without a new index for each pack.
 	local unlock_index = TechnologyGraph.unlock_index(technologies)
 	local science_packs = science_packs_in_research(technologies, data.raw.tool)
 	local names = {}
@@ -279,7 +281,7 @@ function system_gate_links.data_final_fixes()
 		local unlockers = unlock_index[pack]
 		local visible = visible_unlockers(technologies, unlock_index, pack)
 		local gates = gates_using_pack(technologies, names, pack)
-		local first = TechnologyGraph.first_unlock(technologies, pack, true)
+		local first = visible[1]
 		log_unlock_choice(gates, pack, visible, first)
 		for _, name in ipairs(unlockers and first and names or {}) do
 			local technology = technologies[name]
@@ -307,7 +309,7 @@ function system_gate_links.data_final_fixes()
 		for _, pack in ipairs(science_packs_in_card(card, data.raw.recipe, science_packs)) do
 			local visible = visible_unlockers(technologies, unlock_index, pack)
 			local gates = gates_using_pack(technologies, names, card)
-			local pack_unlocker = TechnologyGraph.first_unlock(technologies, pack, true)
+			local pack_unlocker = visible[1]
 			log_unlock_choice(gates, pack, visible, pack_unlocker)
 			if pack_unlocker then
 				for _, name in ipairs(names) do
