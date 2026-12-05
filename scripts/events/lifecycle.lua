@@ -44,7 +44,7 @@ end
 function lifecycle.register(events)
 	events:on_init(difficulty_save_settings.on_init)
 	-- The start area of the selected level, for Nauvis before its first chunks and for each planet surface made later.
-	events:on_init(start_area.apply)
+	events:on_init(start_area.on_init)
 	events:on_event(defines.events.on_surface_created, start_area.on_surface_created)
 	events:on_init(prepare_journal_state)
 	events:on_init(entities.check_existing_transceivers)

@@ -116,12 +116,67 @@ do
 	check(nauvis.writes == 0, "no mod-data writes nothing for a created surface")
 end
 
+-- on_init: the map is made before on_init, so the enemy bases of the chunks that exist are placed again with the new
+-- start area. Units, spawners and worms of the enemy go; other forces and other types stay. A surface that keeps its
+-- start area is not touched.
+do
+	local function entity(name, kind, force)
+		local object = {name = name, type = kind, force = {name = force}, valid = true}
+		function object.destroy() object.valid = false return true end
+		return object
+	end
+	local function with_enemies(object, entities)
+		rawset(object, "find_entities_filtered", function(filter)
+			check(filter.force == "enemy", "only enemy entities are searched")
+			local found = {}
+			for _, e in ipairs(entities) do
+				for _, kind in ipairs(filter.type) do
+					if e.type == kind and e.force.name == "enemy" then found[#found + 1] = e end
+				end
+			end
+			return found
+		end)
+		local regenerated = {}
+		rawset(object, "regenerated", regenerated)
+		rawset(object, "regenerate_entity", function(names) regenerated[#regenerated + 1] = names end)
+		return object
+	end
+	local spawner = entity("biter-spawner", "unit-spawner", "enemy")
+	local worm = entity("small-worm-turret", "turret", "enemy")
+	local biter = entity("small-biter", "unit", "enemy")
+	local rock = entity("huge-rock", "simple-entity", "neutral")
+	local player_turret = entity("gun-turret", "turret", "player")
+	local nauvis = with_enemies(surface("nauvis", 1, "planet"), {spawner, worm, biter, rock, player_turret})
+	local chosen = with_enemies(surface("vulcanus", 2, "planet"), {entity("big-worm-turret", "turret", "enemy")})
+	local start_area = world(2.55, {nauvis, chosen})
+	rawset(_G, "prototypes", {
+		mod_data = prototypes.mod_data,
+		get_entity_filtered = function(filters)
+			check(filters[1].filter == "type" and filters[2].filter == "autoplace" and filters[2].mode == "and",
+				"enemy prototypes are autoplaced spawners and worms")
+			return {["biter-spawner"] = {}, ["small-worm-turret"] = {}, ["medium-worm-turret"] = {}}
+		end
+	})
+	start_area.on_init()
+	check(near(nauvis.settings.starting_area, 2.55), "on_init writes the start area")
+	check(not spawner.valid and not worm.valid and not biter.valid, "the enemy bases of the old start area go")
+	check(rock.valid and player_turret.valid, "other forces stay")
+	check(#nauvis.regenerated == 1, "the enemy bases are placed again once")
+	local names = {}
+	for _, name in ipairs(nauvis.regenerated[1]) do names[name] = true end
+	check(names["biter-spawner"] and names["small-worm-turret"] and names["medium-worm-turret"],
+		"every autoplaced enemy prototype is placed again")
+	check(#chosen.regenerated == 0, "a surface that keeps its start area is not regenerated")
+	start_area.on_surface_created({surface_index = 1})
+	check(#nauvis.regenerated == 1, "a created surface is not regenerated")
+end
+
 -- The lifecycle registers both handlers.
 do
 	local file = assert(io.open("scripts/events/lifecycle.lua", "r"))
 	local source = file:read("*a")
 	file:close()
-	check(source:find("events:on_init(start_area.apply)", 1, true), "on_init applies the start area")
+	check(source:find("events:on_init(start_area.on_init)", 1, true), "on_init applies the start area")
 	check(source:find("events:on_event(defines.events.on_surface_created, start_area.on_surface_created)", 1, true),
 		"on_surface_created applies the start area")
 end
