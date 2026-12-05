@@ -1,3 +1,4 @@
+custom-input/razi-journal-toggle
 entity/nexus-arachnid-queen
 entity/nexus-bosses-builders-relic
 entity/nexus-bosses-direction-finder
@@ -69,6 +70,7 @@ entity/nexus-summon-storm-guardian-charged-3
 entity/nexus-summon-twin-maws
 entity/nexus-summon-watcher
 entity/nexus-watcher
+fuel-category/kr-biomass
 item/beetlejuice-tech-card
 item/calidus-tech-card
 item/deep-space-tech-card
@@ -324,6 +326,7 @@ technology/razi-cards-planet-crucible-kr-advanced-tech-card-productivity-6
 technology/razi-cards-planet-crucible-kr-matter-tech-card-productivity-6
 technology/razi-cards-planet-crucible-kr-singularity-tech-card-productivity-6
 technology/razi-cards-planet-crucible-metallurgic-science-pack-productivity-6
+technology/razi-cards-planet-crucible-military-mk2-science-pack-productivity-6
 technology/razi-cards-planet-crucible-particulate-science-pack-productivity-6
 technology/razi-cards-planet-crucible-planetaris-bioengineering-science-pack-productivity-6
 technology/razi-cards-planet-crucible-planetaris-compression-science-pack-productivity-6
