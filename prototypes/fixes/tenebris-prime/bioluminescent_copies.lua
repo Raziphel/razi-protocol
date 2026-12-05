@@ -152,15 +152,31 @@ local function same_value(left, right)
 	return true
 end
 
--- A hidden item counts as obtainable only when a recipe that is not hidden makes it.
-local function made_by_a_recipe(item_name)
-	for _, recipe in pairs(data.raw.recipe) do
-		if not recipe.hidden then
-			for _, result in pairs(recipe.results or {}) do
-				if result.name == item_name and result.type ~= "fluid" then
-					return true
+-- Item -> the recipes that make it, fluids aside. One pass over the recipes in place of one for each hidden
+-- ingredient, about 50 ms each in a pack of 60k recipes.
+local function item_makers()
+	local makers = {}
+	for name, recipe in pairs(data.raw.recipe) do
+		for _, result in pairs(recipe.results or {}) do
+			if result.name ~= nil and result.type ~= "fluid" then
+				local list = makers[result.name]
+				if not list then
+					list = {}
+					makers[result.name] = list
 				end
+				list[#list + 1] = name
 			end
+		end
+	end
+	return makers
+end
+
+-- A hidden item counts as obtainable only when a recipe that is not hidden makes it. Whether a maker is hidden is
+-- read now: the repairs below hide recipes.
+local function made_by_a_recipe(item_name, makers)
+	for _, name in ipairs(makers[item_name] or {}) do
+		if not data.raw.recipe[name].hidden then
+			return true
 		end
 	end
 
@@ -168,11 +184,12 @@ local function made_by_a_recipe(item_name)
 end
 
 -- The first ingredient item of the recipe that is hidden and that no visible recipe makes, or nil.
-local function unobtainable_ingredient(recipe)
+-- get_makers gives the index of item_makers.
+local function unobtainable_ingredient(recipe, get_makers)
 	for _, ingredient in pairs(recipe.ingredients or {}) do
 		if ingredient.type ~= "fluid" then
 			local item = data.raw.item and data.raw.item[ingredient.name]
-			if item and item.hidden and not made_by_a_recipe(ingredient.name) then
+			if item and item.hidden and not made_by_a_recipe(ingredient.name, get_makers()) then
 				return ingredient.name
 			end
 		end
@@ -206,6 +223,13 @@ function bioluminescent_copies.data_final_fixes()
 	end
 
 	local hidden_recipes = {}
+	-- Made when the first hidden ingredient needs it. The loop below hides recipes and changes no result, and no
+	-- recipe comes or goes, so the index holds for the whole loop.
+	local makers
+	local function get_makers()
+		makers = makers or item_makers()
+		return makers
+	end
 
 	for type_name, entries in pairs(data.raw) do
 		for name, copy in pairs(entries) do
@@ -243,7 +267,7 @@ function bioluminescent_copies.data_final_fixes()
 					hidden_recipes[name] = true
 					log("razi-protocol: " .. type_name .. "/" .. name .. " can no longer be made: its base cannot work on Tenebris")
 				end
-				local missing = bioinfusion and not recipe.hidden and unobtainable_ingredient(recipe)
+				local missing = bioinfusion and not recipe.hidden and unobtainable_ingredient(recipe, get_makers)
 				if missing then
 					recipe.hidden = true
 					recipe.enabled = false
