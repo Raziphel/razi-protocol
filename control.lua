@@ -18,8 +18,6 @@ require("scripts.events.journal").register(events)
 require("scripts.events.convergence").register(events)
 require("scripts.events.platforms").register(events)
 require("scripts.events.forces").register(events)
--- Smart_Inserters with Vehicle Wagon 2: no Smart_Inserters panel on the loading ramp.
-require("scripts.compatibility.Smart_Inserters.vehicle_wagon_ramp").register(events)
 
 require("scripts.events.commands").register()
 
@@ -27,6 +25,9 @@ require("scripts.events.commands").register()
 voidcraft_variants.register()
 -- Advanced Target Priorities offers every asteroid of the game, not only the four of Space Age.
 target_priorities.register()
+
+-- Keep the Smart Inserters loading-ramp handler last among event registrations.
+require("scripts.events.vehicle_wagon_ramp").register(events)
 
 events:install()
 

@@ -1,6 +1,6 @@
 name: Portal details
 
-# Sets the mod portal page from tools/portal/: gh workflow run portal.yml
+# Sets the page after a release; run manually with gh workflow run portal.yml for other edits.
 on:
   workflow_dispatch:
 

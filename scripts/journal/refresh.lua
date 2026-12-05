@@ -9,10 +9,12 @@ local icons=require("scripts.journal.icons")
 local widgets=require("scripts.journal.widgets")
 local FRAME=widgets.FRAME
 local TOP=widgets.TOP
+local TRACKER=widgets.TRACKER
 local L=widgets.L
 local show_player_option=widgets.show_player_option
 local pref=require("scripts.journal.preferences")
 local render_tracker=require("scripts.journal.tracker")
+local search_names=require("scripts.journal.search_names")
 local window=require("scripts.journal.window")
 local draw=window.draw
 local nexus_revision=window.nexus_revision
@@ -38,13 +40,20 @@ end
 function M.sync_all()
   for _,player in pairs(game.connected_players or {}) do M.sync(player) end
 end
+-- full redraws the window: after a force change the quest rows of the old force may not exist in the new one.
+function M.refresh_player_window(player,full)
+  if not (player and player.valid) then return end
+  local frame=player.gui and player.gui.screen
+    and player.gui.screen[FRAME]
+  if not (frame and frame.valid) then return end
+  if not full and pref(player.index).view=="quests" then
+    search_names.request(player,defs.quests,defs.quest_title)
+    update_reader(player)
+  else draw(player) end
+end
 function M.refresh_open()
   for _,player in pairs(game.connected_players or {}) do
-    local frame=player.gui and player.gui.screen and player.gui.screen[FRAME]
-    if frame and frame.valid then
-      if pref(player.index).view=="quests" then update_reader(player)
-      else draw(player) end
-    end
+    M.refresh_player_window(player)
     local p=storage.razi_expedition_journal
       and storage.razi_expedition_journal[player.index]
     if p and p.tracker then render_tracker(player) end
@@ -73,6 +82,23 @@ local function refresh_force(force)
     end
   end
 end
+local function has_live_journal_widget(force)
+  for _,player in pairs(game and game.connected_players or {}) do
+    if player.force==force then
+      local frame=player.gui and player.gui.screen
+        and player.gui.screen[FRAME]
+      local tracker=player.gui and player.gui.left
+        and player.gui.left[TRACKER]
+      local p=storage.razi_expedition_journal
+        and storage.razi_expedition_journal[player.index]
+      if (frame and frame.valid)
+        or (p and p.tracker and tracker and tracker.valid) then
+        return true
+      end
+    end
+  end
+  return false
+end
 -- The cheat command can finish hundreds of Codex technologies in a
 -- single burst. A normal unlock redraws on the next 30-tick maintenance
 -- callback, but a bulk unlock gets one redraw after the events settle.
@@ -95,9 +121,11 @@ end
 function M.on_research(event)
   local research=event and event.research
   local force=research and research.force
-  if not (force and M.research_affects_journal(research)) then return end
+  if not force then return end
+  local affects_journal=M.research_affects_journal(research)
+  if not (affects_journal or has_live_journal_widget(force)) then return end
   local tick=game and game.tick or 0
-  M.record_chapter_completions(force,false,tick)
+  if affects_journal then M.record_chapter_completions(force,false,tick) end
   local pending=storage.razi_journal_pending_forces
   if not pending then
     pending={}
@@ -154,6 +182,7 @@ function M.refresh_research_visible()
   for _,player in pairs(game.connected_players or {}) do
     local p=storage.razi_expedition_journal and
       storage.razi_expedition_journal[player.index]
+    if p and p.tracker then M.refresh_tracker_research(player) end
     if p and p.view=="quests" and p.selected and not p.chapter_cover then
       local frame=player.gui.screen[FRAME]
       local body=frame and frame.valid and frame["razi_journal_content"]

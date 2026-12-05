@@ -201,6 +201,31 @@ recycling_sources.data_final_fixes()
 check(raw.recipe["engine-unit-recycling"].results[1].name == "steel-plate" and #logs == 1,
 	"A casting recipe with the categories list was not found")
 
+-- any other recipe category can take over recycling, and the item recipe may itself be metallurgy
+local chemistry_raw, chemistry_recycler = engine_world()
+chemistry_raw.recipe["pelagos-casting-engine-unit"] = nil
+chemistry_raw.recipe["engine-unit"].category = "metallurgy"
+local function chemistry_source(name)
+	return {
+		type = "recipe", name = name, category = "chemistry", subgroup = "other",
+		ingredients = {{type = "item", name = "nanotubes", amount = 2}},
+		results = {{type = "item", name = "engine-unit", amount = 1}},
+	}
+end
+chemistry_raw.recipe["a-chemistry-engine-unit"] = chemistry_source("a-chemistry-engine-unit")
+chemistry_raw.recipe["z-chemistry-engine-unit"] = chemistry_source("z-chemistry-engine-unit")
+chemistry_recycler.generate_recycling_recipe(chemistry_raw.recipe["a-chemistry-engine-unit"])
+chemistry_recycler.generate_recycling_recipe(chemistry_raw.recipe["z-chemistry-engine-unit"])
+check(chemistry_raw.recipe["engine-unit-recycling"].results[1].name == "nanotubes",
+	"The chemistry source did not overwrite recycling in the setup")
+local chemistry_effects = deepcopy(chemistry_raw.technology.recycling.effects)
+recycling_sources.data_final_fixes()
+check(chemistry_raw.recipe["engine-unit-recycling"].results[1].name == "steel-plate",
+	"A non-metallurgy source or an item recipe in metallurgy was not repaired")
+check(same(chemistry_raw.technology.recycling.effects, chemistry_effects), "The source recipes changed the unlocks")
+check(logged("razi-protocol: engine-unit-recycling rebuilt from recipe engine-unit (was built from "
+	.. "a-chemistry-engine-unit)") == 1 and #logs == 1, "The source recipes were not checked in sorted order")
+
 -- a casting recipe that keeps out of the recycler is no source
 raw = engine_world({auto_recycle = false})
 raw.recipe["engine-unit-recycling"].results = {{type = "item", name = "steel-plate", amount = 1, extra_count_fraction = 0}}
@@ -216,6 +241,56 @@ local effects_hand = deepcopy(raw.technology.recycling.effects)
 recycling_sources.data_final_fixes()
 check(same(raw.recipe, before) and #logs == 0, "A hand-written recycling recipe was rebuilt")
 check(same(raw.technology.recycling.effects, effects_hand), "The unlocks changed with a hand-written recycling recipe")
+
+-- a hand-written recipe stays even when another recipe in a different category exists
+local manual_raw, manual_recycler = engine_world()
+manual_raw.recipe["pelagos-casting-engine-unit"] = nil
+manual_raw.recipe["chemistry-engine-unit"] = chemistry_source("chemistry-engine-unit")
+manual_recycler.generate_recycling_recipe(manual_raw.recipe["chemistry-engine-unit"])
+manual_raw.recipe["engine-unit-recycling"].results = {
+	{type = "item", name = "hand-return", amount = 5, extra_count_fraction = 0},
+}
+local manual_before = deepcopy(manual_raw.recipe)
+local manual_effects = deepcopy(manual_raw.technology.recycling.effects)
+recycling_sources.data_final_fixes()
+check(same(manual_raw.recipe, manual_before) and #logs == 0,
+	"A hand-written recycling recipe with an alternative source was rebuilt")
+check(same(manual_raw.technology.recycling.effects, manual_effects),
+	"The unlocks changed with a hand-written recycling recipe and alternative source")
+
+-- Rabbasca owns the explosives recycling output until the Closed/Strict loop balance pass.
+raw = fresh()
+raw.recipe = {
+	["explosives"] = {
+		type = "recipe", name = "explosives",
+		ingredients = { { type = "item", name = "sulfur", amount = 1 }, { type = "item", name = "coal", amount = 1 } },
+		results = { { type = "item", name = "explosives", amount = 1 } },
+	},
+	["rabbasca-explosives"] = {
+		type = "recipe", name = "rabbasca-explosives",
+		ingredients = { { type = "item", name = "sulfur", amount = 3 }, { type = "item", name = "carbon", amount = 4 } },
+		results = { { type = "item", name = "explosives", amount = 1 } },
+	},
+}
+raw.technology = { recycling = { effects = {} } }
+local explosives_recycler = require("__recycler__.recycling")
+explosives_recycler.generate_recycling_recipe(raw.recipe.explosives)
+explosives_recycler.generate_recycling_recipe(raw.recipe["rabbasca-explosives"])
+local rabbasca_returns = deepcopy(raw.recipe["explosives-recycling"])
+recycling_sources.data_final_fixes()
+check(same(raw.recipe["explosives-recycling"], rabbasca_returns) and #logs == 0,
+	"Rabbasca explosives recycling must be left for the Closed/Strict loop balance pass")
+
+-- a hand-written recipe with the amounts of an alternative but its own probability is not the generated one
+local odds_raw, odds_recycler = engine_world()
+odds_raw.recipe["pelagos-casting-engine-unit"] = nil
+odds_raw.recipe["chemistry-engine-unit"] = chemistry_source("chemistry-engine-unit")
+odds_recycler.generate_recycling_recipe(odds_raw.recipe["chemistry-engine-unit"])
+odds_raw.recipe["engine-unit-recycling"].results[1].probability = 0.5
+local odds_before = deepcopy(odds_raw.recipe)
+recycling_sources.data_final_fixes()
+check(same(odds_raw.recipe, odds_before) and #logs == 0,
+	"A hand-written recycling recipe that differs only by probability was rebuilt")
 
 -- a casting recipe that reverses to the same results as the main recipe is no source: nothing to rebuild
 raw = engine_world()

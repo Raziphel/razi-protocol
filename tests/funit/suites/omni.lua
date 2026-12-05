@@ -7,6 +7,10 @@ local DISCOVERY_RECIPES = {
 	"berengotengo-juice", "berengotengo-oil", "berengotengo-gas", "berengotengo-pulp",
 	"berengotengo-refined", "berengotengo-refined-processing",
 }
+-- omni 0.1.9 adds the OMNI tree seed to the discovery; older omni has no such recipe.
+if prototypes.recipe["tree-seed-omni"] then
+	DISCOVERY_RECIPES[#DISCOVERY_RECIPES + 1] = "tree-seed-omni"
+end
 
 local SYNTHESIS_RECIPES = {
 	"lava-from-mancha", "aquilo-from-vitu", "advanced-coal-synthesis", "omni-solid-fuel",

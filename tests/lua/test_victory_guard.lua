@@ -5,6 +5,8 @@ package.path="./?.lua;./?/init.lua;"..package.path
 local guard=require("scripts.convergence.victory_guard")
 local seen={}
 local state={}
+local failure_logs={}
+rawset(_G,"log",function(message) failure_logs[#failure_logs+1]=message end)
 rawset(_G,"remote",{interfaces={
   ["space_finish_script"]={set_no_victory=true},
   ["kr-intergalactic-transceiver"]={set_is_victory=true,get_is_victory=true},
@@ -24,8 +26,28 @@ assert(guard.enforce()==1,"Already-disabled source APIs should not be reset")
 assert(seen.unrelated==nil,"Do not invoke unrelated source interfaces")
 assert(state["space_finish_script"] and state["kr-intergalactic-transceiver"]==false
   and state["silo_script"],"Missing mandatory opt-out")
+---@type any
+local call=remote.call
+remote.call=function(interface,method,...)
+  if interface=="silo_script" and method=="get_no_victory" then
+    error("source getter failed")
+  end
+  return call(interface,method,...)
+end
+guard.inspect()
+guard.inspect()
+assert(#failure_logs==1 and failure_logs[1]:find("silo_script",1,true),
+  "a failed victory-state read must be logged once")
+remote.call=call
 remote.interfaces["silo_script"]=nil
 assert(guard.enforce()==1,"Missing optional endpoint must be harmless")
 rawset(_G,"remote",nil)
 assert(guard.enforce()==0,"Missing remote API must be harmless")
+local console,logged={},{}
+rawset(_G,"rcon",{print=function(message) console[#console+1]=message end})
+rawset(_G,"log",function(message) logged[#logged+1]=message end)
+rawset(_G,"game",{print=function() error("Server-console audit must not broadcast") end})
+guard.command({})
+assert(#console>0 and #logged==#console,
+  "A server-console victory audit must send every line to RCON and the log")
 print("Only Convergence win: optional remote opt-out safety passed")

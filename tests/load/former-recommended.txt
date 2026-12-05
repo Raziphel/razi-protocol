@@ -3,6 +3,7 @@
 Abacayba_Moon_of_Nauvis
 Aircraft-space-age
 Fulgora_Replicators
+LithiumBattery
 Rocket-Silo-Construction
 Solar-Halo
 VehicleWagon2
@@ -14,6 +15,7 @@ bzsilicon
 bztin
 bztitanium
 bzzirconium
+chemistry-tab
 exotic-space-industries-razi
 frozeta-nuclear-winter
 lignumis

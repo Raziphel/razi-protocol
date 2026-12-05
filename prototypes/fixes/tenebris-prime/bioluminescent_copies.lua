@@ -57,6 +57,7 @@ local KEEP = {
 	["kr-small-roboport"] = true,
 }
 local ITEM_TYPES = { "item", "item-with-entity-data" }
+local BENEFICIAL_NUMBER_FIELDS = { "stack_size_bonus", "max_belt_stack_size" }
 
 -- Tenebris Prime makes a bioluminescent copy of each machine (prototypes/bioluminescent.lua): no energy needed,
 -- pressure exactly 3000, so it works on Tenebris only. The copies are made in its data stage and fall behind the
@@ -180,6 +181,24 @@ local function unobtainable_ingredient(recipe)
 	return nil
 end
 
+local function sync_beneficial_fields(type_name, name, copy, base, base_name)
+	-- Tenebris copies in data stage, before K2 adds the superior inserter stack fields and train equipment grids.
+	-- K2 spaced out 2.0.19 prototypes/updates/base/entities.lua:118-123 adds the inserter fields.
+	for _, property in ipairs(BENEFICIAL_NUMBER_FIELDS) do
+		local base_value = base[property]
+		if type(base_value) == "number" and (copy[property] == nil or copy[property] < base_value) then
+			copy[property] = base_value
+			log("razi-protocol: " .. type_name .. "/" .. name .. " takes " .. property .. " from " .. base_name)
+		end
+	end
+
+	if base.equipment_grid ~= nil and copy.equipment_grid == nil then
+		copy.equipment_grid = type(base.equipment_grid) == "table" and table.deepcopy(base.equipment_grid)
+			or base.equipment_grid
+		log("razi-protocol: " .. type_name .. "/" .. name .. " takes equipment_grid from " .. base_name)
+	end
+end
+
 function bioluminescent_copies.data_final_fixes()
 	local tenebris = data.raw.planet and data.raw.planet.tenebris
 	if not tenebris then
@@ -231,6 +250,9 @@ function bioluminescent_copies.data_final_fixes()
 					hidden_recipes[name] = true
 					log("razi-protocol: " .. type_name .. "/" .. name .. " can no longer be made: its ingredient " .. missing
 						.. " is hidden and no recipe makes it")
+				end
+				if KEEP[base_name] and bioinfusion and recipe and not recipe.hidden then
+					sync_beneficial_fields(type_name, name, copy, base, base_name)
 				end
 			end
 		end

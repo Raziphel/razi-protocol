@@ -25,6 +25,21 @@ function productivity_caps.data_final_fixes()
 		end
 	end
 
+	-- Krastorio 2 sand: cap only the audited stone-crushing recipe (Krastorio2/prototypes/recipes/crushing.lua:100-110).
+	local sand = data.raw.recipe["kr-sand"]
+	local sand_ingredients = sand and sand.ingredients
+	local sand_results = sand and sand.results
+	if sand and sand_ingredients and sand_results and sand.maximum_productivity == nil
+		and sand.allow_productivity == true and #sand_ingredients == 1 and #sand_results == 1
+		and (sand_ingredients[1].type or "item") == "item" and sand_ingredients[1].name == "stone"
+		and sand_ingredients[1].amount == 3
+		and (sand_results[1].type or "item") == "item" and sand_results[1].name == "kr-sand"
+		and sand_results[1].amount == nil and sand_results[1].amount_min == 7 and sand_results[1].amount_max == 8
+		and sand_results[1].extra_count_fraction == nil then
+		sand.maximum_productivity = 0.5
+		log("razi-protocol: kr-sand takes at most +50 % productivity")
+	end
+
 	-- Krastorio 2: 10 uranium ore (8 matter) -> 1 U-235 + 1 U-238 (the U-238 alone is 4.71 matter) with +300 % from
 	-- nuclear-isotope-extraction-productivity gives 2.3 times the matter. 10 U-238 sell for 20 matter, not 47.1.
 	local recipe = data.raw.recipe["kr-uranium-238-to-matter"]

@@ -3,6 +3,7 @@
 package.path="./?.lua;./?/init.lua;"..package.path
 local function check(value,message) if not value then error(message,2) end end
 local plans=require("scripts.journal.objectives")
+local widgets=require("scripts.journal.widgets")
 local required={
   {name="stone",localised_name="Stone science",researched=true},
   {name="steel",localised_name="Steel processing",researched=false},
@@ -61,4 +62,31 @@ check(final.kind=="transmission" and final.finished,
 local world=plans.snapshot({id="sea",world="maraxsis"},native,"active",{})
 check(world.kind=="discovery",
   "World discovery objectives must name research access, not fake travel")
+
+local function trigger_plan(trigger)
+  local technology={name="trigger-tech",localised_name="Trigger technology",
+    researched=false,enabled=true,prerequisites={},prototype={research_trigger=trigger}}
+  return plans.snapshot({id="trigger-quest",tech="trigger-tech"},technology,
+    "active",{})
+end
+local craft=trigger_plan({type="craft-item",item={name="iron-gear-wheel"},count=10})
+local craft_text=plans.caption(craft,craft.rows[#craft.rows],widgets.L)
+check(craft_text[1]=="journal-ui.mission-trigger-craft-item"
+  and craft_text[2]==10 and craft_text[3]=="[item=iron-gear-wheel]",
+  "Craft triggers must show their required count and item icon")
+local mined=trigger_plan({type="mine-entity",entities={"iron-ore"}})
+local mine_text=plans.caption(mined,mined.rows[#mined.rows],widgets.L)
+check(mine_text[1]=="journal-ui.mission-trigger-mine-entity"
+  and mine_text[2]=="[entity=iron-ore]",
+  "Mine triggers must name the mined entity")
+local plain=trigger_plan(nil)
+local plain_text=plans.caption(plain,plain.rows[#plain.rows],widgets.L)
+check(plain_text[1]=="journal-ui.mission-step-research"
+  and plain_text[2]=="Trigger technology",
+  "Technologies without a trigger must keep the existing goal text")
+local unknown=trigger_plan({type="future-trigger"})
+local unknown_text=plans.caption(unknown,unknown.rows[#unknown.rows],widgets.L)
+check(unknown_text[1]=="journal-ui.mission-step-research"
+  and unknown_text[2]=="Trigger technology",
+  "Unknown research triggers must keep the existing goal text")
 print("Mission Plan snapshots, visibility, progress and native sources: OK")

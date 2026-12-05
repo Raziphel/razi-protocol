@@ -25,7 +25,7 @@
 local ENABLED=false
 
 local M={}
-local slots=require("scripts.story.slots")
+local slots=require("lib.story_slots")
 local enabled_flag=false
 local record_list={}
 local dispatch_impl
@@ -83,7 +83,7 @@ function M.on_removed(player_index)
 end
 
 -- The text of one slot, as a localised string, or nil where it is not shown.
--- `kind` and `id` name the slot (scripts/story/slots.lua), `donor_key`
+-- `kind` and `id` name the slot (lib/story_slots.lua), `donor_key`
 -- is the localised string the story shows when the repository text is on.
 -- Extra arguments go to the writer's own text as __1__, __2__.
 --   writer mode: the writer's text, else a stub that names the slot;

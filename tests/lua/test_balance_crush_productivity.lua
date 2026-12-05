@@ -31,8 +31,11 @@ for _, name in ipairs({ "kr-crush-kr-imersite-crystal", "kr-crush-rocket", "kr-c
 end
 check(recipes["kr-crusher"].maximum_productivity == nil and recipes["crush-kr-imersite"].maximum_productivity == nil
 	and recipes["kr-uncrush-all"].maximum_productivity == nil, "Other recipes are left alone")
-check(support.logged("capped at maximum_productivity = 0: 3") == 1 and #support.logs == 1
-	and support.logs[1]:find("^razi%-protocol: "), "One line with the number of recipes that changed")
+check(support.logged("capped at maximum_productivity = 0: 3") == 1
+	and support.logged("kr-crush-kr-imersite-crystal takes no productivity") == 1
+	and support.logged("kr-crush-rocket takes no productivity") == 1
+	and support.logged("kr-crush-capped takes no productivity") == 1 and #support.logs == 4
+	and support.logs[1]:find("^razi%-protocol: "), "A line for each changed recipe and one summary line")
 
 -- A second run finds nothing more to cap.
 support.logs = {}
@@ -45,6 +48,6 @@ check(#support.logs == 1 and support.logged("capped at maximum_productivity = 0:
 
 support.gate(loops, fixture, function(data_raw)
 	return data_raw.recipe["kr-crush-rocket"].maximum_productivity == 0
-end, "strict")
+end)
 
 print("test_balance_crush_productivity: ok")

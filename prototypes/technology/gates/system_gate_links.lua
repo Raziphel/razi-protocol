@@ -1,6 +1,7 @@
 -- Prerequisites that the system gates (technology/seven_system_gates.lua) replace wholesale.
 -- Runs right after them and restores the links the rest of the campaign relies on.
 local TechnologyGraph = require("__razi_lib__/lib/technology_graph")
+local Science = require("__razi_lib__/lib/science")
 
 local system_gate_links = {}
 
@@ -28,6 +29,98 @@ end
 local function add_link(technologies, target, parent, reason)
 	if TechnologyGraph.add_prerequisite(technologies, target, parent) then
 		log("[Razi Protocol/system-gates] " .. target .. " now requires " .. parent .. reason)
+	end
+end
+
+local function product_name(product)
+	if type(product) == "table" then
+		return product.name or product[1]
+	end
+	return product
+end
+
+local function recipe_produces(recipe, item)
+	if recipe.result == item then
+		return true
+	end
+	for _, product in ipairs(recipe.results or {}) do
+		if product_name(product) == item then
+			return true
+		end
+	end
+	return false
+end
+
+local function science_packs_in_card(card, recipes, science_packs)
+	local found = {}
+	for name, recipe in pairs(recipes or {}) do
+		if name == card or recipe.name == card or recipe_produces(recipe, card) then
+			for _, ingredient in ipairs(recipe.ingredients or {}) do
+				local pack = ingredient.name or ingredient[1]
+				if science_packs[pack] then
+					found[pack] = true
+				end
+			end
+		end
+	end
+	local packs = {}
+	for pack in pairs(found) do
+		packs[#packs + 1] = pack
+	end
+	table.sort(packs)
+	return packs
+end
+
+local function science_packs_in_research(technologies, tools)
+	local found = {}
+	for name in pairs(tools or {}) do
+		found[name] = true
+	end
+	-- Krastorio 2 accesses production-science-pack through data.raw.item (prototypes/updates/base/items.lua:280);
+	-- no explicit type change was found in the extracted mod sources.
+	-- Research ingredients distinguish those item packs from ordinary card inputs.
+	for _, technology in pairs(technologies or {}) do
+		for _, ingredient in ipairs(technology.unit and technology.unit.ingredients or {}) do
+			local pack = ingredient.name or ingredient[1]
+			if pack and Science.exists(pack) then
+				found[pack] = true
+			end
+		end
+	end
+	return found
+end
+
+local function visible_unlockers(technologies, unlock_index, recipe)
+	local names = {}
+	for _, name in ipairs(unlock_index[recipe] or {}) do
+		local technology = technologies[name]
+		if technology and technology.enabled ~= false and not technology.hidden then
+			names[#names + 1] = name
+		end
+	end
+	return names
+end
+
+local function gates_using_pack(technologies, names, pack)
+	local gates = {}
+	for _, name in ipairs(names) do
+		local technology = technologies[name]
+		local ingredients = technology.enabled ~= false and technology.unit and technology.unit.ingredients
+		for _, ingredient in ipairs(ingredients or {}) do
+			if (ingredient[1] or ingredient.name) == pack then
+				gates[#gates + 1] = name
+				break
+			end
+		end
+	end
+	return gates
+end
+
+local function log_unlock_choice(gates, pack, unlockers, chosen)
+	if #unlockers <= 1 or not chosen then return end
+	local joined = table.concat(unlockers, ",")
+	for _, gate in ipairs(gates) do
+		log("razi-protocol: gate " .. gate .. " pack " .. pack .. " unlockers " .. joined .. "; chose " .. chosen)
 	end
 end
 
@@ -175,6 +268,7 @@ function system_gate_links.data_final_fixes()
 	-- A pack in the price is useless until its recipe is unlocked: some technology that unlocks
 	-- the recipe must be an ancestor of every technology priced in that pack.
 	local unlock_index = TechnologyGraph.unlock_index(technologies)
+	local science_packs = science_packs_in_research(technologies, data.raw.tool)
 	local names = {}
 	for name in pairs(technologies) do
 		names[#names + 1] = name
@@ -183,7 +277,10 @@ function system_gate_links.data_final_fixes()
 
 	for _, pack in ipairs(priced_packs) do
 		local unlockers = unlock_index[pack]
+		local visible = visible_unlockers(technologies, unlock_index, pack)
+		local gates = gates_using_pack(technologies, names, pack)
 		local first = TechnologyGraph.first_unlock(technologies, pack, true)
+		log_unlock_choice(gates, pack, visible, first)
 		for _, name in ipairs(unlockers and first and names or {}) do
 			local technology = technologies[name]
 			local ingredients = technology.enabled ~= false and technology.unit and technology.unit.ingredients
@@ -198,6 +295,30 @@ function system_gate_links.data_final_fixes()
 					end
 					if not unlocked then
 						add_link(technologies, name, first, ": it unlocks " .. pack)
+					end
+				end
+			end
+		end
+	end
+
+	-- A system card can itself need research packs. Make those pack recipes available before
+	-- every research that spends the card, while ignoring cards or recipes absent from the mod set.
+	for _, card in ipairs(system_cards) do
+		for _, pack in ipairs(science_packs_in_card(card, data.raw.recipe, science_packs)) do
+			local visible = visible_unlockers(technologies, unlock_index, pack)
+			local gates = gates_using_pack(technologies, names, card)
+			local pack_unlocker = TechnologyGraph.first_unlock(technologies, pack, true)
+			log_unlock_choice(gates, pack, visible, pack_unlocker)
+			if pack_unlocker then
+				for _, name in ipairs(names) do
+					local technology = technologies[name]
+					local ingredients = technology.enabled ~= false and technology.unit and technology.unit.ingredients
+					for _, ingredient in ipairs(ingredients or {}) do
+						if (ingredient[1] or ingredient.name) == card then
+							add_link(technologies, name, pack_unlocker,
+								": it unlocks " .. pack .. " for " .. card)
+							break
+						end
 					end
 				end
 			end

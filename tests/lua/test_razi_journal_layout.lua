@@ -5,6 +5,8 @@
 package.path="./?.lua;./?/init.lua;"..package.path
 local function check(ok,message) if not ok then error(message,2) end end
 local journal=require("scripts.journal.journal")
+local render_tracker=require("scripts.journal.tracker")
+local widgets=require("scripts.journal.widgets")
 local defs=require("scripts.journal.data")
 local themes=require("scripts.journal.themes")
 local created={}
@@ -22,6 +24,8 @@ local function gui_style(kind)
   return style
 end
 local function node(spec)
+  ---@type any[]
+  local children={}
   local element={valid=true,type=spec.type,name=spec.name,tags=spec.tags,
     caption=spec.caption,tooltip=spec.tooltip,
     selected_index=spec.selected_index,items=spec.items,
@@ -29,7 +33,7 @@ local function node(spec)
     text=spec.text,
     horizontal_scroll_policy=spec.horizontal_scroll_policy,
     vertical_scroll_policy=spec.vertical_scroll_policy,
-    style=gui_style(spec.type),children={}}
+    style=gui_style(spec.type),children=children}
   created[#created+1]=element
   function element.add(child)
     local item=node(child)
@@ -43,6 +47,7 @@ local function node(spec)
       if child.name then element[child.name]=nil end
     end
   end
+  function element.destroy() element.valid=false end
   function element.scroll_to_element(target)
     check(target.valid,"Cannot scroll to destroyed quest")
     element.scrolled_to=target
@@ -60,7 +65,7 @@ local function node(spec)
     end
   })
 end
-local force={name="player",technologies={}}
+local force={name="player",index=1,technologies={}}
 rawset(_G,"helpers",{is_valid_sprite_path=function() return true end})
 local unique_icons,unique_colors={},{}
 local count=0
@@ -246,6 +251,32 @@ search_field.text="automation"
 journal.text_changed({player_index=1,element=search_field})
 check(journal.preferences(1).query=="automation",
   "Typed search should persist in existing player preferences")
+local selected_before_empty=journal.preferences(1).selected
+search_field.text="no-such-technology"
+journal.text_changed({player_index=1,element=search_field})
+local function has_no_results(parent)
+  if parent.caption and parent.caption[1]=="journal-ui.nothing-found" then
+    return true
+  end
+  for _,child in ipairs(parent.children or {}) do
+    if has_no_results(child) then return true end
+  end
+  return false
+end
+local empty_reader=has_no_results(
+  root["razi_journal_content"]["razi_journal_reader_host"])
+check(empty_reader,"An empty search must replace the stale reader with no-results text")
+check(journal.preferences(1).selected==selected_before_empty,
+  "An empty search must preserve the saved selection")
+journal.draw(player)
+check(has_no_results(root["razi_journal_content"]["razi_journal_reader_host"]),
+  "A full redraw must keep the empty-search reader instead of showing the old quest")
+search_field.text="automation"
+journal.text_changed({player_index=1,element=search_field})
+check(journal.preferences(1).selected==selected_before_empty,
+  "Fixing the search must select the same milestone again")
+check(not has_no_results(root["razi_journal_content"]["razi_journal_reader_host"]),
+  "Fixing the search must replace the no-results text with the milestone")
 journal.preferences(1).query=""
 created={}
 journal.draw(player)
@@ -291,13 +322,37 @@ for _,element in ipairs(live_elements()) do
   end
 end
 check(ready_jump~=nil,"Ready progress should be directly actionable")
-journal.preferences(1).view="projects"
+local ready_preferences=journal.preferences(1)
+local hidden_active
+for _,quest in ipairs(defs.quests) do
+  if quest.id~="first-signal" and journal.state(force,quest)=="active" then
+    hidden_active=quest
+    break
+  end
+end
+check(hidden_active,"Fixture needs an active objective beyond onboarding")
+local original_next_quest=journal.next_quest
+local original_journal_visible=journal.journal_visible
+journal.next_quest=function() return hidden_active end
+journal.journal_visible=function(current_force,quest,context,known_state)
+  if quest==hidden_active then return false end
+  return original_journal_visible(current_force,quest,context,known_state)
+end
+ready_preferences.view="projects"
+ready_preferences.selected="first-signal"
+ready_preferences.chapter_cover=true
 journal.gui_click({player_index=1,element=ready_jump})
-check(journal.preferences(1).view=="quests"
-  and journal.preferences(1).filter=="ready"
-  and journal.preferences(1).selected
-  and journal.state(force,defs.by_id[journal.preferences(1).selected])=="active",
+journal.next_quest=original_next_quest
+journal.journal_visible=original_journal_visible
+check(ready_preferences.view=="quests"
+  and ready_preferences.filter=="ready"
+  and ready_preferences.selected
+  and journal.state(force,defs.by_id[ready_preferences.selected])=="active",
   "Header Ready count must open a real ready quest")
+check(not ready_preferences.chapter_cover,
+  "Header Ready count must close a chapter briefing")
+check(ready_preferences.selected~=hidden_active.id,
+  "Header Ready count must not select an objective hidden from the Journal")
 journal.preferences(1).filter="all"
 journal.preferences(1).selected="alliance-bio-metals"
 journal.preferences(1).chapter="alliances"
@@ -486,4 +541,73 @@ for _,element in ipairs(live_elements()) do
   end
 end
 check(mark_buttons>0,"No quest row or chapter head status button was drawn: the check tests nothing")
+local tracker_preferences=journal.preferences(1)
+tracker_preferences.tracker=true
+tracker_preferences.pinned="first-signal"
+force.technologies.automation.researched=false
+player.gui.left=node{type="flow",name="player-left"}
+render_tracker(player)
+local tracker=player.gui.left[widgets.TRACKER]
+local tracker_percent=tracker
+  and tracker["razi_journal_tracker_research_percent"]
+check(tracker_percent and not tracker_percent.visible,
+  "The tracker must allocate a hidden research label before research starts")
+force.current_research=force.technologies.automation
+force.research_progress=.12
+journal.refresh_research_visible()
+check(tracker_percent.visible and tracker_percent.caption[1]
+  =="journal-ui.mission-research-progress"
+  and tracker_percent.caption[2]=="12",
+  "The tracker must show progress when its goal research starts")
+force.research_progress=.61
+journal.refresh_research_visible()
+check(tracker_percent.caption[2]=="61",
+  "The tracker research percentage must stay current")
+force.current_research=nil
+journal.refresh_research_visible()
+check(not tracker_percent.visible,
+  "The tracker research label must hide when its goal research ends")
+force.technologies.automation.researched=true
+journal.on_research({research={name="automation",force=force}})
+check(storage.razi_journal_pending_forces.player,
+  "Finishing a journal goal must queue the existing debounced refresh")
+journal.flush_research_refreshes()
+local live_tracker=player.gui.left[widgets.TRACKER]
+---@type any[]
+local tracker_children=live_tracker.children
+local tracker_done=false
+for _,element in ipairs(tracker_children) do
+  if element.caption and element.caption[1]=="journal-ui.tracker-done" then
+    tracker_done=true
+  end
+end
+check(tracker_done,"Research completion must refresh the pinned tracker")
+local reader_done=false
+for _,element in ipairs(live_elements()) do
+  if element.caption and element.caption[1]=="journal-ui.mission-complete" then
+    reader_done=true
+  end
+end
+check(reader_done,"Research completion must refresh the open Journal reader")
+tracker_preferences.view="projects"
+tracker_preferences.chapter="umbra"
+tracker_preferences.chapter_cover=true
+tracker_preferences.filter="done"
+tracker_preferences.query="stale filter"
+local tracker_heading
+for _,element in ipairs(tracker_children) do
+  for _,child in ipairs(element.children or {}) do
+    if child.tags and child.tags.razi_journal_action=="tracker-open" then
+      tracker_heading=child
+    end
+  end
+end
+check(tracker_heading,"The pinned tracker must expose its clickable heading")
+journal.gui_click({player_index=1,element=tracker_heading})
+check(tracker_preferences.view=="quests"
+  and tracker_preferences.selected=="first-signal"
+  and tracker_preferences.chapter=="calidus"
+  and not tracker_preferences.chapter_cover
+  and tracker_preferences.filter=="all" and tracker_preferences.query=="",
+  "The tracker heading must open its pinned quest with navigation filters cleared")
 print("Journal GUI: adaptive single-column mission reader, selected row in view and source-linked actions passed")

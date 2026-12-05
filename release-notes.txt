@@ -1,0 +1,38 @@
+# Leave this file empty in regular pull requests. CI builds release notes from changes/ fragments.
+# Write here only in a release pull request (dev -> main or canary -> main) to replace the generated text in full.
+# See changes/README.md for fragment rules.
+  Features:
+    - New command /razi-report writes the game and mod versions, changed mod settings and finished chapters to script-output/razi-report.txt for bug reports.
+    - The journal shows what a trigger research needs, such as crafting, mining or building something.
+    - The journal shows the key it is bound to, says so when a search finds nothing, and the tracker title opens the pinned quest.
+    - Skybridge can reissue a signed consignment for 20 processing units even from a full inventory when paying frees a slot.
+    - Turning off a recommended mod with content in the save gives a warning in the chat.
+  Balancing:
+    - Closed and Strict recipe loops: Krastorio 2 crushing, Foliax fluorine barrels, Corrundum sulfur and hydrogen sulfide combustion, BZ zircon sorting, BZ synthetic diamond, BZ silica from sand, Linox stone, Athos lava, Skewer lava cooling, Tenebris sulfur and solid fuel liquefaction get no productivity.
+    - Closed and Strict recipe loops: Tenebris sulfur takes 400 acid (750 on Strict), Skewer lava cooling takes 500 lava (was 5), solid fuel liquefaction returns 75 heavy oil (60 on Strict, was 120).
+    - Closed and Strict recipe loops: Magic Glass recycling returns 1.25 stone, explosives recycling returns a quarter of its recipe, BZ silica gives 0.45 matter (was 0.65) and 10 BZ zircon give 5 matter (was 6).
+    - Strict recipe loops: Krastorio 2 sand from stone takes at most +50% productivity, and Skewer lava cooling takes no quality.
+    - Mineral water from sand takes 60 sand (was 50).
+    - With Lithium Battery and Promethium belts at the default 75/s, Promethium belts, underground belts and splitters run at 120/s, like the loader; a speed of 90/s chosen in the settings stays.
+    - E.A.R.S. electrochemical plants no longer make organic recipes; the E.A.R.S. copies of the Ribbonia beacon and the long stack inserter match their originals.
+  Bugfixes:
+    - Journal searches keep their empty state after a full redraw, and translated quest names remain searchable when a player rejoins.
+    - Signed Skybridge progress stays visible without Orbital Catapult, and teammates see project updates after a consignment is signed, reissued or delivered.
+    - Research paid with system cards needs a lab that takes them and the research of their science packs, so it can no longer be reached too early; recycling no longer counts as a way to get a lab or a transceiver part.
+    - The transceiver signal needs the research of the transceiver parts; the journal asks to build and charge the transceiver.
+    - Gate quests list the packs of their cards, and the Solaris and Nyxaris gates wait for production, utility and military science.
+    - Recycling an item with several recipes returns the ingredients of its regular recipe.
+    - A recycler no longer stalls on zircon or stone of another quality.
+    - Solar orbits of Dyson Sphere and Solar Halo take their route danger and asteroid quality from their research; with curated routes off, Solaris and Nyxaris connect to Aegis.
+    - With Lithium Battery, no huge asteroids on the route from Umbra to Crucible, which players fly before the railgun; fewer medium asteroids between Nauvis and Eneas.
+    - Nauvis resource settings that a player changes while Razi keeps the resource switched off stay as set when Razi restores it.
+    - Manual factory throughput applies to Balack bio fabricators.
+    - Fixes for Arig, Balack armoured biters, Corrundum, Tenebris, Foliax with Rigor Module, Minimalist Rails, Nuclear Steps with Muria, XY K2SO, Paracelsin and Circular Collider Lab.
+    - Route styles of other mods in Space Route Overlay stay as those mods set them.
+    - Server console commands answer through RCON and the log.
+  Locale:
+    - Russian text keeps the colour and icon tags of English.
+  Info:
+    - Update Nexus to 1.4.1 or newer before loading a save.
+    - Existing saves with a spoil time modifier of 1 now take the selected difficulty's value because short-spoilage items are adjusted for it; a save with another modifier keeps its value.
+    - Existing saves: researched technologies stay researched; an unfinished Outer Frontier Mastery may go back to the research queue until its lab is researched.

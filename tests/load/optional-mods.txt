@@ -10,7 +10,10 @@ bzzirconium
 bzcarbon
 bzsilicon
 VehicleWagon2
+real-rain
+real-steam
 real-smoke
+real-wind
 yi_railway
 z_yira_yuokirails
 z_yira_UP
@@ -59,3 +62,9 @@ upgraded-rocket-turrets
 exotic-space-industries-razi
 omni
 Rocket-Silo-Construction
+LithiumBattery
+CircularColliderLab
+rigor-module
+usnr
+Arachnids_enemy
+Electric_flying_enemies

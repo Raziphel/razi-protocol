@@ -10,8 +10,9 @@
 --     part of a mechanic of their mod;
 --   * prototypes that no item places and no mining returns: map objects,
 --     fluid filters and other script helpers;
---   * Balack's bio fabricators on Easy, Hard and Nightmare: their speed
---     follows Balack's own setting (biological_machines_difficulty.lua).
+--   * Balack's bio fabricators on Easy, Hard and Nightmare when the player
+--     has not manually set Razi factory throughput: then their speed follows
+--     Balack's own setting (biological_machines_difficulty.lua).
 -- Enemy units, turrets and weapons are never touched.
 local M={}
 local preset=require("lib.difficulty.presets")

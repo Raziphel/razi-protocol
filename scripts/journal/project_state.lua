@@ -36,6 +36,11 @@ function M.visible(force,id)
   -- The maiden voyage unlocks after a genuine built platform.
   if id=="voyage" then return platform_projects.snapshot(force).platform end
   if id=="skybridge" then
+    local done,_,detail=great_projects.skybridge(force)
+    if done==3 or detail and detail.chosen
+      and detail.chosen.from and detail.chosen.to then
+      return true
+    end
     return platform_projects.snapshot(force).voyage
       and script and script.active_mods
       and script.active_mods["orbital-cannon"]~=nil or false

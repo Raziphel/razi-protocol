@@ -63,9 +63,16 @@ end
 
 ---@param exceptions table<string, string>|nil
 ---@param name string
+---@param used table<string, boolean>|nil
 ---@return boolean
-local function accepted(exceptions, name)
-	return exceptions ~= nil and exceptions[name] ~= nil
+local function accepted(exceptions, name, used)
+	if exceptions and exceptions[name] ~= nil then
+		if used then
+			used[name] = true
+		end
+		return true
+	end
+	return false
 end
 
 -- K2. The recycler builds X-recycling from the first recipe it finds for X. When a mod adds another recipe for X
@@ -73,7 +80,8 @@ end
 ---@param raw table
 ---@param exceptions table<string, string>|nil item names
 ---@param problems string[]
-function M.recycling(raw, exceptions, problems)
+---@param used table<string, boolean>|nil
+function M.recycling(raw, exceptions, problems, used)
 	local recipes = raw.recipe or {}
 	local items = items_of(raw)
 	local producers = {}
@@ -91,15 +99,17 @@ function M.recycling(raw, exceptions, problems)
 	for name, recipe in pairs(recipes) do
 		local item = string.sub(name, 1, -11)
 		local own = string.sub(name, -10) == "-recycling" and recipes[item]
-		if own and items[item] and not accepted(exceptions, item) then
+		if own and items[item] then
 			local returned = item_set(recipe.results)
 			if returned ~= item and returned ~= item_set(own.ingredients) then
 				local sources = producers[item] or {}
 				table.sort(sources)
 				for _, source in ipairs(sources) do
 					if source ~= item and item_set(recipes[source].ingredients) == returned then
-						problems[#problems + 1] = name .. " returns the ingredients of recipe " .. source
-							.. ", not of recipe " .. item
+						if not accepted(exceptions, item, used) then
+							problems[#problems + 1] = name .. " returns the ingredients of recipe " .. source
+								.. ", not of recipe " .. item
+						end
 						break
 					end
 				end
@@ -148,18 +158,99 @@ local function lost_conditions(copy, original)
 	return #lost > 0 and ("lacks " .. table.concat(lost, ", ")) or nil
 end
 
--- K3. Rabbasca and Tenebris copy machines in their data stage; razi changes the originals later, and the copies keep
--- the old lists. Bioluminescent copies need pressure on purpose, so only their lists are compared.
+---@param copy any
+---@param original any
+---@return string|nil the category names that differ between the copy and original
+local function same_categories(copy, original)
+	local missing = lost_names(copy, original)
+	if missing then
+		return missing
+	end
+	local added = lost_names(original, copy)
+	return added and ("adds " .. added:sub(#"lacks " + 1)) or nil
+end
+
+---@param copy any
+---@param original any
+---@return string|nil
+local function same_value(copy, original)
+	if type(copy) ~= type(original) then
+		return "differs"
+	end
+	if type(copy) ~= "table" then
+		return copy ~= original and "differs" or nil
+	end
+	for key, value in pairs(copy) do
+		if same_value(value, original[key]) then
+			return "differs"
+		end
+	end
+	for key in pairs(original) do
+		if copy[key] == nil then
+			return "differs"
+		end
+	end
+	return nil
+end
+
+-- Tenebris intentionally speeds its bioluminescent copies up: assembling machines and furnaces by 1.5, rocket silos by 2.
+local function same_bioluminescent_speed(copy, original, type_name)
+	if copy == original then
+		return nil
+	end
+	local multiplier = type_name == "rocket-silo" and 2
+		or (type_name == "assembling-machine" or type_name == "furnace") and 1.5
+	if multiplier and type(copy) == "number" and type(original) == "number"
+		and math.abs(copy - original * multiplier) <= 1e-9 then
+		return nil
+	end
+	return "differs"
+end
+
+---@param prototype table
+---@param path string
+---@return any
+local function field_value(prototype, path)
+	for field in string.gmatch(path, "[^%.]+") do
+		if type(prototype) ~= "table" then
+			return nil
+		end
+		prototype = prototype[field]
+	end
+	return prototype
+end
+
+local umr_productivity_machines = {
+	umr_crafting_entity = true,
+	umr_crafting_entity_2 = true,
+	umr_furnace_entity = true,
+	umr_furnace_entity_2 = true,
+	umr_heavyforge_entity = true,
+}
+
+-- K3. Rabbasca and Tenebris copy machines before some Razi data-final-fixes. Categories must stay the same both ways;
+-- the other lists may gain copy-specific entries, but they may not lose any from the original.
 local copy_rules = {
-	{ prefix = "harene-infused-", fields = { crafting_categories = lost_names, inputs = lost_names,
-		surface_conditions = lost_conditions } },
-	{ prefix = "bioluminescent-", fields = { crafting_categories = lost_names, inputs = lost_names } },
+	{ prefix = "harene-infused-", fields = {
+		{ name = "crafting_categories", compare = same_categories },
+		{ name = "inputs", compare = lost_names },
+		{ name = "surface_conditions", compare = lost_conditions },
+		{ name = "crafting_speed", compare = same_value },
+		{ name = "distribution_effectivity", compare = same_value, originals = { ["ribbonia-beacon"] = true } },
+	} },
+	{ prefix = "bioluminescent-", fields = {
+		{ name = "crafting_categories", compare = same_categories },
+		{ name = "inputs", compare = lost_names },
+		{ name = "crafting_speed", compare = same_bioluminescent_speed },
+		{ name = "effect_receiver.base_effect", compare = same_value, originals = umr_productivity_machines },
+	} },
 }
 
 ---@param raw table
 ---@param exceptions table<string, string>|nil "<copy name>.<field>"
 ---@param problems string[]
-function M.copies(raw, exceptions, problems)
+---@param used table<string, boolean>|nil
+function M.copies(raw, exceptions, problems, used)
 	local skipped = { recipe = true, technology = true }
 	for _, item_type in ipairs(item_types) do
 		skipped[item_type] = true
@@ -168,14 +259,21 @@ function M.copies(raw, exceptions, problems)
 		if type(prototypes) == "table" and not skipped[type_name] then
 			for _, rule in ipairs(copy_rules) do
 				for name, copy in pairs(prototypes) do
-					local original = string.sub(name, 1, #rule.prefix) == rule.prefix
-						and prototypes[string.sub(name, #rule.prefix + 1)]
+					local original_name = string.sub(name, 1, #rule.prefix) == rule.prefix
+						and string.sub(name, #rule.prefix + 1)
+					local original = original_name and prototypes[original_name]
 					if type(original) == "table" and type(copy) == "table" then
-						for field, compare in pairs(rule.fields) do
-							local difference = compare(copy[field], original[field])
-							if difference and not accepted(exceptions, name .. "." .. field) then
-								problems[#problems + 1] = type_name .. " " .. name .. " has another " .. field .. " than "
-									.. string.sub(name, #rule.prefix + 1) .. ": " .. difference
+						for _, field in ipairs(rule.fields) do
+							if not field.originals or field.originals[original_name] then
+								local difference = field.compare(field_value(copy, field.name),
+									field_value(original, field.name), type_name)
+								if difference then
+									local key = name .. "." .. field.name
+									if not accepted(exceptions, key, used) then
+										problems[#problems + 1] = type_name .. " " .. name .. " has another "
+											.. field.name .. " than " .. original_name .. ": " .. difference
+									end
+								end
 							end
 						end
 					end
@@ -208,7 +306,8 @@ end
 ---@param raw table
 ---@param exceptions table<string, string>|nil item names
 ---@param problems string[]
-function M.unobtainable(raw, exceptions, problems)
+---@param used table<string, boolean>|nil
+function M.unobtainable(raw, exceptions, problems, used)
 	local recipes = raw.recipe or {}
 	local unlocked = {}
 	for name, recipe in pairs(recipes) do
@@ -299,8 +398,10 @@ function M.unobtainable(raw, exceptions, problems)
 	local tools = { blueprint = true, ["blueprint-book"] = true, ["deconstruction-item"] = true, ["upgrade-item"] = true,
 		["selection-tool"] = true, ["copy-paste-tool"] = true, ["spidertron-remote"] = true }
 	for name, item in pairs(items) do
-		if not tools[item.type] and not item.hidden and not item.parameter and not sources[name] and not accepted(exceptions, name) then
-			problems[#problems + 1] = "item " .. name .. " is visible, but nothing the player unlocks makes it"
+		if not tools[item.type] and not item.hidden and not item.parameter and not sources[name] then
+			if not accepted(exceptions, name, used) then
+				problems[#problems + 1] = "item " .. name .. " is visible, but nothing the player unlocks makes it"
+			end
 		end
 	end
 end
@@ -308,17 +409,29 @@ end
 ---@param raw table
 ---@param exceptions table
 ---@param active_mods table `mods` of the data stage
----@return string[]
+---@return string[] problems
+---@return string[] unused exceptions, qualified by invariant group
 function M.check(raw, exceptions, active_mods)
 	local problems = {}
-	M.recycling(raw, exceptions.recycling, problems)
-	M.copies(raw, exceptions.copies, problems)
+	local used = { recycling = {}, copies = {}, unobtainable = {} }
+	exceptions = exceptions or {}
+	M.recycling(raw, exceptions.recycling, problems, used.recycling)
+	M.copies(raw, exceptions.copies, problems, used.copies)
 	if active_mods["nuclear-steps"] then
 		M.space_train_tiles(raw, problems)
 	end
-	M.unobtainable(raw, exceptions.unobtainable, problems)
+	M.unobtainable(raw, exceptions.unobtainable, problems, used.unobtainable)
 	table.sort(problems)
-	return problems
+	local unused = {}
+	for _, group in ipairs({ "recycling", "copies", "unobtainable" }) do
+		for name in pairs(exceptions[group] or {}) do
+			if not used[group][name] then
+				unused[#unused + 1] = group .. "." .. name
+			end
+		end
+	end
+	table.sort(unused)
+	return problems, unused
 end
 
 return M

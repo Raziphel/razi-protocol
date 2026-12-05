@@ -214,9 +214,9 @@ require("prototypes.world.asteroids.parked_chunks").data_final_fixes()
 -- Reprofile the final surviving RP3 connections, including both Razi belts,
 -- before route tooltips and quality-asteroid carrier conversion inspect them.
 require("prototypes.world.asteroids.more_asteroids_integration").data_final_fixes()
--- Huge asteroids only where railguns are within reach (route level 9), whoever added them; on orbits also the big
--- ones of Razi More Asteroids below level 6. After every route and orbit spawn table, before the route tooltips and
--- the quality carriers read them.
+-- Gate huge asteroids below route level 9 and across the LithiumBattery Crucible path before railgun research;
+-- on orbits also gate the big Razi More Asteroids asteroids below level 6. Run after all spawn tables, before the
+-- route tooltips and quality carriers read them.
 require("prototypes.world.asteroids.huge_asteroid_gate").data_final_fixes()
 
 require("prototypes.world.routes.route_icons").data_final_fixes()
@@ -342,17 +342,20 @@ require("prototypes.difficulty.biological_machines_difficulty").data_final_fixes
 -- so no planet escapes the scaling and no later pass sees half-scaled controls.
 require("prototypes.difficulty.razi_map_preset").data_final_fixes()
 
--- Repairs of mistakes in other mods, as the last step: they see the final prototypes of every pass above.
+-- Repairs of mistakes in other mods after the progression and difficulty passes; later recipe and compatibility passes follow.
 require("prototypes.compatibility.Moshine.magnet_foundry").data_final_fixes()
 require("prototypes.compatibility.nuclear-steps.impossible_discoveries").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.purifier_nauvis").data_final_fixes()
 require("prototypes.fixes.init").data_final_fixes()
+require("prototypes.compatibility.nuclear-steps.molten_lead_recipe").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.white_hole").data_final_fixes()
 -- The Arcane Infuser stops at epic and leaves science packs alone; before recipe_limit merges its steps.
 require("prototypes.balance.foliax.arcane_infusion").data_final_fixes()
 -- Generator recipes that can never run, and one arcane infusion recipe per item: the recipe ids are 16 bit. After the
 -- repairs and the merged items, before the loops and the research copies, which read recipes and their effects.
 require("prototypes.compatibility.common.recipe_limit").data_final_fixes()
+-- Identical asteroid-smoke copies use the metallic prototypes; keep this after every pass that can add prototypes.
+require("prototypes.compatibility.common.smoke_limit").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.power_caps").data_final_fixes()
 require("prototypes.compatibility.exotic-space-industries-razi.power_caps").data_final_fixes()
 require("prototypes.compatibility.VehicleWagon2.winch").data_final_fixes()
@@ -367,6 +370,8 @@ require("prototypes.balance.umrFixed.base_productivity").data_final_fixes()
 
 -- Recipe loops, as the level of razi-resource-loops decides: after the repairs, which they see in their final state.
 require("prototypes.balance.resource_loops").data_final_fixes()
+-- BZ Zirconium sorting uses one input item; run after loop caps so both fixes apply together.
+require("prototypes.compatibility.bzzirconium.sorting_single_input").data_final_fixes()
 
 -- Muluna's barrels open with the technology of their fluid, not all at once with its trigger technology. After the loops,
 -- which hide the technologies they empty (the barrels must not move to a hidden one), and after the Muluna pass that
@@ -383,6 +388,8 @@ require("prototypes.balance.Krastorio2.biomass_fuel").data_final_fixes()
 -- Nuclear Steps: rails and trains stay off Cerys, also on tiles a player lays there. After every pass that adds trains
 -- (the YIR rolling stock among them).
 require("prototypes.compatibility.nuclear-steps.space_trains").data_final_fixes()
+-- Minimalist Rails copies the vanilla rails before Nuclear Steps adds the Cerys condition.
+require("prototypes.fixes.common.variant_surface_conditions").sync_minimal_rails()
 
 -- Planetaris Dyes: dyeing 5 stone walls makes 5 colored walls, not 10.
 require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
@@ -395,6 +402,8 @@ require("prototypes.industry.cards.deep_space_nexus_gate").data_final_fixes()
 -- Foliax belts and its loader slow to the turbo speed before planet_tiers powers the loader by its speed.
 require("prototypes.balance.foliax.belts").data_final_fixes()
 require("prototypes.compatibility.aai-loaders.planet_tiers").data_final_fixes()
+-- The Promethium belt family follows the pinned 120/s tier only at LithiumBattery's own 75/s default.
+require("prototypes.compatibility.common.promethium_belt_speed").data_final_fixes()
 -- After planet_tiers: the iridescent loader runs on power only from there.
 require("prototypes.balance.IridescentIndustry.loader_recipe").data_final_fixes()
 -- Run after every pass that hides items or recipes (aai-loaders.planet_tiers is the last), so this sees their final hidden flags.

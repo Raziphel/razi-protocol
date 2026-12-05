@@ -1,35 +1,49 @@
 # Contributing to Razi Protocol
 
-## Branches
+## Branches and release lines
 
-- `main` holds the released versions. CI publishes every merge that has a releasable commit to the mod portal.
-- `dev` collects the work for the next release. It goes into `main` in one pull request when the release is ready.
-- New work goes on a branch from `dev`, `feat/<name>` or `fix/<name>`, one feature or fix per branch, and into a pull request into `dev`.
-- `main` and `dev` take no direct pushes and no force pushes. CI's release commits are the only exception.
+| Topic | Rule |
+| --- | --- |
+| Release lines | `main` holds released versions, and CI publishes each merge with a releasable commit. `fix/*` branches start from `dev` and merge into `dev`; release `dev` to `main` as a patch. `feat/*` branches start from `canary` and merge into `canary`; release `canary` to `main` as a minor version. After a release, CI merges `main` into both lines. |
+| Which line | Fixes for released content go to `dev`. Bugs in unreleased content go to `canary`. For a crash, a game that will not load, or save corruption, fix on `dev` and immediately open a release PR from `dev` to `main` with the `hotfix` label; the release gate runs the fast `load hotfix` check. |
+| Mod list | Change dependencies in `info.json` only in `canary`. In `dev`, remove a mod only when it breaks loading. |
+| New mods | Add a new mod as an optional dependency (`?`) in `canary`. Make it required (`+`) only after a targeted Load with `workflow_dispatch` and `optional-mod` succeeds and one release has shipped. |
+| Batches | Keep one topic per branch, up to about 15 commits or one workday. Merge with a merge commit; do not squash. Do not mix urgent and non-urgent work, mod-list changes and code, or file moves and logic changes. |
+| Stacked PRs | Keep stacks at three PRs or fewer; merge the bottom PR before starting a fourth. |
+| `canary` releases | Release `canary` at least once every two weeks. Longer gaps let reverse merges accumulate conflicts. |
+| Branch cleanup | Delete a branch after it is merged. Keep `main`, `dev` and `canary` protected from deletion. Do not rename old branches to `deprecated/*`; tag them as `archive/<name>` and delete the branch. |
+
+Do not push directly or force-push to `main`, `dev` or `canary`. CI's release commits are the only direct-write exception.
 
 ## Commits and versions
 
 See [Releases in the README](README.md#releases):
 
-- commit subjects are conventional commits (`feat:`, `fix:`, `balance:`, `compat:`…), and the subject becomes the changelog line;
-- never edit the version in `info.json` or `changelog.txt`, and never write entries into `changelog.txt`: CI writes both when it releases;
-- text that players see (locale, changelog lines) is `fix:` or `feat:`, not `docs:`: `docs:` makes no release and no changelog line.
+- commit subjects are conventional commits (`feat:`, `fix:`, `balance:`, `compat:`…); the type picks the version;
+- never edit the version in `info.json` or write a section into `changelog.txt`: CI writes both when it releases;
+- every pull request with a player-visible change adds a fragment under [`changes/`](changes/README.md); keep one topic per fragment, with one player-facing entry per line. Use the `info` type for anything players must do when updating a save. Pull requests without a player-visible change use the `no-notes` label;
+- CI builds the release notes from fragments and adds mod-list changes from `info.json` without reasons. Do not include the mod list in a fragment;
+- keep `release-notes.txt` comment-only in regular pull requests. In a release pull request from `dev` or `canary` to `main`, non-empty text in that file replaces the generated notes in full;
+- text that players see (locale) is `fix:` or `feat:`, not `docs:`: `docs:` makes no release.
 
 ## Before a pull request
 
 1. Use the real prototype IDs, dependencies and callers of the source mods.
 2. Keep saves working: no renamed settings, quest IDs, technologies or locations without a migration.
+   If a razi-owned prototype or setting name is removed or renamed, add a migration in `migrations/` and update
+   `tests/load/own-names.txt` in the same pull request.
 3. A change that a running save notices — `+` dependencies, minimum versions of required mods, pinned or default values of startup settings, removed recipes or crafting categories, map generation — gets a line under Unreleased in `docs/save-changes.md`, and a migration where one is possible.
 4. Change the English locale, translations and tests together with the code.
 5. Describe a new field of `storage` in `tools/types/storage.lua`: the check reads its type from there.
-6. Run the tests: `tests/run.sh`, with RaziLib next to this folder and Lua 5.2 from `lua/setup.sh` of [factorio-mod-tools](https://github.com/GreenTech-Solutions/factorio-mod-tools). For changes to prototypes, the tech tree, the starmap or the UI, also load the game with the full mod set and an existing save.
+6. Run `tests/check.sh`; it runs the same checks as the `check` job in CI and needs the factorio-mod-tools toolchain and RaziLib next to this folder. For changes to prototypes, the tech tree, the starmap or the UI, also load the game with the full mod set and an existing save.
 
 ## Before a release
 
-1. Land big changes, such as new chapters, compatibility modules or reworks of progression or the starmap, in `dev` at least a day before the release pull request. After that, merge fixes only.
-2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. Run both checks on that exact commit. The release job itself waits for `Load` on the merge commit in `main` and does not publish when it fails.
+1. Land big changes, such as new chapters, compatibility modules or reworks of progression or the starmap, in `canary` at least a day before a `canary` release pull request. After that, merge fixes only.
+2. Make a release pull request from `dev` or `canary` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev` for `dev`, or `gh workflow run load.yml --ref canary` for `canary`) and a load of an existing save with the full mod set. On the push to `main`, Load runs the required and recommended mods on Normal and Nightmare with FUnit, the optional mods on Normal and the upgrades from the latest tags of three minor releases; the release job waits for that run and does not publish when it fails. If the push changes no path watched by Load, it uses the latest Load push run on `main`.
    Put the text under Unreleased in `docs/save-changes.md` into the release description.
-3. Load a hotfix that goes straight into `main` on an existing save before merging it. A pull request from `main` into `dev` brings the release commits back. That pull request renames Unreleased to the version CI gave.
+   Leave `release-notes.txt` comment-only to use the fragments collected from pull requests. Edit it only in the release pull request when replacing the generated notes in full; do not make partial edits to the generated text.
+3. For a hotfix, fix on `dev` and immediately open a release pull request from `dev` to `main` with the `hotfix` label. Keep the PR checks green and load it on an existing save before merging. On the resulting push, the gate waits for the `load hotfix` job: stable Factorio, Normal difficulty, without FUnit. The full Load still runs in parallel; if it fails or is cancelled, CI opens or updates an issue with the `hotfix-load` label. A later release whose push starts no Load run of its own needs that full Load to have passed. Review that issue; CI brings the release commits back into both lines.
 
 ## Where a file goes
 
@@ -49,7 +63,7 @@ See [Releases in the README](README.md#releases):
 
 Spaces in a mod name become `_` in the folder name (`prototypes/fixes/flare_stack/` for Flare Stack).
 
-A fix says what is broken and where, with `file:line` of the other mod. If the author did it on purpose, it is a balance decision of this mod: it goes to `balance/`, and its comment says so. A name that replaces a translated one keeps the original as a fallback, so other languages do not fall back to English.
+A fix says what is broken and where, with `file:line` of the other mod. Find it with `python3 tools/mod-src.py grep 'pattern' --mod MOD`; inspect context with `python3 tools/mod-src.py show MOD path`. If the author did it on purpose, it is a balance decision of this mod: it goes to `balance/`, and its comment says so. A name that replaces a translated one keeps the original as a fallback, so other languages do not fall back to English.
 
 Past about 500 lines a file is split by meaning. Moves and splits go in their own commits, without changes to the logic, and a data dump before and after has to be identical.
 
@@ -60,7 +74,37 @@ Past about 500 lines a file is split by meaning. Moves and splits go in their ow
 - CI (`check`: Lua 5.2 syntax, luacheck, emmylua_check against the Factorio API, `changelog.txt` format, Lua tests) must be green before merging.
 - `Load` (`.github/workflows/load.yml`) loads the mod with its dependencies in a headless game on Normal and Nightmare when a pull request changes code, data, settings or locale; a pull request from a fork gets no mod download and skips it. It then runs the tests of `tests/funit/`. `tests/load/run.sh` runs the same checks locally and fails on new warnings in the game log; put known lines from other mods in `tests/load/log-allowed.txt` with a reason. The last mod of the load, `tests/load/check-mod/`, fails it from 90 % of an engine limit (tile effects, trivial smokes, collision layers; recipes from 55000) and on the rules of `invariants.lua`: a recycling recipe built from another recipe of the item, an E.A.R.S. or Tenebris copy that lacks a crafting category, lab input or surface condition of its machine, a foundation tile that lets Nuclear Steps trains in, a visible item nothing the player unlocks makes. Accept a case in `tests/load/check-mod/exceptions.lua` with a reason. A nightly run also loads the optional mods of `tests/load/optional-mods.txt` on Normal; once a week, each mod in that file is loaded on its own as well. Add a mod there when razi gets code for it.
 
-`pelagos` and `dea-dia-system` have no 2.1 release; their compatibility is checked only in the pack.
+`pelagos` and `dea-dia-system` have no Factorio 2.1 release. The automated load checks exclude both mods, so their
+compatibility is not covered by routine tests. When changing compatibility code for either mod, test a separate load
+with that mod enabled.
+
+## Pull requests from forks
+
+`Load` is skipped for pull requests from forks because GitHub does not provide the mod-download secret to that run.
+Before merging, push the same commit to a branch in this repository, run `Load` on that branch with
+`gh workflow run load.yml --ref YOUR_BRANCH` (replace `YOUR_BRANCH` with the internal branch name), and add the run link
+to the pull request.
+
+## When a release fails
+
+If `check` or `load gate` fails, the `release` job has not run and nothing was published. Fix the failure and rerun the
+Release workflow.
+
+If `release` fails, take the version from its log and check the tag, GitHub release and mod portal:
+
+```bash
+tag=vX.Y.Z # use the version from the Release log
+git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}"
+gh release view "$tag"
+curl -fsS https://mods.factorio.com/api/mods/razi-protocol | jq -r '.releases[-1].version'
+```
+
+| Tag | Portal | GitHub Release | What to do |
+| --- | --- | --- | --- |
+| absent | absent | absent | Nothing was published. If `main` already has a `chore(release): …` commit without a tag, revert it with `git revert` in a pull request. Fix the cause and rerun Release. |
+| present | absent | absent | Build the zip from the tag and upload it to the portal manually: run `git checkout vX.Y.Z`, then `git archive --prefix=razi-protocol_X.Y.Z/ -o razi-protocol_X.Y.Z.zip vX.Y.Z`. This includes the `razi-protocol_X.Y.Z/` folder and omits files marked `export-ignore`, like the release pack. On the mod page, choose **Upload new version**. Then create the GitHub Release as in the next row. Do not move or delete the tag. |
+| present | present | absent | Create the GitHub Release with `gh release create vX.Y.Z razi-protocol_X.Y.Z.zip --title vX.Y.Z --notes "<the section of this version in changelog.txt>"`. |
+| present | present | present | The release passed. Do not rerun Release. |
 
 ## Story text
 

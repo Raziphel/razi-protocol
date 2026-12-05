@@ -2,6 +2,7 @@
 -- On a large modpack that can stall the simulation. This testing command
 -- changes one research at a time and can be cancelled without a reset.
 local M = {}
+local command_output = require("scripts.commands.output")
 
 local WARNING_COOLDOWN = 600
 local WARNING_TINT = {r = 1, g = 0.77, b = 0.47}
@@ -10,9 +11,9 @@ local function say(index, key, ...)
 	local message = {"razi-cheat.message", {"razi-cheat." .. key, ...}}
 	local player = index and game.get_player(index)
 	if player and player.valid then
-		player.print(message)
+		command_output.print(player, message)
 	else
-		log(message)
+		command_output.print(nil, message)
 	end
 end
 

@@ -252,7 +252,7 @@ local function render_chapters(parent,player,p,context,size,view,plan)
   if selected_element and p.query=="" then
     pcall(function() scroll.scroll_to_element(selected_element) end)
   end
-  return search
+  return search,p.query~="" and not found
 end
 
 return {select_quest=select_quest,render_chapters=render_chapters}

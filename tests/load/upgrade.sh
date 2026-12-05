@@ -3,14 +3,19 @@
 #
 #   tests/load/upgrade.sh --from <tag> [--factorio-bin PATH] [--game VERSION] [--work DIR]
 #   tests/load/upgrade.sh --without-former [--factorio-bin PATH] [--game VERSION] [--work DIR]
+#   tests/load/upgrade.sh --keep-former [--factorio-bin PATH] [--game VERSION] [--work DIR]
 #
 # --from creates a map with the tag's mod releases available at its commit date, then loads it with HEAD.
 # --without-former creates a map with formerly recommended mods, then loads it without those no longer recommended.
+# --keep-former creates and loads a map with the current mod and all formerly recommended mods enabled.
 # Both checks run on Normal, without FUnit or prototype-name checks. Their logs and mod locks stay under --work.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
+if [ "${GITHUB_ACTIONS:-}" != true ] && [ "${SANDBOX_HEAVY_HELD+x}" != x ] && [ "${SANDBOX_HEAVY:-}" != off ]; then
+  exec python3 -I "$here/heavy_lock.py" "Load upgrade" -- "$0" "$@"
+fi
 mode=""
 from=""
 factorio_bin=""
@@ -36,6 +41,11 @@ while [ $# -gt 0 ]; do
       mode=without-former
       shift
       ;;
+    --keep-former)
+      [ -z "$mode" ] || usage_error "choose one upgrade mode"
+      mode=keep-former
+      shift
+      ;;
     --factorio-bin)
       [ $# -ge 2 ] || usage_error "--factorio-bin needs a path"
       factorio_bin="$2"
@@ -59,7 +69,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ -n "$mode" ] || usage_error "pass --from <tag> or --without-former"
+[ -n "$mode" ] || usage_error "pass --from <tag>, --without-former, or --keep-former"
 [ -n "$from" ] || [ "$mode" != from ] || usage_error "--from needs a tag"
 mkdir -p "$work/mods-cache" || exit 1
 work="$(cd "$work" && pwd)" || exit 1
@@ -106,6 +116,51 @@ if [ "$mode" = from ]; then
     exit "$code"
   fi
   exit 0
+fi
+
+if [ "$mode" = keep-former ]; then
+  map="$work/map-former-kept.zip"
+  from_work="$work/from-former-kept"
+  to_work="$work/to-former-kept"
+  prepare_work from-former-kept || exit $?
+  "$here/run.sh" --optional-mods "$here/former-recommended.txt" --difficulty normal --no-funit --no-names \
+    --no-log-scan --ticks 1 --map-out "$map" --work "$from_work" ${game_args[@]+"${game_args[@]}"} --keep-unused
+  code=$?
+  if [ "$code" -ne 0 ]; then
+    echo "::error title=the map with formerly recommended mods could not be made::"
+    exit "$code"
+  fi
+
+  prepare_work to-former-kept || exit $?
+  "$here/run.sh" --optional-mods "$here/former-recommended.txt" --difficulty normal --no-funit --no-names \
+    --map-in "$map" --ticks 600 --work "$to_work" ${game_args[@]+"${game_args[@]}"} --keep-unused
+  code=$?
+  if [ "$code" -ne 0 ]; then
+    echo "::error title=razi-protocol does not load the map with formerly recommended mods kept enabled::"
+    exit "$code"
+  fi
+
+  python3 -I - "$here/former-recommended.txt" "$from_work/mods.lock" "$to_work/mods.lock" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+former_path, from_lock, to_lock = map(Path, sys.argv[1:])
+former = {
+    line.strip()
+    for line in former_path.read_text().splitlines()
+    if line.strip() and not line.lstrip().startswith("#")
+}
+def present(path):
+    return {mod["name"] for mod in json.loads(path.read_text())["mods"]}
+
+missing = former - (present(from_lock) & present(to_lock))
+if missing:
+    print("error: formerly recommended mods were not kept in both loads: " + ", ".join(sorted(missing)), file=sys.stderr)
+    sys.exit(1)
+print("all formerly recommended mods stayed enabled for both loads")
+PY
+  exit $?
 fi
 
 map="$work/map-former.zip"
