@@ -70,6 +70,9 @@ local function rename_fluid_box(box, renamed)
 	return false
 end
 
+-- The keys of a prototype that hold one fluid box.
+local fluid_box_keys = {"fluid_box", "input_fluid_box", "output_fluid_box"}
+
 -- Every place a prototype names a fluid that the game reads in this set of mods.
 local function rename_everywhere(renamed, skipped)
 	local recipes, others = 0, 0
@@ -100,7 +103,7 @@ local function rename_everywhere(renamed, skipped)
 	for _, prototypes in pairs(data.raw) do
 		for _, prototype in pairs(prototypes) do
 			if type(prototype) == "table" then
-				for _, key in ipairs({"fluid_box", "input_fluid_box", "output_fluid_box"}) do
+				for _, key in ipairs(fluid_box_keys) do
 					if rename_fluid_box(prototype[key], renamed) then
 						others = others + 1
 					end
@@ -151,26 +154,59 @@ end
 -- Items named after the fluid that are made of it: hydrogen-chloride-barrel, hydrogen-chloride-titanium-barrel.
 local function barrel_items(fluid)
 	local items = {}
-	for name in pairs(data.raw.item or {}) do
-		if name == fluid .. "-barrel" or name == fluid .. "-titanium-barrel" then
+	for _, name in ipairs({fluid .. "-barrel", fluid .. "-titanium-barrel"}) do
+		if data.raw.item and data.raw.item[name] then
 			items[name] = true
 		end
 	end
 	return items
 end
 
-local function names_any(entries, set)
+local function add_users(users, entries, recipe_name)
 	for _, entry in pairs(entries or {}) do
-		if set[entry.name] then
-			return true
+		local set = users[entry.name]
+		if set then
+			set[recipe_name] = true
 		end
 	end
-	return false
+end
+
+-- One pass over the recipes for all fluids: a pass for each fluid cost about a second in a pack of 60k recipes.
+-- users: barrel -> the recipes with the barrel as an ingredient or a result.
+-- makers: fluid -> the recipes with the fluid as a result, in the order of pairs, so that the first visible one is
+-- the one a scan finds. Whether a maker is visible is asked when it is needed: retiring a fluid hides recipes.
+-- Retiring removes no recipe and changes no ingredient or result, so the index holds while the fluids retire.
+local function recipe_index(barrels, fluids)
+	local users, makers = {}, {}
+	for barrel in pairs(barrels) do
+		users[barrel] = {}
+	end
+	for fluid in pairs(fluids) do
+		makers[fluid] = {}
+	end
+	if not (next(users) or next(makers)) then
+		return {users = users, makers = makers}
+	end
+	local any_users = next(users) ~= nil
+	for name, recipe in pairs(data.raw.recipe or {}) do
+		if any_users then
+			add_users(users, recipe.ingredients, name)
+			add_users(users, recipe.results, name)
+		end
+		for _, result in pairs(recipe.results or {}) do
+			local list = result.type == "fluid" and makers[result.name]
+			-- a recipe that makes the fluid twice is listed once
+			if list and list[#list] ~= name then
+				list[#list + 1] = name
+			end
+		end
+	end
+	return {users = users, makers = makers}
 end
 
 -- The recipes that only exist for the retired fluid: the per-fluid service recipes and every recipe with its
 -- barrels as an ingredient or a result.
-local function retired_recipes(fluid, barrels)
+local function retired_recipes(fluid, barrels, index)
 	local recipes = {}
 	for _, pattern in ipairs(service_recipes) do
 		local name = string.format(pattern, fluid)
@@ -178,11 +214,9 @@ local function retired_recipes(fluid, barrels)
 			recipes[name] = true
 		end
 	end
-	if next(barrels) then
-		for name, recipe in pairs(data.raw.recipe or {}) do
-			if names_any(recipe.ingredients, barrels) or names_any(recipe.results, barrels) then
-				recipes[name] = true
-			end
+	for barrel in pairs(barrels) do
+		for name in pairs(index.users[barrel]) do
+			recipes[name] = true
 		end
 	end
 	return recipes
@@ -206,23 +240,19 @@ local function remove_unlocks(recipes)
 end
 
 -- Nothing but the retired recipes makes the fluid, so nothing else needs them.
-local function made_elsewhere(fluid, retired)
-	for name, recipe in pairs(data.raw.recipe or {}) do
-		if not retired[name] and visible(recipe) then
-			for _, result in pairs(recipe.results or {}) do
-				if result.type == "fluid" and result.name == fluid then
-					return name
-				end
-			end
+local function made_elsewhere(fluid, retired, index)
+	for _, name in ipairs(index.makers[fluid]) do
+		if not retired[name] and visible(data.raw.recipe[name]) then
+			return name
 		end
 	end
 	return nil
 end
 
-local function retire(fluid)
+local function retire(fluid, index)
 	local barrels = barrel_items(fluid)
-	local recipes = retired_recipes(fluid, barrels)
-	local maker = made_elsewhere(fluid, recipes)
+	local recipes = retired_recipes(fluid, barrels, index)
+	local maker = made_elsewhere(fluid, recipes, index)
 	if maker then
 		log("razi-protocol: " .. fluid .. " is still made by " .. maker .. ", its flaring, voiding and barrels stay")
 		return
@@ -257,8 +287,15 @@ function shared_fluids.data_final_fixes()
 	-- The retired fluid's own barrel and service recipes are hidden below, not renamed: renamed, they would be
 	-- second barrels and flare recipes of the K2 fluid.
 	local skipped = {}
+	local renamed_barrels = {}
 	for old in pairs(renamed) do
-		for name in pairs(retired_recipes(old, barrel_items(old))) do
+		for barrel in pairs(barrel_items(old)) do
+			renamed_barrels[barrel] = true
+		end
+	end
+	local before_renaming = recipe_index(renamed_barrels, {})
+	for old in pairs(renamed) do
+		for name in pairs(retired_recipes(old, barrel_items(old), before_renaming)) do
 			skipped[name] = true
 		end
 	end
@@ -286,8 +323,16 @@ function shared_fluids.data_final_fixes()
 		end
 	end
 	table.sort(retired)
+	local barrels, retiring = {}, {}
 	for _, fluid in ipairs(retired) do
-		retire(fluid)
+		retiring[fluid] = true
+		for barrel in pairs(barrel_items(fluid)) do
+			barrels[barrel] = true
+		end
+	end
+	local index = recipe_index(barrels, retiring)
+	for _, fluid in ipairs(retired) do
+		retire(fluid, index)
 	end
 end
 

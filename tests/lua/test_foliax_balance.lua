@@ -27,6 +27,12 @@ local function world()
 			["automation"] = {unit = {ingredients = {{"automation-science-pack", 1}}}},
 			["ribbonia-tech-lds"] = {unit = {ingredients = {{"electronic-circuit", 1}}}},
 			["foliax-recipe-unlock"] = {effects = {{type = "unlock-recipe", recipe = "iron-plate-arcane-infusion-epic"}}},
+			["foliax-mixed-unlocks"] = {effects = {
+				{type = "unlock-recipe", recipe = "automation-science-pack-arcane-infusion-normal"},
+				{type = "unlock-recipe", recipe = "iron-plate-arcane-infusion-rare"},
+				{type = "unlock-recipe", recipe = "electronic-circuit-arcane-infusion-epic"},
+				{type = "unlock-recipe", recipe = "iron-plate-arcane-infusion-normal"},
+			}},
 		},
 		["rocket-silo"] = {
 			["foliax-rocket-silo"] = {surface_conditions = {{property = "pressure", max = 300000}}},
@@ -84,6 +90,10 @@ check(#silo.surface_conditions == 2, "a second run adds no condition")
 require("prototypes.balance.foliax.arcane_infusion").data_final_fixes()
 check(raw.recipe["iron-plate-arcane-infusion-epic"] == nil, "the epic-to-legendary step is gone")
 check(#raw.technology["foliax-recipe-unlock"].effects == 0, "and so is its unlock")
+local mixed = raw.technology["foliax-mixed-unlocks"].effects
+check(#mixed == 2 and mixed[1].recipe == "iron-plate-arcane-infusion-rare"
+	and mixed[2].recipe == "iron-plate-arcane-infusion-normal",
+	"a research loses the unlocks of the removed steps and keeps the others in their order")
 check(raw.recipe["iron-plate-arcane-infusion-rare"].results[1].quality_max == "epic", "infusion stops at epic")
 check(raw.recipe["iron-plate-arcane-infusion-normal"].results[1].quality_change == 1, "lower steps stay")
 for _, from in ipairs({"normal", "uncommon", "rare", "epic"}) do

@@ -298,6 +298,19 @@ module.data_final_fixes()
 check(locked.technology["razi-cards-locked-effect-6"] == nil and locked.technology["locked-effect"].max_level == "infinite",
 	"a card that nothing unlocks leaves the research as it is")
 
+-- A research that itself unlocks the card: its continuation unlocks the card too, but the continuation needs the
+-- research, so it is never the earliest unlock. A later research on the same card keeps the unlock of the first one.
+local self_unlock = research("zz-unlocking", {"automation-science-pack"})
+self_unlock.effects[#self_unlock.effects + 1] = {type = "unlock-recipe", recipe = "calidus-tech-card"}
+local unlocking = build({self_unlock, research("zzz-later", {"automation-science-pack"})})
+module.data_final_fixes()
+local first_split = unlocking.technology["razi-cards-zz-unlocking-6"] or error("zz-unlocking continues at level 6")
+local later_split = unlocking.technology["razi-cards-zzz-later-6"] or error("zzz-later continues at level 6")
+check(contains(first_split.prerequisites, "space-science-pack"), "the research that sorts first among the unlocks is the unlock")
+check(#later_split.prerequisites == 2 and contains(later_split.prerequisites, "space-science-pack")
+	and not contains(later_split.prerequisites, "razi-cards-zz-unlocking-6"),
+	"the continuation that unlocks the card is not the unlock of a later research")
+
 -- An own name is kept.
 local named = build({research("named-effect", {"automation-science-pack"}, {localised_name = {"mod-text.named"}})})
 module.data_final_fixes()

@@ -39,14 +39,18 @@ local function research_items()
 	return items
 end
 
-local function remove_recipe(recipes, name)
-	recipes[name] = nil
+-- One pass over the effects of every research for all removed recipes: a pass per recipe cost about 1.4 s in a
+-- large pack.
+local function remove_unlocks(removed)
+	if not next(removed) then
+		return
+	end
 	for _, technology in pairs(data.raw.technology or {}) do
 		local effects = technology.effects
 		if effects then
 			for index = #effects, 1, -1 do
 				local effect = effects[index]
-				if effect.type == "unlock-recipe" and effect.recipe == name then
+				if effect.type == "unlock-recipe" and removed[effect.recipe] then
 					table.remove(effects, index)
 				end
 			end
@@ -68,13 +72,18 @@ function M.data_final_fixes()
 		end
 	end
 	table.sort(names)
+	local removed = {}
+	local function remove_recipe(name)
+		recipes[name] = nil
+		removed[name] = true
+	end
 	for _, name in ipairs(names) do
 		local item, from = name:match("^(.*)%-arcane%-infusion%-(.+)$")
 		if item and from == "epic" then
-			remove_recipe(recipes, name)
+			remove_recipe(name)
 			removed_top = removed_top + 1
 		elseif item and packs[item] then
-			remove_recipe(recipes, name)
+			remove_recipe(name)
 			removed_packs = removed_packs + 1
 		elseif item then
 			for _, result in ipairs(recipes[name].results or {}) do
@@ -85,6 +94,7 @@ function M.data_final_fixes()
 			end
 		end
 	end
+	remove_unlocks(removed)
 	note("Arcane Infuser: " .. removed_top .. " epic-to-legendary recipes and " .. removed_packs
 		.. " science pack recipes removed, " .. capped .. " recipes stop at epic")
 end

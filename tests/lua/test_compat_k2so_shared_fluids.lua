@@ -167,6 +167,16 @@ raw.recipe["chlorine-from-salt"] = recipe("chlorine-from-salt", {item("lead")}, 
 compat.data_final_fixes()
 check(not raw.recipe["chlorine-flaring"].hidden, "chlorine still made by a recipe keeps its flare recipe")
 
+-- Fluids retire in sorted order, and a recipe that an earlier one hid makes nothing any more: ammonia goes before
+-- chlorine, and its flare recipe, the only one that makes chlorine here, is hidden by then.
+raw = world()
+raw.fluid.ammonia = {name = "ammonia", hidden = true, hidden_in_factoriopedia = true}
+raw.fluid["kr-ammonia"] = {name = "kr-ammonia"}
+raw.recipe["ammonia-flaring"] = recipe("ammonia-flaring", {fluid("ammonia")}, {fluid("chlorine")})
+compat.data_final_fixes()
+check(raw.recipe["ammonia-flaring"].hidden, "ammonia's leftovers are hidden")
+check(raw.recipe["chlorine-flaring"].hidden, "a maker that an earlier retired fluid hid does not keep chlorine's leftovers")
+
 -- 248k's hydrogen and oxygen: its recipes already make K2's gases, its boiler pipes and burner take them now.
 raw = world()
 raw.fluid.fu_hydrogen = {name = "fu_hydrogen"}

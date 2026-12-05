@@ -77,6 +77,16 @@ local system_cards = {
 	["umbra-tech-card"] = true
 }
 
+-- The first visible research of a sorted list of unlockers, as TechnologyGraph.first_unlock picks it.
+local function first_visible(technologies, unlockers)
+	for _, name in ipairs(unlockers or {}) do
+		local node = technologies[name]
+		if node.enabled ~= false and not node.hidden then
+			return name
+		end
+	end
+end
+
 -- A card in the price is useless until its recipe is unlocked. Make the technology that
 -- unlocks the recipe a prerequisite whenever it is not an ancestor yet. Runs after the
 -- cards and their unlocks exist (compat/lab_cards.lua).
@@ -86,6 +96,8 @@ function seven_systems.data_final_fixes()
 		return
 	end
 
+	-- One index for the pass, made when a card needs it: the pass adds prerequisites only.
+	local unlock_index
 	for _, name in ipairs(priced_in_cards) do
 		local technology = technologies[name]
 		local ingredients = technology and technology.unit and technology.unit.ingredients or {}
@@ -93,7 +105,8 @@ function seven_systems.data_final_fixes()
 			local card = ingredient[1] or ingredient.name
 			if system_cards[card] then
 				-- Card recipes are named after the cards.
-				local parent = TechnologyGraph.first_unlock(technologies, card, true)
+				unlock_index = unlock_index or TechnologyGraph.unlock_index(technologies)
+				local parent = first_visible(technologies, unlock_index[card])
 				if parent and TechnologyGraph.add_prerequisite(technologies, name, parent) then
 					log("[Razi Protocol/seven-systems] " .. name .. " now requires " .. parent .. ": it unlocks " .. card)
 				end

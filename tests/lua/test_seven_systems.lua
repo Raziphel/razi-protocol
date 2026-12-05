@@ -99,4 +99,20 @@ check(#techs["some-other-tech"].prerequisites == 0, "Only the six gate technolog
 techs = build({technology("vespera-discovery", {}, nil, {"solaris-tech-card"})})
 check(#techs["vespera-discovery"].prerequisites == 0, "A card without an unlocking technology is skipped")
 
+-- (e) Of several unlocking technologies the first visible one in name order: a hidden or disabled one is passed over.
+local hidden_unlock = technology("a-hidden-castra", {}, {"solaris-tech-card"})
+hidden_unlock.hidden = true
+local disabled_unlock = technology("b-disabled-castra", {}, {"solaris-tech-card"})
+disabled_unlock.enabled = false
+techs = build({
+	hidden_unlock,
+	disabled_unlock,
+	technology("d-late-castra", {}, {"solaris-tech-card"}),
+	technology("c-planet-discovery-castra", {}, {"solaris-tech-card"}),
+	technology("vespera-discovery", {}, nil, {"solaris-tech-card"})
+})
+check(#techs["vespera-discovery"].prerequisites == 1
+	and techs["vespera-discovery"].prerequisites[1] == "c-planet-discovery-castra",
+	"the first visible unlocking technology by name is the prerequisite")
+
 print("test_seven_systems: ok")
