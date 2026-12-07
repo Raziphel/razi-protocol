@@ -1,0 +1,262 @@
+---@diagnostic disable: missing-fields, need-check-nil, inject-field, undefined-field, assign-type-mismatch
+-- Recipe decisions are audited before merges and applied after item and fluid references are renamed.
+package.path = "./?.lua;./?/init.lua;" .. package.path
+
+local function check(ok, message)
+	if not ok then
+		error(message, 2)
+	end
+end
+
+local logs = {}
+rawset(_G, "log", function(line)
+	logs[#logs + 1] = line
+end)
+rawset(_G, "mods", {})
+
+local merges = require("prototypes.compatibility.common.merges.init")
+local definitions = require("prototypes.compatibility.common.merges.definitions")
+
+local function item(name, amount)
+	return {type = "item", name = name, amount = amount or 1}
+end
+
+local function fluid(name, amount)
+	return {type = "fluid", name = name, amount = amount or 10}
+end
+
+local function recipe(ingredients, results)
+	return {ingredients = ingredients or {}, results = results or {}}
+end
+
+local function logs_containing(fragment)
+	local count = 0
+	for _, line in ipairs(logs) do
+		if line:find(fragment, 1, true) then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+local function logs_contains(fragment)
+	return logs_containing(fragment)
+end
+
+local active = {
+	{kind = "items", from = "old-a", to = "new-a"},
+	{kind = "items", from = "old-b", to = "new-b"},
+}
+
+-- A missing decision is reported once, while one decision covers a recipe that touches both pairs.
+rawset(_G, "data", {raw = {
+	item = { ["old-a"] = {}, ["new-a"] = {}, ["old-b"] = {}, ["new-b"] = {} },
+	recipe = {
+		shared = recipe({item("old-a")}, {item("old-b")}),
+		needs_decision = recipe({item("old-a")}, {item("stone")}),
+	},
+	technology = {},
+}})
+local audit_definitions = {recipes = {shared = "keep"}, triggers = {}}
+local warnings = merges.audit(active, audit_definitions)
+check(#warnings == 1 and warnings[1]:find("recipe needs_decision reads old-a", 1, true),
+	"One visible recipe without a decision should be identified")
+audit_definitions.recipes.needs_decision = "keep"
+warnings = merges.audit(active, audit_definitions)
+check(#warnings == 0, "A keep decision should cover both pairs touched by one recipe")
+
+-- Set validation compares every field in the old recipe, including fresh-result metadata.
+data.raw.recipe.set_recipe = recipe({item("old-a", 1)}, {{type = "item", name = "old-b", amount = 1}})
+audit_definitions.recipes.set_recipe = {set = {
+	from = {
+		ingredients = {item("old-a", 2)},
+		results = {{type = "item", name = "old-b", amount = 1, always_fresh = true}},
+	},
+	to = {ingredients = {item("new-a", 2)}, results = {item("new-b", 1)}},
+}}
+warnings = merges.audit(active, audit_definitions)
+check(#warnings == 1 and warnings[1]:find("set_recipe set.from does not match", 1, true),
+	"A set whose old recipe differs, including always_fresh, should warn")
+
+-- Missing and unrelated recipe records are rejected; inactive when_mod records are ignored.
+audit_definitions.recipes = {missing_recipe = "keep", unrelated = "keep"}
+data.raw.recipe = {}
+data.raw.recipe.unrelated = recipe({item("stone")}, {item("iron-plate")})
+warnings = merges.audit(active, audit_definitions)
+check(#warnings == 2 and warnings[1] < warnings[2], "Stale recipe decisions should be sorted and reported")
+mods = {}
+audit_definitions.recipes = {optional_recipe = {when_mod = "optional-mod", decision = "keep"}}
+data.raw.recipe = {}
+data.raw.recipe.optional_recipe = recipe({item("old-a")}, {item("stone")})
+warnings = merges.audit(active, audit_definitions)
+check(#warnings == 0, "A decision for an absent mod should not be required or checked")
+
+-- A source recipe that makes an active from requires confirmation when its target has a craft trigger.
+data.raw.recipe.shared = recipe({item("old-a")}, {item("old-b")})
+data.raw.recipe = {shared = recipe({item("old-a")}, {item("old-b")})}
+data.raw.technology = {target_trigger = {research_trigger = {type = "craft-item", item = "new-b"}}}
+audit_definitions.recipes = {shared = "keep"}
+audit_definitions.triggers = {}
+warnings = merges.audit(active, audit_definitions)
+check(#warnings == 1 and warnings[1]:find("target_trigger", 1, true)
+	and warnings[1]:find("without confirm", 1, true), "A target craft trigger should require confirm")
+audit_definitions.triggers.target_trigger = "confirm"
+check(#merges.audit(active, audit_definitions) == 0, "A confirmed target trigger should pass")
+
+-- Active pairs exclude hidden endpoints.
+data.raw.item["old-a"].hidden = true
+check(#merges.active({items = {{from = "old-a", to = "new-a"}}}) == 0, "A hidden from item should not activate a pair")
+data.raw.item["old-a"].hidden = nil
+check(#merges.active({fluids = {{from = "old-a", to = "new-a"}}}) == 0,
+	"Items with matching names should not activate a fluid pair")
+
+-- The supplied dump's visible recipes and research triggers are fully decided; generators and hidden recipes use rules.
+mods = { ["248k-Redux"] = "2.1.53", skewer_shattered_planet = "1.0.42", Igrys = "1.5.41" }
+local dump_data = {raw = {item = {}, fluid = {}, recipe = {}, technology = {}, furnace = {
+	recycler = {crafting_categories = {"recycling"}},
+}}}
+for _, pair in ipairs(definitions.items) do
+	dump_data.raw.item[pair.from] = {}
+	dump_data.raw.item[pair.to] = {}
+end
+for _, pair in ipairs(definitions.fluids) do
+	dump_data.raw.fluid[pair.from] = {}
+	dump_data.raw.fluid[pair.to] = {}
+end
+dump_data.raw.recipe.el_ALK = recipe({item("el_ceramic", 2), item("el_aluminum", 6)}, {item("el_ALK", 3)})
+dump_data.raw.recipe.el_ceramic = recipe({fluid("steam"), item("stone", 2)}, {item("el_ceramic")})
+dump_data.raw.recipe.el_ceramic_1 = recipe({item("stone", 4), item("coal", 3)}, {item("el_ceramic")})
+dump_data.raw.recipe.fi_ceramic = recipe({fluid("steam", 45), item("fi_crushed_stone", 3)}, {item("el_ceramic", 2)})
+dump_data.raw.recipe.fi_crushed_stone = recipe({item("stone")}, {item("fi_crushed_stone", 2)})
+dump_data.raw.recipe.fi_rich_powder = recipe({item("fi_solution"), item("fi_crushed_stone", 16),
+	item("fi_crushed_coal", 10)}, {item("fi_crushed_coal", 7), item("fi_rich_powder", 3), item("fi_empty_solution")})
+dump_data.raw.recipe.ske_graphite = recipe({item("coal", 2), item("carbon", 2)}, {item("ske_graphite", 2)})
+dump_data.raw.recipe.ske_high_density_structure = recipe({item("low-density-structure", 5),
+	item("ske_graphite", 5), item("ske_prometheum_plate")}, {item("ske_high_density_structure")})
+dump_data.raw.recipe.ske_prometheum_plate = recipe({item("ske_promethium_ore", 2), item("ske_graphite", 5)},
+	{fluid("lava", 100), item("ske_prometheum_plate", 5)})
+local hydrogen_chloride_recipes = {
+	"acidthrower-ammo", "acidworking-science-pack-activation", "aqua-regia", "artificial-lichen-colony",
+	"artificial-muriatic-soil", "casting-lead", "casting-lead-pellets", "casting-pickled-copper",
+	"casting-pickled-copper-cable", "casting-pickled-iron", "casting-pickled-iron-gear-wheel",
+	"casting-pickled-iron-stick", "casting-pickled-steel", "holmium-chloride", "hydrogen-chloride",
+	"hydrogen-chloride-explosives", "hydrogen-chloride-from-biter-egg", "hydrogen-chloride-from-spoilage",
+	"hydrogen-chloride-lead-battery", "hydrogen-chloride-oxidation", "igrys-acidworking-science-pack-activation-enhanced",
+	"inert-acidworking-science-pack", "sulfur-chloride-salt-redox", "toxic-rounds-magazine",
+}
+for _, name in ipairs(hydrogen_chloride_recipes) do
+	local result = name == "hydrogen-chloride" and fluid("hydrogen-chloride", 50) or item("other-product")
+	dump_data.raw.recipe[name] = recipe({fluid("hydrogen-chloride")}, {result})
+end
+dump_data.raw.recipe["el_ceramic-recycling"] = recipe({item("el_ceramic")}, {item("stone")})
+dump_data.raw.recipe["el_ceramic-recycling"].category = "recycling"
+dump_data.raw.recipe["ceramic-recycling"] = recipe({item("ceramic")}, {item("sand")})
+dump_data.raw.recipe["ceramic-recycling"].category = "recycling"
+dump_data.raw.recipe["empty-hydrogen-chloride-barrel"] = recipe({item("hydrogen-chloride-barrel")},
+	{fluid("hydrogen-chloride", 50), item("barrel")})
+dump_data.raw.recipe["hydrogen-chloride-flaring"] = recipe({fluid("hydrogen-chloride", 15)}, {})
+dump_data.raw.recipe["usnr_aperture_control_ske_graphite"] = recipe({}, {item("ske_graphite", 100)})
+dump_data.raw.recipe["umr_interface_el_ceramic_recipe"] = recipe({}, {item("el_ceramic")})
+dump_data.raw.recipe["umr_interface_ceramic_recipe"] = recipe({}, {item("ceramic")})
+dump_data.raw.recipe["hidden-ceramic-recipe"] = recipe({item("el_ceramic")}, {item("stone")})
+dump_data.raw.recipe["hidden-ceramic-recipe"].hidden = true
+dump_data.raw.technology = {
+	ske_gas_giant_platform = {research_trigger = {type = "craft-item", item = "ceramic"}},
+	["graphite-usage"] = {research_trigger = {type = "craft-item", item = "graphite"}},
+	promethium_plate = {research_trigger = {type = "craft-item", item = "ske_graphite"}},
+}
+rawset(_G, "data", dump_data)
+local dump_active = merges.active(definitions)
+check(#merges.audit(dump_active, definitions) == 0, "The supplied dump list should be fully decided")
+
+-- Exercise post-rename actions with two pairs, a set mismatch, a duplicate recipe, and link cleanup.
+local original = {
+	items = definitions.items,
+	fluids = definitions.fluids,
+	recipes = definitions.recipes,
+	triggers = definitions.triggers,
+}
+definitions.items = {
+	{from = "from-a", to = "to-a", stack = "max", unlocks = {unlock = {"new-recipe"}}},
+	{from = "from-b", to = "to-b"},
+}
+definitions.fluids = {}
+definitions.recipes = {
+	["replace-both"] = {replace = "kept-recipe"},
+	["set-valid"] = {set = {
+		from = {ingredients = {item("from-a", 2)}, results = {item("from-b", 1)}},
+		to = {ingredients = {item("to-a", 5)}, results = {item("to-b", 3)}},
+	}},
+	["set-invalid"] = {set = {
+		from = {ingredients = {item("from-a", 2)}, results = {item("from-b", 1)}},
+		to = {ingredients = {item("to-a", 5)}, results = {item("to-b", 3)}},
+	}},
+	["keep-both"] = "keep",
+	["remove-me"] = "remove",
+	["optional-recipe"] = {when_mod = "optional-mod", decision = "keep"},
+}
+definitions.triggers = {}
+rawset(_G, "mods", {})
+logs = {}
+data.raw = {
+	item = {
+		["from-a"] = {stack_size = 100}, ["to-a"] = {stack_size = 20},
+		["from-b"] = {stack_size = 50}, ["to-b"] = {stack_size = 30},
+	},
+	recipe = {
+		["replace-both"] = recipe({item("from-a")}, {item("from-b")}),
+		["kept-recipe"] = recipe({item("stone")}, {item("to-b")}),
+		["set-valid"] = recipe({item("from-a", 2)}, {item("from-b")}),
+		["set-invalid"] = recipe({item("from-a", 1)}, {item("from-b")}),
+		["keep-both"] = recipe({item("from-a")}, {item("from-b")}),
+		["remove-me"] = recipe({item("from-a")}, {item("stone")}),
+		["optional-recipe"] = recipe({item("from-a")}, {item("stone")}),
+		["umr_interface_from-a_recipe"] = recipe({}, {item("to-a")}),
+		["umr_interface_to-a_recipe"] = recipe({}, {item("to-a")}),
+		["umr_interface_from-b_recipe"] = recipe({}, {item("to-b")}),
+	},
+	technology = {
+		replace = {effects = {{type = "unlock-recipe", recipe = "replace-both"}}},
+		remove = {effects = {
+			{type = "unlock-recipe", recipe = "remove-me"},
+			{type = "change-recipe-productivity", recipe = "remove-me", change = 0.1},
+			{type = "unlock-recipe", recipe = "keep-both"},
+		}},
+		unlock = {effects = {}},
+		unconfirmed = {research_trigger = {type = "craft-item", item = "to-b"}},
+	},
+	unit = {test = {loot = {{name = "from-a", item = "from-b"}}}},
+	["assembling-machine"] = {removed = {fixed_recipe = "remove-me"}},
+}
+merges.data_final_fixes()
+
+check(data.raw.recipe["replace-both"].enabled == false and data.raw.recipe["replace-both"].hidden
+	and data.raw.recipe["replace-both"].hidden_in_factoriopedia, "A replaced recipe should be disabled and hidden")
+check(#data.raw.technology.replace.effects == 0, "A replaced recipe should lose its unlock")
+check(logs_contains("replaced recipe replace-both") == 1, "A recipe that touches two pairs should be replaced once")
+check(data.raw.recipe["set-valid"].ingredients[1].amount == 5
+	and data.raw.recipe["set-valid"].results[1].name == "to-b"
+	and data.raw.recipe["set-valid"].results[1].amount == 3, "A matching set should apply after renaming")
+check(data.raw.recipe["set-invalid"].ingredients[1].amount == 1
+	and data.raw.recipe["set-invalid"].results[1].amount == 1, "A mismatched set should not change recipe values")
+check(data.raw.recipe["remove-me"] == nil, "A remove decision should delete the recipe")
+check(#data.raw.technology.remove.effects == 1 and data.raw.technology.remove.effects[1].recipe == "keep-both",
+	"A removed recipe should lose unlock and productivity effects")
+check(data.raw["assembling-machine"].removed.fixed_recipe == nil, "A removed recipe should clear fixed_recipe")
+check(data.raw.recipe["umr_interface_from-a_recipe"] == nil
+	and data.raw.recipe["umr_interface_from-b_recipe"] ~= nil, "UMR duplicates should be removed only when the target exists")
+check(data.raw.item["to-a"].stack_size == 100, "stack=max should use the larger prototype stack")
+check(data.raw.unit.test.loot[1].name == "to-a" and data.raw.unit.test.loot[1].item == "to-b",
+	"Both loot.name and loot.item should follow item merges")
+check(data.raw.technology.unlock.effects[1].recipe == "new-recipe", "Pair unlocks should be added")
+check(logs_containing("warning: merge from-b -> to-b: technology unconfirmed") == 1,
+	"A missing target-trigger confirmation should be logged")
+check(logs_containing("set.from does not match") == 1, "A mismatched set should be warned")
+
+definitions.items = original.items
+definitions.fluids = original.fluids
+definitions.recipes = original.recipes
+definitions.triggers = original.triggers
+
+print("test_merges_audit: ok")
+

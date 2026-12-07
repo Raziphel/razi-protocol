@@ -93,6 +93,8 @@ local function duplicate_furnace_recipes(renamed)
 	return duplicates
 end
 
+items.duplicate_furnace_recipes = duplicate_furnace_recipes
+
 local function rename_entries(entries, renamed)
 	local changed = false
 	for _, entry in pairs(entries or {}) do
@@ -130,9 +132,15 @@ local function rename_minable(prototype, renamed)
 		changed = rename_entries(minable.results, renamed) or changed
 	end
 	for _, loot in pairs(type(prototype.loot) == "table" and prototype.loot or {}) do
-		if type(loot) == "table" and renamed[loot.item] then
-			loot.item = renamed[loot.item]
-			changed = true
+		if type(loot) == "table" then
+			if renamed[loot.name] then
+				loot.name = renamed[loot.name]
+				changed = true
+			end
+			if renamed[loot.item] then
+				loot.item = renamed[loot.item]
+				changed = true
+			end
 		end
 	end
 	return changed
