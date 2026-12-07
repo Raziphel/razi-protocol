@@ -75,6 +75,7 @@ while its modifier is still the last value Razi applied.
 - With Paracelsin's Krastorio 2 compatibility, recipes whose only category was mechanics regain hand crafting while remaining available to the mechanical plant.
 - Foliax burner biolabs accept the same system cards as the biolab, so research can run in them on existing saves.
   Foliax's own infinite research keeps its packs and its levels.
+- Apia's biosynthesizer keeps the burnt result of nutrient fuel. Existing machines can retain empty bottles after the update.
 
 ## 3.6.0
 
