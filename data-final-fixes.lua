@@ -415,3 +415,5 @@ if mods["nexus-bosses"] then require("__nexus-bosses__/prototypes/init") end
 
 require("prototypes.difficulty.short_spoilage").data_final_fixes()
 require("prototypes.difficulty.save_settings").data_final_fixes()
+-- SRO 0.3.13 skips its own draw in library mode; render after every route definition has settled.
+require("prototypes.compatibility.space-route-overlay.library").data_final_fixes()
