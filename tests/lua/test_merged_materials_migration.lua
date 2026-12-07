@@ -1,4 +1,4 @@
--- Checks that the migrations of merged fluids carry both barrels of each fluid: shared_fluids.lua hides
+-- Checks that the migrations of merged fluids carry both barrels of each fluid: merges/fluids.lua hides
 -- <fluid>-barrel and <fluid>-titanium-barrel (pelagos makes the second for every barrelled fluid).
 -- Run from the mod root: tests/run.sh
 

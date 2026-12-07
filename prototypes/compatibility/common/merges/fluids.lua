@@ -1,34 +1,11 @@
--- One fluid per substance. Muria and Krastorio 2 both make hydrogen chloride: Muria as hydrogen-chloride
--- (Muria/prototypes/items.lua:77), K2 as kr-hydrogen-chloride (Krastorio2/prototypes/fluids.lua). Both are called
--- "Hydrogen chloride" in the game, but they do not mix, so one chain cannot feed the other and the player sees the
--- same gas twice. K2SO folds the materials it shares with other mods into the kr- names, chlorine among them
--- (Krastorio2-spaced-out/prototypes/final-fixes/enforce-k2-items.lua), but not hydrogen chloride. Here every recipe,
--- fluid turret, fluid box, tile, resource and research trigger takes K2's fluid instead of Muria's, as K2SO does
--- for its list, and Muria's fluid is hidden. A save keeps the fluid in its pipes: migrations/shared-fluids.json.
+-- One fluid per substance. Some mods add separate prototypes for the same substance, so their fluids do not mix and
+-- separate production chains can leave duplicate materials. This pass rewrites fluid references and hides retired
+-- fluids. A save keeps old fluids in its pipes through JSON migrations.
 --
--- 248k Redux has its own hydrogen and oxygen (fu_hydrogen, fu_oxygen: prototypes/248k_elements.lua:12, :27). With K2
--- its electrolysis recipes already make K2's gases (scripts/krastorio2/data-final-fixes.lua:22-163), but the output
--- pipes of its boiler and charger still filter its own (prototypes/fusion/fu_boiler.lua:81, :93,
--- prototypes/electronic/el_charger.lua:74, :88, :102), and its burner still takes its own oxygen
--- (prototypes/fu_burner_fluid_recipes.lua:15). They take K2's gases here too, and the 248k gases are retired. Neither
--- K2 gas has a fuel value, and the 248k burner is an electric furnace that only voids its input, so no gas starts to
--- burn anywhere. A save keeps them in its pipes: migrations/merged-materials.json.
---
--- A retired fluid (Muria's hydrogen chloride, and the chlorine and other materials K2SO hid) keeps the recipes other
--- mods generate for every fluid: flaring (Flare Stack), the outlet (Linox), voiding (Maraxsis), burning (K2), and
--- its barrels with everything made of them (filling, emptying, crushing, recycling). Nothing makes the fluid any
--- more, so these recipes, the barrels and their unlocks are hidden too.
-local shared_fluids = {}
-
--- Retired fluid -> the fluid that replaces it.
-local merged = {
-	["hydrogen-chloride"] = "kr-hydrogen-chloride",
-	["fu_hydrogen"] = "kr-hydrogen",
-	["fu_oxygen"] = "kr-oxygen",
-}
-
--- Materials K2SO renames to kr-<name> and hides (enforce-k2-items.lua:3-12).
-local k2so_materials = {"oxygen", "hydrogen", "chlorine", "ammonia", "lithium"}
+-- If nothing else makes a retired fluid, its generated service recipes and barrels are hidden too: flaring, outlets,
+-- voiding, burning, filling, emptying, crushing and recycling.
+local fluids = {}
+local k2so_materials = require("prototypes.compatibility.Krastorio2-spaced-out.k2so_materials")
 
 -- The per-fluid recipes other mods generate, "%s" is the fluid.
 local service_recipes = {
@@ -161,9 +138,9 @@ end
 
 -- Barrel recipes and fluid makers are indexed together before and after fluid renaming. The caller chooses
 -- the names that matter, so an empty index does not scan all recipes.
-local function recipe_indexes(barrels, fluids)
+local function recipe_indexes(barrels, fluid_names)
 	local barrel_recipes, fluid_makers = {}, {}
-	if not next(barrels) and not next(fluids) then
+	if not next(barrels) and not next(fluid_names) then
 		return {barrels = barrel_recipes, fluids = fluid_makers}
 	end
 
@@ -189,7 +166,7 @@ local function recipe_indexes(barrels, fluids)
 			if barrels[item] then
 				seen_barrels[item] = true
 			end
-			if result.type == "fluid" and fluids[item] then
+			if result.type == "fluid" and fluid_names[item] then
 				seen_fluids[item] = true
 			end
 		end
@@ -277,12 +254,12 @@ local function retire(fluid, barrels, indexes)
 	end
 end
 
-function shared_fluids.data_final_fixes()
-	local fluids = data.raw.fluid or {}
+function fluids.data_final_fixes(list)
+	local fluid_prototypes = data.raw.fluid or {}
 	local renamed = {}
-	for old, new in pairs(merged) do
-		if visible(fluids[old]) and visible(fluids[new]) then
-			renamed[old] = new
+	for _, pair in ipairs(list) do
+		if visible(fluid_prototypes[pair.from]) and visible(fluid_prototypes[pair.to]) then
+			renamed[pair.from] = pair.to
 		end
 	end
 
@@ -308,7 +285,7 @@ function shared_fluids.data_final_fixes()
 	if next(renamed) then
 		local recipes, others = rename_everywhere(renamed, skipped)
 		for old, new in pairs(renamed) do
-			hide(fluids[old])
+			hide(fluid_prototypes[old])
 			log("razi-protocol: " .. old .. " is " .. new .. " now: " .. recipes .. " recipes and " .. others
 				.. " other prototypes changed")
 		end
@@ -321,11 +298,8 @@ function shared_fluids.data_final_fixes()
 	for old in pairs(renamed) do
 		retired[#retired + 1] = old
 	end
-	for _, material in ipairs(k2so_materials) do
-		local old = fluids[material]
-		if old and old.hidden and visible(fluids["kr-" .. material]) then
-			retired[#retired + 1] = material
-		end
+	for _, material in ipairs(k2so_materials.retired(fluid_prototypes)) do
+		retired[#retired + 1] = material
 	end
 	table.sort(retired)
 	local retired_fluids, retired_barrels = {}, {}
@@ -344,4 +318,4 @@ function shared_fluids.data_final_fixes()
 	end
 end
 
-return shared_fluids
+return fluids

@@ -15,7 +15,12 @@ rawset(_G, "log", function(line)
 	logs[#logs + 1] = line
 end)
 
-local compat = require("prototypes.compatibility.Krastorio2-spaced-out.shared_fluids")
+local compat = require("prototypes.compatibility.common.merges.fluids")
+local fluid_merges = {
+	{ from = "fu_hydrogen", to = "kr-hydrogen" },
+	{ from = "fu_oxygen", to = "kr-oxygen" },
+	{ from = "hydrogen-chloride", to = "kr-hydrogen-chloride" },
+}
 
 local function fluid(name, amount)
 	return {type = "fluid", name = name, amount = amount or 10}
@@ -116,7 +121,7 @@ end
 local raw = world()
 raw.recipe["fill-hydrogen-chloride-barrel-alt"] = recipe("fill-hydrogen-chloride-barrel-alt",
 	{fluid("hydrogen-chloride", 50), item("barrel")}, {item("hydrogen-chloride-barrel")})
-compat.data_final_fixes()
+compat.data_final_fixes(fluid_merges)
 
 -- Every chain takes K2's fluid.
 check(names(raw.recipe["hydrogen-chloride"].results) == "kr-hydrogen-chloride", "Muria's recipe makes K2's fluid")
@@ -161,7 +166,7 @@ check(#logs == 3, "every change is logged, got " .. #logs)
 -- Without Muria's fluid nothing is renamed, and without K2SO no leftovers are touched.
 raw = world({Krastorio2 = "2.1.4"})
 raw.fluid["hydrogen-chloride"] = nil
-compat.data_final_fixes()
+compat.data_final_fixes(fluid_merges)
 check(names(raw.recipe["casting-lead"].ingredients) == "hydrogen-chloride,lead", "nothing is renamed without both fluids")
 check(not raw.recipe["chlorine-flaring"].hidden, "without K2SO the chlorine recipes stay")
 check(#logs == 0, "nothing is logged when nothing changes, got " .. #logs)
@@ -169,7 +174,7 @@ check(#logs == 0, "nothing is logged when nothing changes, got " .. #logs)
 -- A retired fluid that some visible recipe still makes keeps its barrels and flare recipes.
 raw = world()
 raw.recipe["chlorine-from-salt"] = recipe("chlorine-from-salt", {item("lead")}, {fluid("chlorine")})
-compat.data_final_fixes()
+compat.data_final_fixes(fluid_merges)
 check(not raw.recipe["chlorine-flaring"].hidden, "chlorine still made by a recipe keeps its flare recipe")
 
 -- A recipe retired for an earlier fluid stops counting as the only producer of a later fluid.
@@ -182,7 +187,7 @@ raw.recipe["chlorine-barrel-oxygen-maker"] = recipe("chlorine-barrel-oxygen-make
 	item("chlorine-barrel"), fluid("oxygen"), fluid("oxygen")
 })
 raw.recipe["oxygen-barrel"] = recipe("oxygen-barrel", {fluid("oxygen", 50), item("barrel")}, {item("oxygen-barrel")})
-compat.data_final_fixes()
+compat.data_final_fixes(fluid_merges)
 check(raw.recipe["chlorine-barrel-oxygen-maker"].hidden, "the chlorine barrel recipe is retired first")
 check(raw.fluid.oxygen.hidden and raw.recipe["oxygen-barrel"].hidden,
 	"a now-hidden producer, even with a repeated fluid result, does not keep oxygen")
@@ -210,7 +215,7 @@ raw["assembling-machine"].fu_boiler = {name = "fu_boiler", fluid_boxes = {
 raw["assembling-machine"].el_charger = {name = "el_charger", fluid_boxes = {
 	{}, {filter = "fu_oxygen"}, {filter = "fu_hydrogen"}, {filter = "fu_hydrogen"},
 }}
-compat.data_final_fixes()
+compat.data_final_fixes(fluid_merges)
 local boiler = raw["assembling-machine"].fu_boiler.fluid_boxes
 check(boiler[1].filter == "water" and boiler[2].filter == "kr-hydrogen" and boiler[3].filter == "kr-oxygen",
 	"the 248k boiler's pipes let out K2's gases")

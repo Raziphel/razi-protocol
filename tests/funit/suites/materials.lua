@@ -1,5 +1,5 @@
 -- Materials that two mods make under one name are one prototype in the loaded game
--- (prototypes/compatibility/Krastorio2-spaced-out/shared_fluids.lua, prototypes/compatibility/common/shared_items.lua).
+-- (prototypes/compatibility/common/merges/fluids.lua, prototypes/compatibility/common/merges/items.lua).
 
 -- Retired prototype -> the one that replaces it, and the mod of the retired one.
 local fluids = {

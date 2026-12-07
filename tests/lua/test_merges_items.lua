@@ -16,7 +16,12 @@ rawset(_G, "log", function(line)
 	logs[#logs + 1] = line
 end)
 
-local compat = require("prototypes.compatibility.common.shared_items")
+local compat = require("prototypes.compatibility.common.merges.items")
+local item_merges = {
+	{ from = "el_ceramic", to = "ceramic" },
+	{ from = "fi_crushed_stone", to = "stone-crushed" },
+	{ from = "ske_graphite", to = "graphite" },
+}
 
 local function item(name, amount)
 	return {type = "item", name = name, amount = amount or 1}
@@ -118,7 +123,7 @@ local function unlocks(technology)
 end
 
 local raw = world()
-compat.data_final_fixes()
+compat.data_final_fixes(item_merges)
 
 -- Every chain takes the kept item.
 check(names(raw.recipe.el_ceramic.results) == "ceramic", "248k's ceramic recipe makes Vesta's ceramic")
@@ -160,7 +165,7 @@ raw = world()
 raw.item.ceramic = nil
 raw.item["stone-crushed"] = nil
 raw.item.graphite = nil
-compat.data_final_fixes()
+compat.data_final_fixes(item_merges)
 check(names(raw.recipe.el_ALK.ingredients) == "el_ceramic,stone", "nothing is renamed without both items")
 check(not raw.item.el_ceramic.hidden and not raw.recipe["el_ceramic-recycling"].hidden_in_factoriopedia,
 	"nothing is hidden without both items")
@@ -169,7 +174,7 @@ check(#logs == 0, "nothing is logged when nothing changes, got " .. #logs)
 -- A pair whose retired item is already hidden by its own mod is left alone.
 raw = world()
 raw.item.ske_graphite.hidden = true
-compat.data_final_fixes()
+compat.data_final_fixes(item_merges)
 check(names(raw.recipe.ske_graphite.results) == "ske_graphite", "an item its mod hides is not merged")
 check(names(raw.recipe.el_ALK.ingredients) == "ceramic,stone", "the other pairs are merged")
 
