@@ -139,7 +139,9 @@ return {
 		["ei-uranium-233-fuel"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
 		["ei-uranium-235-fuel"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
 		["ei-uranium-test-fuel"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
-		["ei-crushed-coal"] = {when_mod = "exotic-space-industries-razi", decision = {
+		-- These decisions need an active crushed-coal pair: pinned_foreign_settings.lua:167-172 defaults Crushing Industry's
+		-- crushing-industry-coal setting to false, so its crushed-coal target may not exist.
+		["ei-crushed-coal"] = {when_mod = "exotic-space-industries-razi", when_from = "ei-crushed-coal", decision = {
 			set = {
 				from = {
 					ingredients = {{type = "item", name = "coal", amount = 1}},
@@ -151,11 +153,11 @@ return {
 				},
 			},
 		}},
-		["ei-bio-matter"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
-		["ei-carbon"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
-		["ei-cast-neodym-ingot"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
-		["ei-condensed-cryodust"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
-		["fi_crushed_coal"] = {when_mod = "248k-Redux", decision = {
+		["ei-bio-matter"] = {when_mod = "exotic-space-industries-razi", when_from = "ei-crushed-coal", decision = "keep"},
+		["ei-carbon"] = {when_mod = "exotic-space-industries-razi", when_from = "ei-crushed-coal", decision = "keep"},
+		["ei-cast-neodym-ingot"] = {when_mod = "exotic-space-industries-razi", when_from = "ei-crushed-coal", decision = "keep"},
+		["ei-condensed-cryodust"] = {when_mod = "exotic-space-industries-razi", when_from = "ei-crushed-coal", decision = "keep"},
+		["fi_crushed_coal"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = {
 			set = {
 				from = {
 					ingredients = {{type = "item", name = "coal", amount = 1}},
@@ -167,9 +169,9 @@ return {
 				},
 			},
 		}},
-		["fi_refinery_coal"] = {when_mod = "248k-Redux", decision = "keep"},
-		["fi_refinery_kerosene_coal"] = {when_mod = "248k-Redux", decision = "keep"},
-		["fu_carbon_fiber"] = {when_mod = "248k-Redux", decision = "keep"},
+		["fi_refinery_coal"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = "keep"},
+		["fi_refinery_kerosene_coal"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = "keep"},
+		["fu_carbon_fiber"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = "keep"},
 
 		["acidthrower-ammo"] = "keep",
 		["acidworking-science-pack-activation"] = "keep",

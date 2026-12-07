@@ -91,6 +91,20 @@ data.raw.recipe.optional_recipe = recipe({item("old-a")}, {item("stone")})
 warnings = merges.audit(active, audit_definitions)
 check(#warnings == 0, "A decision for an absent mod should not be required or checked")
 
+-- A decision tied to a pair is inactive when that pair is not active.
+data.raw.recipe.optional_recipe = recipe({item("stone")}, {item("iron-plate")})
+audit_definitions.recipes = {optional_recipe = {when_from = "inactive-from", decision = "keep"}}
+mods = {}
+warnings = merges.audit(active, audit_definitions)
+check(#warnings == 0, "A decision for an inactive pair should not be checked")
+audit_definitions.recipes = {optional_recipe = {when_from = "old-a", decision = "keep"}}
+warnings = merges.audit(active, audit_definitions)
+check(#warnings == 1 and warnings[1]:find("optional_recipe has a decision but does not touch an active from", 1, true),
+	"A decision for an active pair should be checked")
+audit_definitions.recipes = {optional_recipe = {when_mod = "absent-mod", when_from = "old-a", decision = "keep"}}
+warnings = merges.audit(active, audit_definitions)
+check(#warnings == 0, "A missing when_mod should disable a decision that also has when_from")
+
 -- A source recipe that makes an active from requires confirmation when its target has a craft trigger.
 data.raw.recipe.shared = recipe({item("old-a")}, {item("old-b")})
 data.raw.recipe = {shared = recipe({item("old-a")}, {item("old-b")})}

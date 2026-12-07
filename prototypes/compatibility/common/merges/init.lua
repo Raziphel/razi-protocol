@@ -96,11 +96,25 @@ local function copy(value)
 	return result
 end
 
-local function decision_value(record)
+local function decision_value(record, active)
 	if type(record) == "table" and record.when_mod then
 		if not (mods and mods[record.when_mod]) then
 			return nil, false
 		end
+	end
+	if type(record) == "table" and record.when_from then
+		local active_from = false
+		for _, pair in ipairs(active or {}) do
+			if pair.from == record.when_from then
+				active_from = true
+				break
+			end
+		end
+		if not active_from then
+			return nil, false
+		end
+	end
+	if type(record) == "table" and (record.when_mod or record.when_from) then
 		return record.decision, true
 	end
 	return record, true
@@ -250,7 +264,7 @@ end
 
 local function makes_from_with_keep_or_set(active, decisions)
 	for name, record in pairs(decisions or {}) do
-		local decision, enabled = decision_value(record)
+		local decision, enabled = decision_value(record, active)
 		local recipe = data.raw.recipe and data.raw.recipe[name]
 		local accepted = decision == "keep" or type(decision) == "table" and decision.set
 			and set_matches(recipe or {}, decision.set)
@@ -274,7 +288,7 @@ function merges.audit(active, source)
 
 	for name, recipe in pairs(raw_recipes) do
 		local record = recipes[name]
-		local decision, enabled = decision_value(record)
+		local decision, enabled = decision_value(record, active)
 		if not recipe.hidden and not skipped[name] and not generator_recipe(name, recipe, active)
 			and not (record ~= nil and not enabled) then
 			for _, pair in ipairs(active) do
@@ -291,7 +305,7 @@ function merges.audit(active, source)
 
 	for _, name in ipairs(sorted_names(recipes)) do
 		local record = recipes[name]
-		local decision, enabled = decision_value(record)
+		local decision, enabled = decision_value(record, active)
 		if enabled then
 			local recipe = raw_recipes[name]
 			if not recipe then
@@ -323,7 +337,7 @@ function merges.audit(active, source)
 		local trigger = technology.research_trigger
 		if trigger then
 			for _, pair in ipairs(active) do
-				local decision, enabled = decision_value((source.triggers or {})[technology_name])
+				local decision, enabled = decision_value((source.triggers or {})[technology_name], active)
 				if enabled and trigger_matches(trigger, pair, pair.from) and decision ~= "rename" then
 					warning(warnings, pair, "technology " .. technology_name .. " has a research_trigger on " .. pair.from
 						.. " without rename")
@@ -347,7 +361,7 @@ local function build_action_plan(active, source)
 	local actions = {}
 	local recipes = data.raw.recipe or {}
 	for name, record in pairs(source.recipes or {}) do
-		local decision, enabled = decision_value(record)
+		local decision, enabled = decision_value(record, active)
 		local recipe = recipes[name]
 		if enabled and decision and recipe and recipe_touches_active(recipe, active) then
 			if decision == "remove" then

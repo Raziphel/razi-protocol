@@ -24,6 +24,7 @@ fluid:ei-dirty-water fluid:kr-dirty-water  # Dirty water / Грязная вод
 fluid:ei-acidic-water fluid:el_acidic_water  # Acidic water / Кислая вода
 fluid:ei-critical-steam fluid:fu_hot_steam  # Critical steam / Критический пар
 fluid:ei-cold-coolant fluid:fu_lead_fluid_cold  # Liquid lead coolant / —
+item:ei-crushed-coal item:fi_crushed_coal  # Crushed coal / Дроблёный уголь; same substance, both merge into crushed-coal when Crushing Industry coal is enabled (off by default).
 item:ei-pure-iron item:el_pure_iron  # Pure iron / —
 item:ei-pure-copper item:el_pure_copper  # Pure copper / —
 item:ei-nuclear-waste item:fi_waste  # Nuclear waste / Ядерные отходы
