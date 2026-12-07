@@ -85,12 +85,12 @@ end
 
 -- The research that unlocks the recipe of the card; of several the earliest, one that needs none of the others.
 -- Returns nil, true when the recipe is open from the start, and nil, false when nothing unlocks it.
-local function unlock_of(card, technologies)
+local function unlock_of(card, technologies, get_unlock_index)
 	if data.raw.recipe[card].enabled ~= false then
 		return nil, true
 	end
 	local found = {}
-	for _, name in ipairs(Graph.unlock_index(technologies)[card] or {}) do
+	for _, name in ipairs(get_unlock_index()[card] or {}) do
 		if visible(technologies[name]) then
 			found[#found + 1] = name
 		end
@@ -205,6 +205,14 @@ function infinite_research_cards.data_final_fixes()
 		names[#names + 1] = name
 	end
 	table.sort(names)
+	local unlock_index
+	local function get_unlock_index()
+		if not unlock_index then
+			-- Continuations may be added after this lookup, but each requires its source and cannot be an earlier unlocker.
+			unlock_index = Graph.unlock_index(technologies)
+		end
+		return unlock_index
+	end
 	for _, name in ipairs(names) do
 		local technology = technologies[name]
 		local unit = technology.unit
@@ -238,7 +246,7 @@ function infinite_research_cards.data_final_fixes()
 				elseif not (technology.icons or technology.icon) then
 					log("razi-protocol: " .. name .. " keeps its packs: it has no icon to put the card on")
 				else
-					local unlock, reachable = unlock_of(card, technologies)
+					local unlock, reachable = unlock_of(card, technologies, get_unlock_index)
 					local ingredients = {card}
 					for _, entry in ipairs(kept) do
 						ingredients[#ingredients + 1] = ingredient_name(entry)

@@ -292,6 +292,24 @@ module.data_final_fixes()
 local open_continuation = open_card.technology["razi-cards-open-effect-6"] or error("open-effect continues at level 6")
 check(#open_continuation.prerequisites == 1 and open_continuation.prerequisites[1] == "open-effect",
 	"a card open from the start adds no prerequisite")
+
+-- A continuation that unlocks a different card is not an earlier unlocker than its source technology.
+local cross_card = build({
+	research("cross-card-source", {"metallurgic-science-pack"}, {
+		effects = {{type = "unlock-recipe", recipe = "vibrant-tech-card"}}
+	}),
+	research("cross-card-target", {"electromagnetic-science-pack"})
+})
+cross_card.technology["planet-discovery-ribbonia"].effects = {}
+module.data_final_fixes()
+local source_continuation = cross_card.technology["razi-cards-cross-card-source-6"]
+local target_continuation = cross_card.technology["razi-cards-cross-card-target-6"]
+check(source_continuation and contains(source_continuation.prerequisites, "planet-discovery-castra"),
+	"the source research continues on the Solaris card")
+check(target_continuation and contains(target_continuation.prerequisites, "cross-card-source")
+	and not contains(target_continuation.prerequisites, "razi-cards-cross-card-source-6"),
+	"the Vibrant card uses the original technology as its unlocker, not its continuation")
+
 local locked = build({research("locked-effect", {"automation-science-pack"})})
 locked.technology["space-science-pack"].effects = {}
 module.data_final_fixes()

@@ -99,4 +99,21 @@ check(#techs["some-other-tech"].prerequisites == 0, "Only the six gate technolog
 techs = build({technology("vespera-discovery", {}, nil, {"solaris-tech-card"})})
 check(#techs["vespera-discovery"].prerequisites == 0, "A card without an unlocking technology is skipped")
 
+local hidden_source = technology("a-hidden-source", {}, {"solaris-tech-card"})
+hidden_source.hidden = true
+local disabled_source = technology("b-disabled-source", {}, {"solaris-tech-card"})
+disabled_source.enabled = false
+techs = build({
+	hidden_source,
+	disabled_source,
+	technology("c-visible-source", {}, {"solaris-tech-card"}),
+	technology("d-visible-source", {}, {"solaris-tech-card"}),
+	technology("vespera-discovery", {}, nil, {"solaris-tech-card"})
+})
+check(contains(techs["vespera-discovery"].prerequisites, "c-visible-source")
+	and not contains(techs["vespera-discovery"].prerequisites, "a-hidden-source")
+	and not contains(techs["vespera-discovery"].prerequisites, "b-disabled-source")
+	and not contains(techs["vespera-discovery"].prerequisites, "d-visible-source"),
+	"the first visible unlocker by name is chosen, skipping hidden and disabled unlockers")
+
 print("test_seven_systems: ok")

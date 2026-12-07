@@ -39,36 +39,46 @@ local function product_name(product)
 	return product
 end
 
-local function recipe_produces(recipe, item)
-	if recipe.result == item then
-		return true
+local function science_packs_in_cards(cards, recipes, science_packs)
+	local card_names, found_by_card = {}, {}
+	for _, card in ipairs(cards) do
+		card_names[card] = true
+		found_by_card[card] = {}
 	end
-	for _, product in ipairs(recipe.results or {}) do
-		if product_name(product) == item then
-			return true
+	local function add_card(found, name)
+		if card_names[name] then
+			found[name] = true
 		end
 	end
-	return false
-end
 
-local function science_packs_in_card(card, recipes, science_packs)
-	local found = {}
 	for name, recipe in pairs(recipes or {}) do
-		if name == card or recipe.name == card or recipe_produces(recipe, card) then
+		local produced_cards = {}
+		add_card(produced_cards, name)
+		add_card(produced_cards, recipe.name)
+		add_card(produced_cards, recipe.result)
+		for _, product in ipairs(recipe.results or {}) do
+			add_card(produced_cards, product_name(product))
+		end
+		for card in pairs(produced_cards) do
 			for _, ingredient in ipairs(recipe.ingredients or {}) do
 				local pack = ingredient.name or ingredient[1]
 				if science_packs[pack] then
-					found[pack] = true
+					found_by_card[card][pack] = true
 				end
 			end
 		end
 	end
-	local packs = {}
-	for pack in pairs(found) do
-		packs[#packs + 1] = pack
+
+	local packs_by_card = {}
+	for card, found in pairs(found_by_card) do
+		local packs = {}
+		for pack in pairs(found) do
+			packs[#packs + 1] = pack
+		end
+		table.sort(packs)
+		packs_by_card[card] = packs
 	end
-	table.sort(packs)
-	return packs
+	return packs_by_card
 end
 
 local function science_packs_in_research(technologies, tools)
@@ -267,6 +277,7 @@ function system_gate_links.data_final_fixes()
 
 	-- A pack in the price is useless until its recipe is unlocked: some technology that unlocks
 	-- the recipe must be an ancestor of every technology priced in that pack.
+	-- This pass adds prerequisites only; unlock effects and visibility do not change, so the index stays valid.
 	local unlock_index = TechnologyGraph.unlock_index(technologies)
 	local science_packs = science_packs_in_research(technologies, data.raw.tool)
 	local names = {}
@@ -279,7 +290,7 @@ function system_gate_links.data_final_fixes()
 		local unlockers = unlock_index[pack]
 		local visible = visible_unlockers(technologies, unlock_index, pack)
 		local gates = gates_using_pack(technologies, names, pack)
-		local first = TechnologyGraph.first_unlock(technologies, pack, true)
+		local first = visible[1]
 		log_unlock_choice(gates, pack, visible, first)
 		for _, name in ipairs(unlockers and first and names or {}) do
 			local technology = technologies[name]
@@ -303,11 +314,12 @@ function system_gate_links.data_final_fixes()
 
 	-- A system card can itself need research packs. Make those pack recipes available before
 	-- every research that spends the card, while ignoring cards or recipes absent from the mod set.
+	local card_packs = science_packs_in_cards(system_cards, data.raw.recipe, science_packs)
 	for _, card in ipairs(system_cards) do
-		for _, pack in ipairs(science_packs_in_card(card, data.raw.recipe, science_packs)) do
+		for _, pack in ipairs(card_packs[card] or {}) do
 			local visible = visible_unlockers(technologies, unlock_index, pack)
 			local gates = gates_using_pack(technologies, names, card)
-			local pack_unlocker = TechnologyGraph.first_unlock(technologies, pack, true)
+			local pack_unlocker = visible[1]
 			log_unlock_choice(gates, pack, visible, pack_unlocker)
 			if pack_unlocker then
 				for _, name in ipairs(names) do
