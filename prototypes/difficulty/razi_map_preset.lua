@@ -10,6 +10,7 @@
 -- Other profiles carry fully editable MapGenPreset fields.
 local M={}
 local difficulty=require("lib.difficulty.presets")
+local starting_area=require("lib.starting_area")
 local tuning=require("prototypes.difficulty.tuning")
 local economy=require("prototypes.difficulty.economy")
 -- Profile order in the New Game list.
@@ -242,6 +243,19 @@ function M.scale_planets(mode)
  end
  return count
 end
+function M.record_starting_area(mode)
+ local value=resolve(mode,difficulty).starting_area
+ if type(value)~="number" or value==1 then return false end
+ local existing=(data.raw["mod-data"] or {})[starting_area.MOD_DATA]
+ if existing then return false end
+ data:extend({{type="mod-data",name=starting_area.MOD_DATA,
+  data={starting_area=value}}})
+ if log then
+  log("razi-protocol: the start area of "..tostring(mode).." is "
+   ..tostring(value))
+ end
+ return true
+end
 local function advanced(spec)
  local result={
   difficulty_settings={technology_price_multiplier=spec.research}
@@ -366,6 +380,7 @@ function M.set_world_defaults(mode)
  -- Every loaded planet, not just Nauvis. Existing map-gen controls only:
  -- don't enable disabled resource slots or modify a planet's noise rules.
  M.scale_planets(mode)
+ M.record_starting_area(mode)
 end
 -- Opting in to "Select Razi's map preset by default" gives Razi control of
 -- the initial selector even if another mod advertises a default (their

@@ -77,6 +77,7 @@ while its modifier is still the last value Razi applied.
   Foliax's own infinite research keeps its packs and its levels.
 - Apia's biosynthesizer keeps the burnt result of nutrient fuel. Existing machines can retain empty bottles after the update.
 - When loading an existing save, Razi restores Igrys enriched recipes from their base recipes after `igrys-science-enriching` is researched.
+- In a running save, planets that are not created yet get the start area of the selected level. Surfaces that exist already and their enemies stay as they are.
 
 ## 3.6.0
 

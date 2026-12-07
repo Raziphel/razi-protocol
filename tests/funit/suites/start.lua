@@ -39,6 +39,14 @@ return function(runner)
 		runner.assert(game.planets["nauvis"].surface == game.surfaces["nauvis"], "the planet nauvis has another surface")
 	end)
 
+	runner.test("the starting area follows the selected level", function()
+		local record = prototypes.mod_data["razi-starting-area"]
+		local expected = record and record.data.starting_area or 1
+		local actual = game.surfaces["nauvis"].map_gen_settings.starting_area
+		runner.assert(math.abs(actual - expected) < 1e-5,
+			"Nauvis starting area is " .. actual .. ", expected " .. expected)
+	end)
+
 	runner.test("a new map has one player and no research done", function()
 		runner.assert(#game.players == 1, "players: " .. #game.players)
 		local force = game.players[1].force
