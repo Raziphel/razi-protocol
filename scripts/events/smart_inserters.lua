@@ -1,4 +1,4 @@
--- Smart Inserters opens its panel on loading ramps; close only that panel.
+-- Smart Inserters opens its panel on every inserter; hide it where another mod owns the vectors.
 local vehicle_wagon_ramp = require("scripts.compatibility.Smart_Inserters.vehicle_wagon_ramp")
 
 local event = {}
