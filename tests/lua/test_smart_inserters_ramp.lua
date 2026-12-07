@@ -20,12 +20,12 @@ local control = read("control.lua")
 check(not control:find("scripts.compatibility.Smart_Inserters.vehicle_wagon_ramp", 1, true),
 	"control.lua must register the loading-ramp handler through scripts/events")
 local preceding_events = assert(control:find("target_priorities.register()", 1, true))
-local registration = assert(control:find('require("scripts.events.vehicle_wagon_ramp").register(events)', 1, true),
+local registration = assert(control:find('require("scripts.events.smart_inserters").register(events)', 1, true),
 	"control.lua must load the loading-ramp event module")
 local install = assert(control:find("events:install()", 1, true))
 	check(registration > preceding_events and registration < install,
 	"the loading-ramp handler must be registered last before event installation")
-local registration_end = registration + #'require("scripts.events.vehicle_wagon_ramp").register(events)'
+local registration_end = registration + #'require("scripts.events.smart_inserters").register(events)'
 check(control:sub(registration_end + 1, install - 1):match("^%s*$"),
 	"no other event registration may follow the loading-ramp handler")
 
@@ -37,7 +37,7 @@ rawset(_G, "script", fake_script)
 rawset(_G, "game", { get_player = function(index) return players and players[index] end })
 
 local ramp = require("scripts.compatibility.Smart_Inserters.vehicle_wagon_ramp")
-local ramp_events = require("scripts.events.vehicle_wagon_ramp")
+local ramp_events = require("scripts.events.smart_inserters")
 local events = {
 	on_event = function(_, event_id, handler)
 		registrations[#registrations + 1] = { event_id = event_id, handler = handler }

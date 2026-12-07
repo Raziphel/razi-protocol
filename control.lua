@@ -26,8 +26,8 @@ voidcraft_variants.register()
 -- Advanced Target Priorities offers every asteroid of the game, not only the four of Space Age.
 target_priorities.register()
 
--- Keep the Smart Inserters loading-ramp handler last among event registrations.
-require("scripts.events.vehicle_wagon_ramp").register(events)
+-- Keep the Smart Inserters panel handlers last among event registrations.
+require("scripts.events.smart_inserters").register(events)
 
 events:install()
 
