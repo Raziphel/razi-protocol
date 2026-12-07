@@ -6,8 +6,9 @@ description, and the pull request from `main` into `dev` after the release renam
 
 ## Unreleased
 
-Old saves with a spoil-time modifier of 1 take the selected difficulty's value because short-spoilage item prototypes
-are adjusted for it. Another saved value stays as the player's choice. Later difficulty changes update a save only
+Saves from 3.4.0 to 3.6.1 take the selected difficulty's spoil-time modifier, because those versions already set it
+on every load. Older saves with a modifier of 1 take the selected value, because short-spoilage item prototypes are
+adjusted for it, and another saved value stays as the player's choice. Later difficulty changes update a save only
 while its modifier is still the last value Razi applied.
 
 - Nauvis resource settings that a player changes while Razi keeps the resource switched off stay as set when Razi restores it.
