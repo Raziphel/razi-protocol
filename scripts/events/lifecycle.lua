@@ -6,6 +6,7 @@ local razi_prepared_2x = require("scripts.migration.prepared_2x")
 local removed_mods = require("scripts.migration.removed_mods")
 local returned_technologies = require("scripts.migration.returned_technologies")
 local bztin_separation = require("scripts.compatibility.bztin.separation_recipes")
+local igrys_enriched = require("scripts.compatibility.planet-ferrum.igrys_enriched")
 local enemy_surfaces = require("scripts.enemies.surfaces")
 local nauvis_resources = require("scripts.world.nauvis_resources")
 local razi_journal = require("scripts.journal.journal")
@@ -63,6 +64,8 @@ function lifecycle.register(events)
 		end
 		removed_mods.on_configuration_changed(event, nauvis_changed)
 		returned_technologies.on_configuration_changed()
+		-- Ferrum resets unlock effects after earlier mods restore their scripted recipe state.
+		igrys_enriched.on_configuration_changed()
 		bztin_separation.restore_all()
 		for _, force in pairs(game.forces) do
 			platform_projects.snapshot(force)
