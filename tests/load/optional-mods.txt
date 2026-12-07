@@ -46,6 +46,7 @@ informatron
 mferrari_lib
 minimalist-rails
 razi-protocol-ru
+razi-protocol-uk
 aai-industry
 moon-eneas
 nuclear-steps
