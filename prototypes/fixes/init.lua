@@ -35,6 +35,7 @@ local repairs = {
 	require("prototypes.fixes.apia.biosynthesizer_burnt_slot"),
 	require("prototypes.fixes.Velora.training_computer_input"),
 	require("prototypes.fixes.Big-Monsters.boss_spidertrons"),
+	require("prototypes.fixes.Big-Monsters.clone_names"),
 	require("prototypes.fixes.minimalist-rails.hidden_poles"),
 	require("prototypes.fixes.k2so-cubium-compatibility-fork.galvanization_notes"),
 	require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.upgrade_chain"),
