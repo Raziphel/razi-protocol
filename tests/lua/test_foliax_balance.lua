@@ -26,7 +26,11 @@ local function world()
 			["inserter-capacity-bonus-1"] = {effects = {{type = "bulk-inserter-capacity-bonus", modifier = 1}}},
 			["automation"] = {unit = {ingredients = {{"automation-science-pack", 1}}}},
 			["ribbonia-tech-lds"] = {unit = {ingredients = {{"electronic-circuit", 1}}}},
-			["foliax-recipe-unlock"] = {effects = {{type = "unlock-recipe", recipe = "iron-plate-arcane-infusion-epic"}}},
+			["foliax-recipe-unlock"] = {effects = {
+				{type = "unlock-recipe", recipe = "iron-plate-arcane-infusion-epic"},
+				{type = "unlock-recipe", recipe = "automation-science-pack-arcane-infusion-normal"},
+				{type = "bulk-inserter-capacity-bonus", modifier = 7},
+			}},
 		},
 		["rocket-silo"] = {
 			["foliax-rocket-silo"] = {surface_conditions = {{property = "pressure", max = 300000}}},
@@ -83,7 +87,10 @@ check(#silo.surface_conditions == 2, "a second run adds no condition")
 
 require("prototypes.balance.foliax.arcane_infusion").data_final_fixes()
 check(raw.recipe["iron-plate-arcane-infusion-epic"] == nil, "the epic-to-legendary step is gone")
-check(#raw.technology["foliax-recipe-unlock"].effects == 0, "and so is its unlock")
+check(#raw.technology["foliax-recipe-unlock"].effects == 1
+	and raw.technology["foliax-recipe-unlock"].effects[1].type == "bulk-inserter-capacity-bonus"
+	and raw.technology["foliax-recipe-unlock"].effects[1].modifier == 7,
+	"both removed recipe unlocks are gone and the unrelated effect stays")
 check(raw.recipe["iron-plate-arcane-infusion-rare"].results[1].quality_max == "epic", "infusion stops at epic")
 check(raw.recipe["iron-plate-arcane-infusion-normal"].results[1].quality_change == 1, "lower steps stay")
 for _, from in ipairs({"normal", "uncommon", "rare", "epic"}) do

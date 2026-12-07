@@ -152,15 +152,26 @@ local function same_value(left, right)
 	return true
 end
 
--- A hidden item counts as obtainable only when a recipe that is not hidden makes it.
-local function made_by_a_recipe(item_name)
-	for _, recipe in pairs(data.raw.recipe) do
-		if not recipe.hidden then
-			for _, result in pairs(recipe.results or {}) do
-				if result.name == item_name and result.type ~= "fluid" then
-					return true
-				end
+-- Item name -> recipe prototypes; recipe.hidden is checked when asked because this pass may hide one after indexing.
+local function recipe_index_by_item()
+	local index = {}
+	for _, recipe in pairs(data.raw.recipe or {}) do
+		local seen = {}
+		for _, result in pairs(recipe.results or {}) do
+			if result.name and result.type ~= "fluid" and not seen[result.name] then
+				seen[result.name] = true
+				index[result.name] = index[result.name] or {}
+				index[result.name][#index[result.name] + 1] = recipe
 			end
+		end
+	end
+	return index
+end
+
+local function made_by_a_recipe(item_name, recipes_by_item)
+	for _, recipe in ipairs(recipes_by_item[item_name] or {}) do
+		if not recipe.hidden then
+			return true
 		end
 	end
 
@@ -168,11 +179,11 @@ local function made_by_a_recipe(item_name)
 end
 
 -- The first ingredient item of the recipe that is hidden and that no visible recipe makes, or nil.
-local function unobtainable_ingredient(recipe)
+local function unobtainable_ingredient(recipe, get_recipes_by_item)
 	for _, ingredient in pairs(recipe.ingredients or {}) do
 		if ingredient.type ~= "fluid" then
 			local item = data.raw.item and data.raw.item[ingredient.name]
-			if item and item.hidden and not made_by_a_recipe(ingredient.name) then
+			if item and item.hidden and not made_by_a_recipe(ingredient.name, get_recipes_by_item()) then
 				return ingredient.name
 			end
 		end
@@ -206,6 +217,13 @@ function bioluminescent_copies.data_final_fixes()
 	end
 
 	local hidden_recipes = {}
+	local recipes_by_item
+	local function get_recipes_by_item()
+		if not recipes_by_item then
+			recipes_by_item = recipe_index_by_item()
+		end
+		return recipes_by_item
+	end
 
 	for type_name, entries in pairs(data.raw) do
 		for name, copy in pairs(entries) do
@@ -243,7 +261,7 @@ function bioluminescent_copies.data_final_fixes()
 					hidden_recipes[name] = true
 					log("razi-protocol: " .. type_name .. "/" .. name .. " can no longer be made: its base cannot work on Tenebris")
 				end
-				local missing = bioinfusion and not recipe.hidden and unobtainable_ingredient(recipe)
+				local missing = bioinfusion and not recipe.hidden and unobtainable_ingredient(recipe, get_recipes_by_item)
 				if missing then
 					recipe.hidden = true
 					recipe.enabled = false

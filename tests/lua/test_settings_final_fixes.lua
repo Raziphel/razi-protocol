@@ -11,6 +11,13 @@ end
 run({})
 run({ ["bool-setting"] = {}, ["string-setting"] = {} })
 
+local without_sro_setting = { ["bool-setting"] = { ["other-setting"] = { default_value = false } } }
+run(without_sro_setting)
+check(without_sro_setting["bool-setting"]["SRO-use-as-library-deep"] == nil,
+  "missing Space Route Overlay setting must not be created")
+check(without_sro_setting["bool-setting"]["other-setting"].default_value == false,
+  "missing Space Route Overlay setting must leave other settings alone")
+
 local previous_mods = rawget(_G, "mods")
 rawset(_G, "mods", { ["aai-loaders"] = "0.3.0" })
 local with_aai_loaders = { ["bool-setting"] = { ["kr-loaders"] = { default_value = false } } }
@@ -68,6 +75,7 @@ local raw = {
     ["vehicle-wagon-use-custom-weights"] = { default_value = true },
     ["yir_vanilla_loco_nerf"] = { default_value = true },
     ["omni-signals"] = { default_value = true },
+    ["SRO-use-as-library-deep"] = { default_value = false },
     ["RTZiplineSetting"] = { default_value = true },
     ["override_krastorio_endgame"] = { default_value = true },
     ["el_ki_same_surface"] = { default_value = false },
@@ -187,6 +195,10 @@ check(zipline.forced_value == nil and zipline.hidden == nil, "RTZiplineSetting m
 local arcanyx_voidcraft = raw["bool-setting"]["s6x-arcanyx-voidcraft"]
 check(arcanyx_voidcraft.forced_value == true and arcanyx_voidcraft.default_value == true and arcanyx_voidcraft.hidden == true,
   "s6x-arcanyx-voidcraft not pinned to true")
+---@type table
+local sro_library = raw["bool-setting"]["SRO-use-as-library-deep"]
+check(sro_library.forced_value == true and sro_library.default_value == true and sro_library.hidden == true,
+  "Space Route Overlay 0.3.13 library mode must be pinned on")
 for _, name in ipairs({ "s6x-no-voidcraft-in-space", "s6x-voidcraft-science" }) do
   ---@type table
   local setting = raw["bool-setting"][name]

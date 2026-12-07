@@ -131,6 +131,12 @@ end
 
 local english=locale_keys("locale/en")
 local russian=locale_keys("locale/ru")
+local air_purification=russian["technology-name.kr-air-purification"]
+check(air_purification and air_purification.value~="Очистка воздуха",
+  "Russian Krastorio 2 air-purification research has a name distinct from Muria's air scrubbing")
+local air_cleaning=russian["recipe-name.kr-air-cleaning"]
+check(air_cleaning and air_cleaning.value~="Очистка воздуха",
+  "Russian Krastorio 2 air-cleaning recipe has a name distinct from Muria's air scrubbing")
 -- A Russian file without an English one holds Russian for the strings of other mods (locale/ru/renai_transportation.cfg,
 -- locale/ru/surface_properties.cfg). English has no such keys on purpose: they are the other mod's, a language without
 -- the key falls back to the mod's own text, and with an English key in this mod it would not reach the name Renai

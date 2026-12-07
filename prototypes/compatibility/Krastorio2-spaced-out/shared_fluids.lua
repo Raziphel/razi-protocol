@@ -159,18 +159,53 @@ local function barrel_items(fluid)
 	return items
 end
 
-local function names_any(entries, set)
-	for _, entry in pairs(entries or {}) do
-		if set[entry.name] then
-			return true
+-- Barrel recipes and fluid makers are indexed together before and after fluid renaming. The caller chooses
+-- the names that matter, so an empty index does not scan all recipes.
+local function recipe_indexes(barrels, fluids)
+	local barrel_recipes, fluid_makers = {}, {}
+	if not next(barrels) and not next(fluids) then
+		return {barrels = barrel_recipes, fluids = fluid_makers}
+	end
+
+	local function append(index, key, recipe_name)
+		local recipes = index[key]
+		if not recipes then
+			recipes = {}
+			index[key] = recipes
+		end
+		recipes[#recipes + 1] = recipe_name
+	end
+
+	for name, recipe in pairs(data.raw.recipe or {}) do
+		local seen_barrels, seen_fluids = {}, {}
+		for _, ingredient in pairs(recipe.ingredients or {}) do
+			local item = ingredient.name
+			if barrels[item] then
+				seen_barrels[item] = true
+			end
+		end
+		for _, result in pairs(recipe.results or {}) do
+			local item = result.name
+			if barrels[item] then
+				seen_barrels[item] = true
+			end
+			if result.type == "fluid" and fluids[item] then
+				seen_fluids[item] = true
+			end
+		end
+		for item in pairs(seen_barrels) do
+			append(barrel_recipes, item, name)
+		end
+		for fluid in pairs(seen_fluids) do
+			append(fluid_makers, fluid, name)
 		end
 	end
-	return false
+	return {barrels = barrel_recipes, fluids = fluid_makers}
 end
 
 -- The recipes that only exist for the retired fluid: the per-fluid service recipes and every recipe with its
 -- barrels as an ingredient or a result.
-local function retired_recipes(fluid, barrels)
+local function retired_recipes(fluid, barrels, barrel_recipes)
 	local recipes = {}
 	for _, pattern in ipairs(service_recipes) do
 		local name = string.format(pattern, fluid)
@@ -179,8 +214,8 @@ local function retired_recipes(fluid, barrels)
 		end
 	end
 	if next(barrels) then
-		for name, recipe in pairs(data.raw.recipe or {}) do
-			if names_any(recipe.ingredients, barrels) or names_any(recipe.results, barrels) then
+		for barrel in pairs(barrels) do
+			for _, name in ipairs(barrel_recipes[barrel] or {}) do
 				recipes[name] = true
 			end
 		end
@@ -206,23 +241,20 @@ local function remove_unlocks(recipes)
 end
 
 -- Nothing but the retired recipes makes the fluid, so nothing else needs them.
-local function made_elsewhere(fluid, retired)
-	for name, recipe in pairs(data.raw.recipe or {}) do
-		if not retired[name] and visible(recipe) then
-			for _, result in pairs(recipe.results or {}) do
-				if result.type == "fluid" and result.name == fluid then
-					return name
-				end
-			end
+local function made_elsewhere(fluid, retired, fluid_makers)
+	for _, name in ipairs(fluid_makers[fluid] or {}) do
+		local recipe = data.raw.recipe[name]
+		-- Earlier retirements can hide a recipe that was indexed as a producer.
+		if recipe and not retired[name] and visible(recipe) then
+			return name
 		end
 	end
 	return nil
 end
 
-local function retire(fluid)
-	local barrels = barrel_items(fluid)
-	local recipes = retired_recipes(fluid, barrels)
-	local maker = made_elsewhere(fluid, recipes)
+local function retire(fluid, barrels, indexes)
+	local recipes = retired_recipes(fluid, barrels, indexes.barrels)
+	local maker = made_elsewhere(fluid, recipes, indexes.fluids)
 	if maker then
 		log("razi-protocol: " .. fluid .. " is still made by " .. maker .. ", its flaring, voiding and barrels stay")
 		return
@@ -256,9 +288,19 @@ function shared_fluids.data_final_fixes()
 
 	-- The retired fluid's own barrel and service recipes are hidden below, not renamed: renamed, they would be
 	-- second barrels and flare recipes of the K2 fluid.
+	local barrels_by_fluid, barrels_to_skip = {}, {}
+	for old in pairs(renamed) do
+		local barrels = barrel_items(old)
+		barrels_by_fluid[old] = barrels
+		for barrel in pairs(barrels) do
+			barrels_to_skip[barrel] = true
+		end
+	end
+	-- This pre-rename index must include barrel items in results too, including fill recipes that only return a barrel.
+	local rename_indexes = recipe_indexes(barrels_to_skip, {})
 	local skipped = {}
 	for old in pairs(renamed) do
-		for name in pairs(retired_recipes(old, barrel_items(old))) do
+		for name in pairs(retired_recipes(old, barrels_by_fluid[old], rename_indexes.barrels)) do
 			skipped[name] = true
 		end
 	end
@@ -286,8 +328,19 @@ function shared_fluids.data_final_fixes()
 		end
 	end
 	table.sort(retired)
+	local retired_fluids, retired_barrels = {}, {}
 	for _, fluid in ipairs(retired) do
-		retire(fluid)
+		retired_fluids[fluid] = true
+		local barrels = barrel_items(fluid)
+		barrels_by_fluid[fluid] = barrels
+		for barrel in pairs(barrels) do
+			retired_barrels[barrel] = true
+		end
+	end
+	-- Build this index after rename_everywhere; recipe visibility is checked live as retire hides earlier fluids.
+	local retire_indexes = recipe_indexes(retired_barrels, retired_fluids)
+	for _, fluid in ipairs(retired) do
+		retire(fluid, barrels_by_fluid[fluid], retire_indexes)
 	end
 end
 

@@ -416,4 +416,30 @@ check(#gate_logs == 1
 	and gate_logs[1] == "razi-protocol: gate card-user pack production-science-pack unlockers a-science-source,b-science-source; chose a-science-source",
 	"Multiple visible unlockers are logged for a pack in a system-card recipe")
 
+local hidden_card_source = technology("a-hidden-source", {}, {"calidus-tech-card"})
+hidden_card_source.hidden = true
+local disabled_card_source = technology("b-disabled-source", {}, {"calidus-tech-card"})
+disabled_card_source.enabled = false
+techs = build({
+	hidden_card_source,
+	disabled_card_source,
+	technology("c-visible-source", {}, {"calidus-tech-card"}),
+	technology("d-visible-source", {}, {"calidus-tech-card"}),
+	technology("gate-user", {}, nil, {"calidus-tech-card"})
+})
+check(contains(techs["gate-user"].prerequisites, "c-visible-source")
+	and not contains(techs["gate-user"].prerequisites, "a-hidden-source")
+	and not contains(techs["gate-user"].prerequisites, "b-disabled-source")
+	and not contains(techs["gate-user"].prerequisites, "d-visible-source"),
+	"the first visible unlocker by name is chosen, skipping hidden and disabled unlockers")
+gate_logs = {}
+for _, message in ipairs(logged) do
+	if message:find("razi-protocol: gate ", 1, true) == 1 then
+		gate_logs[#gate_logs + 1] = message
+	end
+end
+check(#gate_logs == 1
+	and gate_logs[1] == "razi-protocol: gate gate-user pack calidus-tech-card unlockers c-visible-source,d-visible-source; chose c-visible-source",
+	"the sorted visible unlockers are logged once with their first entry")
+
 print("test_seven_system_gates: ok")

@@ -85,12 +85,12 @@ end
 
 -- The research that unlocks the recipe of the card; of several the earliest, one that needs none of the others.
 -- Returns nil, true when the recipe is open from the start, and nil, false when nothing unlocks it.
-local function unlock_of(card, technologies)
+local function unlock_of(card, technologies, get_unlock_index)
 	if data.raw.recipe[card].enabled ~= false then
 		return nil, true
 	end
 	local found = {}
-	for _, name in ipairs(Graph.unlock_index(technologies)[card] or {}) do
+	for _, name in ipairs(get_unlock_index()[card] or {}) do
 		if visible(technologies[name]) then
 			found[#found + 1] = name
 		end
@@ -109,16 +109,18 @@ local function unlock_of(card, technologies)
 	return nil, false
 end
 
--- Whether one laboratory takes all of the packs.
+-- Whether one laboratory takes all packs; ignore system cards at split-neutral labs.
 local function lab_takes(names)
-	for _, lab in pairs(data.raw.lab or {}) do
+	for lab_name, lab in pairs(data.raw.lab or {}) do
 		local inputs = {}
 		for _, input in ipairs(lab.inputs or {}) do
-			inputs[input] = true
+			if not (Labs.split_neutral and Labs.split_neutral[lab_name] and Labs.rank[input]) then
+				inputs[input] = true
+			end
 		end
 		local all = true
-		for _, name in ipairs(names) do
-			if not inputs[name] then
+		for _, pack in ipairs(names) do
+			if not inputs[pack] then
 				all = false
 				break
 			end
@@ -165,6 +167,17 @@ local function reference(kind, technology, base)
 		{"technology-" .. kind .. "." .. base}, kind == "name" and base or ""}
 end
 
+local function copy_bunnyhop_effect(source, continuation)
+	-- Rabbasca reads this data by technology name (planet-rabbasca_0.24.4/scripts/bunnyhop-control.lua:119-124).
+	local mod_data = data.raw["mod-data"] and data.raw["mod-data"]["rabbasca-bunnyhop-effects"]
+	local effects = mod_data and mod_data.data
+	local effect = effects and effects[source.name]
+	if effect then
+		effects[continuation.name] = table.deepcopy(effect)
+		log("razi-protocol: " .. continuation.name .. " gets the bunnyhop effect of " .. source.name)
+	end
+end
+
 local function split_research(technology, card, unlock, kept)
 	local base, first = infinite_research_cards.split(technology.name)
 	local copy = table.deepcopy(technology)
@@ -184,6 +197,7 @@ local function split_research(technology, card, unlock, kept)
 	end
 	technology.max_level = first + infinite_research_cards.span - 1
 	data:extend({copy})
+	copy_bunnyhop_effect(technology, copy)
 	log("razi-protocol: " .. technology.name .. " ends at level " .. technology.max_level .. "; " .. copy.name
 		.. " goes on from level " .. first + infinite_research_cards.span .. " for " .. card)
 end
@@ -205,6 +219,14 @@ function infinite_research_cards.data_final_fixes()
 		names[#names + 1] = name
 	end
 	table.sort(names)
+	local unlock_index
+	local function get_unlock_index()
+		if not unlock_index then
+			-- Continuations may be added after this lookup, but each requires its source and cannot be an earlier unlocker.
+			unlock_index = Graph.unlock_index(technologies)
+		end
+		return unlock_index
+	end
 	for _, name in ipairs(names) do
 		local technology = technologies[name]
 		local unit = technology.unit
@@ -238,7 +260,7 @@ function infinite_research_cards.data_final_fixes()
 				elseif not (technology.icons or technology.icon) then
 					log("razi-protocol: " .. name .. " keeps its packs: it has no icon to put the card on")
 				else
-					local unlock, reachable = unlock_of(card, technologies)
+					local unlock, reachable = unlock_of(card, technologies, get_unlock_index)
 					local ingredients = {card}
 					for _, entry in ipairs(kept) do
 						ingredients[#ingredients + 1] = ingredient_name(entry)

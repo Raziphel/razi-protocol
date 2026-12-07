@@ -70,6 +70,14 @@ while its modifier is still the last value Razi applied.
 - Nexus 1.4.1 or newer is required. Update Nexus before loading a save; its current Paracelsin compatibility handles the renamed resource keys.
 - Chemistry tab is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
 - Lithium Battery is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
+- With Space Route Overlay 0.3.13, Razi pins its hidden setting `SRO-use-as-library-deep` to `true` and draws the star map routes itself, so they keep the colours of their danger levels.
+- With Rabbasca, Bunnyhop Engine research beyond level 8 increases jump range and weight again. Already researched continuation levels count after loading the update.
+- With Paracelsin's Krastorio 2 compatibility, recipes whose only category was mechanics regain hand crafting while remaining available to the mechanical plant.
+- Foliax burner biolabs accept the same system cards as the biolab, so research can run in them on existing saves.
+  Foliax's own infinite research keeps its packs and its levels.
+- Apia's biosynthesizer keeps the burnt result of nutrient fuel. Existing machines can retain empty bottles after the update.
+- When loading an existing save, Razi restores Igrys enriched recipes from their base recipes after `igrys-science-enriching` is researched.
+- In a running save, planets that are not created yet get the start area of the selected level. Surfaces that exist already and their enemies stay as they are.
 
 ## 3.6.0
 

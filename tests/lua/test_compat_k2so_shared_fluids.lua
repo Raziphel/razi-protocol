@@ -114,6 +114,8 @@ local function unlocks(technology)
 end
 
 local raw = world()
+raw.recipe["fill-hydrogen-chloride-barrel-alt"] = recipe("fill-hydrogen-chloride-barrel-alt",
+	{fluid("hydrogen-chloride", 50), item("barrel")}, {item("hydrogen-chloride-barrel")})
 compat.data_final_fixes()
 
 -- Every chain takes K2's fluid.
@@ -143,6 +145,9 @@ check(names(raw.recipe["hydrogen-chloride-barrel"].ingredients) == "hydrogen-chl
 	"the retired barrel is not turned into a second K2 barrel")
 check(raw.item["hydrogen-chloride-barrel"].hidden and raw.item["hydrogen-chloride-titanium-barrel"].hidden,
 	"the retired barrels are hidden")
+check(raw.recipe["fill-hydrogen-chloride-barrel-alt"].hidden
+	and names(raw.recipe["fill-hydrogen-chloride-barrel-alt"].ingredients) == "hydrogen-chloride,barrel",
+	"a fill recipe with the barrel only in results is skipped by renaming and retired")
 check(not raw.item["kr-hydrogen-chloride-barrel"].hidden, "K2's barrel stays")
 check(not raw.recipe["kr-hydrogen-chloride-barrel"].hidden and not raw.recipe["kr-hydrogen-chloride-flaring"].hidden,
 	"K2's barrel and flare recipes stay")
@@ -166,6 +171,25 @@ raw = world()
 raw.recipe["chlorine-from-salt"] = recipe("chlorine-from-salt", {item("lead")}, {fluid("chlorine")})
 compat.data_final_fixes()
 check(not raw.recipe["chlorine-flaring"].hidden, "chlorine still made by a recipe keeps its flare recipe")
+
+-- A recipe retired for an earlier fluid stops counting as the only producer of a later fluid.
+raw = world()
+raw.fluid.oxygen = {name = "oxygen", hidden = true}
+raw.fluid["kr-oxygen"] = {name = "kr-oxygen"}
+raw.item["chlorine-barrel"] = {name = "chlorine-barrel"}
+raw.item["oxygen-barrel"] = {name = "oxygen-barrel"}
+raw.recipe["chlorine-barrel-oxygen-maker"] = recipe("chlorine-barrel-oxygen-maker", {item("lead")}, {
+	item("chlorine-barrel"), fluid("oxygen"), fluid("oxygen")
+})
+raw.recipe["oxygen-barrel"] = recipe("oxygen-barrel", {fluid("oxygen", 50), item("barrel")}, {item("oxygen-barrel")})
+compat.data_final_fixes()
+check(raw.recipe["chlorine-barrel-oxygen-maker"].hidden, "the chlorine barrel recipe is retired first")
+check(raw.fluid.oxygen.hidden and raw.recipe["oxygen-barrel"].hidden,
+	"a now-hidden producer, even with a repeated fluid result, does not keep oxygen")
+for _, line in ipairs(logs) do
+	check(not line:find("oxygen is still made by chlorine-barrel-oxygen-maker", 1, true),
+		"the earlier hidden recipe is not treated as an oxygen producer")
+end
 
 -- 248k's hydrogen and oxygen: its recipes already make K2's gases, its boiler pipes and burner take them now.
 raw = world()

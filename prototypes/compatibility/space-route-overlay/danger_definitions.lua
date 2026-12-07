@@ -1,7 +1,8 @@
--- Space Route Overlay (Valent125) draws routes as dotted lines on the star map. It runs in its data-final-fixes, after
--- Razi Protocol ((?) razi-protocol in its info.json), and reads the final positions and routes. A route that carries a
+-- Until 0.3.12, Space Route Overlay (Valent125) drew routes in its data-final-fixes after Razi Protocol ((?) razi-protocol
+-- in its info.json). Version 0.3.13 has no such dependency, so Razi enables library mode and draws routes itself last
+-- in its data-final-fixes (library.lua). A route that carries a
 -- SRO_connections_definition is drawn by that definition instead of Space Route Overlay's own colours by asteroid size
--- (render-connection-overlay.lua:256-260 and, in its library mode, :292-298 in 0.3.6); the style names the dot sprite
+-- (render-connection-overlay.lua:272-274 and, in its library mode, :310-314 in 0.3.13); the style names the dot sprite
 -- graphics/dot-<style>.png, and dot-rp1 ... dot-rp10 follow the colours of the route levels.
 --
 -- In danger mode every route gets the style of its level 1-10, the one in the route tooltip, so the map shows one
@@ -12,7 +13,7 @@ local own_definitions = setmetatable({}, {__mode = "k"})
 
 local MAX_LEVEL = 10
 
--- Space Route Overlay 0.3.6 draws these Aegis routes from its own list (render-connection-overlay.lua:221-235) unless
+-- Space Route Overlay 0.3.13 draws these Aegis routes from its own list (render-connection-overlay.lua:237-251) unless
 -- its library mode is on, and a definition on the route would add a second line on top. They keep its Aegis art.
 local OWN_ROUTES = {
 	["aegis-stargate-connection"] = true,

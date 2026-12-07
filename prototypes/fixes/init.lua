@@ -32,6 +32,8 @@ local repairs = {
 	require("prototypes.fixes.Krastorio2.artillery_range"),
 	require("prototypes.fixes.Krastorio2.rocket_silo_rocket_fuel"),
 	require("prototypes.fixes.apia.nutrients_refresh"),
+	require("prototypes.fixes.apia.biosynthesizer_burnt_slot"),
+	require("prototypes.fixes.Velora.training_computer_input"),
 	require("prototypes.fixes.Big-Monsters.boss_spidertrons"),
 	require("prototypes.fixes.minimalist-rails.hidden_poles"),
 	require("prototypes.fixes.k2so-cubium-compatibility-fork.galvanization_notes"),
