@@ -58,6 +58,11 @@ local function fixture(options)
 		gr_kovarex = recipe({}, { item("fu_space_probe_down_matter", 9) }),
 		gr_kovarex_2 = recipe({}, { item("fu_space_probe_up_matter", 9) }),
 		fu_heat_lead = recipe({}, { fluid("fu_lead_fluid_cold", 100) }),
+		fi_crushed_coal = {
+			allow_productivity = true,
+			ingredients = { item("coal", 2) },
+			results = { item("crushed-coal", options.crushed_coal_output or 3) },
+		},
 		el_lithium_basic_battery = recipe({ item("el_lithium", 4) }, { item("battery", 12) }),
 		unrelated = recipe({}, { fluid("water", 50) }),
 	}
@@ -115,15 +120,17 @@ end
 for _, name in ipairs({ "gr_kovarex", "gr_kovarex_2", "fu_heat_lead" }) do
 	check(recipes[name].maximum_productivity == 0, name .. " takes no productivity")
 end
+check(recipes.fi_crushed_coal.maximum_productivity == 0.25,
+	"the balanced 248k crushed-coal recipe stops at 25% productivity")
 check(recipes.el_purify_copper.results[2].ignored_by_productivity == nil,
 	"the copper output remains productive")
 check(recipes.el_lithium_basic_battery.results[1].ignored_by_productivity == nil
 	and recipes.el_lithium_basic_battery.maximum_productivity == nil,
 	"the lithium battery recipe has no returned ingredient to close")
-check(#support.logs == 26, "each changed returned product and recipe cap is logged")
+check(#support.logs == 27, "each changed returned product and recipe cap is logged")
 
 fix.data_final_fixes()
-check(#support.logs == 26, "a second pass makes no further changes")
+check(#support.logs == 27, "a second pass makes no further changes")
 
 raw = install({ changed_copper = true, changed_hot_lead = true }, true)
 fix.data_final_fixes()
@@ -132,11 +139,17 @@ check(raw.recipe.el_purify_copper.results[1].ignored_by_productivity == nil,
 check(raw.recipe.fu_energy_crystal.results[2].ignored_by_productivity == nil,
 	"a changed hot-lead amount is left alone")
 
+raw = install({ crushed_coal_output = 2 }, true)
+fix.data_final_fixes()
+check(raw.recipe.fi_crushed_coal.maximum_productivity == nil,
+	"the coal-crushing recipe stays uncapped when it only makes two crushed coal")
+
 raw = install(nil, false)
 fix.data_final_fixes()
 check(raw.recipe.el_purify_copper.results[1].ignored_by_productivity == nil
 	and raw.recipe.gr_kovarex.maximum_productivity == nil and #support.logs == 0,
 	"without 248k, recipes stay unchanged")
+check(raw.recipe.fi_crushed_coal.maximum_productivity == nil, "without 248k, crushed coal stays unchanged")
 
 support.level("normal", "open")
 raw = install(nil, true)
@@ -149,7 +162,8 @@ support.level("normal", "closed")
 raw = install(nil, true)
 resource_loops.data_final_fixes()
 check(raw.recipe.el_purify_copper.results[1].ignored_by_productivity == 50
-	and raw.recipe.gr_kovarex.maximum_productivity == 0,
+	and raw.recipe.gr_kovarex.maximum_productivity == 0
+	and raw.recipe.fi_crushed_coal.maximum_productivity == 0.25,
 	"the 248k loops close on the closed level")
 
 print("test_248k_loops: ok")

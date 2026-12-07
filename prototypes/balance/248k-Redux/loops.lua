@@ -1,4 +1,5 @@
 local M = {}
+local recipe_matches = require("prototypes.balance.common.recipe_matches")
 
 -- These returned fluids feed 248k's purification and acid recipes
 -- (248k-Redux/prototypes/el_recipes.lua:241-259,1097-1245,1463-1490;
@@ -72,6 +73,16 @@ function M.data_final_fixes()
 			recipe.maximum_productivity = 0
 			note(name .. " maximum_productivity = 0")
 		end
+	end
+
+	local crushed_coal = (data.raw.recipe or {}).fi_crushed_coal
+	if crushed_coal and crushed_coal.allow_productivity == true and crushed_coal.maximum_productivity == nil
+		and recipe_matches.matches(crushed_coal, {{type = "item", name = "coal", amount = 2}},
+			{{type = "item", name = "crushed-coal", amount = 3}}) then
+		-- Two coal contain 12 MJ and three crushed coal contain 9.6 MJ; above 25% productivity the recipe returns more fuel.
+		-- 248k-Redux prototypes/fi_recipes.lua:578-590.
+		crushed_coal.maximum_productivity = 0.25
+		note("fi_crushed_coal maximum_productivity = 0.25")
 	end
 end
 
