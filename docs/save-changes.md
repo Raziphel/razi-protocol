@@ -78,6 +78,8 @@ while its modifier is still the last value Razi applied.
 - Apia's biosynthesizer keeps the burnt result of nutrient fuel. Existing machines can retain empty bottles after the update.
 - When loading an existing save, Razi restores Igrys enriched recipes from their base recipes after `igrys-science-enriching` is researched.
 - In a running save, planets that are not created yet get the start area of the selected level. Surfaces that exist already and their enemies stay as they are.
+- With AAI Industry, the lightweight science pack of Bellicos and Aegis can be made by assemblers on space platforms
+  again; before, only burner assemblers had its recipe, and they need oxygen.
 - With Renai Transportation and Smart Inserters, thrower inserters no longer show the Smart Inserters panel. Throwers
   whose pickup was already moved keep it; mining and placing such a thrower again puts the pickup back next to it.
 
