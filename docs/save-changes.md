@@ -71,6 +71,7 @@ while its modifier is still the last value Razi applied.
 - Chemistry tab is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
 - Lithium Battery is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
 - With Space Route Overlay 0.3.13, Razi pins its hidden setting `SRO-use-as-library-deep` to `true` and draws the star map routes itself, so they keep the colours of their danger levels.
+- With Rabbasca, Bunnyhop Engine research beyond level 8 increases jump range and weight again. Already researched continuation levels count after loading the update.
 
 ## 3.6.0
 

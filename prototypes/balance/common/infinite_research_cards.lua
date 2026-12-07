@@ -165,6 +165,17 @@ local function reference(kind, technology, base)
 		{"technology-" .. kind .. "." .. base}, kind == "name" and base or ""}
 end
 
+local function copy_bunnyhop_effect(source, continuation)
+	-- Rabbasca reads this data by technology name (planet-rabbasca_0.24.4/scripts/bunnyhop-control.lua:119-124).
+	local mod_data = data.raw["mod-data"] and data.raw["mod-data"]["rabbasca-bunnyhop-effects"]
+	local effects = mod_data and mod_data.data
+	local effect = effects and effects[source.name]
+	if effect then
+		effects[continuation.name] = table.deepcopy(effect)
+		log("razi-protocol: " .. continuation.name .. " gets the bunnyhop effect of " .. source.name)
+	end
+end
+
 local function split_research(technology, card, unlock, kept)
 	local base, first = infinite_research_cards.split(technology.name)
 	local copy = table.deepcopy(technology)
@@ -184,6 +195,7 @@ local function split_research(technology, card, unlock, kept)
 	end
 	technology.max_level = first + infinite_research_cards.span - 1
 	data:extend({copy})
+	copy_bunnyhop_effect(technology, copy)
 	log("razi-protocol: " .. technology.name .. " ends at level " .. technology.max_level .. "; " .. copy.name
 		.. " goes on from level " .. first + infinite_research_cards.span .. " for " .. card)
 end

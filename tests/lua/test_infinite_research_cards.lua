@@ -85,8 +85,11 @@ local function research(name, packs, extra)
 	return result
 end
 
-local function build(list, lab_extra)
+local function build(list, lab_extra, mod_data)
 	local raw = {technology = {}, tool = {}, recipe = {}, lab = {}}
+	if mod_data then
+		raw["mod-data"] = mod_data
+	end
 	local inputs = {}
 	for _, card in ipairs(cards) do
 		raw.tool[card] = {type = "tool", name = card, icon = "__razi-protocol__/graphics/icons/tech-cards/" .. card .. ".png", icon_size = 256}
@@ -346,5 +349,35 @@ local function equal(a, b)
 	return true
 end
 check(equal(snapshot, off), "with the setting off the data stays as it was")
+
+-- Rabbasca looks up Bunnyhop bonuses by technology name, so the continuation gets an independent copy.
+raw = build({research("bunnyhop-engine-4", {"automation-science-pack"})})
+module.data_final_fixes()
+techs = raw.technology
+check(raw["mod-data"] == nil and techs["razi-cards-bunnyhop-engine-9"],
+	"Bunnyhop Engine continues without Rabbasca mod-data")
+
+local bunnyhop_effect = {range = 5000, weight = 250}
+raw = build({research("bunnyhop-engine-4", {"automation-science-pack"})}, nil, {
+	["rabbasca-bunnyhop-effects"] = {data = { ["bunnyhop-engine-4"] = bunnyhop_effect }}
+})
+logged = {}
+module.data_final_fixes()
+techs = raw.technology
+local bunnyhop_continuation_name = "razi-cards-bunnyhop-engine-9"
+check(techs[bunnyhop_continuation_name] ~= nil, "Bunnyhop continuation is created")
+local bunnyhop_continuation_effect = raw["mod-data"]["rabbasca-bunnyhop-effects"].data[bunnyhop_continuation_name]
+check(bunnyhop_continuation_effect and bunnyhop_continuation_effect.range == 5000
+	and bunnyhop_continuation_effect.weight == 250, "Bunnyhop continuation gets the original range and weight")
+check(bunnyhop_continuation_effect ~= bunnyhop_effect, "Bunnyhop effect data is copied")
+bunnyhop_continuation_effect.range = 9000
+check(bunnyhop_effect.range == 5000, "Changing the continuation's data leaves the original unchanged")
+local bunnyhop_logged = false
+for _, line in ipairs(logged) do
+	if line:find("razi-protocol: razi-cards-bunnyhop-engine-9 gets the bunnyhop effect of bunnyhop-engine-4", 1, true) then
+		bunnyhop_logged = true
+	end
+end
+check(bunnyhop_logged, "The copied Bunnyhop effect is logged")
 
 print("ok")
