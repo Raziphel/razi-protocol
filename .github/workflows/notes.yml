@@ -1,7 +1,7 @@
 name: Release notes
 
 # Check changelog fragments on pull requests and preview release notes for pull requests into main.
-# Add the no-notes label when a pull request has no player-visible change. See changes/README.md and contributing.md.
+# Add the no-notes label when a pull request has no player-visible change. See changes/README.md.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
