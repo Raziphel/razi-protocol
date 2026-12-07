@@ -18,10 +18,8 @@ if [ "$#" -gt 1 ] || { [ -n "$mode" ] && [ "$mode" != "--dry-run" ] && [ "$mode"
   exit 2
 fi
 mod=$(info name)
-title="Razi Protocol 3.0"
-summary="A giant Space Age modpack bridge that connects many planet, science, enemy, and endgame mods into one coherent progression route across multiple star systems.
-
-Please view the mod page for the full overview and explanations."
+title="Razi Protocol"
+summary="Seven star systems and more than 35 worlds from other planet mods on one route, from Nauvis to Deep Space, where planets need each other's goods and old bases stay useful to the end. Built on Space Age and Krastorio 2 Spaced Out."
 category="mod-packs"
 tags=(
   enemies
@@ -33,7 +31,7 @@ tags=(
   manufacturing
   planets
 )
-homepage="https://razisrealm.com/discord"
+homepage="https://serpents.garden/discord"
 source_url="https://github.com/Raziphel/razi-protocol"
 fields=(
   -F "mod=$mod"
