@@ -10,6 +10,9 @@ Old saves with a spoil-time modifier of 1 take the selected difficulty's value b
 are adjusted for it. Another saved value stays as the player's choice. Later difficulty changes update a save only
 while its modifier is still the last value Razi applied.
 
+- In existing saves, ESI sand, glass and ceramic, ESI and 248k crushed coal, and Heavy Gun Turret's steel gear
+  become the matching K2, Vesta and Crushing Industry items. Machines using ESI glass or the duplicate steel gear recipe
+  switch to K2 recipes, and ESI glass research unlocks K2 glass. No player action is needed.
 - Nauvis resource settings that a player changes while Razi keeps the resource switched off stay as set when Razi restores it.
 - The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
   utility, and military science research. Already researched technologies stay researched.

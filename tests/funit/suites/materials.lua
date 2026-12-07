@@ -1,5 +1,5 @@
 -- Materials that two mods make under one name are one prototype in the loaded game
--- (prototypes/compatibility/common/merges/fluids.lua, prototypes/compatibility/common/merges/items.lua).
+-- (prototypes/compatibility/common/merges/definitions.lua, prototypes/compatibility/common/merges/init.lua).
 
 -- Retired prototype -> the one that replaces it, and the mod of the retired one.
 local fluids = {
@@ -10,6 +10,12 @@ local items = {
 	{old = "el_ceramic", new = "ceramic", mod = "248k-Redux"},
 	{old = "fi_crushed_stone", new = "stone-crushed", mod = "248k-Redux"},
 	{old = "ske_graphite", new = "graphite", mod = "skewer_shattered_planet"},
+	{old = "steel-gear-wheel", new = "kr-steel-gear-wheel", mod = "heavy_gun_turret"},
+	{old = "ei-sand", new = "kr-sand", mod = "exotic-space-industries-razi"},
+	{old = "ei-glass", new = "kr-glass", mod = "exotic-space-industries-razi"},
+	{old = "ei-ceramic", new = "ceramic", mod = "exotic-space-industries-razi"},
+	{old = "ei-crushed-coal", new = "crushed-coal", mod = "exotic-space-industries-razi"},
+	{old = "fi_crushed_coal", new = "crushed-coal", mod = "248k-Redux"},
 }
 
 -- Visible recipes that still take or make the prototype.
@@ -51,6 +57,42 @@ return function(runner)
 				runner.assert(#left == 0, pair.old .. " is still used by " .. table.concat(left, ", "))
 			end)
 		end
+	end
+
+	runner.test("the heavy gun turret uses K2's steel gear", function()
+		local recipe = prototypes.recipe["heavy-gun-turret"]
+		runner.assert(recipe, "no heavy-gun-turret recipe")
+		local found = false
+		for _, ingredient in ipairs(recipe.ingredients) do
+			if ingredient.name == "kr-steel-gear-wheel" then
+				found = true
+			end
+		end
+		runner.assert(found, "the heavy gun turret does not use kr-steel-gear-wheel")
+		local retired = prototypes.recipe["steel-gear-wheel"]
+		runner.assert(not retired or retired.hidden, "the duplicate steel gear recipe is visible")
+	end)
+
+	if script.active_mods["exotic-space-industries-razi"] then
+		runner.test("ESI's steam age ceramic remains available and stacks by 100", function()
+			local recipe = prototypes.recipe["ei-ceramic-steam-assembler"]
+			runner.assert(recipe and not recipe.hidden, "the steam assembler ceramic is gone")
+			runner.assert(recipe.products[1].name == "ceramic", "the steam assembler makes " .. recipe.products[1].name)
+			runner.assert(prototypes.item.ceramic.stack_size == 100,
+				"ceramic stacks by " .. prototypes.item.ceramic.stack_size)
+		end)
+
+		runner.test("ESI glass research unlocks K2 glass", function()
+			local technology = prototypes.technology["ei-glass"]
+			runner.assert(technology, "no ei-glass technology")
+			local found = false
+			for _, effect in ipairs(technology.effects or {}) do
+				if effect.type == "unlock-recipe" and effect.recipe == "kr-glass" then
+					found = true
+				end
+			end
+			runner.assert(found, "ei-glass does not unlock kr-glass")
+		end)
 	end
 
 	if script.active_mods["248k-Redux"] then

@@ -1,7 +1,6 @@
 ---@diagnostic disable: missing-fields, need-check-nil, inject-field, undefined-field
--- 248k's ceramic and crushed stone and Skewer's graphite become the items of Vesta, Muluna and PlanetAthos in every
--- recipe, research trigger, mining result and spoil result; the retired items are hidden, and their furnace recipes
--- that the kept item already has (recycling, the 248k burner) are hidden instead of doubled.
+-- Shared materials become the item selected by Razi in every recipe and research trigger; recipes that need different
+-- prices are replaced or reset, and an item's stack is raised to the largest partner's size.
 -- Run from the mod root with the library bootstrap: tests/run.sh
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
@@ -177,5 +176,292 @@ raw.item.ske_graphite.hidden = true
 compat.data_final_fixes(item_merges)
 check(names(raw.recipe.ske_graphite.results) == "ske_graphite", "an item its mod hides is not merged")
 check(names(raw.recipe.el_ALK.ingredients) == "ceramic,stone", "the other pairs are merged")
+
+-- Exercise the planned ESI, 248k and steel gear decisions through the shared merge entry point.
+local definitions = require("prototypes.compatibility.common.merges.definitions")
+local merges = require("prototypes.compatibility.common.merges.init")
+
+local function decision_record(decision, mod)
+	if mod then
+		return {when_mod = mod, decision = decision}
+	end
+	return decision
+end
+
+local function recipe_with_item(name, item_name)
+	return recipe(name, {item(item_name)}, {item("test-product")})
+end
+
+logs = {}
+rawset(_G, "mods", {
+	["248k-Redux"] = "2.1.53",
+	["bzzirconium"] = "2.1.14",
+	["diesel_engine"] = "1.2.0",
+	["exotic-space-industries-razi"] = "1.1.3",
+})
+rawset(_G, "data", {raw = {
+	item = {
+		["steel-gear-wheel"] = {name = "steel-gear-wheel", stack_size = 100},
+		["kr-steel-gear-wheel"] = {name = "kr-steel-gear-wheel", stack_size = 100},
+		["heavy-gun-turret"] = {name = "heavy-gun-turret"},
+		["diesel-engine-unit"] = {name = "diesel-engine-unit"},
+		el_ceramic = {name = "el_ceramic"},
+		ceramic = {name = "ceramic", stack_size = 50},
+		fi_crushed_stone = {name = "fi_crushed_stone"},
+		["stone-crushed"] = {name = "stone-crushed"},
+		["ei-sand"] = {name = "ei-sand", stack_size = 500},
+		["kr-sand"] = {name = "kr-sand", stack_size = 200},
+		["ei-glass"] = {name = "ei-glass", stack_size = 100},
+		["kr-glass"] = {name = "kr-glass", stack_size = 100},
+		["ei-ceramic"] = {name = "ei-ceramic", stack_size = 100},
+		["ei-crushed-coal"] = {name = "ei-crushed-coal", stack_size = 100},
+		fi_crushed_coal = {name = "fi_crushed_coal", stack_size = 100},
+		["crushed-coal"] = {name = "crushed-coal", stack_size = 100},
+		stone = {name = "stone"},
+		coal = {name = "coal"},
+		landfill = {name = "landfill"},
+		["steel-plate"] = {name = "steel-plate"},
+		["el_ALK"] = {name = "el_ALK"},
+		["fi_rich_powder"] = {name = "fi_rich_powder"},
+		["fi_empty_solution"] = {name = "fi_empty_solution"},
+		["ei-insulated-pipe"] = {name = "ei-insulated-pipe"},
+	},
+	fluid = { ["ei-molten-glass"] = {name = "ei-molten-glass"} },
+	recipe = {
+		["steel-gear-wheel"] = recipe("steel-gear-wheel", {item("steel-plate", 2)}, {item("steel-gear-wheel")}),
+		["kr-steel-gear-wheel"] = recipe("kr-steel-gear-wheel", {item("steel-plate")}, {item("kr-steel-gear-wheel")}),
+		["heavy-gun-turret"] = recipe("heavy-gun-turret", {item("steel-gear-wheel", 25)}, {item("heavy-gun-turret")}),
+		["diesel-engine-unit"] = recipe("diesel-engine-unit", {item("steel-gear-wheel", 2)}, {item("diesel-engine-unit")}),
+		el_ALK = recipe("el_ALK", {item("el_ceramic", 2), item("stone")}, {item("el_ALK")}),
+		el_ceramic = recipe("el_ceramic", {item("stone")}, {item("el_ceramic")}),
+		el_ceramic_1 = recipe("el_ceramic_1", {item("fi_crushed_stone", 3)}, {item("el_ceramic", 2)}),
+		fi_ceramic = recipe("fi_ceramic", {item("fi_crushed_stone", 3)}, {item("el_ceramic", 2)}),
+		fi_crushed_stone = recipe("fi_crushed_stone", {item("stone")}, {item("fi_crushed_stone", 2)}),
+		fi_rich_powder = recipe("fi_rich_powder", {item("fi_crushed_coal", 10)},
+			{item("fi_crushed_coal", 7), item("fi_rich_powder", 3), item("fi_empty_solution")}),
+		["ei-sand"] = recipe("ei-sand", {item("stone")}, {item("ei-sand", 2)}),
+		["ei-energy-crystal-washing"] = recipe_with_item("ei-energy-crystal-washing", "ei-sand"),
+		["ei-sand-faulty-semiconductor"] = recipe_with_item("ei-sand-faulty-semiconductor", "ei-sand"),
+		["ei-uranium-hexafluorite"] = recipe_with_item("ei-uranium-hexafluorite", "ei-sand"),
+		["ei-water"] = recipe("ei-water", {fluid("ei-concentrated-morphium", 100)},
+			{item("ei-sand"), item("ei-crushed-coal"), fluid("water", 50)}),
+		["ei-ceramic"] = recipe("ei-ceramic", {item("ei-sand", 2), fluid("steam", 15)}, {item("ei-ceramic")}),
+		["ei-ceramic-steam-assembler"] = recipe("ei-ceramic-steam-assembler",
+			{item("ei-sand", 2), fluid("steam", 15)}, {item("ei-ceramic")}),
+		["ei-ceramic-water"] = recipe("ei-ceramic-water", {item("ei-sand"), fluid("water", 15)}, {item("ei-ceramic")}),
+		["ei-cryodust"] = recipe_with_item("ei-cryodust", "ei-sand"),
+		["ei-molten-glass"] = recipe("ei-molten-glass", {item("ei-sand")}, {fluid("ei-molten-glass", 10)}),
+		["ei-oxygen-difluoride"] = recipe_with_item("ei-oxygen-difluoride", "ei-sand"),
+		["ei-semiconductor"] = recipe_with_item("ei-semiconductor", "ei-sand"),
+		["ei-glass"] = recipe("ei-glass", {item("ei-sand")}, {item("ei-glass")}),
+		["ei-landfill-sand"] = recipe("ei-landfill-sand", {item("ei-sand", 50)},
+			{{type = "item", name = "landfill", amount = 2, always_fresh = true}}),
+		["ei-cast-glass"] = recipe("ei-cast-glass", {fluid("ei-molten-glass", 5)},
+			{{type = "item", name = "ei-glass", amount = 1, always_fresh = true}}),
+		["ei-bio-chamber"] = recipe_with_item("ei-bio-chamber", "ei-glass"),
+		["ei-cavity"] = recipe_with_item("ei-cavity", "ei-glass"),
+		["ei-emtpy-cryo-container"] = recipe("ei-emtpy-cryo-container",
+			{item("ei-glass"), item("ei-ceramic")}, {item("test-product")}),
+		["ei-module-base"] = recipe_with_item("ei-module-base", "ei-glass"),
+		["ei-battery-lithium"] = recipe_with_item("ei-battery-lithium", "ei-ceramic"),
+		["ei-charged-grenade"] = recipe_with_item("ei-charged-grenade", "ei-ceramic"),
+		["ei-induction-matrix-basic-coil"] = recipe_with_item("ei-induction-matrix-basic-coil", "ei-ceramic"),
+		["ei-induction-matrix-basic-solenoid"] = recipe_with_item("ei-induction-matrix-basic-solenoid", "ei-ceramic"),
+		["ei-insulated-pipe"] = recipe("ei-insulated-pipe", {item("ei-ceramic"), item("ei-glass")},
+			{item("ei-insulated-pipe")}),
+		["ei-module-part"] = recipe_with_item("ei-module-part", "ei-ceramic"),
+		["ei-plutonium-239-fuel"] = recipe_with_item("ei-plutonium-239-fuel", "ei-ceramic"),
+		["ei-pre-circuit-board"] = recipe_with_item("ei-pre-circuit-board", "ei-ceramic"),
+		["ei-thorium-232-fuel"] = recipe_with_item("ei-thorium-232-fuel", "ei-ceramic"),
+		["ei-uranium-233-fuel"] = recipe_with_item("ei-uranium-233-fuel", "ei-ceramic"),
+		["ei-uranium-235-fuel"] = recipe_with_item("ei-uranium-235-fuel", "ei-ceramic"),
+		["ei-uranium-test-fuel"] = recipe_with_item("ei-uranium-test-fuel", "ei-ceramic"),
+		["ei-crushed-coal"] = recipe("ei-crushed-coal", {item("coal")},
+			{{type = "item", name = "ei-crushed-coal", amount = 2, always_fresh = true}}),
+		["ei-bio-matter"] = recipe_with_item("ei-bio-matter", "ei-crushed-coal"),
+		["ei-carbon"] = recipe_with_item("ei-carbon", "ei-crushed-coal"),
+		["ei-cast-neodym-ingot"] = recipe_with_item("ei-cast-neodym-ingot", "ei-crushed-coal"),
+		["ei-condensed-cryodust"] = recipe_with_item("ei-condensed-cryodust", "ei-crushed-coal"),
+		fi_crushed_coal = recipe("fi_crushed_coal", {item("coal")}, {item("fi_crushed_coal", 2)}),
+		fi_refinery_coal = recipe_with_item("fi_refinery_coal", "fi_crushed_coal"),
+		fi_refinery_kerosene_coal = recipe_with_item("fi_refinery_kerosene_coal", "fi_crushed_coal"),
+		fu_carbon_fiber = recipe_with_item("fu_carbon_fiber", "fi_crushed_coal"),
+		["umr_interface_ei-crushed-coal_recipe"] = recipe_with_item("umr_interface_ei-crushed-coal_recipe", "ei-crushed-coal"),
+		["umr_interface_crushed-coal_recipe"] = recipe_with_item("umr_interface_crushed-coal_recipe", "crushed-coal"),
+	},
+	technology = {
+		["steel-processing"] = {effects = {{type = "unlock-recipe", recipe = "steel-gear-wheel"},
+			{type = "unlock-recipe", recipe = "kr-steel-gear-wheel"}}},
+		["ei-glass"] = {effects = {{type = "unlock-recipe", recipe = "ei-glass"}}},
+		s1_sandceramicmesh = {research_trigger = {type = "craft-item", item = "kr-sand", count = 50}},
+		["zirconia-processing"] = {research_trigger = {type = "craft-item", item = "kr-sand", count = 50}},
+		["condensing-agricultural-tower"] = {research_trigger = {type = "craft-item", item = "kr-glass", count = 1}},
+		["planetaris-compression"] = {research_trigger = {type = "craft-item", item = "kr-glass", count = 1}},
+		ske_gas_giant_platform = {research_trigger = {type = "craft-item", item = "ceramic", count = 1}},
+	},
+	furnace = {},
+}})
+
+local test_recipes = {
+	["steel-gear-wheel"] = decision_record({replace = "kr-steel-gear-wheel"}),
+	["heavy-gun-turret"] = decision_record("keep"),
+	["diesel-engine-unit"] = decision_record("keep", "diesel_engine"),
+	["fi_rich_powder"] = decision_record("keep", "248k-Redux"),
+	["ei-sand"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-energy-crystal-washing"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-sand-faulty-semiconductor"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-uranium-hexafluorite"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-water"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-ceramic"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-ceramic-steam-assembler"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-ceramic-water"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-cryodust"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-molten-glass"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-oxygen-difluoride"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-semiconductor"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-glass"] = decision_record({replace = "kr-glass"}, "exotic-space-industries-razi"),
+	["ei-landfill-sand"] = decision_record({set = {
+		from = {ingredients = {item("ei-sand", 50)}, results = {{type = "item", name = "landfill", amount = 2,
+			always_fresh = true}}},
+		to = {ingredients = {item("kr-sand", 50)}, results = {{type = "item", name = "landfill", amount = 1,
+			always_fresh = true}}},
+	}}, "exotic-space-industries-razi"),
+	["ei-cast-glass"] = decision_record({set = {
+		from = {ingredients = {fluid("ei-molten-glass", 5)}, results = {{type = "item", name = "ei-glass", amount = 1,
+			always_fresh = true}}},
+		to = {ingredients = {fluid("ei-molten-glass", 20)}, results = {{type = "item", name = "kr-glass", amount = 1,
+			always_fresh = true}}},
+	}}, "exotic-space-industries-razi"),
+	["ei-bio-chamber"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-cavity"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-emtpy-cryo-container"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-module-base"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-battery-lithium"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-charged-grenade"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-induction-matrix-basic-coil"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-induction-matrix-basic-solenoid"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-insulated-pipe"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-module-part"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-plutonium-239-fuel"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-pre-circuit-board"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-thorium-232-fuel"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-uranium-233-fuel"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-uranium-235-fuel"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-uranium-test-fuel"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-crushed-coal"] = decision_record({set = {
+		from = {ingredients = {item("coal")}, results = {{type = "item", name = "ei-crushed-coal", amount = 2,
+			always_fresh = true}}},
+		to = {ingredients = {item("coal", 2)}, results = {{type = "item", name = "crushed-coal", amount = 3,
+			always_fresh = true}}},
+	}}, "exotic-space-industries-razi"),
+	["ei-bio-matter"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-carbon"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-cast-neodym-ingot"] = decision_record("keep", "exotic-space-industries-razi"),
+	["ei-condensed-cryodust"] = decision_record("keep", "exotic-space-industries-razi"),
+	fi_crushed_coal = decision_record({set = {
+		from = {ingredients = {item("coal")}, results = {item("fi_crushed_coal", 2)}},
+		to = {ingredients = {item("coal", 2)}, results = {item("crushed-coal", 3)}},
+	}}, "248k-Redux"),
+	fi_refinery_coal = decision_record("keep", "248k-Redux"),
+	fi_refinery_kerosene_coal = decision_record("keep", "248k-Redux"),
+	fu_carbon_fiber = decision_record("keep", "248k-Redux"),
+}
+
+local expected_items = {
+	["steel-gear-wheel"] = "kr-steel-gear-wheel",
+	["ei-sand"] = "kr-sand",
+	["ei-glass"] = "kr-glass",
+	["ei-ceramic"] = "ceramic",
+	["ei-crushed-coal"] = "crushed-coal",
+	fi_crushed_coal = "crushed-coal",
+}
+local defined_items = {}
+for _, pair in ipairs(definitions.items) do
+	defined_items[pair.from] = pair.to
+end
+for from, to in pairs(expected_items) do
+	check(defined_items[from] == to, from .. " should be defined as " .. to)
+end
+for name in pairs(test_recipes) do
+	check(definitions.recipes[name] ~= nil, name .. " should have a merge decision")
+end
+
+local original = {
+	items = definitions.items,
+	fluids = definitions.fluids,
+	recipes = definitions.recipes,
+	triggers = definitions.triggers,
+}
+definitions.items = {
+	{from = "steel-gear-wheel", to = "kr-steel-gear-wheel", target_mod = "Krastorio2", migration = "merged-esi-materials.json"},
+	{from = "ei-sand", to = "kr-sand", target_mod = "Krastorio2", migration = "merged-esi-materials.json"},
+	{from = "ei-glass", to = "kr-glass", target_mod = "Krastorio2", migration = "merged-esi-materials.json",
+		unlocks = { ["ei-glass"] = {"kr-glass"} }},
+	{from = "ei-ceramic", to = "ceramic", target_mod = "skewer_planet_vesta", migration = "merged-esi-materials.json",
+		stack = "max"},
+	{from = "ei-crushed-coal", to = "crushed-coal", target_mod = "crushing-industry", migration = "merged-esi-materials.json"},
+	{from = "fi_crushed_coal", to = "crushed-coal", target_mod = "crushing-industry", migration = "merged-esi-materials.json"},
+} --[[@as any]]
+definitions.fluids = {}
+definitions.recipes = test_recipes
+definitions.triggers = {
+	s1_sandceramicmesh = "confirm",
+	["zirconia-processing"] = decision_record("confirm", "bzzirconium"),
+	["condensing-agricultural-tower"] = "confirm",
+	["planetaris-compression"] = "confirm",
+	ske_gas_giant_platform = "confirm",
+}
+
+raw = data.raw
+merges.data_final_fixes()
+
+check(raw.recipe["steel-gear-wheel"].enabled == false and raw.recipe["steel-gear-wheel"].hidden,
+	"the duplicate steel gear recipe is replaced by K2's")
+check(names(raw.recipe["heavy-gun-turret"].ingredients) == "kr-steel-gear-wheel",
+	"the heavy gun turret takes K2's steel gear")
+check(names(raw.recipe["diesel-engine-unit"].ingredients) == "kr-steel-gear-wheel",
+	"the optional diesel engine recipe takes K2's steel gear")
+check(names(raw.recipe["ei-glass"].results) == "kr-glass" and raw.recipe["ei-glass"].hidden,
+	"the ESI glass recipe is replaced and its result follows the item merge")
+check(names(raw.recipe["ei-landfill-sand"].ingredients) == "kr-sand"
+	and raw.recipe["ei-landfill-sand"].ingredients[1].amount == 50
+	and raw.recipe["ei-landfill-sand"].results[1].amount == 1
+	and raw.recipe["ei-landfill-sand"].results[1].always_fresh,
+	"ESI's sand landfill recipe uses K2 sand and returns one fresh landfill")
+check(raw.recipe["ei-cast-glass"].ingredients[1].amount == 20
+	and names(raw.recipe["ei-cast-glass"].results) == "kr-glass"
+	and raw.recipe["ei-cast-glass"].results[1].always_fresh,
+	"ESI casting uses twenty molten glass and keeps the fresh result")
+check(raw.recipe["ei-crushed-coal"].ingredients[1].amount == 2
+	and names(raw.recipe["ei-crushed-coal"].results) == "crushed-coal"
+	and raw.recipe["ei-crushed-coal"].results[1].amount == 3
+	and raw.recipe["ei-crushed-coal"].results[1].always_fresh,
+	"ESI crushed coal yields three fresh items from two coal")
+check(raw.recipe.fi_crushed_coal.ingredients[1].amount == 2
+	and names(raw.recipe.fi_crushed_coal.results) == "crushed-coal"
+	and raw.recipe.fi_crushed_coal.results[1].amount == 3,
+	"248k crushed coal yields three items from two coal")
+check(names(raw.recipe["ei-ceramic-steam-assembler"].ingredients) == "kr-sand,steam"
+	and names(raw.recipe["ei-ceramic-steam-assembler"].results) == "ceramic",
+	"the shared ceramic recipe keeps its decision while both merged items follow their targets")
+check(names(raw.recipe["ei-emtpy-cryo-container"].ingredients) == "kr-glass,ceramic",
+	"a recipe shared by the glass and ceramic pairs is recorded once and follows both")
+check(raw.item.ceramic.stack_size == 100, "ceramic takes the larger ESI stack")
+check(raw.recipe["umr_interface_ei-crushed-coal_recipe"] == nil
+	and raw.recipe["umr_interface_crushed-coal_recipe"], "the duplicate UMR recipe is removed")
+check(unlocks(raw.technology["ei-glass"]) == "kr-glass", "ESI glass research unlocks K2 glass only")
+for _, name in ipairs({"s1_sandceramicmesh", "zirconia-processing", "condensing-agricultural-tower",
+	"planetaris-compression", "ske_gas_giant_platform"}) do
+	check(raw.technology[name].research_trigger ~= nil, name .. " keeps its confirmed target-item trigger")
+end
+for _, line in ipairs(logs) do
+	check(not line:find("warning: merge", 1, true), line)
+end
+
+definitions.items = original.items
+definitions.fluids = original.fluids
+definitions.recipes = original.recipes
+definitions.triggers = original.triggers
+rawset(_G, "mods", nil)
 
 print("shared items: ok")

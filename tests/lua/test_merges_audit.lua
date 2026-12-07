@@ -110,8 +110,9 @@ data.raw.item["old-a"].hidden = nil
 check(#merges.active({fluids = {{from = "old-a", to = "new-a"}}}) == 0,
 	"Items with matching names should not activate a fluid pair")
 
--- The supplied dump's visible recipes and research triggers are fully decided; generators and hidden recipes use rules.
-mods = { ["248k-Redux"] = "2.1.53", skewer_shattered_planet = "1.0.42", Igrys = "1.5.41" }
+-- The visible recipe and research-trigger fixtures are decided; generators and hidden recipes use rules.
+mods = { ["248k-Redux"] = "2.1.53", skewer_shattered_planet = "1.0.42", Igrys = "1.5.41",
+	heavy_gun_turret = "1.0.0", Krastorio2 = "2.0.0" }
 local dump_data = {raw = {item = {}, fluid = {}, recipe = {}, technology = {}, furnace = {
 	recycler = {crafting_categories = {"recycling"}},
 }}}
@@ -124,10 +125,17 @@ for _, pair in ipairs(definitions.fluids) do
 	dump_data.raw.fluid[pair.to] = {}
 end
 dump_data.raw.recipe.el_ALK = recipe({item("el_ceramic", 2), item("el_aluminum", 6)}, {item("el_ALK", 3)})
+dump_data.raw.item["heavy-gun-turret"] = {}
+dump_data.raw.recipe["steel-gear-wheel"] = recipe({item("steel-plate", 2)}, {item("steel-gear-wheel")})
+dump_data.raw.recipe["heavy-gun-turret"] = recipe({item("steel-gear-wheel", 25)}, {item("heavy-gun-turret")})
 dump_data.raw.recipe.el_ceramic = recipe({fluid("steam"), item("stone", 2)}, {item("el_ceramic")})
 dump_data.raw.recipe.el_ceramic_1 = recipe({item("stone", 4), item("coal", 3)}, {item("el_ceramic")})
 dump_data.raw.recipe.fi_ceramic = recipe({fluid("steam", 45), item("fi_crushed_stone", 3)}, {item("el_ceramic", 2)})
 dump_data.raw.recipe.fi_crushed_stone = recipe({item("stone")}, {item("fi_crushed_stone", 2)})
+dump_data.raw.recipe.fi_crushed_coal = recipe({item("coal")}, {item("fi_crushed_coal", 2)})
+dump_data.raw.recipe.fi_refinery_coal = recipe({item("fi_crushed_coal")}, {item("fi_rich_powder")})
+dump_data.raw.recipe.fi_refinery_kerosene_coal = recipe({item("fi_crushed_coal")}, {item("fi_rich_powder")})
+dump_data.raw.recipe.fu_carbon_fiber = recipe({item("fi_crushed_coal")}, {item("other-product")})
 dump_data.raw.recipe.fi_rich_powder = recipe({item("fi_solution"), item("fi_crushed_stone", 16),
 	item("fi_crushed_coal", 10)}, {item("fi_crushed_coal", 7), item("fi_rich_powder", 3), item("fi_empty_solution")})
 dump_data.raw.recipe.ske_graphite = recipe({item("coal", 2), item("carbon", 2)}, {item("ske_graphite", 2)})
@@ -167,7 +175,8 @@ dump_data.raw.technology = {
 }
 rawset(_G, "data", dump_data)
 local dump_active = merges.active(definitions)
-check(#merges.audit(dump_active, definitions) == 0, "The supplied dump list should be fully decided")
+local dump_warnings = merges.audit(dump_active, definitions)
+check(#dump_warnings == 0, "The supplied dump list should be fully decided: " .. table.concat(dump_warnings, "; "))
 
 -- Exercise post-rename actions with two pairs, a set mismatch, a duplicate recipe, and link cleanup.
 local original = {

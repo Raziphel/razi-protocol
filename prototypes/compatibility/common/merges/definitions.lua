@@ -16,6 +16,31 @@ return {
 		-- the promethium plate and the high density structure. PlanetAthos graphite (prototypes/graphite.lua:5): four
 		-- carbon to one, also made by bzcarbon from flake graphite.
 		{ from = "ske_graphite", to = "graphite", target_mod = "PlanetAthos", migration = "merged-materials.json" },
+		-- Heavy Gun Turret's gear is its own item and recipe (prototypes/steel-gear-wheel.lua:6,36); its turret and Diesel
+		-- Engine consume it (prototypes/heavy-gun-turret.lua:187, diesel_engine/prototypes/recipe.lua:13-25). K2 owns the
+		-- target (Krastorio2/prototypes/items/items.lua:273).
+		{ from = "steel-gear-wheel", to = "kr-steel-gear-wheel", target_mod = "Krastorio2",
+			migration = "merged-esi-materials.json" },
+		-- ESI makes sand from stone and uses it for glass and landfill (prototypes/steam_age/steam_prototypes.lua:409-435,
+		-- :488). K2 owns the target (Krastorio2/prototypes/items/items.lua:64).
+		{ from = "ei-sand", to = "kr-sand", target_mod = "Krastorio2", migration = "merged-esi-materials.json" },
+		-- ESI makes the same glass from sand or molten glass (prototypes/steam_age/steam_prototypes.lua:424-435,
+		-- prototypes/electricity_age/electricity_prototypes.lua:845-856); its final recipe pass marks item products
+		-- always fresh (scripts/data-final-updates/final-recipe-fixes.lua:159-180). K2 owns the target
+		-- (Krastorio2/prototypes/items/items.lua:89).
+		{ from = "ei-glass", to = "kr-glass", target_mod = "Krastorio2", migration = "merged-esi-materials.json",
+			unlocks = { ["ei-glass"] = {"kr-glass"} } },
+		-- ESI's steam recipes and consumers use its ceramic (prototypes/steam_age/steam_prototypes.lua:138,439-465,
+		-- prototypes/computer_age/advanced-chem-plant.lua:67-78); use the largest stack among the partners.
+		{ from = "ei-ceramic", to = "ceramic", target_mod = "skewer_planet_vesta", migration = "merged-esi-materials.json",
+			stack = "max" },
+		-- ESI makes crushed coal from coal and consumes it in its carbon recipes (prototypes/quantum_age/nano-factory.lua:163-185).
+		{ from = "ei-crushed-coal", to = "crushed-coal", target_mod = "crushing-industry",
+			migration = "merged-esi-materials.json" },
+		-- 248k makes crushed coal with productivity (prototypes/fi_recipes.lua:578-590); Crushing Industry owns the target
+		-- (prototypes/crushed-coal.lua:17,36-51).
+		{ from = "fi_crushed_coal", to = "crushed-coal", target_mod = "crushing-industry",
+			migration = "merged-esi-materials.json" },
 	},
 	fluids = {
 		-- 248k's own hydrogen and oxygen (prototypes/248k_elements.lua:12, :27) are the same gases as K2's, but do not
@@ -57,6 +82,94 @@ return {
 		["ske_graphite"] = {when_mod = "skewer_shattered_planet", decision = "keep"},
 		["ske_high_density_structure"] = {when_mod = "skewer_shattered_planet", decision = "keep"},
 		["ske_prometheum_plate"] = {when_mod = "skewer_shattered_planet", decision = "keep"},
+		["steel-gear-wheel"] = {replace = "kr-steel-gear-wheel"},
+		["heavy-gun-turret"] = "keep",
+		["diesel-engine-unit"] = {when_mod = "diesel_engine", decision = "keep"},
+
+		["ei-sand"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-energy-crystal-washing"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-sand-faulty-semiconductor"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-uranium-hexafluorite"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-water"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-ceramic"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-ceramic-steam-assembler"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-ceramic-water"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-cryodust"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-molten-glass"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-oxygen-difluoride"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-semiconductor"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-glass"] = {when_mod = "exotic-space-industries-razi", decision = {replace = "kr-glass"}},
+		["ei-landfill-sand"] = {when_mod = "exotic-space-industries-razi", decision = {
+			set = {
+				from = {
+					ingredients = {{type = "item", name = "ei-sand", amount = 50}},
+					results = {{type = "item", name = "landfill", amount = 2, always_fresh = true}},
+				},
+				to = {
+					ingredients = {{type = "item", name = "kr-sand", amount = 50}},
+					results = {{type = "item", name = "landfill", amount = 1, always_fresh = true}},
+				},
+			},
+		}},
+		["ei-cast-glass"] = {when_mod = "exotic-space-industries-razi", decision = {
+			set = {
+				from = {
+					ingredients = {{type = "fluid", name = "ei-molten-glass", amount = 5}},
+					results = {{type = "item", name = "ei-glass", amount = 1, always_fresh = true}},
+				},
+				to = {
+					ingredients = {{type = "fluid", name = "ei-molten-glass", amount = 20}},
+					results = {{type = "item", name = "kr-glass", amount = 1, always_fresh = true}},
+				},
+			},
+		}},
+		["ei-bio-chamber"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-cavity"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-emtpy-cryo-container"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-module-base"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-battery-lithium"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-charged-grenade"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-induction-matrix-basic-coil"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-induction-matrix-basic-solenoid"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-insulated-pipe"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-module-part"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-plutonium-239-fuel"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-pre-circuit-board"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-thorium-232-fuel"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-uranium-233-fuel"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-uranium-235-fuel"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-uranium-test-fuel"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-crushed-coal"] = {when_mod = "exotic-space-industries-razi", decision = {
+			set = {
+				from = {
+					ingredients = {{type = "item", name = "coal", amount = 1}},
+					results = {{type = "item", name = "ei-crushed-coal", amount = 2, always_fresh = true}},
+				},
+				to = {
+					ingredients = {{type = "item", name = "coal", amount = 2}},
+					results = {{type = "item", name = "crushed-coal", amount = 3, always_fresh = true}},
+				},
+			},
+		}},
+		["ei-bio-matter"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-carbon"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-cast-neodym-ingot"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-condensed-cryodust"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["fi_crushed_coal"] = {when_mod = "248k-Redux", decision = {
+			set = {
+				from = {
+					ingredients = {{type = "item", name = "coal", amount = 1}},
+					results = {{type = "item", name = "fi_crushed_coal", amount = 2}},
+				},
+				to = {
+					ingredients = {{type = "item", name = "coal", amount = 2}},
+					results = {{type = "item", name = "crushed-coal", amount = 3}},
+				},
+			},
+		}},
+		["fi_refinery_coal"] = {when_mod = "248k-Redux", decision = "keep"},
+		["fi_refinery_kerosene_coal"] = {when_mod = "248k-Redux", decision = "keep"},
+		["fu_carbon_fiber"] = {when_mod = "248k-Redux", decision = "keep"},
 
 		["acidthrower-ammo"] = "keep",
 		["acidworking-science-pack-activation"] = "keep",
@@ -87,5 +200,9 @@ return {
 		["ske_gas_giant_platform"] = "confirm",
 		["graphite-usage"] = "confirm",
 		["promethium_plate"] = "rename",
+		["s1_sandceramicmesh"] = "confirm",
+		["zirconia-processing"] = {when_mod = "bzzirconium", decision = "confirm"},
+		["condensing-agricultural-tower"] = "confirm",
+		["planetaris-compression"] = "confirm",
 	},
 }

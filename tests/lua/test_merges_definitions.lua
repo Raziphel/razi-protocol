@@ -1,4 +1,4 @@
--- The merge table pins target ownership, save migrations, and the reviewed decisions for the six shipped pairs.
+-- The merge table pins target ownership, save migrations, and the reviewed decisions for every shipped pair.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local function check(ok, message)
@@ -64,27 +64,64 @@ local expected_keep = {
 	"hydrogen-chloride-explosives", "hydrogen-chloride-from-biter-egg", "hydrogen-chloride-from-spoilage",
 	"hydrogen-chloride-lead-battery", "hydrogen-chloride-oxidation", "igrys-acidworking-science-pack-activation-enhanced",
 	"inert-acidworking-science-pack", "sulfur-chloride-salt-redox", "toxic-rounds-magazine",
+	"heavy-gun-turret", "diesel-engine-unit",
+	"ei-sand", "ei-energy-crystal-washing", "ei-sand-faulty-semiconductor", "ei-uranium-hexafluorite", "ei-water",
+	"ei-ceramic", "ei-ceramic-steam-assembler", "ei-ceramic-water", "ei-cryodust", "ei-molten-glass",
+	"ei-oxygen-difluoride", "ei-semiconductor", "ei-bio-chamber", "ei-cavity", "ei-emtpy-cryo-container",
+	"ei-module-base", "ei-battery-lithium", "ei-charged-grenade", "ei-induction-matrix-basic-coil",
+	"ei-induction-matrix-basic-solenoid", "ei-insulated-pipe", "ei-module-part", "ei-plutonium-239-fuel",
+	"ei-pre-circuit-board", "ei-thorium-232-fuel", "ei-uranium-233-fuel", "ei-uranium-235-fuel",
+	"ei-uranium-test-fuel", "ei-bio-matter", "ei-carbon", "ei-cast-neodym-ingot", "ei-condensed-cryodust",
+	"fi_refinery_coal", "fi_refinery_kerosene_coal", "fu_carbon_fiber",
 }
-for _, name in ipairs(expected_keep) do
-	local decision = definitions.recipes[name]
-	if type(decision) == "table" then
-		decision = decision.decision
+
+local function decision(name)
+	local record = definitions.recipes[name]
+	if type(record) == "table" and record.when_mod then
+		return record.decision
 	end
-	check(decision == "keep", name .. " should have a keep decision")
+	return record
 end
-local crushed_decision = definitions.recipes.fi_crushed_stone
-if crushed_decision then
-	crushed_decision = crushed_decision.decision or crushed_decision
+
+for _, name in ipairs(expected_keep) do
+	check(decision(name) == "keep", name .. " should have a keep decision")
 end
-check(type(crushed_decision) == "table" and crushed_decision.set, "fi_crushed_stone should have a set decision")
+for _, name in ipairs({"fi_crushed_stone", "ei-landfill-sand", "ei-cast-glass", "ei-crushed-coal", "fi_crushed_coal"}) do
+	local current = decision(name)
+	check(type(current) == "table" and current.set, name .. " should have a set decision")
+end
+local steel_gear = decision("steel-gear-wheel")
+check(type(steel_gear) == "table" and steel_gear.replace == "kr-steel-gear-wheel",
+	"steel-gear-wheel should be replaced by K2's recipe")
+local ei_glass = decision("ei-glass")
+check(type(ei_glass) == "table" and ei_glass.replace == "kr-glass", "ei-glass should be replaced by K2's recipe")
 for _, name in ipairs({"empty-fu_hydrogen-barrel", "fu_hydrogen-barrel", "fu_hydrogen-flaring", "fu_hydrogen-outlet",
-	"kr-burn-fu_hydrogen", "maraxsis-fluid-void-fu_hydrogen", "usnr_aperture_control_ske_graphite"}) do
+	"kr-burn-fu_hydrogen", "maraxsis-fluid-void-fu_hydrogen", "usnr_aperture_control_ske_graphite",
+	"umr_interface_ei-crushed-coal_recipe", "usnr_aperture_control_steel-gear-wheel"}) do
 	check(definitions.recipes[name] == nil, name .. " is a generated recipe and should not need a decision")
 end
 check(definitions.triggers.ske_gas_giant_platform == "confirm", "ceramic's target trigger should be confirmed")
 check(definitions.triggers["graphite-usage"] == "confirm", "graphite's target trigger should be confirmed")
 check(definitions.triggers.promethium_plate == "rename", "graphite's source trigger should be renamed")
 check(definitions.items[1].stack == "max", "el_ceramic should take the larger stack")
+local ei_ceramic
+local ei_glass_pair
+local steel_gear_pair
+for _, pair in ipairs(definitions.items) do
+	if pair.from == "ei-ceramic" then ei_ceramic = pair end
+	if pair.from == "ei-glass" then ei_glass_pair = pair end
+	if pair.from == "steel-gear-wheel" then steel_gear_pair = pair end
+end
+check(steel_gear_pair and steel_gear_pair.to == "kr-steel-gear-wheel", "the steel gear pair should target K2")
+check(ei_ceramic and ei_ceramic.stack == "max", "ESI ceramic should take the largest stack")
+check(ei_glass_pair and ei_glass_pair.unlocks["ei-glass"][1] == "kr-glass",
+	"ESI glass research should unlock K2 glass")
+check(definitions.triggers.s1_sandceramicmesh == "confirm", "the sand target trigger should be confirmed")
+check(definitions.triggers["condensing-agricultural-tower"] == "confirm"
+	and definitions.triggers["planetaris-compression"] == "confirm", "glass target triggers should be confirmed")
+local zirconia = definitions.triggers["zirconia-processing"]
+check(zirconia and zirconia.when_mod == "bzzirconium" and zirconia.decision == "confirm",
+	"zirconia-processing should be confirmed only with BZ Zirconium")
 
 -- Exited migrations remain byte-for-byte frozen (including the titanium barrel pairs).
 local expected_merged = [=[{
@@ -115,5 +152,24 @@ local expected_shared = [=[{
 ]=]
 check(read("migrations/merged-materials.json") == expected_merged, "merged-materials.json changed")
 check(read("migrations/shared-fluids.json") == expected_shared, "shared-fluids.json changed")
+
+local expected_esi = [=[{
+  "item": [
+    ["steel-gear-wheel", "kr-steel-gear-wheel"],
+    ["ei-sand", "kr-sand"],
+    ["ei-glass", "kr-glass"],
+    ["ei-ceramic", "ceramic"],
+    ["ei-crushed-coal", "crushed-coal"],
+    ["fi_crushed_coal", "crushed-coal"]
+  ],
+  "recipe": [
+    ["steel-gear-wheel", "kr-steel-gear-wheel"],
+    ["ei-glass", "kr-glass"],
+    ["umr_interface_ei-crushed-coal_recipe", "umr_interface_crushed-coal_recipe"],
+    ["usnr_aperture_control_steel-gear-wheel", "usnr_aperture_control_kr-steel-gear-wheel"]
+  ]
+}
+]=]
+check(read("migrations/merged-esi-materials.json") == expected_esi, "merged-esi-materials.json changed")
 
 print("test_merges_definitions: ok")
