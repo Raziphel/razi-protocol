@@ -3,6 +3,7 @@
 -- harene-infused-macerator shows the untinted crusher of harene-infused-crusher. Remove this repair
 -- when Rabbasca releases the fix.
 local ears_icon_tint = {}
+local distinct_icon_rules = require("prototypes.ui.distinct_icons.rules")
 
 local PREFIX = "harene-infused-"
 
@@ -12,6 +13,27 @@ local function copy_tint(tint)
 		copy[key] = value
 	end
 	return copy
+end
+
+local function tint_recycling_recipe(raw, item_name, source_layer)
+	local recipe_name = item_name .. "-recycling"
+	local recipe = raw.recipe and raw.recipe[recipe_name]
+	if not recipe or not recipe.icons then
+		return
+	end
+
+	local changed = false
+	for index, layer in ipairs(recipe.icons) do
+		if layer.icon == source_layer.icon and layer.tint == nil then
+			local layer_copy = distinct_icon_rules.copy_layer(layer)
+			layer_copy.tint = copy_tint(source_layer.tint)
+			recipe.icons[index] = layer_copy
+			changed = true
+		end
+	end
+	if changed then
+		log("razi-protocol: planet-rabbasca: E.A.R.S. icon tint for recipe " .. recipe_name)
+	end
 end
 
 function ears_icon_tint.data_final_fixes()
@@ -47,6 +69,9 @@ function ears_icon_tint.data_final_fixes()
 							and source_layer.tint ~= nil then
 							copy_layer.tint = copy_tint(source_layer.tint)
 							changed = true
+							if prototype_type == "item" then
+								tint_recycling_recipe(raw, name, source_layer)
+							end
 						end
 					end
 					if changed then

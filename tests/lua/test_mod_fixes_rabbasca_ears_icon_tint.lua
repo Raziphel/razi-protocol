@@ -1,4 +1,4 @@
----@diagnostic disable: missing-fields, need-check-nil, inject-field
+---@diagnostic disable: missing-fields, need-check-nil, inject-field, undefined-field
 -- E.A.R.S. copies keep the tint of the matching icon layer of their source prototype.
 -- Run from the mod root with the library bootstrap: tests/run.sh
 package.path = "./?.lua;./?/init.lua;" .. package.path
@@ -19,6 +19,8 @@ local fix = require("prototypes.fixes.planet-rabbasca.ears_icon_tint")
 
 local CRUSHER_ICON = "__space-age__/graphics/icons/crusher.png"
 local EARS_CORE_ICON = "__planet-rabbasca__/graphics/icons/harene-ears-core.png"
+local RECYCLING_ICON = "__quality__/graphics/icons/recycling.png"
+local RECYCLING_TOP_ICON = "__quality__/graphics/icons/recycling-top.png"
 local EXPECTED_TINT = { r = 0.7, g = 0.87, b = 0.79, a = 1 }
 
 local function layer_has_tint(layer, tint)
@@ -87,6 +89,20 @@ local function world()
 		icons = { { icon = CRUSHER_ICON, icon_size = 64 } },
 	}
 	local raw = {
+		recipe = {
+			["harene-infused-macerator-recycling"] = { name = "harene-infused-macerator-recycling", icons = {
+				{ icon = RECYCLING_ICON, icon_size = 64 },
+				{ icon = CRUSHER_ICON, icon_size = 64, scale = 0.5, shift = { 2, 4 } },
+				{ icon = EARS_CORE_ICON, icon_size = 64, scale = 1 },
+				{ icon = RECYCLING_TOP_ICON, icon_size = 64 },
+			} },
+			["harene-infused-crusher-recycling"] = { name = "harene-infused-crusher-recycling", icons = {
+				{ icon = RECYCLING_ICON, icon_size = 64 },
+				{ icon = CRUSHER_ICON, icon_size = 64, scale = 0.5, shift = { 2, 4 } },
+				{ icon = EARS_CORE_ICON, icon_size = 64, scale = 1 },
+				{ icon = RECYCLING_TOP_ICON, icon_size = 64 },
+			} },
+		},
 		furnace = {
 			crusher = { name = "crusher", icons = { { icon = CRUSHER_ICON, icon_size = 64 } } },
 			macerator = furnace_source,
@@ -124,6 +140,8 @@ local function world()
 		item_core = item_copy.icons[2],
 		crusher_copy = crusher_copy,
 		item_crusher_copy = item_crusher_copy,
+		macerator_recipe = raw.recipe["harene-infused-macerator-recycling"],
+		crusher_recipe = raw.recipe["harene-infused-crusher-recycling"],
 		already_tinted_copy = already_tinted_copy,
 		already_tinted = existing_tint,
 		mismatched_copy = mismatched_copy,
@@ -142,6 +160,20 @@ check(layer_has_tint(prototypes.item_copy.icons[1], EXPECTED_TINT),
 check(prototypes.furnace_copy.icons[1].tint ~= prototypes.furnace_source.icons[1].tint
 	and prototypes.item_copy.icons[1].tint ~= prototypes.item_source.icons[1].tint,
 	"each copied tint has its own table")
+check(layer_has_tint(prototypes.macerator_recipe.icons[2], EXPECTED_TINT)
+	and prototypes.macerator_recipe.icons[2].scale == 0.5
+	and prototypes.macerator_recipe.icons[2].shift[1] == 2
+	and prototypes.macerator_recipe.icons[2].shift[2] == 4,
+	"the macerator recycling icon gains the tint and keeps scale and shift")
+check(prototypes.macerator_recipe.icons[2] ~= prototypes.item_copy.icons[1],
+	"the recycling icon layer is copied before adding its tint")
+check(prototypes.macerator_recipe.icons[1].tint == nil
+	and prototypes.macerator_recipe.icons[3].tint == nil
+	and prototypes.macerator_recipe.icons[4].tint == nil,
+	"the other macerator recycling layers remain untinted")
+for _, layer in ipairs(prototypes.crusher_recipe.icons) do
+	check(layer.tint == nil, "the crusher recycling recipe remains unchanged")
+end
 check(prototypes.furnace_copy.icons[1].icon_size == 64 and prototypes.furnace_copy.icons[1].scale == 0.5
 	and prototypes.furnace_copy.icons[1].shift[1] == 2 and prototypes.furnace_copy.icons[1].shift[2] == 4,
 	"the matching copy layer keeps its other fields")
@@ -159,12 +191,20 @@ check(prototypes.same_name_without_alternative.icons[1].tint == nil,
 
 local furnace_log = "razi-protocol: planet-rabbasca: E.A.R.S. icon tint for furnace harene-infused-macerator"
 local item_log = "razi-protocol: planet-rabbasca: E.A.R.S. icon tint for item harene-infused-macerator"
-check(#logs == 2, "each changed prototype is logged once")
-check((logs[1] == furnace_log or logs[2] == furnace_log)
-	and (logs[1] == item_log or logs[2] == item_log), "the furnace and item changes are logged")
+check(#logs == 3, "each changed prototype and the macerator recipe are logged once")
+local found_furnace_log = false
+local found_item_log = false
+for _, line in ipairs(logs) do
+	found_furnace_log = found_furnace_log or line == furnace_log
+	found_item_log = found_item_log or line == item_log
+end
+check(found_furnace_log and found_item_log, "the furnace and item changes are logged")
+local recipe_log = "razi-protocol: planet-rabbasca: E.A.R.S. icon tint for recipe harene-infused-macerator-recycling"
+check(logs[1] == recipe_log or logs[2] == recipe_log or logs[3] == recipe_log,
+	"the macerator recycling tint is logged")
 
 fix.data_final_fixes()
-check(#logs == 2, "the repeated run makes no changes and logs nothing")
+check(#logs == 3, "the repeated run makes no changes and logs nothing")
 
 rawset(_G, "mods", {})
 logs = {}
