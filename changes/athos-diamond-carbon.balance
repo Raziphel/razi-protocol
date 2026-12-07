@@ -1,0 +1,1 @@
+With closed resource loops and a BZ graphite-to-diamond recipe present, Athos returns 5 carbon per diamond (2 on the inefficient route, which also returns a diamond half the time). Open loops are unchanged.
