@@ -207,6 +207,21 @@ local final_log_count = #logs
 modules.data_final_fixes()
 check(#logs == final_log_count, "running data_final_fixes twice is silent")
 
+local derived_recipes = world()
+modules.data_updates()
+derived_recipes["uv-turret-recycling"].icons[2] = {
+	icon = "__base__/graphics/icons/laser-turret.png",
+	icon_size = 128,
+	scale = 0.25,
+	shift = {-4, 6},
+	draw_background = false,
+}
+modules.data_final_fixes()
+local derived_icon = derived_recipes["uv-turret-recycling"].icons[2]
+check(derived_icon.scale == 0.25 and equal(derived_icon.shift, {-4, 6}),
+	"a 128px source keeps exact scale and shift when deriving the UV turret icon")
+check(derived_icon.draw_background == false, "derived layers keep draw_background=false")
+
 -- A later mod's icon choice wins; derived recipes only follow items changed by this module.
 logs = {}
 set_mods()
