@@ -165,4 +165,64 @@ check(#raw.technology.first.effects == 0 and #raw.technology.second.effects == 1
 	"All unlocks should be removed while unrelated effects stay")
 check_summary(1, 0, 2)
 
+-- Equal generators for one product keep the product-named recipe and remove references to the duplicate.
+raw = fresh()
+add_item(raw, "product", {})
+local same_recipe = {
+	category = "usnr_aperture_control_category",
+	main_product = "product",
+	ingredients = {{type = "item", name = "stone", amount = 10}},
+	results = {{type = "item", name = "product", amount = 5}},
+	energy_required = 10,
+}
+raw.recipe["usnr_aperture_control_product"] = same_recipe
+raw.recipe["usnr_aperture_control_old-name"] = {
+	category = same_recipe.category,
+	main_product = same_recipe.main_product,
+	ingredients = {{type = "item", name = "stone", amount = 10}},
+	results = {{type = "item", name = "product", amount = 5}},
+	energy_required = 10,
+}
+raw.technology = {first = {effects = {
+	{type = "unlock-recipe", recipe = "usnr_aperture_control_product"},
+	{type = "unlock-recipe", recipe = "usnr_aperture_control_old-name"},
+}}}
+raw["assembling-machine"] = {test = {fixed_recipe = "usnr_aperture_control_old-name"}}
+hidden_targets.data_final_fixes()
+check(raw.recipe["usnr_aperture_control_product"] ~= nil, "The product-named generator should remain")
+check(raw.recipe["usnr_aperture_control_old-name"] == nil, "An identical generator should be removed")
+check(#raw.technology.first.effects == 1
+	and raw.technology.first.effects[1].recipe == "usnr_aperture_control_product", "The duplicate unlock should be removed")
+check(raw["assembling-machine"].test.fixed_recipe == nil, "The duplicate fixed recipe should be removed")
+check(tostring(logs[#logs]):find("removed 1 duplicate recipes", 1, true), "The final summary should count duplicates")
+
+-- A group with different costs remains intact and is surfaced as a warning.
+raw = fresh()
+add_item(raw, "different-product", {})
+raw.recipe["usnr_aperture_control_different-product"] = {
+	category = "usnr_aperture_control_category",
+	main_product = "different-product",
+	ingredients = {{type = "item", name = "stone", amount = 10}},
+	results = {{type = "item", name = "different-product", amount = 5}},
+	energy_required = 10,
+}
+raw.recipe["usnr_aperture_control_old-different-product"] = {
+	category = "usnr_aperture_control_category",
+	main_product = "different-product",
+	ingredients = {{type = "item", name = "stone", amount = 11}},
+	results = {{type = "item", name = "different-product", amount = 5}},
+	energy_required = 10,
+}
+hidden_targets.data_final_fixes()
+check(raw.recipe["usnr_aperture_control_different-product"] ~= nil
+	and raw.recipe["usnr_aperture_control_old-different-product"] ~= nil, "Different generators should both remain")
+local warned = false
+for _, line in ipairs(logs) do
+	if line:find("warning: usnr", 1, true) and line:find("different-product", 1, true) then
+		warned = true
+	end
+end
+check(warned, "A different generator group should produce a warning")
+check(logs[#logs]:find("removed 0 duplicate recipes", 1, true), "The final summary should remain last")
+
 print("test_usnr_hidden_targets: ok")

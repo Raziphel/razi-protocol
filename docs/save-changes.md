@@ -69,6 +69,7 @@ while its modifier is still the last value Razi applied.
   E.A.R.S. Ribbonia beacons now have the same distribution effectivity as the balanced original.
 - Nexus 1.4.1 or newer is required. Update Nexus before loading a save; its current Paracelsin compatibility handles the renamed resource keys.
 - With 248k-Redux installed, its ceramic stacks to the larger of the two stack sizes. Its stone crusher takes 2 stone and produces 3 crushed stone, matching Muluna.
+- With USNR installed, duplicate aperture-control recipes are removed. Machines on a removed recipe switch to the remaining recipe for that product.
 - Chemistry tab is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
 - Lithium Battery is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
 - With Space Route Overlay 0.3.13, Razi pins its hidden setting `SRO-use-as-library-deep` to `true` and draws the star map routes itself, so they keep the colours of their danger levels.

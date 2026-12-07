@@ -42,6 +42,156 @@ local function item_prototype(name)
 	end
 end
 
+local function same_value(left, right)
+	if type(left) ~= type(right) then
+		return false
+	end
+	if type(left) ~= "table" then
+		return left == right
+	end
+	for key, value in pairs(left) do
+		if not same_value(value, right[key]) then
+			return false
+		end
+	end
+	for key in pairs(right) do
+		if left[key] == nil then
+			return false
+		end
+	end
+	return true
+end
+
+local function product_of(recipe)
+	if type(recipe.main_product) == "string" then
+		return recipe.main_product
+	end
+	local results = recipe.results or {}
+	if #results == 1 then
+		return results[1].name or results[1].result
+	end
+	if #results == 0 and type(recipe.result) == "string" then
+		return recipe.result
+	end
+	return nil
+end
+
+local function unlocks_for(recipe_name)
+	local technologies = {}
+	for technology_name, technology in pairs(data.raw.technology or {}) do
+		for _, effect in ipairs(technology.effects or {}) do
+			if effect.type == "unlock-recipe" and effect.recipe == recipe_name then
+				technologies[#technologies + 1] = technology_name
+			end
+		end
+	end
+	table.sort(technologies)
+	return technologies
+end
+
+local function equivalent_recipes(left, right, left_unlocks, right_unlocks)
+	return same_value(left.ingredients or {}, right.ingredients or {})
+		and same_value(left.results or {}, right.results or {})
+		and left.energy_required == right.energy_required
+		and same_value(left_unlocks, right_unlocks)
+end
+
+local function remove_duplicate_recipes(recipes, names)
+	local removed = {}
+	for _, name in ipairs(names) do
+		if recipes[name] then
+			recipes[name] = nil
+			removed[name] = true
+		end
+	end
+	local removed_effects = 0
+	local fixed_recipes = 0
+	for _, technology in pairs(data.raw.technology or {}) do
+		local effects = technology.effects or {}
+		for index = #effects, 1, -1 do
+			local effect = effects[index]
+			if effect and removed[effect.recipe]
+				and (effect.type == "unlock-recipe" or effect.type == "change-recipe-productivity") then
+				table.remove(effects, index)
+				removed_effects = removed_effects + 1
+			end
+		end
+	end
+	for kind, prototypes in pairs(data.raw) do
+		if kind ~= "recipe" then
+			for _, prototype in pairs(prototypes) do
+				if type(prototype) == "table" and removed[prototype.fixed_recipe] then
+					prototype.fixed_recipe = nil
+					fixed_recipes = fixed_recipes + 1
+				end
+			end
+		end
+	end
+	return removed_effects, fixed_recipes
+end
+
+local function remove_duplicate_groups(recipes)
+	-- USNR's data-final-fixes.lua:340-386 names generated recipes from recipe_prefix .. item_name and gives them the item
+	-- as main_product. After a merge, equivalent recipes for the old and kept names compete for the same product.
+	local groups = {}
+	for name, recipe in pairs(recipes) do
+		if has_prefix(name, prefix) and has_category(recipe) then
+			local product = product_of(recipe)
+			if product then
+				groups[product] = groups[product] or {}
+				groups[product][#groups[product] + 1] = name
+			end
+		end
+	end
+
+	local removed_count = 0
+	local warning_count = 0
+	local products = {}
+	for product in pairs(groups) do
+		products[#products + 1] = product
+	end
+	table.sort(products)
+	for _, product in ipairs(products) do
+		local names = groups[product] or {}
+		if #names > 1 then
+			table.sort(names)
+			local preferred = prefix .. product
+			local kept = recipes[preferred] and preferred or names[1]
+			if kept then
+				local kept_recipe = recipes[kept]
+				local kept_unlocks = unlocks_for(kept)
+				local identical = true
+				for _, name in ipairs(names) do
+					if name ~= kept then
+						if not equivalent_recipes(kept_recipe, recipes[name], kept_unlocks, unlocks_for(name)) then
+							identical = false
+							break
+						end
+					end
+				end
+				if identical then
+					local duplicates = {}
+					for _, name in ipairs(names) do
+						if name ~= kept then
+							duplicates[#duplicates + 1] = name
+						end
+					end
+					local effects, fixed = remove_duplicate_recipes(recipes, duplicates)
+					removed_count = removed_count + #duplicates
+					note("removed " .. #duplicates .. " duplicate recipes for " .. product .. "; removed " .. effects
+						.. " effects and " .. fixed .. " fixed recipes")
+				else
+					warning_count = warning_count + 1
+					if log then
+						log("razi-protocol: warning: usnr recipes for " .. product .. " differ: " .. table.concat(names, ", "))
+					end
+				end
+			end
+		end
+	end
+	return removed_count, warning_count
+end
+
 function M.data_final_fixes()
 	if not (mods and mods["usnr"] and data and data.raw and data.raw.recipe) then
 		return
@@ -127,8 +277,10 @@ function M.data_final_fixes()
 		end
 	end
 
+	local duplicate_recipes, differing_groups = remove_duplicate_groups(recipes)
 	note("removed " .. hidden_items .. " targets for hidden items and " .. unavailable_targets
-		.. " targets with unavailable recipes and no other maker; removed " .. removed_effects .. " technology effects")
+		.. " targets with unavailable recipes and no other maker; removed " .. duplicate_recipes .. " duplicate recipes in "
+		.. differing_groups .. " differing groups; removed " .. removed_effects .. " technology effects")
 end
 
 return M
