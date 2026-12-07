@@ -71,4 +71,35 @@ return function(runner)
 			end
 		end)
 	end
+
+	runner.test("kr-glass has one recycling recipe and it returns kr-sand", function()
+		local matching = {}
+		for name, recipe in pairs(prototypes.recipe) do
+			for _, category in ipairs(recipe.categories or {}) do
+				if category == "recycling" then
+					local ingredients = recipe.ingredients or {}
+					if #ingredients == 1 and ingredients[1].type == "item"
+						and ingredients[1].name == "kr-glass" and ingredients[1].amount == 1 then
+						matching[#matching + 1] = {name = name, recipe = recipe}
+					end
+					break
+				end
+			end
+		end
+		table.sort(matching, function(a, b) return a.name < b.name end)
+		runner.assert(#matching == 1, "kr-glass has recycling recipes: " .. table.concat((function()
+			local names = {}
+			for _, entry in ipairs(matching) do names[#names + 1] = entry.name end
+			return names
+		end)(), ", "))
+		runner.assert(matching[1].name == "kr-glass-recycling", "The only kr-glass recycler is not K2's recipe")
+		local products = matching[1].recipe.products or {}
+		local sand = false
+		for _, product in ipairs(products) do
+			if product.type == "item" and product.name == "kr-sand" then
+				sand = true
+			end
+		end
+		runner.assert(sand, "kr-glass-recycling does not return kr-sand")
+	end)
 end

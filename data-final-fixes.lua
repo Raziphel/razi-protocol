@@ -367,6 +367,8 @@ require("prototypes.balance.umrFixed.base_productivity").data_final_fixes()
 
 -- Recipe loops, as the level of razi-resource-loops decides: after the repairs, which they see in their final state.
 require("prototypes.balance.resource_loops").data_final_fixes()
+-- Recycling must see the final glass return set by the loop pass.
+require("prototypes.fixes.Krastorio2-spaced-out.glass_recycling").data_final_fixes()
 -- BZ Zirconium sorting uses one input item; run after loop caps so both fixes apply together.
 require("prototypes.compatibility.bzzirconium.sorting_single_input").data_final_fixes()
 
