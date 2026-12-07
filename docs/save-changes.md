@@ -73,6 +73,8 @@ while its modifier is still the last value Razi applied.
 - With Space Route Overlay 0.3.13, Razi pins its hidden setting `SRO-use-as-library-deep` to `true` and draws the star map routes itself, so they keep the colours of their danger levels.
 - With Rabbasca, Bunnyhop Engine research beyond level 8 increases jump range and weight again. Already researched continuation levels count after loading the update.
 - With Paracelsin's Krastorio 2 compatibility, recipes whose only category was mechanics regain hand crafting while remaining available to the mechanical plant.
+- Foliax burner biolabs accept the same system cards as the biolab, so research can run in them on existing saves.
+  Foliax's own infinite research keeps its packs and its levels.
 
 ## 3.6.0
 

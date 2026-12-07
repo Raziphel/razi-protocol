@@ -47,6 +47,8 @@ local function build(with_thermodynamics, with_circular_collider)
 	local labs = {
 		lab = {type = "lab", name = "lab", inputs = {"automation-science-pack", "solaris-tech-card"}},
 		biolab = {type = "lab", name = "biolab", inputs = {"automation-science-pack"}},
+		["foliax-burner-biolab"] = {type = "lab", name = "foliax-burner-biolab", inputs = {"automation-science-pack"}},
+		["foliax-burner-biolab-mk2"] = {type = "lab", name = "foliax-burner-biolab-mk2", inputs = {"automation-science-pack"}},
 		["kr-advanced-lab"] = {type = "lab", name = "kr-advanced-lab",
 			inputs = {"automation-science-pack", "chemical-science-pack", "deep-space-tech-card"}},
 		["kr-singularity-lab"] = {type = "lab", name = "kr-singularity-lab",
@@ -86,6 +88,12 @@ check(contains(labs.lab, "calidus-tech-card"), "Basic laboratory takes the Calid
 check(contains(labs.biolab, "solaris-tech-card") and contains(labs.biolab, "nyxaris-tech-card"),
 	"Biolab handles the second tier")
 check(not contains(labs.biolab, "vibrant-tech-card"), "Biolab must not take the mid-tier")
+for _, name in ipairs({"foliax-burner-biolab", "foliax-burner-biolab-mk2"}) do
+	for _, card in ipairs(card_names) do
+		check(contains(labs[name], card) == contains(labs.biolab, card),
+			name .. " takes the same system cards as biolab")
+	end
+end
 check(not contains(labs["kr-advanced-lab"], "vibrant-tech-card"), "Advanced lab must not swallow the mid-tier")
 check(not contains(labs["kr-advanced-lab"], "deep-space-tech-card"), "Advanced lab must not take Deep Space")
 check(contains(labs["thermodynamics-lab"], "vibrant-tech-card")

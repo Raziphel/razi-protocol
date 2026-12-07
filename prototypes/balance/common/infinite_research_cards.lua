@@ -109,16 +109,18 @@ local function unlock_of(card, technologies, get_unlock_index)
 	return nil, false
 end
 
--- Whether one laboratory takes all of the packs.
+-- Whether one laboratory takes all packs; ignore system cards at split-neutral labs.
 local function lab_takes(names)
-	for _, lab in pairs(data.raw.lab or {}) do
+	for lab_name, lab in pairs(data.raw.lab or {}) do
 		local inputs = {}
 		for _, input in ipairs(lab.inputs or {}) do
-			inputs[input] = true
+			if not (Labs.split_neutral and Labs.split_neutral[lab_name] and Labs.rank[input]) then
+				inputs[input] = true
+			end
 		end
 		local all = true
-		for _, name in ipairs(names) do
-			if not inputs[name] then
+		for _, pack in ipairs(names) do
+			if not inputs[pack] then
 				all = false
 				break
 			end

@@ -28,7 +28,15 @@ M.native = {
 	["thermodynamics-lab"] = 3,
 	["pressure-lab"] = 4, ["kr-singularity-lab"] = 4, ["omega-lab"] = 5,
 	["ei-big-lab"] = 2,
+	-- Foliax 3.0.13 copies biolab for both prototypes (prototypes/entity.lua:144-150,271-278).
+	["foliax-burner-biolab"] = 2, ["foliax-burner-biolab-mk2"] = 2,
 	["circular-collider-lab"] = 4,
+}
+
+-- Foliax research kept its packs before these cards were added. Splitting it truncates saved
+-- levels above five before scripts run.
+M.split_neutral = {
+	["foliax-burner-biolab"] = true, ["foliax-burner-biolab-mk2"] = true
 }
 
 -- Lab order for the fallback in restore_science (native lab names only).

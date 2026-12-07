@@ -29,6 +29,7 @@ rawset(_G, "log", function(message)
 end)
 
 local module = require("prototypes.balance.common.infinite_research_cards")
+local SystemLabs = require("prototypes.industry.cards.system_card_laboratories")
 
 -- Names of the continuations.
 local Cards = module
@@ -379,5 +380,43 @@ for _, line in ipairs(logged) do
 	end
 end
 check(bunnyhop_logged, "The copied Bunnyhop effect is logged")
+
+-- Foliax burner biolabs accept system cards for play, but those cards do not split Foliax's own research.
+local foliax_failures = {}
+local function foliax_check(ok, message)
+	if not ok then foliax_failures[#foliax_failures + 1] = message end
+end
+
+local function foliax_research(with_regular_lab)
+	local fixture = build({research("foliax-bars-productivity",
+		{"foliax-bars-science-pack", "utility-science-pack"})})
+	fixture.recipe["calidus-tech-card"].ingredients[#fixture.recipe["calidus-tech-card"].ingredients + 1] = {
+		type = "item", name = "foliax-bars-science-pack", amount = 1
+	}
+	fixture.lab = {
+		["foliax-burner-biolab"] = {type = "lab", name = "foliax-burner-biolab",
+			inputs = {"calidus-tech-card", "utility-science-pack"}}
+	}
+	if with_regular_lab then
+		fixture.lab["ordinary-lab"] = {type = "lab", name = "ordinary-lab",
+			inputs = {"calidus-tech-card", "utility-science-pack"}}
+	end
+	module.data_final_fixes()
+	return fixture
+end
+
+local foliax_alone = foliax_research(false)
+foliax_check(foliax_alone.technology["razi-cards-foliax-bars-productivity-6"] == nil
+	and foliax_alone.technology["foliax-bars-productivity"].max_level == "infinite",
+	"Foliax research keeps its packs when only its split-neutral lab takes the card and other packs")
+foliax_check(SystemLabs.split_neutral and SystemLabs.split_neutral["foliax-burner-biolab"] == true,
+	"The Foliax burner biolab is marked split-neutral")
+
+local foliax_with_regular = foliax_research(true)
+foliax_check(SystemLabs.split_neutral and SystemLabs.split_neutral["foliax-burner-biolab"] == true,
+	"A Foliax lab remains marked split-neutral when another lab is available")
+foliax_check(foliax_with_regular.technology["razi-cards-foliax-bars-productivity-6"] ~= nil,
+	"A regular lab that takes the card and other packs still allows Foliax research to split")
+check(#foliax_failures == 0, "Foliax split behavior failed:\n" .. table.concat(foliax_failures, "\n"))
 
 print("ok")
