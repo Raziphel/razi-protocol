@@ -80,6 +80,10 @@ return {
 			},
 		},
 		{
+			reason = "given by Arcanyx by script: Arcanyx_1.1.7/control.lua:426",
+			names = { "s6x-curse-module" },
+		},
+		{
 			reason = "moon-eneas places these entities by script (prototypes/scripts/eneas.lua:16-17); the item only names "
 				.. "them",
 			names = {
