@@ -81,6 +81,7 @@ require("prototypes.fixes.Krastorio2-spaced-out.renamed_research_triggers").data
 require("prototypes.compatibility.common.merges.init").data_final_fixes()
 -- K2SO turns Crushing Industry's sand output into kr-sand; retire its second stone-to-sand recipe after the merge pass.
 require("prototypes.fixes.crushing-industry.duplicate_sand").data_final_fixes()
+require("prototypes.balance.exotic-space-industries-razi.lufter").data_final_fixes()
 
 -- Set the campaign gates after the earlier compatibility passes: each system's discovery follows the
 -- previous tier and costs its cards.
