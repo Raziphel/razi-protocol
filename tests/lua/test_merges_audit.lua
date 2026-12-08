@@ -25,8 +25,8 @@ local function fluid(name, amount)
 	return {type = "fluid", name = name, amount = amount or 10}
 end
 
-local function recipe(ingredients, results)
-	return {ingredients = ingredients or {}, results = results or {}}
+local function recipe(name, ingredients, results)
+	return {type = "recipe", name = name, ingredients = ingredients or {}, results = results or {}}
 end
 
 local function logs_containing(fragment)
@@ -52,8 +52,8 @@ local active = {
 rawset(_G, "data", {raw = {
 	item = { ["old-a"] = {}, ["new-a"] = {}, ["old-b"] = {}, ["new-b"] = {} },
 	recipe = {
-		shared = recipe({item("old-a")}, {item("old-b")}),
-		needs_decision = recipe({item("old-a")}, {item("stone")}),
+		shared = recipe("shared", {item("old-a")}, {item("old-b")}),
+		needs_decision = recipe("needs_decision", {item("old-a")}, {item("stone")}),
 	},
 	technology = {},
 }})
@@ -66,7 +66,7 @@ warnings = merges.audit(active, audit_definitions)
 check(#warnings == 0, "A keep decision should cover both pairs touched by one recipe")
 
 -- Set validation compares every field in the old recipe, including fresh-result metadata.
-data.raw.recipe.set_recipe = recipe({item("old-a", 1)}, {{type = "item", name = "old-b", amount = 1}})
+data.raw.recipe.set_recipe = recipe("set_recipe", {item("old-a", 1)}, {{type = "item", name = "old-b", amount = 1}})
 audit_definitions.recipes.set_recipe = {set = {
 	from = {
 		ingredients = {item("old-a", 2)},
@@ -81,18 +81,18 @@ check(#warnings == 1 and warnings[1]:find("set_recipe set.from does not match", 
 -- Missing and unrelated recipe records are rejected; inactive when_mod records are ignored.
 audit_definitions.recipes = {missing_recipe = "keep", unrelated = "keep"}
 data.raw.recipe = {}
-data.raw.recipe.unrelated = recipe({item("stone")}, {item("iron-plate")})
+data.raw.recipe.unrelated = recipe("unrelated", {item("stone")}, {item("iron-plate")})
 warnings = merges.audit(active, audit_definitions)
 check(#warnings == 2 and warnings[1] < warnings[2], "Stale recipe decisions should be sorted and reported")
 mods = {}
 audit_definitions.recipes = {optional_recipe = {when_mod = "optional-mod", decision = "keep"}}
 data.raw.recipe = {}
-data.raw.recipe.optional_recipe = recipe({item("old-a")}, {item("stone")})
+data.raw.recipe.optional_recipe = recipe("optional_recipe", {item("old-a")}, {item("stone")})
 warnings = merges.audit(active, audit_definitions)
 check(#warnings == 0, "A decision for an absent mod should not be required or checked")
 
 -- A decision tied to a pair is inactive when that pair is not active.
-data.raw.recipe.optional_recipe = recipe({item("stone")}, {item("iron-plate")})
+data.raw.recipe.optional_recipe = recipe("optional_recipe", {item("stone")}, {item("iron-plate")})
 audit_definitions.recipes = {optional_recipe = {when_from = "inactive-from", decision = "keep"}}
 mods = {}
 warnings = merges.audit(active, audit_definitions)
@@ -106,8 +106,8 @@ warnings = merges.audit(active, audit_definitions)
 check(#warnings == 0, "A missing when_mod should disable a decision that also has when_from")
 
 -- A source recipe that makes an active from requires confirmation when its target has a craft trigger.
-data.raw.recipe.shared = recipe({item("old-a")}, {item("old-b")})
-data.raw.recipe = {shared = recipe({item("old-a")}, {item("old-b")})}
+data.raw.recipe.shared = recipe("shared", {item("old-a")}, {item("old-b")})
+data.raw.recipe = {shared = recipe("shared", {item("old-a")}, {item("old-b")})}
 data.raw.technology = {target_trigger = {research_trigger = {type = "craft-item", item = "new-b"}}}
 audit_definitions.recipes = {shared = "keep"}
 audit_definitions.triggers = {}
@@ -138,24 +138,24 @@ for _, pair in ipairs(definitions.fluids) do
 	dump_data.raw.fluid[pair.from] = {}
 	dump_data.raw.fluid[pair.to] = {}
 end
-dump_data.raw.recipe.el_ALK = recipe({item("el_ceramic", 2), item("el_aluminum", 6)}, {item("el_ALK", 3)})
+	dump_data.raw.recipe.el_ALK = recipe("el_ALK", {item("el_ceramic", 2), item("el_aluminum", 6)}, {item("el_ALK", 3)})
 dump_data.raw.item["heavy-gun-turret"] = {}
-dump_data.raw.recipe["steel-gear-wheel"] = recipe({item("steel-plate", 2)}, {item("steel-gear-wheel")})
-dump_data.raw.recipe["heavy-gun-turret"] = recipe({item("steel-gear-wheel", 25)}, {item("heavy-gun-turret")})
-dump_data.raw.recipe.el_ceramic = recipe({fluid("steam"), item("stone", 2)}, {item("el_ceramic")})
-dump_data.raw.recipe.el_ceramic_1 = recipe({item("stone", 4), item("coal", 3)}, {item("el_ceramic")})
-dump_data.raw.recipe.fi_ceramic = recipe({fluid("steam", 45), item("fi_crushed_stone", 3)}, {item("el_ceramic", 2)})
-dump_data.raw.recipe.fi_crushed_stone = recipe({item("stone")}, {item("fi_crushed_stone", 2)})
-dump_data.raw.recipe.fi_crushed_coal = recipe({item("coal")}, {item("fi_crushed_coal", 2)})
-dump_data.raw.recipe.fi_refinery_coal = recipe({item("fi_crushed_coal")}, {item("fi_rich_powder")})
-dump_data.raw.recipe.fi_refinery_kerosene_coal = recipe({item("fi_crushed_coal")}, {item("fi_rich_powder")})
-dump_data.raw.recipe.fu_carbon_fiber = recipe({item("fi_crushed_coal")}, {item("other-product")})
-dump_data.raw.recipe.fi_rich_powder = recipe({item("fi_solution"), item("fi_crushed_stone", 16),
+	dump_data.raw.recipe["steel-gear-wheel"] = recipe("steel-gear-wheel", {item("steel-plate", 2)}, {item("steel-gear-wheel")})
+	dump_data.raw.recipe["heavy-gun-turret"] = recipe("heavy-gun-turret", {item("steel-gear-wheel", 25)}, {item("heavy-gun-turret")})
+	dump_data.raw.recipe.el_ceramic = recipe("el_ceramic", {fluid("steam"), item("stone", 2)}, {item("el_ceramic")})
+	dump_data.raw.recipe.el_ceramic_1 = recipe("el_ceramic_1", {item("stone", 4), item("coal", 3)}, {item("el_ceramic")})
+	dump_data.raw.recipe.fi_ceramic = recipe("fi_ceramic", {fluid("steam", 45), item("fi_crushed_stone", 3)}, {item("el_ceramic", 2)})
+dump_data.raw.recipe.fi_crushed_stone = recipe("fi_crushed_stone", {item("stone")}, {item("fi_crushed_stone", 2)})
+dump_data.raw.recipe.fi_crushed_coal = recipe("fi_crushed_coal", {item("coal")}, {item("fi_crushed_coal", 2)})
+dump_data.raw.recipe.fi_refinery_coal = recipe("fi_refinery_coal", {item("fi_crushed_coal")}, {item("fi_rich_powder")})
+dump_data.raw.recipe.fi_refinery_kerosene_coal = recipe("fi_refinery_kerosene_coal", {item("fi_crushed_coal")}, {item("fi_rich_powder")})
+dump_data.raw.recipe.fu_carbon_fiber = recipe("fu_carbon_fiber", {item("fi_crushed_coal")}, {item("other-product")})
+dump_data.raw.recipe.fi_rich_powder = recipe("fi_rich_powder", {item("fi_solution"), item("fi_crushed_stone", 16),
 	item("fi_crushed_coal", 10)}, {item("fi_crushed_coal", 7), item("fi_rich_powder", 3), item("fi_empty_solution")})
-dump_data.raw.recipe.ske_graphite = recipe({item("coal", 2), item("carbon", 2)}, {item("ske_graphite", 2)})
-dump_data.raw.recipe.ske_high_density_structure = recipe({item("low-density-structure", 5),
+dump_data.raw.recipe.ske_graphite = recipe("ske_graphite", {item("coal", 2), item("carbon", 2)}, {item("ske_graphite", 2)})
+dump_data.raw.recipe.ske_high_density_structure = recipe("ske_high_density_structure", {item("low-density-structure", 5),
 	item("ske_graphite", 5), item("ske_prometheum_plate")}, {item("ske_high_density_structure")})
-dump_data.raw.recipe.ske_prometheum_plate = recipe({item("ske_promethium_ore", 2), item("ske_graphite", 5)},
+dump_data.raw.recipe.ske_prometheum_plate = recipe("ske_prometheum_plate", {item("ske_promethium_ore", 2), item("ske_graphite", 5)},
 	{fluid("lava", 100), item("ske_prometheum_plate", 5)})
 local hydrogen_chloride_recipes = {
 	"acidthrower-ammo", "acidworking-science-pack-activation", "aqua-regia", "artificial-lichen-colony",
@@ -168,19 +168,19 @@ local hydrogen_chloride_recipes = {
 }
 for _, name in ipairs(hydrogen_chloride_recipes) do
 	local result = name == "hydrogen-chloride" and fluid("hydrogen-chloride", 50) or item("other-product")
-	dump_data.raw.recipe[name] = recipe({fluid("hydrogen-chloride")}, {result})
+	dump_data.raw.recipe[name] = recipe(name, {fluid("hydrogen-chloride")}, {result})
 end
-dump_data.raw.recipe["el_ceramic-recycling"] = recipe({item("el_ceramic")}, {item("stone")})
+dump_data.raw.recipe["el_ceramic-recycling"] = recipe("el_ceramic-recycling", {item("el_ceramic")}, {item("stone")})
 dump_data.raw.recipe["el_ceramic-recycling"].category = "recycling"
-dump_data.raw.recipe["ceramic-recycling"] = recipe({item("ceramic")}, {item("sand")})
+dump_data.raw.recipe["ceramic-recycling"] = recipe("ceramic-recycling", {item("ceramic")}, {item("sand")})
 dump_data.raw.recipe["ceramic-recycling"].category = "recycling"
-dump_data.raw.recipe["empty-hydrogen-chloride-barrel"] = recipe({item("hydrogen-chloride-barrel")},
+dump_data.raw.recipe["empty-hydrogen-chloride-barrel"] = recipe("empty-hydrogen-chloride-barrel", {item("hydrogen-chloride-barrel")},
 	{fluid("hydrogen-chloride", 50), item("barrel")})
-dump_data.raw.recipe["hydrogen-chloride-flaring"] = recipe({fluid("hydrogen-chloride", 15)}, {})
-dump_data.raw.recipe["usnr_aperture_control_ske_graphite"] = recipe({}, {item("ske_graphite", 100)})
-dump_data.raw.recipe["umr_interface_el_ceramic_recipe"] = recipe({}, {item("el_ceramic")})
-dump_data.raw.recipe["umr_interface_ceramic_recipe"] = recipe({}, {item("ceramic")})
-dump_data.raw.recipe["hidden-ceramic-recipe"] = recipe({item("el_ceramic")}, {item("stone")})
+dump_data.raw.recipe["hydrogen-chloride-flaring"] = recipe("hydrogen-chloride-flaring", {fluid("hydrogen-chloride", 15)}, {})
+dump_data.raw.recipe["usnr_aperture_control_ske_graphite"] = recipe("usnr_aperture_control_ske_graphite", {}, {item("ske_graphite", 100)})
+dump_data.raw.recipe["umr_interface_el_ceramic_recipe"] = recipe("umr_interface_el_ceramic_recipe", {}, {item("el_ceramic")})
+dump_data.raw.recipe["umr_interface_ceramic_recipe"] = recipe("umr_interface_ceramic_recipe", {}, {item("ceramic")})
+dump_data.raw.recipe["hidden-ceramic-recipe"] = recipe("hidden-ceramic-recipe", {item("el_ceramic")}, {item("stone")})
 dump_data.raw.recipe["hidden-ceramic-recipe"].hidden = true
 dump_data.raw.technology = {
 	ske_gas_giant_platform = {research_trigger = {type = "craft-item", item = "ceramic"}},
@@ -227,16 +227,16 @@ data.raw = {
 		["from-b"] = {stack_size = 50}, ["to-b"] = {stack_size = 30},
 	},
 	recipe = {
-		["replace-both"] = recipe({item("from-a")}, {item("from-b")}),
-		["kept-recipe"] = recipe({item("stone")}, {item("to-b")}),
-		["set-valid"] = recipe({item("from-a", 2)}, {item("from-b")}),
-		["set-invalid"] = recipe({item("from-a", 1)}, {item("from-b")}),
-		["keep-both"] = recipe({item("from-a")}, {item("from-b")}),
-		["remove-me"] = recipe({item("from-a")}, {item("stone")}),
-		["optional-recipe"] = recipe({item("from-a")}, {item("stone")}),
-		["umr_interface_from-a_recipe"] = recipe({}, {item("to-a")}),
-		["umr_interface_to-a_recipe"] = recipe({}, {item("to-a")}),
-		["umr_interface_from-b_recipe"] = recipe({}, {item("to-b")}),
+		["replace-both"] = recipe("replace-both", {item("from-a")}, {item("from-b")}),
+		["kept-recipe"] = recipe("kept-recipe", {item("stone")}, {item("to-b")}),
+		["set-valid"] = recipe("set-valid", {item("from-a", 2)}, {item("from-b")}),
+		["set-invalid"] = recipe("set-invalid", {item("from-a", 1)}, {item("from-b")}),
+		["keep-both"] = recipe("keep-both", {item("from-a")}, {item("from-b")}),
+		["remove-me"] = recipe("remove-me", {item("from-a")}, {item("stone")}),
+		["optional-recipe"] = recipe("optional-recipe", {item("from-a")}, {item("stone")}),
+		["umr_interface_from-a_recipe"] = recipe("umr_interface_from-a_recipe", {}, {item("to-a")}),
+		["umr_interface_to-a_recipe"] = recipe("umr_interface_to-a_recipe", {}, {item("to-a")}),
+		["umr_interface_from-b_recipe"] = recipe("umr_interface_from-b_recipe", {}, {item("to-b")}),
 	},
 	technology = {
 		replace = {effects = {{type = "unlock-recipe", recipe = "replace-both"}}},
