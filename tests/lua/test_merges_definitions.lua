@@ -19,15 +19,18 @@ local info = read("info.json")
 local dependency_block = assert(info:match('"dependencies"%s*:%s*(%b[])'), "info.json has no dependencies")
 check(info:find('"? exotic-space-industries-razi >= 1.1.4"', 1, true),
 	"info.json should require the ESI fork release with evaporation support")
-local required = {}
+local required, declared = {}, {}
 for dependency in dependency_block:gmatch('"([^"]+)"') do
 	local prefix = dependency:sub(1, 1)
 	local name = dependency
 	if prefix == "~" or prefix == "?" or prefix == "+" then
 		name = dependency:sub(2)
 	end
+	local mod_name = name:match("^%s*([^%s]+)")
+	if mod_name then
+		declared[mod_name] = true
+	end
 	if prefix ~= "?" and prefix ~= "+" then
-		local mod_name = name:match("^%s*([^%s]+)")
 		if mod_name then
 			required[mod_name] = true
 		end
@@ -40,19 +43,61 @@ local indirect_dependencies = {
 	Krastorio2 = "Krastorio2-spaced-out",
 }
 
+local runtime_migrations = {}
+local migration_files = io.popen("find migrations -maxdepth 1 -type f -name '*.json'")
+check(migration_files, "Cannot list migration JSON files")
+for path in migration_files:lines() do
+	runtime_migrations[path] = read(path)
+end
+migration_files:close()
+
+local function check_runtime_owner(mod, from)
+	local owner = indirect_dependencies[mod]
+	check(declared[mod] or owner and declared[owner], from .. " runtime target references undeclared mod " .. mod)
+end
+
 for _, kind in ipairs({"items", "fluids"}) do
 	for _, pair in ipairs(definitions[kind]) do
-		check(type(pair.from) == "string" and type(pair.to) == "string", kind .. " pair has no from/to")
-		check(type(pair.target_mod) == "string" and pair.target_mod ~= "", pair.from .. " has no target_mod")
-		check(type(pair.migration) == "string" and pair.migration ~= "", pair.from .. " has no migration")
+		check(type(pair.from) == "string", kind .. " pair has no from")
+		check(pair.runtime == nil or pair.runtime == true, pair.from .. " has an invalid runtime value")
+		check(not (pair.runtime and pair.migration), pair.from .. " cannot have both runtime and migration")
+		check(not (pair.targets and not pair.runtime), pair.from .. " can only declare targets for a runtime pair")
+		if pair.targets then
+			check(type(pair.targets) == "table" and #pair.targets > 0 and pair.to == nil and pair.target_mod == nil,
+				pair.from .. " targets cannot be combined with to or target_mod")
+			for _, target in ipairs(pair.targets) do
+				check(type(target.to) == "string" and type(target.mod) == "string" and target.mod ~= "",
+					pair.from .. " has an invalid runtime target")
+				check_runtime_owner(target.mod, pair.from)
+				for path, migration in pairs(runtime_migrations) do
+					check(not migration:find('"' .. pair.from .. '"', 1, true),
+						path .. " must not migrate runtime pair " .. pair.from)
+				end
+			end
+		else
+			check(type(pair.to) == "string", pair.from .. " pair has no to")
+			check(type(pair.target_mod) == "string" and pair.target_mod ~= "", pair.from .. " has no target_mod")
+			if pair.runtime then
+				check_runtime_owner(pair.target_mod, pair.from)
+				for path, migration in pairs(runtime_migrations) do
+					check(not migration:find('"' .. pair.from .. '"', 1, true),
+						path .. " must not migrate runtime pair " .. pair.from)
+				end
+			else
+				check(type(pair.migration) == "string" and pair.migration ~= "", pair.from .. " has no migration")
+			end
+		end
 		if kind == "fluids" then
 			check(pair.barrels == "retire" or pair.barrels == "drain", pair.from .. " has no barrel policy")
 		end
 		local owner = indirect_dependencies[pair.target_mod]
-		check(required[pair.target_mod] or owner and required[owner], pair.from .. " targets non-required mod " .. pair.target_mod)
-		local migration = read("migrations/" .. pair.migration)
-		local entry = '["' .. pair.from .. '", "' .. pair.to .. '"]'
-		check(migration:find(entry, 1, true), pair.migration .. " does not rename " .. pair.from .. " to " .. pair.to)
+		if not pair.runtime then
+			check(required[pair.target_mod] or owner and required[owner],
+				pair.from .. " targets non-required mod " .. pair.target_mod)
+			local migration = read("migrations/" .. pair.migration)
+			local entry = '["' .. pair.from .. '", "' .. pair.to .. '"]'
+			check(migration:find(entry, 1, true), pair.migration .. " does not rename " .. pair.from .. " to " .. pair.to)
+		end
 	end
 end
 

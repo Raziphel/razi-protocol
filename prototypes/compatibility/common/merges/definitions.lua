@@ -1,6 +1,8 @@
--- Pair fields: from/to are prototype names, target_mod owns `to`, and migration names the save migration. Fluid pairs
--- also choose barrels = "retire" (the current behavior) or "drain". Optional unlocks adds technology unlocks; stack =
--- "max" gives `to` the larger stack size. Recipe and research-trigger decisions are global tables keyed by prototype ID.
+-- Pair fields: from/to are prototype names, target_mod owns `to`, and migration names the save migration. Runtime pairs
+-- use Lua for save migration and cannot have a migration file; targets is an ordered list of {to, mod} choices for a
+-- runtime pair, exclusive with to and target_mod. Fluid pairs also choose barrels = "retire" or "drain". Optional
+-- unlocks adds technology unlocks; stack = "max" gives `to` the larger stack size. Recipe and research-trigger
+-- decisions are global tables keyed by prototype ID.
 return {
 	items = {
 		-- 248k-Redux el_ceramic (prototypes/electronic/el_materials.lua:43): stone and steam (el_recipes.lua:1412,

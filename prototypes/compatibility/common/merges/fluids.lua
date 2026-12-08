@@ -395,7 +395,7 @@ local function retire(fluid, barrels, indexes)
 	end
 end
 
-function fluids.data_final_fixes(list)
+function fluids.data_final_fixes(list, skip_rename)
 	local fluid_prototypes = data.raw.fluid or {}
 	local renamed, pairs_by_fluid = {}, {}
 	for _, pair in ipairs(list) do
@@ -417,7 +417,11 @@ function fluids.data_final_fixes(list)
 	end
 	-- This pre-rename index must include barrel items in results too, including fill recipes that only return a barrel.
 	local rename_indexes = recipe_indexes(barrels_to_skip, {})
-	local skipped = {}
+	local skipped, forced_skipped = {}, {}
+	for name in pairs(skip_rename or {}) do
+		skipped[name] = true
+		forced_skipped[name] = true
+	end
 	for old in pairs(renamed) do
 		local pair = pairs_by_fluid[old]
 		if pair and pair.barrels == "drain" then
@@ -433,7 +437,9 @@ function fluids.data_final_fixes(list)
 	-- If multiple retiring fluids refer to the same barrel recipe, keep a recognized drain eligible for fluid renaming.
 	for _, recipes in pairs(drain_plans) do
 		for _, name in ipairs(recipes.drains) do
-			skipped[name] = nil
+			if not forced_skipped[name] then
+				skipped[name] = nil
+			end
 		end
 	end
 
