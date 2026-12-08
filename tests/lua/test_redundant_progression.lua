@@ -108,4 +108,45 @@ rawset(_G, "settings", {startup = { [setting_name] = {value = true} }})
 progression.data_final_fixes()
 check(#logs == 0, "The module logged without a redundant machine")
 
+-- An upgrade target that no visible item of the listed item types places is cleared. A target of another type, or one
+-- only a hidden item or an unlisted item type places, is handled as before.
+logs = {}
+raw = {
+	["assembling-machine"] = {
+		a1 = {next_upgrade = "a2"},
+		a2 = {next_upgrade = "a3"},
+		a3 = {next_upgrade = "a4"},
+		a4 = {next_upgrade = "belt-2"},
+		a5 = {next_upgrade = "a6"},
+		a6 = {},
+	},
+	["transport-belt"] = {
+		["belt-1"] = {next_upgrade = "belt-2"},
+		["belt-2"] = {next_upgrade = "missing-belt"},
+	},
+	item = {
+		a2 = {place_result = "a2"},
+		["a3-hidden"] = {place_result = "a3", hidden = true},
+		["a6-hidden"] = {place_result = "a6", hidden = true},
+	},
+	["item-with-entity-data"] = {a4 = {place_result = "a4", hidden = false}},
+	tool = {["a6-tool"] = {place_result = "a6"}},
+	["item-with-tags"] = {a3 = {place_result = "a3"}},
+	["rail-planner"] = {["belt-2"] = {place_result = "belt-2", hidden = true}},
+	technology = {},
+	recipe = {},
+}
+rawset(_G, "data", {raw = raw})
+rawset(_G, "mods", {})
+progression.data_final_fixes()
+local machines = raw["assembling-machine"]
+check(machines.a1.next_upgrade == "a2", "an upgrade placed by a visible item was cleared")
+check(machines.a2.next_upgrade == nil, "an upgrade placed only by a hidden or unlisted item was kept")
+check(machines.a3.next_upgrade == "a4", "an upgrade placed by a visible item with entity data was cleared")
+check(machines.a4.next_upgrade == "belt-2", "an upgrade to another entity type was cleared")
+check(machines.a5.next_upgrade == "a6", "an upgrade placed by a visible tool was cleared")
+check(raw["transport-belt"]["belt-1"].next_upgrade == nil, "a belt upgrade placed only by a hidden item was kept")
+check(raw["transport-belt"]["belt-2"].next_upgrade == "missing-belt", "an upgrade to a missing entity was cleared")
+check(#logs == 0, "clearing upgrades logged")
+
 print("test_redundant_progression: ok")
