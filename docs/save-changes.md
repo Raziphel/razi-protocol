@@ -10,6 +10,7 @@ Old saves with a spoil-time modifier of 1 take the selected difficulty's value b
 are adjusted for it. Another saved value stays as the player's choice. Later difficulty changes update a save only
 while its modifier is still the last value Razi applied.
 
+- Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, and nitric acid are renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed. ESI barrel filling is disabled; existing filled barrels can still be emptied into the shared fluids.
 - In existing saves, ESI sand, glass and ceramic, ESI and 248k crushed coal, and Heavy Gun Turret's steel gear
   become the matching K2, Vesta and Crushing Industry items. Machines using ESI glass or the duplicate steel gear recipe
   switch to K2 recipes, and ESI glass research unlocks K2 glass. No player action is needed.

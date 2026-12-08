@@ -17,6 +17,8 @@ end
 local definitions = require("prototypes.compatibility.common.merges.definitions")
 local info = read("info.json")
 local dependency_block = assert(info:match('"dependencies"%s*:%s*(%b[])'), "info.json has no dependencies")
+check(info:find('"? exotic-space-industries-razi >= 1.1.4"', 1, true),
+	"info.json should require the ESI fork release with evaporation support")
 local required = {}
 for dependency in dependency_block:gmatch('"([^"]+)"') do
 	local prefix = dependency:sub(1, 1)
@@ -75,6 +77,16 @@ local expected_keep = {
 	"fi_refinery_coal", "fi_refinery_kerosene_coal", "fu_carbon_fiber",
 }
 
+local expected_esi_chemistry_keep = {
+	"ei-hydrogen", "ei-ammonia", "ei-advanced-computer-age-tech", "ei-petroleum-reforming", "ei-protium", "ei-silicon",
+	"ei-oxygen-gas", "ei-oxygen-gas-vent", "ei-alien-seed-growing", "ei-bio-nitric-acid", "ei-bio-sludge",
+	"ei-dinitrogen-tetroxide", "ei-eu-magnet", "ei-liquid-oxygen", "ei-molten-steel-oxygen", "ei-monosilicon",
+	"ei-nitric-acid", "ei-nitrogen-gas", "ei-nitrogen-gas-vent", "ei-bio-carbon-structure", "ei-carbon-structure",
+	"ei-gluon-cavity", "ei-liquid-nitrogen", "ei-photon-cavity", "ei-z-boson-cavity", "ei-bio-rocket-fuel",
+	"ei-evolved-alien-seed", "ei-carbon-nanotube", "ei-cold-coolant", "ei-nitric-acid-plutonium-239",
+	"ei-nitric-acid-thorium-232", "ei-nitric-acid-uranium-233", "ei-nitric-acid-uranium-235",
+}
+
 local function decision(name)
 	local record = definitions.recipes[name]
 	if type(record) == "table" and record.when_mod then
@@ -85,6 +97,33 @@ end
 
 for _, name in ipairs(expected_keep) do
 	check(decision(name) == "keep", name .. " should have a keep decision")
+end
+for _, name in ipairs(expected_esi_chemistry_keep) do
+	check(decision(name) == "keep", name .. " should have a keep decision")
+end
+check(decision("ei-liquid-ammonia") == "remove", "ei-liquid-ammonia should be removed")
+check(definitions.triggers.s1_ammonia_chilled_plate == "confirm", "the ammonia target trigger should be confirmed")
+
+local expected_chemistry_pairs = {
+	{"ei-hydrogen-gas", "kr-hydrogen", "Krastorio2"},
+	{"ei-oxygen-gas", "kr-oxygen", "Krastorio2"},
+	{"ei-nitrogen-gas", "nitrogen", "Paracelsin"},
+	{"ei-ammonia-gas", "kr-ammonia", "Krastorio2"},
+	{"ei-nitric-acid", "nitric-acid", "Paracelsin"},
+}
+for _, expected in ipairs(expected_chemistry_pairs) do
+	local found_to, found_target_mod, found_barrels, found_migration
+	for _, pair in ipairs(definitions.fluids) do
+		if pair.from == expected[1] then
+			found_to = pair.to
+			found_target_mod = pair.target_mod
+			found_barrels = pair.barrels
+			found_migration = pair.migration
+		end
+	end
+	check(found_to == expected[2] and found_target_mod == expected[3], expected[1] .. " has the wrong merge target")
+	check(found_barrels == "drain" and found_migration == "merged-esi-chemistry.json",
+		expected[1] .. " should drain barrels into the chemistry migration")
 end
 for _, name in ipairs({"fi_crushed_stone", "ei-landfill-sand", "ei-cast-glass", "ei-crushed-coal", "fi_crushed_coal"}) do
 	local current = decision(name)
@@ -171,5 +210,18 @@ local expected_esi = [=[{
 }
 ]=]
 check(read("migrations/merged-esi-materials.json") == expected_esi, "merged-esi-materials.json changed")
+
+local expected_chemistry = [=[{
+  "fluid": [
+    ["ei-hydrogen-gas", "kr-hydrogen"],
+    ["ei-oxygen-gas", "kr-oxygen"],
+    ["ei-nitrogen-gas", "nitrogen"],
+    ["ei-ammonia-gas", "kr-ammonia"],
+    ["ei-nitric-acid", "nitric-acid"]
+  ]
+}
+]=]
+check(read("migrations/merged-esi-chemistry.json") == expected_chemistry,
+	"merged-esi-chemistry.json should rename only the five fluids")
 
 print("test_merges_definitions: ok")

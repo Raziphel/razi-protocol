@@ -229,4 +229,89 @@ check(raw.item["fu_hydrogen-barrel"].hidden and raw.recipe["fu_hydrogen-barrel"]
 check(names(raw.recipe["fu_hydrogen-barrel"].ingredients) == "fu_hydrogen,barrel", "and not turned into K2's barrels")
 check(raw.recipe["fu_oxygen-flaring"].hidden, "248k's oxygen flaring is hidden")
 
+-- Drain mode keeps old full barrels usable, while disabling fills and deleting liquid-recovery recipes.
+logs = {}
+rawset(_G, "mods", {})
+raw = {
+	fluid = {
+		["old-gas"] = {name = "old-gas"},
+		["new-gas"] = {name = "new-gas"},
+	},
+	item = {
+		["old-gas-barrel"] = {name = "old-gas-barrel"},
+		["old-gas-titanium-barrel"] = {name = "old-gas-titanium-barrel"},
+		barrel = {name = "barrel"},
+		["titanium-barrel"] = {name = "titanium-barrel"},
+		lead = {name = "lead"},
+	},
+	recipe = {
+		["old-gas-barrel"] = recipe("old-gas-barrel", {fluid("old-gas", 100), item("barrel")},
+			{item("old-gas-barrel")}, {enabled = true}),
+		["empty-old-gas-barrel"] = recipe("empty-old-gas-barrel", {item("old-gas-barrel")},
+			{fluid("old-gas", 100), item("barrel")}, {enabled = false, main_product = "old-gas"}),
+		["old-gas-barrel-fluid-recovery"] = recipe("old-gas-barrel-fluid-recovery", {item("old-gas-barrel")},
+			{fluid("old-gas", 25)}, {enabled = true, hidden = true, hidden_in_factoriopedia = true}),
+		["old-gas-titanium-barrel"] = recipe("old-gas-titanium-barrel", {fluid("old-gas", 1000), item("titanium-barrel")},
+			{item("old-gas-titanium-barrel")}, {enabled = true}),
+		["empty-old-gas-titanium-barrel"] = recipe("empty-old-gas-titanium-barrel", {item("old-gas-titanium-barrel")},
+			{fluid("old-gas", 1000), item("titanium-barrel")}, {enabled = true}),
+		["old-gas-titanium-barrel-fluid-recovery"] = recipe("old-gas-titanium-barrel-fluid-recovery",
+			{item("old-gas-titanium-barrel")}, {fluid("old-gas", 250)},
+			{enabled = true, hidden = true, hidden_in_factoriopedia = true}),
+		["old-gas-barrel-recycling"] = recipe("old-gas-barrel-recycling", {item("old-gas-barrel")}, {item("barrel")}),
+		["old-gas-flaring"] = recipe("old-gas-flaring", {fluid("old-gas")}, {}),
+	},
+	technology = {
+		barrels = {name = "barrels", effects = {
+			{type = "unlock-recipe", recipe = "old-gas-barrel"},
+			{type = "unlock-recipe", recipe = "empty-old-gas-barrel"},
+			{type = "unlock-recipe", recipe = "old-gas-barrel-fluid-recovery"},
+			{type = "change-recipe-productivity", recipe = "old-gas-barrel-fluid-recovery", change = 0.1},
+			{type = "unlock-recipe", recipe = "old-gas-titanium-barrel"},
+			{type = "unlock-recipe", recipe = "empty-old-gas-titanium-barrel"},
+			{type = "unlock-recipe", recipe = "old-gas-titanium-barrel-fluid-recovery"},
+			{type = "change-recipe-productivity", recipe = "old-gas-titanium-barrel-fluid-recovery", change = 0.1},
+			{type = "unlock-recipe", recipe = "old-gas-barrel-recycling"},
+			{type = "unlock-recipe", recipe = "old-gas-flaring"},
+		}},
+	},
+	["assembling-machine"] = {
+		old_recycler = {name = "old_recycler", fixed_recipe = "old-gas-barrel-fluid-recovery"},
+		old_titanium_recycler = {name = "old_titanium_recycler", fixed_recipe = "old-gas-titanium-barrel-fluid-recovery"},
+	},
+}
+rawset(_G, "data", {raw = raw})
+compat.data_final_fixes({{from = "old-gas", to = "new-gas", barrels = "drain"}})
+
+check(raw.fluid["old-gas"].hidden and raw.fluid["old-gas"].hidden_in_factoriopedia, "drained source fluid is hidden")
+check(raw.item["old-gas-barrel"].hidden and raw.item["old-gas-titanium-barrel"].hidden,
+	"both old barrel items are hidden")
+for _, name in ipairs({"old-gas-barrel", "old-gas-titanium-barrel"}) do
+	local fill = raw.recipe[name]
+	check(fill.hidden and fill.hidden_in_factoriopedia and fill.enabled == false, name .. " is disabled and hidden")
+end
+for _, name in ipairs({"empty-old-gas-barrel", "empty-old-gas-titanium-barrel"}) do
+	local drain_recipe = raw.recipe[name]
+	local enabled = name:find("titanium", 1, true) ~= nil
+	check(not drain_recipe.hidden and not drain_recipe.hidden_in_factoriopedia and drain_recipe.enabled == enabled,
+		name .. " remains visible without changing its prior availability")
+	check(drain_recipe.results[1].name == "new-gas", name .. " returns the shared fluid")
+	check(drain_recipe.results[1].amount == (enabled and 1000 or 100), name .. " retains its original fluid volume")
+end
+check(raw.recipe["empty-old-gas-barrel"].main_product == "new-gas", "the drain main product follows the fluid rename")
+check(raw.recipe["old-gas-barrel-fluid-recovery"] == nil
+	and raw.recipe["old-gas-titanium-barrel-fluid-recovery"] == nil, "both recovery recipes are deleted")
+check(raw.technology.barrels.effects[1].recipe == "empty-old-gas-barrel"
+	and raw.technology.barrels.effects[2].recipe == "empty-old-gas-titanium-barrel",
+	"drain unlocks remain while fill unlocks are removed")
+check(raw.recipe["old-gas-barrel-recycling"].hidden and raw.recipe["old-gas-barrel-recycling"].enabled == false,
+	"other barrel recipes are disabled and hidden")
+check(raw.recipe["old-gas-flaring"].hidden and raw.recipe["old-gas-flaring"].hidden_in_factoriopedia,
+	"service recipes are hidden")
+check(raw.technology.barrels.effects[3] == nil and raw.technology.barrels.effects[4] == nil
+	and raw.technology.barrels.effects[5] == nil and raw.technology.barrels.effects[6] == nil,
+	"recovery, recycling and service links are removed")
+check(raw["assembling-machine"].old_recycler.fixed_recipe == nil
+	and raw["assembling-machine"].old_titanium_recycler.fixed_recipe == nil, "recovery fixed recipes are cleared")
+
 print("shared fluids: ok")

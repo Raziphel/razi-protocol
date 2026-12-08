@@ -5,6 +5,11 @@
 local fluids = {
 	{old = "fu_hydrogen", new = "kr-hydrogen", mod = "248k-Redux"},
 	{old = "fu_oxygen", new = "kr-oxygen", mod = "248k-Redux"},
+	{old = "ei-hydrogen-gas", new = "kr-hydrogen", mod = "exotic-space-industries-razi"},
+	{old = "ei-oxygen-gas", new = "kr-oxygen", mod = "exotic-space-industries-razi"},
+	{old = "ei-nitrogen-gas", new = "nitrogen", mod = "exotic-space-industries-razi"},
+	{old = "ei-ammonia-gas", new = "kr-ammonia", mod = "exotic-space-industries-razi"},
+	{old = "ei-nitric-acid", new = "nitric-acid", mod = "exotic-space-industries-razi"},
 }
 local items = {
 	{old = "el_ceramic", new = "ceramic", mod = "248k-Redux"},
@@ -74,6 +79,49 @@ return function(runner)
 	end)
 
 	if script.active_mods["exotic-space-industries-razi"] then
+		runner.test("ESI's ammonia liquefaction recipe is removed", function()
+			runner.assert(prototypes.recipe["ei-liquid-ammonia"] == nil,
+				"ei-liquid-ammonia should not exist after the merge")
+		end)
+
+		runner.test("ESI fills are disabled and its existing barrels still empty into shared fluids", function()
+			local barrels = {}
+			for _, pair in ipairs(fluids) do
+				if pair.mod == "exotic-space-industries-razi" then
+					local fill_name = pair.old .. "-barrel"
+					local empty_name = "empty-" .. pair.old .. "-barrel"
+					local fill = prototypes.recipe[fill_name]
+					local empty = prototypes.recipe[empty_name]
+					runner.assert(fill and fill.hidden and fill.enabled == false,
+						fill_name .. " is visible or enabled")
+					runner.assert(empty and empty.hidden, empty_name .. " is visible")
+					local found = false
+					for _, product in ipairs(empty.products or {}) do
+						if product.type == "fluid" and product.name == pair.new then
+							found = true
+						end
+					end
+					runner.assert(found, empty_name .. " does not empty into " .. pair.new)
+					for _, technology in pairs(prototypes.technology) do
+						for _, effect in ipairs(technology.effects or {}) do
+							runner.assert(not (effect.type == "unlock-recipe" and effect.recipe == fill_name),
+								fill_name .. " still has a technology unlock")
+						end
+					end
+					barrels[pair.old .. "-barrel"] = true
+					barrels[pair.old .. "-titanium-barrel"] = true
+				end
+			end
+			local suffix = "-fluid-recovery"
+			for name, recipe in pairs(prototypes.recipe) do
+				if name:sub(-#suffix) == suffix then
+					for _, ingredient in ipairs(recipe.ingredients or {}) do
+						runner.assert(not barrels[ingredient.name], name .. " still recovers a retired fluid")
+					end
+				end
+			end
+		end)
+
 		runner.test("ESI's steam age ceramic remains available and stacks by 100", function()
 			local recipe = prototypes.recipe["ei-ceramic-steam-assembler"]
 			runner.assert(recipe and not recipe.hidden, "the steam assembler ceramic is gone")
