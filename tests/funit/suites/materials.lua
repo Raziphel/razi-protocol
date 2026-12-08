@@ -94,7 +94,7 @@ return function(runner)
 					local empty = prototypes.recipe[empty_name]
 					runner.assert(fill and fill.hidden and fill.enabled == false,
 						fill_name .. " is visible or enabled")
-					runner.assert(empty and empty.hidden, empty_name .. " is visible")
+					runner.assert(empty and not empty.hidden, empty_name .. " is hidden")
 					local found = false
 					for _, product in ipairs(empty.products or {}) do
 						if product.type == "fluid" and product.name == pair.new then
