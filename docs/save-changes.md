@@ -93,6 +93,8 @@ while its modifier is still the last value Razi applied.
 - With USNR installed, Aperture Control loses its recipes for the infinity glyph, transfer zone, lex railgun and
   flying saucer laser ammo. An Aperture Control set to one of them in an existing save loses that recipe; choose
   another target.
+- UMR bulk recipes are switched off. A save made with 1000x loses the copied recipes, and UMR heavy production
+  plants set to one of them lose their recipe. Set them to the ordinary recipe again.
 
 ## 3.6.0
 

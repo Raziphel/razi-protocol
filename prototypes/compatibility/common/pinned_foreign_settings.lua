@@ -6,8 +6,8 @@ local pinned_foreign_settings = {}
 -- route definitions last, of Rigor Module (which Planet Crucible requires) whose default would push the
 -- recipe count past the engine limit, of Renai Transportation, whose parts Ribbonia needs, of Yuoki Industries Railway,
 -- whose default weakens the vanilla locomotive, of omni, whose signals are named after its authors, and of UMR, whose
--- second crafting machine gets +200 % productivity across every recipe category by default. Each is pinned and hidden;
--- a missing mod or setting is skipped.
+-- second crafting machine gets +200 % productivity across every recipe category by default and whose bulk recipes copy
+-- recipes past the resource loop fixes. Each is pinned and hidden; a missing mod or setting is skipped.
 -- Settings where only the default changes and the player keeps the choice are in default_only_bool_settings.
 local pinned_bool_settings = {
 	-- Default true: IridescentIndustry makes nuclear-power require s6x-mythril, which sits behind
@@ -147,6 +147,12 @@ local pinned_string_settings = {
 	["bzzirconium-recipe-bypass"] = bz_recipe_bypass,
 	["bzcarbon-recipe-bypass"] = bz_recipe_bypass,
 	["bzsilicon-recipe-bypass"] = bz_recipe_bypass,
+	-- Default "Disabled": 10, 100 or 1000 copy almost every visible recipe into umr_crafting_entity_2_<N>x__<recipe>
+	-- for the second UMR plant (umrFixed/data-final-fixes.lua:741-837). A copy is the recipe as it was when UMR ran,
+	-- with allow_productivity = true (:811), so the resource loop fixes, which find recipes by name, miss its 10 000 to
+	-- 13 000 copies. With the full set, 10 and 100 do not load: copies of recipes that other mods change later keep a
+	-- main product they no longer make or a duplicate ingredient.
+	["umr_modded_crafting_recipes"] = "Disabled",
 }
 
 -- Default 90: Bradythehuman's Promethium Belts move 90 items/s, the speed of the Krastorio 2 superior belt that comes
