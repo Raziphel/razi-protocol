@@ -1,34 +1,11 @@
--- One fluid per substance. Muria and Krastorio 2 both make hydrogen chloride: Muria as hydrogen-chloride
--- (Muria/prototypes/items.lua:77), K2 as kr-hydrogen-chloride (Krastorio2/prototypes/fluids.lua). Both are called
--- "Hydrogen chloride" in the game, but they do not mix, so one chain cannot feed the other and the player sees the
--- same gas twice. K2SO folds the materials it shares with other mods into the kr- names, chlorine among them
--- (Krastorio2-spaced-out/prototypes/final-fixes/enforce-k2-items.lua), but not hydrogen chloride. Here every recipe,
--- fluid turret, fluid box, tile, resource and research trigger takes K2's fluid instead of Muria's, as K2SO does
--- for its list, and Muria's fluid is hidden. A save keeps the fluid in its pipes: migrations/shared-fluids.json.
+-- One fluid per substance. Some mods add separate prototypes for the same substance, so their fluids do not mix and
+-- separate production chains can leave duplicate materials. This pass rewrites fluid references and hides retired
+-- fluids. A save keeps old fluids in its pipes through JSON migrations.
 --
--- 248k Redux has its own hydrogen and oxygen (fu_hydrogen, fu_oxygen: prototypes/248k_elements.lua:12, :27). With K2
--- its electrolysis recipes already make K2's gases (scripts/krastorio2/data-final-fixes.lua:22-163), but the output
--- pipes of its boiler and charger still filter its own (prototypes/fusion/fu_boiler.lua:81, :93,
--- prototypes/electronic/el_charger.lua:74, :88, :102), and its burner still takes its own oxygen
--- (prototypes/fu_burner_fluid_recipes.lua:15). They take K2's gases here too, and the 248k gases are retired. Neither
--- K2 gas has a fuel value, and the 248k burner is an electric furnace that only voids its input, so no gas starts to
--- burn anywhere. A save keeps them in its pipes: migrations/merged-materials.json.
---
--- A retired fluid (Muria's hydrogen chloride, and the chlorine and other materials K2SO hid) keeps the recipes other
--- mods generate for every fluid: flaring (Flare Stack), the outlet (Linox), voiding (Maraxsis), burning (K2), and
--- its barrels with everything made of them (filling, emptying, crushing, recycling). Nothing makes the fluid any
--- more, so these recipes, the barrels and their unlocks are hidden too.
-local shared_fluids = {}
-
--- Retired fluid -> the fluid that replaces it.
-local merged = {
-	["hydrogen-chloride"] = "kr-hydrogen-chloride",
-	["fu_hydrogen"] = "kr-hydrogen",
-	["fu_oxygen"] = "kr-oxygen",
-}
-
--- Materials K2SO renames to kr-<name> and hides (enforce-k2-items.lua:3-12).
-local k2so_materials = {"oxygen", "hydrogen", "chlorine", "ammonia", "lithium"}
+-- If nothing else makes a retired fluid, its generated service recipes and barrels are hidden too. A drain merge keeps
+-- emptying recipes available and disables filling instead.
+local fluids = {}
+local k2so_materials = require("prototypes.compatibility.Krastorio2-spaced-out.k2so_materials")
 
 -- The per-fluid recipes other mods generate, "%s" is the fluid.
 local service_recipes = {
@@ -37,6 +14,7 @@ local service_recipes = {
 	"maraxsis-fluid-void-%s",
 	"kr-burn-%s",
 }
+local recovery_suffix = "-fluid-recovery"
 
 local function visible(prototype)
 	return prototype and not prototype.hidden
@@ -161,9 +139,9 @@ end
 
 -- Barrel recipes and fluid makers are indexed together before and after fluid renaming. The caller chooses
 -- the names that matter, so an empty index does not scan all recipes.
-local function recipe_indexes(barrels, fluids)
+local function recipe_indexes(barrels, fluid_names)
 	local barrel_recipes, fluid_makers = {}, {}
-	if not next(barrels) and not next(fluids) then
+	if not next(barrels) and not next(fluid_names) then
 		return {barrels = barrel_recipes, fluids = fluid_makers}
 	end
 
@@ -189,7 +167,7 @@ local function recipe_indexes(barrels, fluids)
 			if barrels[item] then
 				seen_barrels[item] = true
 			end
-			if result.type == "fluid" and fluids[item] then
+			if result.type == "fluid" and fluid_names[item] then
 				seen_fluids[item] = true
 			end
 		end
@@ -223,6 +201,63 @@ local function retired_recipes(fluid, barrels, barrel_recipes)
 	return recipes
 end
 
+local function contains_barrel(entries, barrels)
+	for _, entry in pairs(entries or {}) do
+		if (entry.type or "item") == "item" and barrels[entry.name] then
+			return true
+		end
+	end
+	return false
+end
+
+local function contains_fluid(entries, fluid)
+	for _, entry in pairs(entries or {}) do
+		if entry.type == "fluid" and entry.name == fluid then
+			return true
+		end
+	end
+	return false
+end
+
+local function sorted_names(names)
+	local result = {}
+	for name in pairs(names) do
+		result[#result + 1] = name
+	end
+	table.sort(result)
+	return result
+end
+
+-- A retired fluid's fill recipes and barrel utilities are disabled, while its emptying recipes remain available.
+local function drain_recipes(fluid, barrels, barrel_recipes)
+	local names, recoveries, fills, drains, drain_names, other = {}, {}, {}, {}, {}, {}
+	for barrel in pairs(barrels) do
+		for _, name in ipairs(barrel_recipes[barrel] or {}) do
+			names[name] = true
+		end
+	end
+
+	for _, name in ipairs(sorted_names(names)) do
+		local recipe = data.raw.recipe[name]
+		local barrel_input = contains_barrel(recipe.ingredients, barrels)
+		local barrel_output = contains_barrel(recipe.results, barrels)
+		local fluid_input = contains_fluid(recipe.ingredients, fluid)
+		local fluid_output = contains_fluid(recipe.results, fluid)
+		if name:sub(-#recovery_suffix) == recovery_suffix and barrel_input and fluid_output then
+			recoveries[#recoveries + 1] = name
+		elseif barrel_input and fluid_output then
+			drains[#drains + 1] = name
+			drain_names[name] = true
+		elseif fluid_input and barrel_output then
+			fills[#fills + 1] = name
+		else
+			other[#other + 1] = name
+		end
+	end
+
+	return {recoveries = recoveries, fills = fills, drains = drains, drain_names = drain_names, other = other}
+end
+
 local function remove_unlocks(recipes)
 	local removed = 0
 	for _, technology in pairs(data.raw.technology or {}) do
@@ -238,6 +273,89 @@ local function remove_unlocks(recipes)
 		end
 	end
 	return removed
+end
+
+-- Match the links removed with a deleted recipe by the merge action engine.
+local function remove_recipe_links(name)
+	local removed_effects, fixed_recipes = 0, 0
+	for _, technology in pairs(data.raw.technology or {}) do
+		local effects = technology.effects or {}
+		for index = #effects, 1, -1 do
+			local effect = effects[index]
+			if effect and effect.recipe == name
+				and (effect.type == "unlock-recipe" or effect.type == "change-recipe-productivity") then
+				table.remove(effects, index)
+				removed_effects = removed_effects + 1
+			end
+		end
+	end
+	for kind, prototypes in pairs(data.raw) do
+		if kind ~= "recipe" then
+			for _, prototype in pairs(prototypes) do
+				if type(prototype) == "table" and prototype.fixed_recipe == name then
+					prototype.fixed_recipe = nil
+					fixed_recipes = fixed_recipes + 1
+				end
+			end
+		end
+	end
+	return removed_effects, fixed_recipes
+end
+
+local function remove_recovery_recipes(recipes)
+	for _, name in ipairs(recipes) do
+		if data.raw.recipe[name] then
+			data.raw.recipe[name] = nil
+			local effects, fixed = remove_recipe_links(name)
+			log("razi-protocol: removed barrel recovery recipe " .. name .. "; removed " .. effects .. " effects and "
+				.. fixed .. " fixed recipes")
+		end
+	end
+end
+
+local function change_recipe_visibility(name, kind, disabled, remove_unlock)
+	local recipe = data.raw.recipe[name]
+	if not recipe then
+		return
+	end
+	local changed = hide(recipe)
+	local disabled_changed = disabled and recipe.enabled ~= false
+	if disabled_changed then
+		recipe.enabled = false
+		changed = true
+	end
+	local unlocks = remove_unlock and remove_unlocks({[name] = true}) or 0
+	if changed or unlocks > 0 then
+		local action = disabled and "disabled and hid " or "hid "
+		log("razi-protocol: " .. action .. kind .. " " .. name .. "; removed " .. unlocks .. " unlocks")
+	end
+end
+
+local function drain(fluid, barrels, recipes)
+	remove_recovery_recipes(recipes.recoveries)
+	for _, name in ipairs(recipes.fills) do
+		change_recipe_visibility(name, "barrel fill recipe", true, true)
+	end
+	for _, name in ipairs(recipes.other) do
+		change_recipe_visibility(name, "barrel recipe", true, true)
+	end
+	for _, pattern in ipairs(service_recipes) do
+		local name = string.format(pattern, fluid)
+		if data.raw.recipe and data.raw.recipe[name] then
+			change_recipe_visibility(name, "service recipe", false, true)
+		end
+	end
+	for _, name in ipairs(recipes.drains) do
+		if data.raw.recipe[name] then
+			log("razi-protocol: kept barrel drain recipe " .. name .. " for " .. fluid)
+		end
+	end
+	for _, name in ipairs(sorted_names(barrels)) do
+		local item = data.raw.item and data.raw.item[name]
+		if item and hide(item) then
+			log("razi-protocol: hid retired barrel item " .. name)
+		end
+	end
 end
 
 -- Nothing but the retired recipes makes the fluid, so nothing else needs them.
@@ -277,18 +395,19 @@ local function retire(fluid, barrels, indexes)
 	end
 end
 
-function shared_fluids.data_final_fixes()
-	local fluids = data.raw.fluid or {}
-	local renamed = {}
-	for old, new in pairs(merged) do
-		if visible(fluids[old]) and visible(fluids[new]) then
-			renamed[old] = new
+function fluids.data_final_fixes(list)
+	local fluid_prototypes = data.raw.fluid or {}
+	local renamed, pairs_by_fluid = {}, {}
+	for _, pair in ipairs(list) do
+		if visible(fluid_prototypes[pair.from]) and visible(fluid_prototypes[pair.to]) then
+			renamed[pair.from] = pair.to
+			pairs_by_fluid[pair.from] = pair
 		end
 	end
 
 	-- The retired fluid's own barrel and service recipes are hidden below, not renamed: renamed, they would be
 	-- second barrels and flare recipes of the K2 fluid.
-	local barrels_by_fluid, barrels_to_skip = {}, {}
+	local barrels_by_fluid, barrels_to_skip, drain_plans = {}, {}, {}
 	for old in pairs(renamed) do
 		local barrels = barrel_items(old)
 		barrels_by_fluid[old] = barrels
@@ -300,18 +419,34 @@ function shared_fluids.data_final_fixes()
 	local rename_indexes = recipe_indexes(barrels_to_skip, {})
 	local skipped = {}
 	for old in pairs(renamed) do
+		local pair = pairs_by_fluid[old]
+		if pair and pair.barrels == "drain" then
+			drain_plans[old] = drain_recipes(old, barrels_by_fluid[old], rename_indexes.barrels)
+		end
 		for name in pairs(retired_recipes(old, barrels_by_fluid[old], rename_indexes.barrels)) do
-			skipped[name] = true
+			local is_drain = drain_plans[old] and drain_plans[old].drain_names[name]
+			if not is_drain then
+				skipped[name] = true
+			end
+		end
+	end
+	-- If multiple retiring fluids refer to the same barrel recipe, keep a recognized drain eligible for fluid renaming.
+	for _, recipes in pairs(drain_plans) do
+		for _, name in ipairs(recipes.drains) do
+			skipped[name] = nil
 		end
 	end
 
 	if next(renamed) then
 		local recipes, others = rename_everywhere(renamed, skipped)
 		for old, new in pairs(renamed) do
-			hide(fluids[old])
+			hide(fluid_prototypes[old])
 			log("razi-protocol: " .. old .. " is " .. new .. " now: " .. recipes .. " recipes and " .. others
 				.. " other prototypes changed")
 		end
+	end
+	for old, recipes in pairs(drain_plans) do
+		drain(old, barrels_by_fluid[old], recipes)
 	end
 
 	if not mods["Krastorio2-spaced-out"] then
@@ -319,13 +454,12 @@ function shared_fluids.data_final_fixes()
 	end
 	local retired = {}
 	for old in pairs(renamed) do
-		retired[#retired + 1] = old
-	end
-	for _, material in ipairs(k2so_materials) do
-		local old = fluids[material]
-		if old and old.hidden and visible(fluids["kr-" .. material]) then
-			retired[#retired + 1] = material
+		if not drain_plans[old] then
+			retired[#retired + 1] = old
 		end
+	end
+	for _, material in ipairs(k2so_materials.retired(fluid_prototypes)) do
+		retired[#retired + 1] = material
 	end
 	table.sort(retired)
 	local retired_fluids, retired_barrels = {}, {}
@@ -344,4 +478,4 @@ function shared_fluids.data_final_fixes()
 	end
 end
 
-return shared_fluids
+return fluids

@@ -77,11 +77,11 @@ require("prototypes.world.systems.planet_descriptions").data_final_fixes()
 require("prototypes.compatibility.Krastorio2-spaced-out.k2so_planet_integration").data_final_fixes()
 -- The integration renames recipe products; repoint the research triggers that still name the old ones.
 require("prototypes.fixes.Krastorio2-spaced-out.renamed_research_triggers").data_final_fixes()
--- One fluid per substance: Muria's hydrogen chloride and 248k's hydrogen and oxygen become K2's, retired fluids lose
--- their barrels and flare recipes.
-require("prototypes.compatibility.Krastorio2-spaced-out.shared_fluids").data_final_fixes()
--- One item per material: the ceramic, crushed stone and graphite of 248k and Skewer become those of Vesta, Muluna, Athos.
-require("prototypes.compatibility.common.shared_items").data_final_fixes()
+-- One item and fluid per material; the pairs and their sources are in compatibility/common/merges/definitions.lua.
+require("prototypes.compatibility.common.merges.init").data_final_fixes()
+-- K2SO turns Crushing Industry's sand output into kr-sand; retire its second stone-to-sand recipe after the merge pass.
+require("prototypes.fixes.crushing-industry.duplicate_sand").data_final_fixes()
+require("prototypes.balance.exotic-space-industries-razi.lufter").data_final_fixes()
 
 -- Set the campaign gates after the earlier compatibility passes: each system's discovery follows the
 -- previous tier and costs its cards.
@@ -370,6 +370,8 @@ require("prototypes.balance.umrFixed.base_productivity").data_final_fixes()
 
 -- Recipe loops, as the level of razi-resource-loops decides: after the repairs, which they see in their final state.
 require("prototypes.balance.resource_loops").data_final_fixes()
+-- Recycling must see the final glass return set by the loop pass.
+require("prototypes.fixes.Krastorio2-spaced-out.glass_recycling").data_final_fixes()
 -- BZ Zirconium sorting uses one input item; run after loop caps so both fixes apply together.
 require("prototypes.compatibility.bzzirconium.sorting_single_input").data_final_fixes()
 

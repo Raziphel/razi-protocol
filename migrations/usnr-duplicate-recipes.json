@@ -1,0 +1,8 @@
+{
+  "recipe": [
+    ["usnr_aperture_control_ske_graphite", "usnr_aperture_control_graphite"],
+    ["usnr_aperture_control_planetaris-glass-panel", "usnr_aperture_control_kr-glass"],
+    ["usnr_aperture_control_planetaris-raw-quartz", "usnr_aperture_control_kr-quartz"],
+    ["usnr_aperture_control_xy-electrochemical-research-data", "usnr_aperture_control_electrochemical-science-pack"]
+  ]
+}

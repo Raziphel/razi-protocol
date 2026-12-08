@@ -11,6 +11,10 @@ on every load. Older saves with a modifier of 1 take the selected value, because
 adjusted for it, and another saved value stays as the player's choice. Later difficulty changes update a save only
 while its modifier is still the last value Razi applied.
 
+- Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, and nitric acid are renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed. ESI barrel filling is disabled; existing filled barrels can still be emptied into the shared fluids.
+- In existing saves, ESI sand, glass and ceramic, ESI and 248k crushed coal, and Heavy Gun Turret's steel gear
+  become the matching K2, Vesta and Crushing Industry items. Machines using ESI glass or the duplicate steel gear recipe
+  switch to K2 recipes, and ESI glass research unlocks K2 glass. No player action is needed.
 - Nauvis resource settings that a player changes while Razi keeps the resource switched off stay as set when Razi restores it.
 - The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
   utility, and military science research. Already researched technologies stay researched.
@@ -69,6 +73,9 @@ while its modifier is still the last value Razi applied.
 - E.A.R.S. electrochemical plants no longer make organic recipes. Existing plants can stop if they were using one.
   E.A.R.S. Ribbonia beacons now have the same distribution effectivity as the balanced original.
 - Nexus 1.4.1 or newer is required. Update Nexus before loading a save; its current Paracelsin compatibility handles the renamed resource keys.
+- With 248k-Redux installed, its ceramic stacks to the larger of the two stack sizes. Its stone crusher takes 2 stone and produces 3 crushed stone, matching Muluna.
+- With USNR installed, duplicate aperture-control recipes are removed. Machines on a removed recipe switch to the remaining recipe for that product.
+- With Crushing Industry installed, machines on its stone-to-sand recipe switch to Krastorio 2's `kr-sand` recipe (3 stone makes 7–8 sand).
 - Chemistry tab is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
 - Lithium Battery is optional now. It stays enabled in a save that already has it; a new installation does not enable it automatically.
 - With Space Route Overlay 0.3.13, Razi pins its hidden setting `SRO-use-as-library-deep` to `true` and draws the star map routes itself, so they keep the colours of their danger levels.

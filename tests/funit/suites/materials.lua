@@ -1,15 +1,26 @@
 -- Materials that two mods make under one name are one prototype in the loaded game
--- (prototypes/compatibility/Krastorio2-spaced-out/shared_fluids.lua, prototypes/compatibility/common/shared_items.lua).
+-- (prototypes/compatibility/common/merges/definitions.lua, prototypes/compatibility/common/merges/init.lua).
 
 -- Retired prototype -> the one that replaces it, and the mod of the retired one.
 local fluids = {
 	{old = "fu_hydrogen", new = "kr-hydrogen", mod = "248k-Redux"},
 	{old = "fu_oxygen", new = "kr-oxygen", mod = "248k-Redux"},
+	{old = "ei-hydrogen-gas", new = "kr-hydrogen", mod = "exotic-space-industries-razi"},
+	{old = "ei-oxygen-gas", new = "kr-oxygen", mod = "exotic-space-industries-razi"},
+	{old = "ei-nitrogen-gas", new = "nitrogen", mod = "exotic-space-industries-razi"},
+	{old = "ei-ammonia-gas", new = "kr-ammonia", mod = "exotic-space-industries-razi"},
+	{old = "ei-nitric-acid", new = "nitric-acid", mod = "exotic-space-industries-razi"},
 }
 local items = {
 	{old = "el_ceramic", new = "ceramic", mod = "248k-Redux"},
 	{old = "fi_crushed_stone", new = "stone-crushed", mod = "248k-Redux"},
 	{old = "ske_graphite", new = "graphite", mod = "skewer_shattered_planet"},
+	{old = "steel-gear-wheel", new = "kr-steel-gear-wheel", mod = "heavy_gun_turret"},
+	{old = "ei-sand", new = "kr-sand", mod = "exotic-space-industries-razi"},
+	{old = "ei-glass", new = "kr-glass", mod = "exotic-space-industries-razi"},
+	{old = "ei-ceramic", new = "ceramic", mod = "exotic-space-industries-razi"},
+	{old = "ei-crushed-coal", new = "crushed-coal", mod = "exotic-space-industries-razi"},
+	{old = "fi_crushed_coal", new = "crushed-coal", mod = "248k-Redux"},
 }
 
 -- Visible recipes that still take or make the prototype.
@@ -53,6 +64,85 @@ return function(runner)
 		end
 	end
 
+	runner.test("the heavy gun turret uses K2's steel gear", function()
+		local recipe = prototypes.recipe["heavy-gun-turret"]
+		runner.assert(recipe, "no heavy-gun-turret recipe")
+		local found = false
+		for _, ingredient in ipairs(recipe.ingredients) do
+			if ingredient.name == "kr-steel-gear-wheel" then
+				found = true
+			end
+		end
+		runner.assert(found, "the heavy gun turret does not use kr-steel-gear-wheel")
+		local retired = prototypes.recipe["steel-gear-wheel"]
+		runner.assert(not retired or retired.hidden, "the duplicate steel gear recipe is visible")
+	end)
+
+	if script.active_mods["exotic-space-industries-razi"] then
+		runner.test("ESI's ammonia liquefaction recipe is removed", function()
+			runner.assert(prototypes.recipe["ei-liquid-ammonia"] == nil,
+				"ei-liquid-ammonia should not exist after the merge")
+		end)
+
+		runner.test("ESI fills are disabled and its existing barrels still empty into shared fluids", function()
+			local barrels = {}
+			for _, pair in ipairs(fluids) do
+				if pair.mod == "exotic-space-industries-razi" then
+					local fill_name = pair.old .. "-barrel"
+					local empty_name = "empty-" .. pair.old .. "-barrel"
+					local fill = prototypes.recipe[fill_name]
+					local empty = prototypes.recipe[empty_name]
+					runner.assert(fill and fill.hidden and fill.enabled == false,
+						fill_name .. " is visible or enabled")
+					runner.assert(empty and empty.hidden, empty_name .. " is visible")
+					local found = false
+					for _, product in ipairs(empty.products or {}) do
+						if product.type == "fluid" and product.name == pair.new then
+							found = true
+						end
+					end
+					runner.assert(found, empty_name .. " does not empty into " .. pair.new)
+					for _, technology in pairs(prototypes.technology) do
+						for _, effect in ipairs(technology.effects or {}) do
+							runner.assert(not (effect.type == "unlock-recipe" and effect.recipe == fill_name),
+								fill_name .. " still has a technology unlock")
+						end
+					end
+					barrels[pair.old .. "-barrel"] = true
+					barrels[pair.old .. "-titanium-barrel"] = true
+				end
+			end
+			local suffix = "-fluid-recovery"
+			for name, recipe in pairs(prototypes.recipe) do
+				if name:sub(-#suffix) == suffix then
+					for _, ingredient in ipairs(recipe.ingredients or {}) do
+						runner.assert(not barrels[ingredient.name], name .. " still recovers a retired fluid")
+					end
+				end
+			end
+		end)
+
+		runner.test("ESI's steam age ceramic remains available and stacks by 100", function()
+			local recipe = prototypes.recipe["ei-ceramic-steam-assembler"]
+			runner.assert(recipe and not recipe.hidden, "the steam assembler ceramic is gone")
+			runner.assert(recipe.products[1].name == "ceramic", "the steam assembler makes " .. recipe.products[1].name)
+			runner.assert(prototypes.item.ceramic.stack_size == 100,
+				"ceramic stacks by " .. prototypes.item.ceramic.stack_size)
+		end)
+
+		runner.test("ESI glass research unlocks K2 glass", function()
+			local technology = prototypes.technology["ei-glass"]
+			runner.assert(technology, "no ei-glass technology")
+			local found = false
+			for _, effect in ipairs(technology.effects or {}) do
+				if effect.type == "unlock-recipe" and effect.recipe == "kr-glass" then
+					found = true
+				end
+			end
+			runner.assert(found, "ei-glass does not unlock kr-glass")
+		end)
+	end
+
 	if script.active_mods["248k-Redux"] then
 		-- With K2 the electrolysis of 248k makes K2's gases (248k scripts/krastorio2/data-final-fixes.lua), so its output
 		-- pipes have to let them out.
@@ -71,4 +161,35 @@ return function(runner)
 			end
 		end)
 	end
+
+	runner.test("kr-glass has one recycling recipe and it returns kr-sand", function()
+		local matching = {}
+		for name, recipe in pairs(prototypes.recipe) do
+			for _, category in ipairs(recipe.categories or {}) do
+				if category == "recycling" then
+					local ingredients = recipe.ingredients or {}
+					if #ingredients == 1 and ingredients[1].type == "item"
+						and ingredients[1].name == "kr-glass" and ingredients[1].amount == 1 then
+						matching[#matching + 1] = {name = name, recipe = recipe}
+					end
+					break
+				end
+			end
+		end
+		table.sort(matching, function(a, b) return a.name < b.name end)
+		runner.assert(#matching == 1, "kr-glass has recycling recipes: " .. table.concat((function()
+			local names = {}
+			for _, entry in ipairs(matching) do names[#names + 1] = entry.name end
+			return names
+		end)(), ", "))
+		runner.assert(matching[1].name == "kr-glass-recycling", "The only kr-glass recycler is not K2's recipe")
+		local products = matching[1].recipe.products or {}
+		local sand = false
+		for _, product in ipairs(products) do
+			if product.type == "item" and product.name == "kr-sand" then
+				sand = true
+			end
+		end
+		runner.assert(sand, "kr-glass-recycling does not return kr-sand")
+	end)
 end

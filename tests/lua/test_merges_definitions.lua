@@ -1,0 +1,227 @@
+-- The merge table pins target ownership, save migrations, and the reviewed decisions for every shipped pair.
+package.path = "./?.lua;./?/init.lua;" .. package.path
+
+local function check(ok, message)
+	if not ok then
+		error(message, 2)
+	end
+end
+
+local function read(path)
+	local file = assert(io.open(path, "r"), "Cannot read " .. path)
+	local content = file:read("*a")
+	file:close()
+	return content
+end
+
+local definitions = require("prototypes.compatibility.common.merges.definitions")
+local info = read("info.json")
+local dependency_block = assert(info:match('"dependencies"%s*:%s*(%b[])'), "info.json has no dependencies")
+check(info:find('"? exotic-space-industries-razi >= 1.1.4"', 1, true),
+	"info.json should require the ESI fork release with evaporation support")
+local required = {}
+for dependency in dependency_block:gmatch('"([^"]+)"') do
+	local prefix = dependency:sub(1, 1)
+	local name = dependency
+	if prefix == "~" or prefix == "?" or prefix == "+" then
+		name = dependency:sub(2)
+	end
+	if prefix ~= "?" and prefix ~= "+" then
+		local mod_name = name:match("^%s*([^%s]+)")
+		if mod_name then
+			required[mod_name] = true
+		end
+	end
+end
+
+-- Crushing Industry depends on PlanetAthos, and Krastorio2-spaced-out depends on Krastorio2.
+local indirect_dependencies = {
+	["crushing-industry"] = "PlanetAthos",
+	Krastorio2 = "Krastorio2-spaced-out",
+}
+
+for _, kind in ipairs({"items", "fluids"}) do
+	for _, pair in ipairs(definitions[kind]) do
+		check(type(pair.from) == "string" and type(pair.to) == "string", kind .. " pair has no from/to")
+		check(type(pair.target_mod) == "string" and pair.target_mod ~= "", pair.from .. " has no target_mod")
+		check(type(pair.migration) == "string" and pair.migration ~= "", pair.from .. " has no migration")
+		if kind == "fluids" then
+			check(pair.barrels == "retire" or pair.barrels == "drain", pair.from .. " has no barrel policy")
+		end
+		local owner = indirect_dependencies[pair.target_mod]
+		check(required[pair.target_mod] or owner and required[owner], pair.from .. " targets non-required mod " .. pair.target_mod)
+		local migration = read("migrations/" .. pair.migration)
+		local entry = '["' .. pair.from .. '", "' .. pair.to .. '"]'
+		check(migration:find(entry, 1, true), pair.migration .. " does not rename " .. pair.from .. " to " .. pair.to)
+	end
+end
+
+local expected_keep = {
+	"el_ALK", "el_ceramic", "el_ceramic_1", "fi_ceramic", "fi_rich_powder",
+	"ske_graphite", "ske_high_density_structure", "ske_prometheum_plate",
+	"acidthrower-ammo", "acidworking-science-pack-activation", "aqua-regia", "artificial-lichen-colony",
+	"artificial-muriatic-soil", "casting-lead", "casting-lead-pellets", "casting-pickled-copper",
+	"casting-pickled-copper-cable", "casting-pickled-iron", "casting-pickled-iron-gear-wheel",
+	"casting-pickled-iron-stick", "casting-pickled-steel", "holmium-chloride", "hydrogen-chloride",
+	"hydrogen-chloride-explosives", "hydrogen-chloride-from-biter-egg", "hydrogen-chloride-from-spoilage",
+	"hydrogen-chloride-lead-battery", "hydrogen-chloride-oxidation", "igrys-acidworking-science-pack-activation-enhanced",
+	"inert-acidworking-science-pack", "sulfur-chloride-salt-redox", "toxic-rounds-magazine",
+	"heavy-gun-turret", "diesel-engine-unit",
+	"ei-sand", "ei-energy-crystal-washing", "ei-sand-faulty-semiconductor", "ei-uranium-hexafluorite", "ei-water",
+	"ei-ceramic", "ei-ceramic-steam-assembler", "ei-ceramic-water", "ei-cryodust", "ei-molten-glass",
+	"ei-oxygen-difluoride", "ei-semiconductor", "ei-bio-chamber", "ei-cavity", "ei-emtpy-cryo-container",
+	"ei-module-base", "ei-battery-lithium", "ei-charged-grenade", "ei-induction-matrix-basic-coil",
+	"ei-induction-matrix-basic-solenoid", "ei-insulated-pipe", "ei-module-part", "ei-plutonium-239-fuel",
+	"ei-pre-circuit-board", "ei-thorium-232-fuel", "ei-uranium-233-fuel", "ei-uranium-235-fuel",
+	"ei-uranium-test-fuel", "ei-bio-matter", "ei-carbon", "ei-cast-neodym-ingot", "ei-condensed-cryodust",
+	"fi_refinery_coal", "fi_refinery_kerosene_coal", "fu_carbon_fiber",
+}
+
+local expected_esi_chemistry_keep = {
+	"ei-hydrogen", "ei-ammonia", "ei-advanced-computer-age-tech", "ei-petroleum-reforming", "ei-protium", "ei-silicon",
+	"ei-oxygen-gas", "ei-oxygen-gas-vent", "ei-alien-seed-growing", "ei-bio-nitric-acid", "ei-bio-sludge",
+	"ei-dinitrogen-tetroxide", "ei-eu-magnet", "ei-liquid-oxygen", "ei-molten-steel-oxygen", "ei-monosilicon",
+	"ei-nitric-acid", "ei-nitrogen-gas", "ei-nitrogen-gas-vent", "ei-bio-carbon-structure", "ei-carbon-structure",
+	"ei-gluon-cavity", "ei-liquid-nitrogen", "ei-photon-cavity", "ei-z-boson-cavity", "ei-bio-rocket-fuel",
+	"ei-evolved-alien-seed", "ei-carbon-nanotube", "ei-cold-coolant", "ei-nitric-acid-plutonium-239",
+	"ei-nitric-acid-thorium-232", "ei-nitric-acid-uranium-233", "ei-nitric-acid-uranium-235",
+}
+
+local function decision(name)
+	local record = definitions.recipes[name]
+	if type(record) == "table" and record.when_mod then
+		return record.decision
+	end
+	return record
+end
+
+for _, name in ipairs(expected_keep) do
+	check(decision(name) == "keep", name .. " should have a keep decision")
+end
+for _, name in ipairs(expected_esi_chemistry_keep) do
+	check(decision(name) == "keep", name .. " should have a keep decision")
+end
+check(decision("ei-liquid-ammonia") == "remove", "ei-liquid-ammonia should be removed")
+check(definitions.triggers.s1_ammonia_chilled_plate == "confirm", "the ammonia target trigger should be confirmed")
+
+local expected_chemistry_pairs = {
+	{"ei-hydrogen-gas", "kr-hydrogen", "Krastorio2"},
+	{"ei-oxygen-gas", "kr-oxygen", "Krastorio2"},
+	{"ei-nitrogen-gas", "nitrogen", "Paracelsin"},
+	{"ei-ammonia-gas", "kr-ammonia", "Krastorio2"},
+	{"ei-nitric-acid", "nitric-acid", "Paracelsin"},
+}
+for _, expected in ipairs(expected_chemistry_pairs) do
+	local found_to, found_target_mod, found_barrels, found_migration
+	for _, pair in ipairs(definitions.fluids) do
+		if pair.from == expected[1] then
+			found_to = pair.to
+			found_target_mod = pair.target_mod
+			found_barrels = pair.barrels
+			found_migration = pair.migration
+		end
+	end
+	check(found_to == expected[2] and found_target_mod == expected[3], expected[1] .. " has the wrong merge target")
+	check(found_barrels == "drain" and found_migration == "merged-esi-chemistry.json",
+		expected[1] .. " should drain barrels into the chemistry migration")
+end
+for _, name in ipairs({"fi_crushed_stone", "ei-landfill-sand", "ei-cast-glass", "ei-crushed-coal", "fi_crushed_coal"}) do
+	local current = decision(name)
+	check(type(current) == "table" and current.set, name .. " should have a set decision")
+end
+local steel_gear = decision("steel-gear-wheel")
+check(type(steel_gear) == "table" and steel_gear.replace == "kr-steel-gear-wheel",
+	"steel-gear-wheel should be replaced by K2's recipe")
+local ei_glass = decision("ei-glass")
+check(type(ei_glass) == "table" and ei_glass.replace == "kr-glass", "ei-glass should be replaced by K2's recipe")
+for _, name in ipairs({"empty-fu_hydrogen-barrel", "fu_hydrogen-barrel", "fu_hydrogen-flaring", "fu_hydrogen-outlet",
+	"kr-burn-fu_hydrogen", "maraxsis-fluid-void-fu_hydrogen", "usnr_aperture_control_ske_graphite",
+	"umr_interface_ei-crushed-coal_recipe", "usnr_aperture_control_steel-gear-wheel"}) do
+	check(definitions.recipes[name] == nil, name .. " is a generated recipe and should not need a decision")
+end
+check(definitions.triggers.ske_gas_giant_platform == "confirm", "ceramic's target trigger should be confirmed")
+check(definitions.triggers["graphite-usage"] == "confirm", "graphite's target trigger should be confirmed")
+check(definitions.triggers.promethium_plate == "rename", "graphite's source trigger should be renamed")
+check(definitions.items[1].stack == "max", "el_ceramic should take the larger stack")
+local ei_ceramic
+local ei_glass_pair
+local steel_gear_pair
+for _, pair in ipairs(definitions.items) do
+	if pair.from == "ei-ceramic" then ei_ceramic = pair end
+	if pair.from == "ei-glass" then ei_glass_pair = pair end
+	if pair.from == "steel-gear-wheel" then steel_gear_pair = pair end
+end
+check(steel_gear_pair and steel_gear_pair.to == "kr-steel-gear-wheel", "the steel gear pair should target K2")
+check(ei_ceramic and ei_ceramic.stack == "max", "ESI ceramic should take the largest stack")
+check(ei_glass_pair and ei_glass_pair.unlocks["ei-glass"][1] == "kr-glass",
+	"ESI glass research should unlock K2 glass")
+check(definitions.triggers.s1_sandceramicmesh == "confirm", "the sand target trigger should be confirmed")
+check(definitions.triggers["condensing-agricultural-tower"] == "confirm"
+	and definitions.triggers["planetaris-compression"] == "confirm", "glass target triggers should be confirmed")
+local zirconia = definitions.triggers["zirconia-processing"]
+check(zirconia and zirconia.when_mod == "bzzirconium" and zirconia.decision == "confirm",
+	"zirconia-processing should be confirmed only with BZ Zirconium")
+
+-- Exited migrations remain byte-for-byte frozen (including the titanium barrel pairs).
+local expected_merged = [=[{
+  "fluid": [
+    ["fu_hydrogen", "kr-hydrogen"],
+    ["fu_oxygen", "kr-oxygen"]
+  ],
+  "item": [
+    ["fu_hydrogen-barrel", "kr-hydrogen-barrel"],
+    ["fu_oxygen-barrel", "kr-oxygen-barrel"],
+    ["fu_hydrogen-titanium-barrel", "kr-hydrogen-titanium-barrel"],
+    ["fu_oxygen-titanium-barrel", "kr-oxygen-titanium-barrel"],
+    ["el_ceramic", "ceramic"],
+    ["fi_crushed_stone", "stone-crushed"],
+    ["ske_graphite", "graphite"]
+  ]
+}
+]=]
+local expected_shared = [=[{
+  "fluid": [
+    ["hydrogen-chloride", "kr-hydrogen-chloride"]
+  ],
+  "item": [
+    ["hydrogen-chloride-barrel", "kr-hydrogen-chloride-barrel"],
+    ["hydrogen-chloride-titanium-barrel", "kr-hydrogen-chloride-titanium-barrel"]
+  ]
+}
+]=]
+check(read("migrations/merged-materials.json") == expected_merged, "merged-materials.json changed")
+check(read("migrations/shared-fluids.json") == expected_shared, "shared-fluids.json changed")
+
+local expected_esi = [=[{
+  "item": [
+    ["steel-gear-wheel", "kr-steel-gear-wheel"],
+    ["ei-sand", "kr-sand"],
+    ["ei-glass", "kr-glass"],
+    ["ei-ceramic", "ceramic"],
+    ["ei-crushed-coal", "crushed-coal"],
+    ["fi_crushed_coal", "crushed-coal"]
+  ],
+  "recipe": [
+    ["steel-gear-wheel", "kr-steel-gear-wheel"],
+    ["ei-glass", "kr-glass"],
+    ["umr_interface_ei-crushed-coal_recipe", "umr_interface_crushed-coal_recipe"],
+    ["usnr_aperture_control_steel-gear-wheel", "usnr_aperture_control_kr-steel-gear-wheel"]
+  ]
+}
+]=]
+check(read("migrations/merged-esi-materials.json") == expected_esi, "merged-esi-materials.json changed")
+
+local expected_chemistry = [=[{
+  "fluid": [
+    ["ei-hydrogen-gas", "kr-hydrogen"],
+    ["ei-oxygen-gas", "kr-oxygen"],
+    ["ei-nitrogen-gas", "nitrogen"],
+    ["ei-ammonia-gas", "kr-ammonia"],
+    ["ei-nitric-acid", "nitric-acid"]
+  ]
+}
+]=]
+check(read("migrations/merged-esi-chemistry.json") == expected_chemistry,
+	"merged-esi-chemistry.json should rename only the five fluids")
+
+print("test_merges_definitions: ok")
