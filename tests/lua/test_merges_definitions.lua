@@ -170,10 +170,45 @@ for _, expected in ipairs(expected_chemistry_pairs) do
 	check(found_barrels == "drain" and found_migration == "merged-esi-chemistry.json",
 		expected[1] .. " should drain barrels into the chemistry migration")
 end
-for _, name in ipairs({"fi_crushed_stone", "ei-landfill-sand", "ei-cast-glass", "ei-crushed-coal", "fi_crushed_coal"}) do
+for _, name in ipairs({"fi_crushed_stone", "ei-landfill-sand", "ei-cast-glass", "ei-crushed-coal"}) do
 	local current = decision(name)
 	check(type(current) == "table" and current.set, name .. " should have a set decision")
 end
+
+local coal_pairs = {}
+for _, pair in ipairs(definitions.items) do
+	if pair.from == "ei-crushed-coal" or pair.from == "fi_crushed_coal" then
+		coal_pairs[pair.from] = pair
+	end
+end
+local esi_coal_pair = coal_pairs["ei-crushed-coal"]
+check(esi_coal_pair and esi_coal_pair.to == "crushed-coal" and esi_coal_pair.target_mod == "crushing-industry"
+	and esi_coal_pair.runtime == true and esi_coal_pair.migration == nil,
+	"ESI crushed coal should use a runtime pair targeting Crushing Industry coal")
+local fi_coal_pair = assert(coal_pairs.fi_crushed_coal, "248k crushed coal pair is missing") --[[@as any]]
+check(fi_coal_pair.runtime == true and fi_coal_pair.migration == nil
+	and fi_coal_pair.to == nil and fi_coal_pair.target_mod == nil and #fi_coal_pair.targets == 2,
+	"248k crushed coal should use an ordered runtime target list")
+local fi_coal_targets = {}
+for _, target in ipairs(fi_coal_pair.targets) do
+	fi_coal_targets[#fi_coal_targets + 1] = {to = target.to, mod = target.mod}
+end
+check(fi_coal_targets[1].to == "crushed-coal" and fi_coal_targets[1].mod == "crushing-industry"
+	and fi_coal_targets[2].to == "ei-crushed-coal"
+	and fi_coal_targets[2].mod == "exotic-space-industries-razi",
+	"248k crushed coal should fall back to ESI when Crushing Industry coal is unavailable")
+local fi_coal_decision = definitions.recipes.fi_crushed_coal
+check(fi_coal_decision.when_mod == "248k-Redux" and fi_coal_decision.when_from == "fi_crushed_coal"
+	and fi_coal_decision.decision == nil and fi_coal_decision.by_to["ei-crushed-coal"] == "keep",
+	"248k crushed coal decisions should depend on the selected target")
+local fi_coal_cc_set = fi_coal_decision.by_to["crushed-coal"]
+check(fi_coal_cc_set and fi_coal_cc_set.set
+	and fi_coal_cc_set.set.from.ingredients[1].amount == 1
+	and fi_coal_cc_set.set.from.results[1].amount == 2
+	and fi_coal_cc_set.set.to.ingredients[1].amount == 2
+	and fi_coal_cc_set.set.to.results[1].name == "crushed-coal"
+	and fi_coal_cc_set.set.to.results[1].amount == 3,
+	"248k crushed coal should use the reviewed 2-to-3 set only for Crushing Industry coal")
 local steel_gear = decision("steel-gear-wheel")
 check(type(steel_gear) == "table" and steel_gear.replace == "kr-steel-gear-wheel",
 	"steel-gear-wheel should be replaced by K2's recipe")
@@ -242,14 +277,11 @@ local expected_esi = [=[{
     ["steel-gear-wheel", "kr-steel-gear-wheel"],
     ["ei-sand", "kr-sand"],
     ["ei-glass", "kr-glass"],
-    ["ei-ceramic", "ceramic"],
-    ["ei-crushed-coal", "crushed-coal"],
-    ["fi_crushed_coal", "crushed-coal"]
+    ["ei-ceramic", "ceramic"]
   ],
   "recipe": [
     ["steel-gear-wheel", "kr-steel-gear-wheel"],
     ["ei-glass", "kr-glass"],
-    ["umr_interface_ei-crushed-coal_recipe", "umr_interface_crushed-coal_recipe"],
     ["usnr_aperture_control_steel-gear-wheel", "usnr_aperture_control_kr-steel-gear-wheel"]
   ]
 }

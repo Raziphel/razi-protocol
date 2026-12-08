@@ -3,14 +3,11 @@
     ["steel-gear-wheel", "kr-steel-gear-wheel"],
     ["ei-sand", "kr-sand"],
     ["ei-glass", "kr-glass"],
-    ["ei-ceramic", "ceramic"],
-    ["ei-crushed-coal", "crushed-coal"],
-    ["fi_crushed_coal", "crushed-coal"]
+    ["ei-ceramic", "ceramic"]
   ],
   "recipe": [
     ["steel-gear-wheel", "kr-steel-gear-wheel"],
     ["ei-glass", "kr-glass"],
-    ["umr_interface_ei-crushed-coal_recipe", "umr_interface_crushed-coal_recipe"],
     ["usnr_aperture_control_steel-gear-wheel", "usnr_aperture_control_kr-steel-gear-wheel"]
   ]
 }

@@ -174,7 +174,9 @@ local dump_data = {raw = {item = {}, fluid = {}, recipe = {}, technology = {}, f
 }}}
 for _, pair in ipairs(definitions.items) do
 	dump_data.raw.item[pair.from] = {}
-	dump_data.raw.item[pair.to] = {}
+	for _, target in ipairs(pair.targets or {{to = pair.to}}) do
+		dump_data.raw.item[target.to] = {}
+	end
 end
 for _, pair in ipairs(definitions.fluids) do
 	dump_data.raw.fluid[pair.from] = {}
@@ -234,6 +236,52 @@ data.extend = extend
 local dump_active = merges.active(definitions)
 local dump_warnings = merges.audit(dump_active, definitions)
 check(#dump_warnings == 0, "The supplied dump list should be fully decided: " .. table.concat(dump_warnings, "; "))
+
+-- The real 248k recipe is changed only when Crushing Industry coal is selected; the ESI fallback keeps its yield.
+local function exercise_fi_coal_target(target_name, expected_input_amount, expected_result_amount)
+	mods = { ["248k-Redux"] = "2.1.53" }
+	local all_recipes = definitions.recipes
+	definitions.recipes = {}
+	for _, name in ipairs({"fi_crushed_coal", "fi_refinery_coal", "fi_refinery_kerosene_coal", "fu_carbon_fiber",
+		"fi_rich_powder"}) do
+		definitions.recipes[name] = all_recipes[name]
+	end
+	local target = {
+		icon = "__base__/graphics/icons/coal.png", icon_size = 64, subgroup = "raw-material", order = "b[coal]",
+	}
+	data.raw = {
+		item = {fi_crushed_coal = {}, [target_name] = target}, fluid = {},
+		recipe = {
+			fi_crushed_coal = recipe("fi_crushed_coal", {item("coal")}, {item("fi_crushed_coal", 2)}),
+			fi_refinery_coal = recipe("fi_refinery_coal", {item("fi_crushed_coal")}, {item("fi_rich_powder")}),
+			fi_refinery_kerosene_coal = recipe("fi_refinery_kerosene_coal", {item("fi_crushed_coal")},
+				{item("fi_rich_powder")}),
+			fu_carbon_fiber = recipe("fu_carbon_fiber", {item("fi_crushed_coal")}, {item("other-product")}),
+			fi_rich_powder = recipe("fi_rich_powder", {item("fi_solution"), item("fi_crushed_stone", 16),
+				item("fi_crushed_coal", 10)}, {item("fi_crushed_coal", 7), item("fi_rich_powder", 3),
+				item("fi_empty_solution")}),
+		},
+		technology = {}, furnace = {},
+	}
+	rawset(_G, "data", {raw = data.raw, extend = extend})
+	local active_coal = merges.active(definitions)
+	local fi_pair
+	for _, pair in ipairs(active_coal) do
+		if pair.from == "fi_crushed_coal" then fi_pair = pair end
+	end
+	check(fi_pair and fi_pair.to == target_name, "248k coal should select " .. target_name)
+	local coal_warnings = merges.audit(active_coal, definitions)
+	check(#coal_warnings == 0, "248k coal decisions should cover the selected target: " .. table.concat(coal_warnings, "; "))
+	merges.data_final_fixes()
+	local coal_recipe = data.raw.recipe.fi_crushed_coal
+	check(coal_recipe.ingredients[1].name == "coal" and coal_recipe.ingredients[1].amount == expected_input_amount
+		and coal_recipe.results[1].name == target_name and coal_recipe.results[1].amount == expected_result_amount,
+		"248k coal recipe should retain or change its yield for " .. target_name)
+	definitions.recipes = all_recipes
+end
+
+exercise_fi_coal_target("crushed-coal", 2, 3)
+exercise_fi_coal_target("ei-crushed-coal", 1, 2)
 
 -- Exercise post-rename actions with two pairs, a set mismatch, a duplicate recipe, and link cleanup.
 local original = {

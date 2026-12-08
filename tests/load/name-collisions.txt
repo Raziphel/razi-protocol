@@ -13,7 +13,6 @@ item:ei-fluorite item:fluorite  # Fluorite / Флюорит
 fluid:ei-uranium-hexafluorite fluid:uranium-hexafluoride  # Uranium hexafluoride / —
 fluid:ei-hydrofluoric-acid fluid:fi_strong_acid  # Hydrofluoric acid / Плавиковая кислота
 fluid:ei-cold-coolant fluid:fu_lead_fluid_cold  # Liquid lead coolant / —
-item:ei-crushed-coal item:fi_crushed_coal  # Crushed coal / Дроблёный уголь; same substance, both merge into crushed-coal when Crushing Industry coal is enabled (off by default).
 
 # Nexus next to Krastorio 2, corrundum and PlanetAthos: different things under one name; the new Nexus names are for its author.
 item:graphit item:graphite  # Graphite / Графит

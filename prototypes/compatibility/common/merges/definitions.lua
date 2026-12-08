@@ -36,13 +36,16 @@ return {
 		-- prototypes/computer_age/advanced-chem-plant.lua:67-78); use the largest stack among the partners.
 		{ from = "ei-ceramic", to = "ceramic", target_mod = "skewer_planet_vesta", migration = "merged-esi-materials.json",
 			stack = "max" },
+		-- Crushing Industry registers crushed-coal only when crushing-industry-coal is enabled
+		-- (crushing-industry_0.6.11/prototypes/crushed-coal.lua:10); razi pins that setting off by default
+		-- (pinned_foreign_settings.lua:171). ESI coal is fuel, while 248k coal is not, so ESI is the fallback target.
 		-- ESI makes crushed coal from coal and consumes it in its carbon recipes (prototypes/quantum_age/nano-factory.lua:163-185).
-		{ from = "ei-crushed-coal", to = "crushed-coal", target_mod = "crushing-industry",
-			migration = "merged-esi-materials.json" },
-		-- 248k makes crushed coal with productivity (prototypes/fi_recipes.lua:578-590); Crushing Industry owns the target
-		-- (prototypes/crushed-coal.lua:17,36-51).
-		{ from = "fi_crushed_coal", to = "crushed-coal", target_mod = "crushing-industry",
-			migration = "merged-esi-materials.json" },
+		{ from = "ei-crushed-coal", to = "crushed-coal", target_mod = "crushing-industry", runtime = true },
+		-- 248k makes crushed coal with productivity (prototypes/fi_recipes.lua:578-590).
+		{ from = "fi_crushed_coal", runtime = true, targets = {
+			{to = "crushed-coal", mod = "crushing-industry"},
+			{to = "ei-crushed-coal", mod = "exotic-space-industries-razi"},
+		}},
 	},
 	fluids = {
 		-- 248k's own hydrogen and oxygen (prototypes/248k_elements.lua:12, :27) are the same gases as K2's, but do not
@@ -188,8 +191,7 @@ return {
 		["ei-uranium-233-fuel"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
 		["ei-uranium-235-fuel"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
 		["ei-uranium-test-fuel"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
-		-- These decisions need an active crushed-coal pair: pinned_foreign_settings.lua:167-172 defaults Crushing Industry's
-		-- crushing-industry-coal setting to false, so its crushed-coal target may not exist.
+		-- These decisions need an active coal pair; Crushing Industry's setting decides whether its coal is the target.
 		["ei-crushed-coal"] = {when_mod = "exotic-space-industries-razi", when_from = "ei-crushed-coal", decision = {
 			set = {
 				from = {
@@ -206,8 +208,8 @@ return {
 		["ei-carbon"] = {when_mod = "exotic-space-industries-razi", when_from = "ei-crushed-coal", decision = "keep"},
 		["ei-cast-neodym-ingot"] = {when_mod = "exotic-space-industries-razi", when_from = "ei-crushed-coal", decision = "keep"},
 		["ei-condensed-cryodust"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
-		["fi_crushed_coal"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = {
-			set = {
+		["fi_crushed_coal"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", by_to = {
+			["crushed-coal"] = {set = {
 				from = {
 					ingredients = {{type = "item", name = "coal", amount = 1}},
 					results = {{type = "item", name = "fi_crushed_coal", amount = 2}},
@@ -216,7 +218,8 @@ return {
 					ingredients = {{type = "item", name = "coal", amount = 2}},
 					results = {{type = "item", name = "crushed-coal", amount = 3}},
 				},
-			},
+			}},
+			["ei-crushed-coal"] = "keep",
 		}},
 		["fi_refinery_coal"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = "keep"},
 		["fi_refinery_kerosene_coal"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = "keep"},

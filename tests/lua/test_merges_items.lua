@@ -389,14 +389,28 @@ local expected_items = {
 	["ei-glass"] = "kr-glass",
 	["ei-ceramic"] = "ceramic",
 	["ei-crushed-coal"] = "crushed-coal",
-	fi_crushed_coal = "crushed-coal",
+	fi_crushed_coal = {"crushed-coal", "ei-crushed-coal"},
 }
 local defined_items = {}
 for _, pair in ipairs(definitions.items) do
-	defined_items[pair.from] = pair.to
+	if pair.targets then
+		local targets = {}
+		for _, target in ipairs(pair.targets) do
+			targets[#targets + 1] = target.to
+		end
+		defined_items[pair.from] = targets
+	else
+		defined_items[pair.from] = pair.to
+	end
 end
 for from, to in pairs(expected_items) do
-	check(defined_items[from] == to, from .. " should be defined as " .. to)
+	if type(to) == "table" then
+		local actual = defined_items[from]
+		check(type(actual) == "table" and #actual == #to and actual[1] == to[1] and actual[2] == to[2],
+			from .. " should have the reviewed ordered target list")
+	else
+		check(defined_items[from] == to, from .. " should be defined as " .. to)
+	end
 end
 for name in pairs(test_recipes) do
 	check(definitions.recipes[name] ~= nil, name .. " should have a merge decision")
