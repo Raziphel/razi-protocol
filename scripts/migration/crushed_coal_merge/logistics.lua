@@ -255,21 +255,8 @@ local function process_groups(forces, context)
 	local processed = {}
 	local function member_less(left, right)
 		local left_owner, right_owner = left.owner, right.owner
-		local left_kind, left_id = 2, 0
-		local right_kind, right_id = 2, 0
-		if left_owner and left_owner.unit_number ~= nil then
-			left_kind, left_id = 0, left_owner.unit_number
-		elseif left_owner and left_owner.index ~= nil then
-			left_kind, left_id = 1, left_owner.index
-		end
-		if right_owner and right_owner.unit_number ~= nil then
-			right_kind, right_id = 0, right_owner.unit_number
-		elseif right_owner and right_owner.index ~= nil then
-			right_kind, right_id = 1, right_owner.index
-		end
-		if left_kind ~= right_kind then
-			return left_kind < right_kind
-		end
+		local left_id = left_owner and left_owner.unit_number or 0
+		local right_id = right_owner and right_owner.unit_number or 0
 		if left_id ~= right_id then
 			return left_id < right_id
 		end
