@@ -109,10 +109,24 @@ local function move_by_entity_types(entity_types, subgroup)
 	end
 end
 
+-- Items, recipes and recipe results mostly share their names: test the patterns once per distinct name.
+local function memoized_matcher(patterns)
+	local matches = {}
+	return function(name)
+		local match = matches[name]
+		if match == nil then
+			match = name_matches_any(name, patterns)
+			matches[name] = match
+		end
+		return match
+	end
+end
+
 local function move_by_name_patterns(patterns, subgroup)
+	local matches = memoized_matcher(patterns)
 	for _, item_type in ipairs({"item", "item-with-entity-data", "rail-planner", "space-platform-starter-pack"}) do
 		for item_name, _ in pairs(data.raw[item_type] or {}) do
-			if name_matches_any(item_name, patterns) then
+			if matches(item_name) then
 				move_item_and_recipe(item_name, subgroup)
 			end
 		end
@@ -120,7 +134,7 @@ local function move_by_name_patterns(patterns, subgroup)
 
 	for recipe_name, recipe in pairs(data.raw.recipe or {}) do
 		local result_name = recipe_result_name(recipe)
-		if name_matches_any(recipe_name, patterns) or (result_name and name_matches_any(result_name, patterns)) then
+		if matches(recipe_name) or (result_name and matches(result_name)) then
 			set_subgroup("recipe", recipe_name, subgroup)
 		end
 	end
