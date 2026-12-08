@@ -3,11 +3,22 @@
 -- Later-hidden AAI loaders, extra assembling-machine-4 buildings, and Tenebris copies outside KEEP therefore still get
 -- USNR recipes, including copies whose item stays visible while Razi hides only their own recipe.
 -- Remove targets when the item is hidden, or when its own recipe is hidden or locked and no other recipe makes it.
--- Items without a same-named recipe, such as ores, mined resources, or script-created items, remain synthesizable.
+-- Items without a same-named recipe, such as ores, mined resources, or script-created items, remain synthesizable,
+-- except for service items that Aperture Control must not make.
 local M = {}
 
 local prefix = "usnr_aperture_control_"
 local category = "usnr_aperture_control_category"
+
+-- Items that no recipe of their mods makes (2026-12-03 dump): infinity-glyph is an infinity pipe of Khemia
+-- (glyphs/infinity-glyph-script.lua); transfer-zone, lex-railgun and flying-saucer-laser-ammo have no recipe either.
+-- Only Aperture Control made them; it must not.
+local SERVICE_ITEMS = {
+	["infinity-glyph"] = true,
+	["transfer-zone"] = true,
+	["lex-railgun"] = true,
+	["flying-saucer-laser-ammo"] = true,
+}
 
 local function note(message)
 	if log then
@@ -86,10 +97,14 @@ function M.data_final_fixes()
 	local removed = {}
 	local hidden_items = 0
 	local unavailable_targets = 0
+	local service_items = 0
 	for _, name in ipairs(target_names) do
 		local item_name = recipes[name].main_product
 		local item = item_prototype(item_name)
-		if item and item.hidden == true then
+		if SERVICE_ITEMS[item_name] then
+			removed[name] = "item " .. item_name .. " is a service item"
+			service_items = service_items + 1
+		elseif item and item.hidden == true then
 			removed[name] = "item " .. item_name .. " is hidden"
 			hidden_items = hidden_items + 1
 		elseif recipes[item_name] and not available(item_name) then
@@ -128,7 +143,8 @@ function M.data_final_fixes()
 	end
 
 	note("removed " .. hidden_items .. " targets for hidden items and " .. unavailable_targets
-		.. " targets with unavailable recipes and no other maker; removed " .. removed_effects .. " technology effects")
+		.. " targets with unavailable recipes and no other maker; removed " .. service_items .. " targets for service items"
+		.. "; removed " .. removed_effects .. " technology effects")
 end
 
 return M

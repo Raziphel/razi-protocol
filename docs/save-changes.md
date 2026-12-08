@@ -83,6 +83,9 @@ while its modifier is still the last value Razi applied.
   again; before, only burner assemblers had its recipe, and they need oxygen.
 - With Renai Transportation and Smart Inserters, thrower inserters no longer show the Smart Inserters panel. Throwers
   whose pickup was already moved keep it; mining and placing such a thrower again puts the pickup back next to it.
+- With USNR installed, Aperture Control loses its recipes for the infinity glyph, transfer zone, lex railgun and
+  flying saucer laser ammo. An Aperture Control set to one of them in an existing save loses that recipe; choose
+  another target.
 
 ## 3.6.0
 

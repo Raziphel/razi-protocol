@@ -82,6 +82,7 @@ local repairs = {
 	require("prototypes.fixes.planet-rabbasca.ears_surface_conditions"),
 	-- After every repair that adds a crafting category to a machine: the E.A.R.S. copies take them too.
 	require("prototypes.fixes.planet-rabbasca.ears_crafting_categories"),
+	require("prototypes.fixes.planet-rabbasca.ears_icon_tint"),
 	-- After dead_recipes: an item whose only recipe it hid has no source.
 	require("prototypes.fixes.common.orphan_items"),
 	-- Last: the repairs above may hide technologies too.

@@ -417,3 +417,6 @@ require("prototypes.difficulty.short_spoilage").data_final_fixes()
 require("prototypes.difficulty.save_settings").data_final_fixes()
 -- SRO 0.3.13 skips its own draw in library mode; render after every route definition has settled.
 require("prototypes.compatibility.space-route-overlay.library").data_final_fixes()
+
+-- Recycling and macerating recipes were built from the old item icons; give them the distinct ones.
+require("prototypes.ui.distinct_icons.init").data_final_fixes()
