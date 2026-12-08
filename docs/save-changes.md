@@ -6,8 +6,9 @@ description, and the pull request from `main` into `dev` after the release renam
 
 ## Unreleased
 
-Old saves with a spoil-time modifier of 1 take the selected difficulty's value because short-spoilage item prototypes
-are adjusted for it. Another saved value stays as the player's choice. Later difficulty changes update a save only
+Saves from 3.4.0 to 3.6.1 take the selected difficulty's spoil-time modifier, because those versions already set it
+on every load. Older saves with a modifier of 1 take the selected value, because short-spoilage item prototypes are
+adjusted for it, and another saved value stays as the player's choice. Later difficulty changes update a save only
 while its modifier is still the last value Razi applied.
 
 - Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, and nitric acid are renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed. ESI barrel filling is disabled; existing filled barrels can still be emptied into the shared fluids.
@@ -89,6 +90,9 @@ while its modifier is still the last value Razi applied.
   again; before, only burner assemblers had its recipe, and they need oxygen.
 - With Renai Transportation and Smart Inserters, thrower inserters no longer show the Smart Inserters panel. Throwers
   whose pickup was already moved keep it; mining and placing such a thrower again puts the pickup back next to it.
+- With USNR installed, Aperture Control loses its recipes for the infinity glyph, transfer zone, lex railgun and
+  flying saucer laser ammo. An Aperture Control set to one of them in an existing save loses that recipe; choose
+  another target.
 
 ## 3.6.0
 

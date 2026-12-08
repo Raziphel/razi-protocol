@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find the file:line cited by a fix and inspect source files in the mods resolved for Load (see contributing.md)."""
+"""Find the file:line cited by a fix and inspect source files in the mods resolved for Load."""
 import argparse
 import fnmatch
 import json

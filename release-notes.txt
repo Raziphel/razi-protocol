@@ -7,6 +7,7 @@
     - The journal shows the key it is bound to, says so when a search finds nothing, and the tracker title opens the pinned quest.
     - Skybridge can reissue a signed consignment for 20 processing units even from a full inventory when paying frees a slot.
     - Turning off a recommended mod with content in the save gives a warning in the chat.
+    - Space Route Overlay 0.3.13 or newer is an optional mod again. It colors the space routes by danger level.
   Balancing:
     - Closed and Strict recipe loops: Krastorio 2 crushing, Foliax fluorine barrels, Corrundum sulfur and hydrogen sulfide combustion, BZ zircon sorting, BZ synthetic diamond, BZ silica from sand, Linox stone, Athos lava, Skewer lava cooling, Tenebris sulfur and solid fuel liquefaction get no productivity.
     - Closed and Strict recipe loops: Tenebris sulfur takes 400 acid (750 on Strict), Skewer lava cooling takes 500 lava (was 5), solid fuel liquefaction returns 75 heavy oil (60 on Strict, was 120).
@@ -34,5 +35,7 @@
     - Russian text keeps the colour and icon tags of English.
   Info:
     - Update Nexus to 1.4.1 or newer before loading a save.
-    - Existing saves with a spoil time modifier of 1 now take the selected difficulty's value because short-spoilage items are adjusted for it; a save with another modifier keeps its value.
+    - Existing saves from 3.4.0 to 3.6.1 take the selected difficulty's spoil time modifier, because those versions already set it on every load.
+    - Older existing saves with a spoil time modifier of 1 take the selected difficulty's value, because short-spoilage items are adjusted for it. A save with another modifier keeps its value.
+    - After that, a difficulty change replaces the spoil time modifier only while it still matches the value Razi last applied.
     - Existing saves: researched technologies stay researched; an unfinished Outer Frontier Mastery may go back to the research queue until its lab is researched.

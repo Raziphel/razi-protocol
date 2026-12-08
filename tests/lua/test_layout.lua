@@ -1,5 +1,5 @@
 ---@diagnostic disable: need-check-nil, param-type-mismatch
--- The folders of the mod (contributing.md, "Where a file goes"): no file loose at the top of prototypes/ or scripts/, no
+-- The folders of the mod: no file loose at the top of prototypes/ or scripts/, no
 -- new top folder without a decision, no file so long that nobody reads it to the end.
 local function check(ok, message)
 	if not ok then
@@ -34,7 +34,7 @@ for root, allowed in pairs(FOLDERS) do
 	check(#loose == 0, "A file directly in " .. root .. "/ belongs in a folder: " .. table.concat(loose, ", "))
 	for _, path in ipairs(listing("find " .. root .. " -mindepth 1 -maxdepth 1 -type d")) do
 		local name = path:match("([^/]+)$")
-		check(allowed[name], "New folder " .. path .. ": add it to contributing.md and to this test")
+		check(allowed[name], "New folder " .. path .. ": add it to this test")
 	end
 end
 

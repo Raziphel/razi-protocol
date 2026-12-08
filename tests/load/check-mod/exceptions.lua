@@ -68,6 +68,11 @@ return {
 			},
 		},
 		{
+			reason = "USNR mounts this gun as built-in weaponry on lex-flying-heavyship; the player does not need the item, and "
+				.. "razi removes the Aperture Control recipe that made it (prototypes/compatibility/usnr/hidden_targets.lua)",
+			names = { "lex-railgun" },
+		},
+		{
 			reason = "given by a script of its mod: nexus-bosses scripts/nb_progress.lua:167 (trophies), moon-eneas "
 				.. "prototypes/scripts/eneas.lua:70 and events.lua:96 (codex), Big-Monsters control.lua:799 (ammo of its "
 				.. "spiders), planet-ferrum scripts/pedestal.lua:178 (an offering enables technology "

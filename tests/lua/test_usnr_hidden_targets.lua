@@ -66,6 +66,12 @@ local function check_summary(hidden_items, unavailable, effects)
 	check(summary:find("removed " .. effects .. " technology effects", 1, true), "Missing technology-effect summary count")
 end
 
+local function check_service_summary(count)
+	local summary = tostring(logs[#logs] or "")
+	check(summary:find("removed " .. count .. " targets for service items", 1, true),
+		"Missing service-item summary count")
+end
+
 local hidden_targets = require("prototypes.compatibility.usnr.hidden_targets")
 
 -- Missing recipe table is a quiet no-op.
@@ -128,6 +134,37 @@ add_item(raw, "script-created-ore", {})
 raw.recipe["usnr_aperture_control_script-created-ore"] = target("script-created-ore")
 hidden_targets.data_final_fixes()
 check(raw.recipe["usnr_aperture_control_script-created-ore"] ~= nil, "An item without a same-named recipe should stay")
+check_summary(0, 0, 0)
+
+-- USNR must not synthesize recipes for service items that have no source recipe.
+raw = fresh()
+add_item(raw, "infinity-glyph", {})
+raw.recipe["usnr_aperture_control_infinity-glyph"] = target("infinity-glyph")
+raw.technology = {test = {effects = {{type = "unlock-recipe", recipe = "usnr_aperture_control_infinity-glyph"}}}}
+hidden_targets.data_final_fixes()
+check(raw.recipe["usnr_aperture_control_infinity-glyph"] == nil, "The infinity glyph service item target should be removed")
+check(#raw.technology.test.effects == 0, "The infinity glyph service item unlock should be removed")
+check(logs[1] == "razi-protocol: usnr: removed usnr_aperture_control_infinity-glyph: item infinity-glyph is a service item",
+	"Unexpected infinity glyph service-item removal log")
+check_service_summary(1)
+
+raw = fresh()
+add_item(raw, "transfer-zone", {})
+raw.recipe["usnr_aperture_control_transfer-zone"] = target("transfer-zone")
+raw.technology = {test = {effects = {{type = "unlock-recipe", recipe = "usnr_aperture_control_transfer-zone"}}}}
+hidden_targets.data_final_fixes()
+check(raw.recipe["usnr_aperture_control_transfer-zone"] == nil, "The transfer zone service item target should be removed")
+check(#raw.technology.test.effects == 0, "The transfer zone service item unlock should be removed")
+check(logs[1] == "razi-protocol: usnr: removed usnr_aperture_control_transfer-zone: item transfer-zone is a service item",
+	"Unexpected transfer-zone service-item removal log")
+check_service_summary(1)
+
+-- Ordinary visible items with no source-named recipe remain valid targets.
+raw = fresh()
+add_item(raw, "iron-ore", {})
+raw.recipe["usnr_aperture_control_iron-ore"] = target("iron-ore")
+hidden_targets.data_final_fixes()
+check(raw.recipe["usnr_aperture_control_iron-ore"] ~= nil, "An ordinary item without a same-named recipe should stay")
 check_summary(0, 0, 0)
 
 -- USNR's own machine recipe is outside the aperture-control category and stays untouched.
