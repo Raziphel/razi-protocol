@@ -1,5 +1,6 @@
 -- Materials that two mods make under one name are one prototype in the loaded game
 -- (prototypes/compatibility/common/merges/definitions.lua, prototypes/compatibility/common/merges/init.lua).
+local definitions = require("__razi-protocol__.prototypes.compatibility.common.merges.definitions")
 
 -- Retired prototype -> the one that replaces it, and the mod of the retired one.
 local fluids = {
@@ -96,9 +97,42 @@ return function(runner)
 					local transition = prototypes.recipe[transition_name]
 					runner.assert(transition and not transition.hidden,
 						"no visible conversion recipe " .. transition_name)
+					if not transition then return end
+					local player = game.players[1]
+					local force = player and player.force
+					runner.assert(force, "no player force for checking " .. transition_name)
+					if not force then return end
+					local recipes = force.recipes
+					runner.assert(recipes, "the player's force has no recipe table")
+					if not recipes then return end
+					local force_transition = recipes[transition_name]
+					runner.assert(force_transition and force_transition.enabled,
+						transition_name .. " is not enabled for the player's force")
+					if not force_transition then return end
+					local ingredients = force_transition.ingredients
+					runner.assert(#ingredients == 1 and ingredients[1].type == "item"
+						and ingredients[1].name == source.name and ingredients[1].amount == 1,
+						transition_name .. " does not take exactly one " .. source.name)
+					local products = force_transition.products
+					runner.assert(#products == 1 and products[1].type == "item"
+						and products[1].name == target_name and products[1].amount == 1,
+						transition_name .. " does not return exactly one " .. target_name)
+					runner.assert(transition.maximum_productivity == 0,
+						transition_name .. " has maximum productivity " .. tostring(transition.maximum_productivity))
 				else
 					runner.assert(not prototype.hidden,
 						source.name .. " should remain visible because its pair is inactive for this setting and mod set")
+				end
+			end
+		end
+	end)
+
+	runner.test("JSON merge targets exist without optional-mod checks", function()
+		for _, pairs in ipairs({definitions.items, definitions.fluids}) do
+			for _, pair in ipairs(pairs) do
+				if pair.migration then
+					local target = prototypes.item[pair.to] or prototypes.fluid[pair.to]
+					runner.assert(target, pair.migration .. " targets missing prototype " .. pair.to)
 				end
 			end
 		end
@@ -224,12 +258,13 @@ return function(runner)
 		end)(), ", "))
 		runner.assert(matching[1].name == "kr-glass-recycling", "The only kr-glass recycler is not K2's recipe")
 		local products = matching[1].recipe.products or {}
-		local sand = false
-		for _, product in ipairs(products) do
-			if product.type == "item" and product.name == "kr-sand" then
-				sand = true
-			end
-		end
-		runner.assert(sand, "kr-glass-recycling does not return kr-sand")
+		runner.assert(#products == 1, "kr-glass-recycling has " .. #products .. " products")
+		local sand = products[1]
+		runner.assert(sand.type == "item" and sand.name == "kr-sand" and sand.amount == 0
+			and sand.extra_count_fraction == 0.5,
+			"kr-glass-recycling must return only 0.5 kr-sand on average")
+		local old_recycling = prototypes.recipe["glass-recycling"]
+		runner.assert(not old_recycling or old_recycling.hidden,
+			"glass-recycling remains visible alongside kr-glass-recycling")
 	end)
 end
