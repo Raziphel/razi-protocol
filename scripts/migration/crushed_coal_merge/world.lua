@@ -2,6 +2,10 @@ local common = require("scripts.migration.crushed_coal_merge.common")
 
 local M = {}
 
+---@class RaziCoalMergeSurfaceEntry
+---@field surface LuaSurface
+---@field entities LuaEntity[]
+
 local wanted_types = {
 	"agricultural-tower", "ammo-turret", "artillery-turret", "artillery-wagon", "assembling-machine",
 	"asteroid-collector", "boiler", "burner-generator", "cargo-landing-pad", "cargo-pod", "cargo-wagon",
@@ -18,6 +22,7 @@ for _, entity_type in ipairs(wanted_types) do
 	wanted[entity_type] = true
 end
 
+---@return string[]
 local function available_types()
 	local present = {}
 	for _, prototype in pairs(prototypes.entity) do
@@ -36,15 +41,23 @@ local function available_types()
 	return result
 end
 
+---@param entity LuaEntity
+---@return string
 local function entity_name(entity)
 	return entity.name or entity.ghost_name or ""
 end
 
+---@param entity LuaEntity
+---@param field "x"|"y"
+---@return number
 local function position_value(entity, field)
 	local position = entity.position
 	return position and position[field] or 0
 end
 
+---@param left LuaEntity
+---@param right LuaEntity
+---@return boolean
 local function entity_less(left, right)
 	local left_unit, right_unit = left.unit_number or 0, right.unit_number or 0
 	if left_unit ~= right_unit then
@@ -62,6 +75,7 @@ local function entity_less(left, right)
 	return left.type < right.type
 end
 
+---@return RaziCoalMergeSurfaceEntry[]
 function M.collect()
 	local types = available_types()
 	local surfaces = common.sorted_values(game.surfaces, function(left, right)

@@ -11,17 +11,19 @@ local M = {}
 local MIGRATION_VERSION = 1
 local MAX_FAILURES = 3
 
+---@return RaziCoalMergePair[]?
 local function active_pairs()
 	local mod_data = prototypes.mod_data and prototypes.mod_data["razi-merges"]
 	if not mod_data or not mod_data.data then
 		return nil
 	end
+	---@type RaziCoalMergePair[]
 	local result = {}
 	local runtime_pairs = mod_data.data.runtime_pairs or {}
 	if type(runtime_pairs) ~= "table" then
 		return {}
 	end
-	---@type any[]
+	---@type RaziCoalMergePair[]
 	local checked_runtime_pairs = runtime_pairs
 	for _, pair in ipairs(checked_runtime_pairs) do
 		if type(pair) == "table" and type(pair.from) == "string" and type(pair.to) == "string" then
@@ -34,9 +36,12 @@ local function active_pairs()
 	return result
 end
 
+---@param active_list RaziCoalMergePair[]
+---@return table<string, RaziCrushedCoalMigrationState>, RaziCoalMergePair[]
 local function prepare_state(active_list)
 	local states = storage.razi_crushed_coal or {}
 	storage.razi_crushed_coal = states
+	---@type table<string, RaziCoalMergePair>
 	local active = {}
 	for _, pair in ipairs(active_list) do
 		active[pair.from] = pair
@@ -47,6 +52,7 @@ local function prepare_state(active_list)
 		end
 	end
 
+	---@type RaziCoalMergePair[]
 	local pending = {}
 	for _, pair in ipairs(active_list) do
 		local state = states[pair.from]
@@ -61,7 +67,13 @@ local function prepare_state(active_list)
 	return states, pending
 end
 
+---@param pairs RaziCoalMergePair[]
+---@param pending RaziCoalMergePair[]
+---@param forces LuaForce[]
+---@param players LuaPlayer[]
+---@return RaziCoalMergeContext
 local function run_migration(pairs, pending, forces, players)
+	---@type RaziCoalMergeContext
 	local context = {
 		pairs = pending,
 		pairs_by_from = {},
@@ -110,6 +122,10 @@ local function run_migration(pairs, pending, forces, players)
 	return context
 end
 
+---@param states table<string, RaziCrushedCoalMigrationState>
+---@param pending RaziCoalMergePair[]
+---@param context RaziCoalMergeContext
+---@return string
 local function finish_state(states, pending, context)
 	local retry_notes = {}
 	for _, pair in ipairs(pending) do
@@ -135,6 +151,7 @@ function M.on_init()
 	storage.razi_crushed_coal = {}
 end
 
+---@param _event EventData
 function M.on_configuration_changed(_event)
 	local active_list = active_pairs()
 	if not active_list then

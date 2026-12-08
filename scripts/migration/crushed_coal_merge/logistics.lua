@@ -1,24 +1,37 @@
 local common = require("scripts.migration.crushed_coal_merge.common")
 
+---@class RaziLogisticGroupType
+---@field name string
+---@field value defines.logistic_group_type
+
 local M = {}
 
+---@param left LogisticFilter?
+---@param right LogisticFilter?
+---@return boolean
 local function same_value(left, right)
 	local left_value, right_value = left and left.value, right and right.value
 	if not left_value or not right_value then
 		return false
 	end
 	return left_value.type == right_value.type
-		and left_value.name == right_value.name
-		and left_value.quality == right_value.quality
+		and common.item_id_name(left_value.name) == common.item_id_name(right_value.name)
+		and common.quality_id_name(left_value.quality) == common.quality_id_name(right_value.quality)
 		and (left_value.comparator or "=") == (right_value.comparator or "=")
 end
 
+---@param left LogisticFilter
+---@param right LogisticFilter
+---@return boolean
 local function same_delivery(left, right)
 	return left.import_from == right.import_from
 		and left.request_from == right.request_from
 		and left.minimum_delivery_count == right.minimum_delivery_count
 end
 
+---@param existing LogisticFilter
+---@param incoming LogisticFilter
+---@return LogisticFilter
 local function merged_filter(existing, incoming)
 	local result = common.copy(existing)
 	result.min = (existing.min or 0) + (incoming.min or 0)
@@ -30,15 +43,23 @@ local function merged_filter(existing, incoming)
 	return result
 end
 
+---@param filter LogisticFilter?
+---@param context RaziCoalMergeContext
+---@return RaziCoalMergePair?
 local function source_pair(filter, context)
 	local name = common.logistic_item_name(filter)
 	return name and context.pairs_by_from[name] or nil
 end
 
+---@param slot LogisticFilter?
+---@param name string
+---@return boolean
 local function slot_has_name(slot, name)
 	return common.logistic_item_name(slot) == name
 end
 
+---@param filters LogisticFilter[]?
+---@param context RaziCoalMergeContext
 local function count_manual_filters(filters, context)
 	for _, filter in ipairs(filters or {}) do
 		if source_pair(filter, context) then
@@ -47,6 +68,11 @@ local function count_manual_filters(filters, context)
 	end
 end
 
+---@param section LuaLogisticSection
+---@param source_index integer
+---@param pair RaziCoalMergePair
+---@param replacement LogisticFilter
+---@return integer?, boolean?
 local function find_target_slot(section, source_index, pair, replacement)
 	local compatible, incompatible
 	for index = 1, section.filters_count do
@@ -64,6 +90,13 @@ local function find_target_slot(section, source_index, pair, replacement)
 	return compatible, incompatible
 end
 
+---@param section LuaLogisticSection
+---@param source_index integer
+---@param target_index integer
+---@param original_target LogisticFilter
+---@param pair RaziCoalMergePair
+---@param context RaziCoalMergeContext
+---@return boolean
 local function clear_source_slot(section, source_index, target_index, original_target, pair, context)
 	section.clear_slot(source_index)
 	local remaining = section.get_slot(source_index)
@@ -78,12 +111,20 @@ local function clear_source_slot(section, source_index, target_index, original_t
 	return false
 end
 
+---@param section LuaLogisticSection
+---@param source_index integer
+---@param pair RaziCoalMergePair
+---@param context RaziCoalMergeContext
 local function update_section_slot(section, source_index, pair, context)
 	local source = section.get_slot(source_index)
 	if not slot_has_name(source, pair.from) then
 		return
 	end
 	local replacement = common.replace_logistic_filter(source, pair.from, pair.to)
+	if not replacement then
+		common.record_failure(context, pair.from)
+		return
+	end
 	local target_index, incompatible = find_target_slot(section, source_index, pair, replacement)
 	if target_index then
 		local original_target = section.get_slot(target_index)
@@ -106,6 +147,8 @@ local function update_section_slot(section, source_index, pair, context)
 	end
 end
 
+---@param section LuaLogisticSection
+---@param context RaziCoalMergeContext
 local function process_section(section, context)
 	if not section.is_manual then
 		count_manual_filters(section.filters, context)
@@ -129,6 +172,8 @@ local function process_section(section, context)
 	end
 end
 
+---@param entity LuaEntity
+---@param context RaziCoalMergeContext
 local function process_entity_sections(entity, context)
 	if not entity.get_logistic_point then
 		return
@@ -150,7 +195,7 @@ local function process_entity_sections(entity, context)
 	end
 	for _, point in ipairs(points) do
 		for index = 1, point.sections_count do
-			local section = point.get_section(index)
+			local section = point.get_section and point.get_section(index) or nil
 			if section and section.group == "" and entity.type ~= "constant-combinator" then
 				process_section(section, context)
 			end
@@ -158,6 +203,9 @@ local function process_entity_sections(entity, context)
 	end
 end
 
+---@param filters LogisticFilter[]?
+---@param context RaziCoalMergeContext
+---@return LogisticFilter[], RaziCoalMergePair[]
 local function process_saved_filter_list(filters, context)
 	local result = common.copy(filters or {})
 	local changes = {}
@@ -166,33 +214,40 @@ local function process_saved_filter_list(filters, context)
 		local pair = source_pair(source, context)
 		if pair then
 			local replacement = common.replace_logistic_filter(source, pair.from, pair.to)
-			local target_index, incompatible
-			for index, candidate in ipairs(result) do
-				if index ~= source_index and slot_has_name(candidate, pair.to)
-					and same_value(candidate, replacement)
-				then
-					if same_delivery(candidate, replacement) then
-						target_index = target_index or index
-					else
-						incompatible = true
+			if replacement then
+				local target_index, incompatible
+				for index, candidate in ipairs(result) do
+					if index ~= source_index and slot_has_name(candidate, pair.to)
+						and same_value(candidate, replacement)
+					then
+						if same_delivery(candidate, replacement) then
+							target_index = target_index or index
+						else
+							incompatible = true
+						end
 					end
 				end
-			end
-			if target_index then
-				result[target_index] = merged_filter(result[target_index], replacement)
-				table.remove(result, source_index)
-				changes[#changes + 1] = pair
-			elseif incompatible then
-				common.record_manual(context)
+				if target_index then
+					result[target_index] = merged_filter(result[target_index], replacement)
+					table.remove(result, source_index)
+					changes[#changes + 1] = pair
+				elseif incompatible then
+					common.record_manual(context)
+				else
+					result[source_index] = replacement
+					changes[#changes + 1] = pair
+				end
 			else
-				result[source_index] = replacement
-				changes[#changes + 1] = pair
+				common.record_failure(context, pair.from)
 			end
 		end
 	end
 	return result, changes
 end
 
+---@param holder LuaEntity|LuaPlayer
+---@param property string
+---@param context RaziCoalMergeContext
 local function process_saved_bundle(holder, property, context)
 	local bundle = holder[property]
 	if not bundle or not bundle.sections then
@@ -224,6 +279,8 @@ local function process_saved_bundle(holder, property, context)
 	end
 end
 
+---@param entities LuaEntity[]
+---@param context RaziCoalMergeContext
 function M.process_entities(entities, context)
 	for _, entity in ipairs(entities) do
 		process_entity_sections(entity, context)
@@ -234,12 +291,15 @@ function M.process_entities(entities, context)
 	end
 end
 
+---@param players LuaPlayer[]
+---@param context RaziCoalMergeContext
 function M.process_players(players, context)
 	for _, player in ipairs(players) do
 		process_saved_bundle(player, "saved_logistic_filters", context)
 	end
 end
 
+---@return RaziLogisticGroupType[]
 local function group_types()
 	local result = {}
 	for name, value in pairs(defines.logistic_group_type) do
@@ -251,8 +311,13 @@ local function group_types()
 	return result
 end
 
+---@param forces LuaForce[]
+---@param context RaziCoalMergeContext
 local function process_groups(forces, context)
 	local processed = {}
+	---@param left LuaLogisticSection
+	---@param right LuaLogisticSection
+	---@return boolean
 	local function member_less(left, right)
 		local left_owner, right_owner = left.owner, right.owner
 		local left_id = left_owner and left_owner.unit_number or 0

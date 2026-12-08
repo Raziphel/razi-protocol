@@ -3,11 +3,15 @@ local common = require("scripts.migration.crushed_coal_merge.common")
 local M = {}
 local QUICK_BAR_PAGES = 10
 
+---@param item_name string
+---@return boolean
 local function has_equipment_grid(item_name)
 	local prototype = prototypes.item[item_name]
 	return prototype and prototype.equipment_grid ~= nil
 end
 
+---@param grid LuaEquipmentGrid?
+---@param context RaziCoalMergeContext
 local function process_grid(grid, context)
 	if not grid or context.seen_grids[grid] then
 		return
@@ -31,6 +35,8 @@ local function process_grid(grid, context)
 	end
 end
 
+---@param inventory LuaInventory
+---@param context RaziCoalMergeContext
 local function replace_inventory_filters(inventory, context)
 	if not inventory.is_filtered or not inventory.is_filtered() then
 		return
@@ -52,6 +58,9 @@ local function replace_inventory_filters(inventory, context)
 	end
 end
 
+---@param inventory LuaInventory
+---@param contents ItemWithQualityCount[]
+---@param context RaziCoalMergeContext
 local function process_equipment_in_inventory(inventory, contents, context)
 	local has_grid_item = false
 	for _, item in ipairs(contents) do
@@ -65,12 +74,15 @@ local function process_equipment_in_inventory(inventory, contents, context)
 	end
 	for index = 1, #inventory do
 		local stack = inventory[index]
-		if stack.valid_for_read and has_equipment_grid(stack.name) then
+		if stack and stack.valid_for_read and has_equipment_grid(stack.name) then
 			process_grid(stack.grid, context)
 		end
 	end
 end
 
+---@param inventory LuaInventory
+---@param contents ItemWithQualityCount[]
+---@param context RaziCoalMergeContext
 local function process_auto_sorted_items(inventory, contents, context)
 	for _, item in ipairs(contents) do
 		local pair = context.pairs_by_from[item.name]
@@ -95,6 +107,9 @@ local function process_auto_sorted_items(inventory, contents, context)
 	end
 end
 
+---@param inventory LuaInventory?
+---@param context RaziCoalMergeContext
+---@param auto_sorted boolean
 function M.process_inventory(inventory, context, auto_sorted)
 	if not inventory or context.seen_inventories[inventory] then
 		return
@@ -133,7 +148,7 @@ function M.process_inventory(inventory, context, auto_sorted)
 	end
 	for index = 1, #inventory do
 		local stack = inventory[index]
-		if stack.valid_for_read then
+		if stack and stack.valid_for_read then
 			local pair = context.pairs_by_from[stack.name]
 			if pair then
 				common.try_stack(stack, pair, context)
@@ -142,15 +157,20 @@ function M.process_inventory(inventory, context, auto_sorted)
 	end
 end
 
+---@param entity_type string
+---@param inventory_index defines.inventory
+---@return boolean
 local function auto_sorted_inventory(entity_type, inventory_index)
 	local inventory = defines.inventory
 	return (entity_type == "space-platform-hub" and inventory_index == inventory.hub_main)
 		or (entity_type == "cargo-landing-pad" and inventory_index == inventory.cargo_landing_pad_main)
 end
 
+---@param entity LuaEntity
+---@param context RaziCoalMergeContext
 local function process_linked_container(entity, context)
 	local force = entity.force
-	if not force or not entity.link_id then
+	if not force or not force.get_linked_inventory or not entity.link_id then
 		return
 	end
 	local prototype_name = entity.prototype.name
@@ -160,9 +180,13 @@ local function process_linked_container(entity, context)
 	end
 	context.seen_linked[key] = true
 	local inventory = force.get_linked_inventory(prototype_name, entity.link_id)
-	M.process_inventory(inventory, context, false)
+	if inventory then
+		M.process_inventory(inventory, context, false)
+	end
 end
 
+---@param entity LuaEntity
+---@param context RaziCoalMergeContext
 function M.process_entity(entity, context)
 	local key = common.entity_key(entity)
 	if context.seen_entities[key] then
@@ -176,10 +200,10 @@ function M.process_entity(entity, context)
 	if entity.type == "linked-container" then
 		process_linked_container(entity, context)
 	else
-		local maximum = entity.get_max_inventory_index and entity.get_max_inventory_index() or 0
-		for inventory_index = 1, maximum do
-			local inventory = entity.get_inventory(inventory_index)
-			M.process_inventory(inventory, context, auto_sorted_inventory(entity.type, inventory_index))
+		local maximum = entity.get_max_inventory_index and entity.get_max_inventory_index()
+		for _, inventory_id in ipairs(maximum and common.inventories_through(maximum) or {}) do
+			local inventory = entity.get_inventory(inventory_id)
+			M.process_inventory(inventory, context, auto_sorted_inventory(entity.type, inventory_id))
 		end
 	end
 	process_grid(entity.grid, context)
@@ -205,13 +229,15 @@ function M.process_entity(entity, context)
 	end
 end
 
+---@param player LuaPlayer
+---@param context RaziCoalMergeContext
 local function process_player_filters(player, context)
 	local cursor_ghost = player.cursor_ghost
 	for _, pair in ipairs(context.pairs) do
-		local replacement = common.replace_item_filter(cursor_ghost, pair.from, pair.to)
+		local replacement = common.replace_item_id_quality(cursor_ghost, pair.from, pair.to)
 		if replacement then
 			player.cursor_ghost = replacement
-			if common.item_name(player.cursor_ghost) == pair.to
+			if player.cursor_ghost and common.item_name(player.cursor_ghost) == pair.to
 				and common.quality_name(player.cursor_ghost) == common.quality_name(replacement)
 			then
 				common.record_filter(context)
@@ -246,19 +272,22 @@ local function process_player_filters(player, context)
 	end
 end
 
+---@return LuaPlayer[]
 function M.sorted_players()
 	return common.sorted_values(game.players, function(left, right)
 		return left.index < right.index
 	end)
 end
 
+---@param context RaziCoalMergeContext
+---@param players LuaPlayer[]?
 function M.process_players(context, players)
 	players = players or M.sorted_players()
 	for _, player in ipairs(players) do
-		local maximum = player.get_max_inventory_index and player.get_max_inventory_index() or 0
-		for inventory_index = 1, maximum do
-			local inventory = player.get_inventory(inventory_index)
-			M.process_inventory(inventory, context, inventory_index == defines.inventory.character_main)
+		local maximum = player.get_max_inventory_index and player.get_max_inventory_index()
+		for _, inventory_id in ipairs(maximum and common.inventories_through(maximum) or {}) do
+			local inventory = player.get_inventory(inventory_id)
+			M.process_inventory(inventory, context, inventory_id == defines.inventory.character_main)
 		end
 		if player.character then
 			M.process_entity(player.character, context)
