@@ -29,6 +29,22 @@ end
 
 local function fixture(options)
 	options = options or {}
+	local coal_crushing
+	if options.coal_target == "ei-crushed-coal" then
+		coal_crushing = {
+			allow_productivity = options.coal_allow_productivity ~= false,
+			ingredients = { item("coal", options.coal_input or 1) },
+			results = { item("ei-crushed-coal", options.coal_output or 2) },
+			maximum_productivity = options.coal_maximum_productivity,
+		}
+	else
+		coal_crushing = {
+			allow_productivity = options.coal_allow_productivity ~= false,
+			ingredients = { item("coal", options.coal_input or 2) },
+			results = { item("crushed-coal", options.crushed_coal_output or 3) },
+			maximum_productivity = options.coal_maximum_productivity,
+		}
+	end
 	local recipes = {
 		el_purify_copper = recipe({}, { fluid("el_dirty_water", options.changed_copper and 51 or 50), item("el_pure_copper", 5) }),
 		el_purify_iron = recipe({}, { fluid("el_dirty_water", 50) }),
@@ -58,11 +74,7 @@ local function fixture(options)
 		gr_kovarex = recipe({}, { item("fu_space_probe_down_matter", 9) }),
 		gr_kovarex_2 = recipe({}, { item("fu_space_probe_up_matter", 9) }),
 		fu_heat_lead = recipe({}, { fluid("fu_lead_fluid_cold", 100) }),
-		fi_crushed_coal = {
-			allow_productivity = true,
-			ingredients = { item("coal", 2) },
-			results = { item("crushed-coal", options.crushed_coal_output or 3) },
-		},
+		fi_crushed_coal = coal_crushing,
 		el_lithium_basic_battery = recipe({ item("el_lithium", 4) }, { item("battery", 12) }),
 		unrelated = recipe({}, { fluid("water", 50) }),
 	}
@@ -144,6 +156,29 @@ fix.data_final_fixes()
 check(raw.recipe.fi_crushed_coal.maximum_productivity == nil,
 	"the coal-crushing recipe stays uncapped when it only makes two crushed coal")
 
+raw = install({ coal_target = "ei-crushed-coal" }, true)
+fix.data_final_fixes()
+check(raw.recipe.fi_crushed_coal.maximum_productivity == 0.5,
+	"the 248k recipe that makes two ESI crushed coal stops at 50% productivity")
+check(support.logged("fi_crushed_coal maximum_productivity = 0.5") == 1,
+	"the ESI-targeted coal cap is logged")
+fix.data_final_fixes()
+check(support.logged("fi_crushed_coal maximum_productivity = 0.5") == 1,
+	"the ESI-targeted coal cap is idempotent")
+
+raw = install({ coal_target = "ei-crushed-coal", coal_output = 3 }, true)
+fix.data_final_fixes()
+check(raw.recipe.fi_crushed_coal.maximum_productivity == nil,
+	"the ESI-targeted coal recipe stays uncapped with another output amount")
+raw = install({ coal_target = "ei-crushed-coal", coal_allow_productivity = false }, true)
+fix.data_final_fixes()
+check(raw.recipe.fi_crushed_coal.maximum_productivity == nil,
+	"the ESI-targeted coal recipe stays uncapped when productivity is disabled")
+raw = install({ coal_target = "ei-crushed-coal", coal_maximum_productivity = 0.25 }, true)
+fix.data_final_fixes()
+check(raw.recipe.fi_crushed_coal.maximum_productivity == 0.25,
+	"the ESI-targeted coal recipe keeps an existing productivity cap")
+
 raw = install(nil, false)
 fix.data_final_fixes()
 check(raw.recipe.el_purify_copper.results[1].ignored_by_productivity == nil
@@ -165,5 +200,9 @@ check(raw.recipe.el_purify_copper.results[1].ignored_by_productivity == 50
 	and raw.recipe.gr_kovarex.maximum_productivity == 0
 	and raw.recipe.fi_crushed_coal.maximum_productivity == 0.25,
 	"the 248k loops close on the closed level")
+
+support.gate(resource_loops, function() return fixture({ coal_target = "ei-crushed-coal" }) end, function(data_raw)
+	return data_raw.recipe.fi_crushed_coal.maximum_productivity == 0.5
+end, "closed")
 
 print("test_248k_loops: ok")

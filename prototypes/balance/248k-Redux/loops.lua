@@ -76,13 +76,22 @@ function M.data_final_fixes()
 	end
 
 	local crushed_coal = (data.raw.recipe or {}).fi_crushed_coal
-	if crushed_coal and crushed_coal.allow_productivity == true and crushed_coal.maximum_productivity == nil
-		and recipe_matches.matches(crushed_coal, {{type = "item", name = "coal", amount = 2}},
+	if crushed_coal and crushed_coal.allow_productivity == true and crushed_coal.maximum_productivity == nil then
+		if recipe_matches.matches(crushed_coal, {{type = "item", name = "coal", amount = 1}},
+			{{type = "item", name = "ei-crushed-coal", amount = 2}}) then
+			-- One 6 MJ coal (Krastorio2/prototypes/updates/base/items.lua:41) makes two 2 MJ ESI coal
+			-- (exotic-space-industries-razi/prototypes/quantum_age/quantum_prototypes.lua:298). +50% is energy parity;
+			-- two 248k level-6 productivity modules provide +50% (248k-Redux/prototypes/fission/fi_modules.lua:165-178).
+			-- The recipe shape is in 248k-Redux/prototypes/fi_recipes.lua:578-590.
+			crushed_coal.maximum_productivity = 0.5
+			note("fi_crushed_coal maximum_productivity = 0.5")
+		elseif recipe_matches.matches(crushed_coal, {{type = "item", name = "coal", amount = 2}},
 			{{type = "item", name = "crushed-coal", amount = 3}}) then
-		-- Two coal contain 12 MJ and three crushed coal contain 9.6 MJ; above 25% productivity the recipe returns more fuel.
-		-- 248k-Redux prototypes/fi_recipes.lua:578-590.
-		crushed_coal.maximum_productivity = 0.25
-		note("fi_crushed_coal maximum_productivity = 0.25")
+			-- Two coal contain 12 MJ and three crushed coal contain 9.6 MJ; above 25% productivity the recipe returns more fuel.
+			-- 248k-Redux prototypes/fi_recipes.lua:578-590.
+			crushed_coal.maximum_productivity = 0.25
+			note("fi_crushed_coal maximum_productivity = 0.25")
+		end
 	end
 end
 

@@ -69,6 +69,10 @@ while its modifier is still the last value Razi applied.
   6. Existing conversion lines may produce less matter.
 - With Recipe loops set to Closed or Strict and BZ Carbon installed, its synthetic diamond recipe no longer gains
   productivity.
+- With Recipe loops set to Closed or Strict, Crushing Industry's coal-crushing recipe takes at most +15% productivity,
+  and 248k's recipe that merges into ESI coal takes at most +50%. On Strict, Krastorio 2 glass takes at most +200%.
+  Existing lines may produce less. Without AAI Industry, glass recycled into sand now counts in production statistics.
+  When 248k crushed coal merges into ESI coal, its weight remains 2 kg.
 - With Recipe loops set to Closed or Strict, Secretas's Solid fuel liquefaction returns 75 heavy oil on Closed and
   60 on Strict instead of 120, and gains no productivity. Existing liquefaction lines may produce less oil.
 - With Recipe loops set to Closed or Strict, Rabbasca's recipe for recycling explosives returns 0.125 each of sulfur
