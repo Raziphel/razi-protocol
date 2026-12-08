@@ -14,9 +14,16 @@ while its modifier is still the last value Razi applied.
 - Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, and nitric acid are renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed. ESI barrel filling is disabled; existing filled barrels can still be emptied into the shared fluids.
 - In existing saves, ESI sand, glass and ceramic, and Heavy Gun Turret's steel gear become the matching K2 and Vesta
   items. Machines using ESI glass or the duplicate steel gear recipe switch to K2 recipes, and ESI glass research
-  unlocks K2 glass. Existing ESI or 248k crushed coal from an active merge pair stays available under its old item
-  name and can be converted by hand to the selected coal. With Crushing Industry coal disabled and both ESI and 248k
-  installed, the conversion recipe turns 248k coal into ESI coal.
+  unlocks K2 glass. When Crushing Industry coal is enabled, existing ESI and 248k crushed coal from active merge pairs
+  moves to Crushing Industry coal as the save loads. With that setting disabled and both ESI and 248k installed,
+  existing 248k coal moves to ESI coal and can now be used as fuel. If a UMR recipe for the target is unavailable, the
+  machine and its input inventory stay untouched. If an auto-sorted inventory is full, the old coal stays available
+  for the hand conversion recipe. Razi does not migrate circuit signals, standalone or unnamed combinator
+  settings, machine conditions, train or platform schedules, blueprints, active Planet Express runs, or inventories
+  managed by another mod's scripts. Named logistic groups are updated as a whole, including combinators that use them.
+  Production statistics are not transferred. Turning Crushing Industry coal off removes its coal and stored stock,
+  along with UMR machine assignments for its recipes.
+  Removing ESI removes its coal and stored stock, including 248k coal previously converted into ESI coal.
 - Nauvis resource settings that a player changes while Razi keeps the resource switched off stay as set when Razi restores it.
 - The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
   utility, and military science research. Already researched technologies stay researched.
