@@ -19,15 +19,13 @@ local items = {
 	{old = "ei-sand", new = "kr-sand", mod = "exotic-space-industries-razi"},
 	{old = "ei-glass", new = "kr-glass", mod = "exotic-space-industries-razi"},
 	{old = "ei-ceramic", new = "ceramic", mod = "exotic-space-industries-razi"},
-	{old = "ei-crushed-coal", new = "crushed-coal", mod = "exotic-space-industries-razi"},
-	{old = "fi_crushed_coal", new = "crushed-coal", mod = "248k-Redux"},
 }
 
 -- Visible recipes that still take or make the prototype.
 local function users(kind, name)
 	local found = {}
 	for recipe_name, recipe in pairs(prototypes.recipe) do
-		if not recipe.hidden then
+		if not recipe.hidden and recipe_name:sub(1, #"razi-convert-") ~= "razi-convert-" then
 			for _, list in ipairs({recipe.ingredients, recipe.products}) do
 				for _, entry in ipairs(list) do
 					if entry.type == kind and entry.name == name then
@@ -63,6 +61,48 @@ return function(runner)
 			end)
 		end
 	end
+
+	runner.test("crushed coal pairs follow Crushing Industry's setting and loaded mods", function()
+		local coal_setting = settings.startup["crushing-industry-coal"]
+		runner.assert(coal_setting,
+			"Crushing Industry is required for razi: startup setting crushing-industry-coal is missing")
+
+		local crushing_industry_coal = coal_setting.value == true
+		local has_esi = script.active_mods["exotic-space-industries-razi"] ~= nil
+		local has_248k = script.active_mods["248k-Redux"] ~= nil
+		local expected_targets = {}
+		if crushing_industry_coal then
+			if has_esi then expected_targets["ei-crushed-coal"] = "crushed-coal" end
+			if has_248k then expected_targets.fi_crushed_coal = "crushed-coal" end
+		elseif has_esi and has_248k then
+			expected_targets.fi_crushed_coal = "ei-crushed-coal"
+		end
+
+		for _, source in ipairs({
+			{ name = "ei-crushed-coal", mod = "exotic-space-industries-razi" },
+			{ name = "fi_crushed_coal", mod = "248k-Redux" },
+		}) do
+			if script.active_mods[source.mod] then
+				local prototype = prototypes.item[source.name]
+				runner.assert(prototype, "no item " .. source.name .. " from " .. source.mod)
+				local target_name = expected_targets[source.name]
+				if target_name then
+					runner.assert(prototype.hidden, source.name .. " is visible despite an active coal pair")
+					local target = prototypes.item[target_name]
+					runner.assert(target and not target.hidden, target_name .. " is missing or hidden")
+					local left = users("item", source.name)
+					runner.assert(#left == 0, source.name .. " is still used by " .. table.concat(left, ", "))
+					local transition_name = "razi-convert-" .. source.name:gsub("_", "-")
+					local transition = prototypes.recipe[transition_name]
+					runner.assert(transition and not transition.hidden,
+						"no visible conversion recipe " .. transition_name)
+				else
+					runner.assert(not prototype.hidden,
+						source.name .. " should remain visible because its pair is inactive for this setting and mod set")
+				end
+			end
+		end
+	end)
 
 	runner.test("the heavy gun turret uses K2's steel gear", function()
 		local recipe = prototypes.recipe["heavy-gun-turret"]
