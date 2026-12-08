@@ -259,7 +259,8 @@ raw = {
 			{item("old-gas-titanium-barrel")}, {fluid("old-gas", 250)},
 			{enabled = true, hidden = true, hidden_in_factoriopedia = true}),
 		["old-gas-barrel-recycling"] = recipe("old-gas-barrel-recycling", {item("old-gas-barrel")}, {item("barrel")}),
-		["old-gas-flaring"] = recipe("old-gas-flaring", {fluid("old-gas")}, {}),
+		["old-gas-flaring"] = recipe("old-gas-flaring", {fluid("old-gas")}, {}, {enabled = false}),
+		["new-gas-flaring"] = recipe("new-gas-flaring", {fluid("new-gas")}, {}),
 	},
 	technology = {
 		barrels = {name = "barrels", effects = {
@@ -306,8 +307,17 @@ check(raw.technology.barrels.effects[1].recipe == "empty-old-gas-barrel"
 	"drain unlocks remain while fill unlocks are removed")
 check(raw.recipe["old-gas-barrel-recycling"].hidden and raw.recipe["old-gas-barrel-recycling"].enabled == false,
 	"other barrel recipes are disabled and hidden")
-check(raw.recipe["old-gas-flaring"].hidden and raw.recipe["old-gas-flaring"].hidden_in_factoriopedia,
-	"service recipes are hidden")
+	check(raw.recipe["old-gas-flaring"].hidden and raw.recipe["old-gas-flaring"].hidden_in_factoriopedia,
+		"the source service recipe is hidden")
+check(raw.recipe["new-gas-flaring"] and not raw.recipe["new-gas-flaring"].hidden,
+	"the target service recipe remains visible")
+local target_drain_log = false
+for _, line in ipairs(logs) do
+	if line:find("kept barrel drain recipe empty-old-gas-barrel for new-gas", 1, true) then
+		target_drain_log = true
+	end
+end
+check(target_drain_log, "the kept drain log names the target fluid")
 check(raw.technology.barrels.effects[3] == nil and raw.technology.barrels.effects[4] == nil
 	and raw.technology.barrels.effects[5] == nil and raw.technology.barrels.effects[6] == nil,
 	"recovery, recycling and service links are removed")

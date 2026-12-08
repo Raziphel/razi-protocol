@@ -331,7 +331,7 @@ local function change_recipe_visibility(name, kind, disabled, remove_unlock)
 	end
 end
 
-local function drain(fluid, barrels, recipes)
+local function drain(fluid, target, barrels, recipes)
 	remove_recovery_recipes(recipes.recoveries)
 	for _, name in ipairs(recipes.fills) do
 		change_recipe_visibility(name, "barrel fill recipe", true, true)
@@ -347,7 +347,7 @@ local function drain(fluid, barrels, recipes)
 	end
 	for _, name in ipairs(recipes.drains) do
 		if data.raw.recipe[name] then
-			log("razi-protocol: kept barrel drain recipe " .. name .. " for " .. fluid)
+			log("razi-protocol: kept barrel drain recipe " .. name .. " for " .. target)
 		end
 	end
 	for _, name in ipairs(sorted_names(barrels)) do
@@ -452,7 +452,7 @@ function fluids.data_final_fixes(list, skip_rename)
 		end
 	end
 	for old, recipes in pairs(drain_plans) do
-		drain(old, barrels_by_fluid[old], recipes)
+		drain(old, pairs_by_fluid[old].to, barrels_by_fluid[old], recipes)
 	end
 
 	if not mods["Krastorio2-spaced-out"] then
