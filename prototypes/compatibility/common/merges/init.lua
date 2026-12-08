@@ -2,6 +2,7 @@ local definitions = require("prototypes.compatibility.common.merges.definitions"
 local items = require("prototypes.compatibility.common.merges.items")
 local fluids = require("prototypes.compatibility.common.merges.fluids")
 local merge_audit = require("prototypes.compatibility.common.merges.audit")
+local transitions = require("prototypes.compatibility.common.merges.transitions")
 
 local merges = {}
 local item_types = {
@@ -261,6 +262,7 @@ function merges.data_final_fixes()
 	items.data_final_fixes(active_items, context.skip_rename, context.protected)
 	apply_actions(actions)
 	apply_pair_options(active)
+	transitions.data_final_fixes(active)
 end
 
 return merges
