@@ -26,7 +26,7 @@ local function recycling(category, categories, amount)
 	return recipe
 end
 
-local function world(with_kept_recipe)
+local function world(with_kept_recipe, self_recycling, glass_recipe)
 	logs = {}
 	local recipes = {
 		["glass-recycling"] = recycling("recycling"),
@@ -37,7 +37,13 @@ local function world(with_kept_recipe)
 	if with_kept_recipe ~= false then
 		recipes["kr-glass-recycling"] = recycling(nil, {"recycling", "crafting"})
 		recipes["kr-glass-recycling"].name = "kr-glass-recycling"
+		if self_recycling then
+			recipes["kr-glass-recycling"].results = {{type = "item", name = "kr-glass", amount = 1,
+				independent_probability = 0.25}}
+		end
 	end
+	recipes["kr-glass"] = glass_recipe or {ingredients = {{type = "item", name = "kr-sand", amount = 16}},
+		results = {{type = "item", name = "kr-glass", amount = 8}}}
 	local raw = {
 		recipe = recipes,
 		technology = {test = {effects = {
@@ -76,5 +82,24 @@ raw = world()
 raw.recipe["kr-glass-recycling"].ingredients[1].amount = 2
 fix.data_final_fixes()
 check(raw.recipe["glass-recycling"] ~= nil and #logs == 0, "A changed kept recipe should not remove competitors")
+
+-- Without AAI Industry, the self-recycling K2 recipe returns a quarter of K2 glass sand.
+raw = world(true, true)
+fix.data_final_fixes()
+local sand = raw.recipe["kr-glass-recycling"].results[1]
+check(sand.name == "kr-sand" and sand.amount == 0 and sand.extra_count_fraction == 0.5,
+	"A self-recycling K2 recipe should return half a sand")
+check(raw.recipe["glass-recycling"] == nil and raw.recipe["foliax-glass-recycling"] == nil
+	and raw.recipe["planetaris-glass-panel-recycling"] == nil, "Competitors should be removed after the replacement")
+check(logs[1]:find("returns 0.5 kr-sand", 1, true), "The sand replacement should be logged")
+
+-- An unexpected K2 glass recipe leaves the self-recycler and every competitor untouched.
+raw = world(true, true, {ingredients = {{type = "item", name = "stone", amount = 16}},
+	results = {{type = "item", name = "kr-glass", amount = 8}}})
+fix.data_final_fixes()
+check(raw.recipe["kr-glass-recycling"].results[1].name == "kr-glass"
+	and raw.recipe["glass-recycling"] and raw.recipe["foliax-glass-recycling"]
+	and raw.recipe["planetaris-glass-panel-recycling"], "Unexpected glass input should leave all recipes untouched")
+check(#logs == 1 and logs[1]:find("unexpected form", 1, true), "The unexpected K2 recipe should be logged")
 
 print("test_glass_recycling: ok")
