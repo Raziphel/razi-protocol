@@ -1,29 +1,29 @@
-local common = require("scripts.migration.crushed_coal_merge.common")
-local inventory = require("scripts.migration.crushed_coal_merge.inventory")
-local umr = require("scripts.migration.crushed_coal_merge.umr")
-local world = require("scripts.migration.crushed_coal_merge.world")
-local belts = require("scripts.migration.crushed_coal_merge.belts")
-local entity_filters = require("scripts.migration.crushed_coal_merge.entity_filters")
-local logistics = require("scripts.migration.crushed_coal_merge.logistics")
-local plans = require("scripts.migration.crushed_coal_merge.plans")
+local common = require("scripts.migration.runtime_merges.common")
+local inventory = require("scripts.migration.runtime_merges.inventory")
+local umr = require("scripts.migration.runtime_merges.umr")
+local world = require("scripts.migration.runtime_merges.world")
+local belts = require("scripts.migration.runtime_merges.belts")
+local entity_filters = require("scripts.migration.runtime_merges.entity_filters")
+local logistics = require("scripts.migration.runtime_merges.logistics")
+local plans = require("scripts.migration.runtime_merges.plans")
 
 local M = {}
 local MIGRATION_VERSION = 1
 local MAX_FAILURES = 3
 
----@return RaziCoalMergePair[]?
+---@return RaziRuntimeMergePair[]?
 local function active_pairs()
 	local mod_data = prototypes.mod_data and prototypes.mod_data["razi-merges"]
 	if not mod_data or not mod_data.data then
 		return nil
 	end
-	---@type RaziCoalMergePair[]
+	---@type RaziRuntimeMergePair[]
 	local result = {}
 	local runtime_pairs = mod_data.data.runtime_pairs or {}
 	if type(runtime_pairs) ~= "table" then
 		return {}
 	end
-	---@type RaziCoalMergePair[]
+	---@type RaziRuntimeMergePair[]
 	local checked_runtime_pairs = runtime_pairs
 	for _, pair in ipairs(checked_runtime_pairs) do
 		if type(pair) == "table" and type(pair.from) == "string" and type(pair.to) == "string" then
@@ -36,12 +36,12 @@ local function active_pairs()
 	return result
 end
 
----@param active_list RaziCoalMergePair[]
----@return table<string, RaziCrushedCoalMigrationState>, RaziCoalMergePair[]
+---@param active_list RaziRuntimeMergePair[]
+---@return table<string, RaziRuntimeMergeMigrationState>, RaziRuntimeMergePair[]
 local function prepare_state(active_list)
 	local states = storage.razi_crushed_coal or {}
 	storage.razi_crushed_coal = states
-	---@type table<string, RaziCoalMergePair>
+	---@type table<string, RaziRuntimeMergePair>
 	local active = {}
 	for _, pair in ipairs(active_list) do
 		active[pair.from] = pair
@@ -52,7 +52,7 @@ local function prepare_state(active_list)
 		end
 	end
 
-	---@type RaziCoalMergePair[]
+	---@type RaziRuntimeMergePair[]
 	local pending = {}
 	for _, pair in ipairs(active_list) do
 		local state = states[pair.from]
@@ -67,13 +67,13 @@ local function prepare_state(active_list)
 	return states, pending
 end
 
----@param pairs RaziCoalMergePair[]
----@param pending RaziCoalMergePair[]
+---@param pairs RaziRuntimeMergePair[]
+---@param pending RaziRuntimeMergePair[]
 ---@param forces LuaForce[]
 ---@param players LuaPlayer[]
----@return RaziCoalMergeContext
+---@return RaziRuntimeMergeContext
 local function run_migration(pairs, pending, forces, players)
-	---@type RaziCoalMergeContext
+	---@type RaziRuntimeMergeContext
 	local context = {
 		pairs = pending,
 		pairs_by_from = {},
@@ -122,9 +122,9 @@ local function run_migration(pairs, pending, forces, players)
 	return context
 end
 
----@param states table<string, RaziCrushedCoalMigrationState>
----@param pending RaziCoalMergePair[]
----@param context RaziCoalMergeContext
+---@param states table<string, RaziRuntimeMergeMigrationState>
+---@param pending RaziRuntimeMergePair[]
+---@param context RaziRuntimeMergeContext
 ---@return string
 local function finish_state(states, pending, context)
 	local retry_notes = {}

@@ -1,4 +1,4 @@
-local common = require("scripts.migration.crushed_coal_merge.common")
+local common = require("scripts.migration.runtime_merges.common")
 
 local M = {}
 
@@ -39,7 +39,7 @@ local belt_types = {
 }
 
 ---@param entities LuaEntity[]
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 function M.process_entities(entities, context)
 	for _, entity in ipairs(entities) do
 		if belt_types[entity.type] then

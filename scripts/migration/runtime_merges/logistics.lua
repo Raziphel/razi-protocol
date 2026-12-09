@@ -1,4 +1,4 @@
-local common = require("scripts.migration.crushed_coal_merge.common")
+local common = require("scripts.migration.runtime_merges.common")
 
 ---@class RaziLogisticGroupType
 ---@field name string
@@ -44,8 +44,8 @@ local function merged_filter(existing, incoming)
 end
 
 ---@param filter LogisticFilter?
----@param context RaziCoalMergeContext
----@return RaziCoalMergePair?
+---@param context RaziRuntimeMergeContext
+---@return RaziRuntimeMergePair?
 local function source_pair(filter, context)
 	local name = common.logistic_item_name(filter)
 	return name and context.pairs_by_from[name] or nil
@@ -59,7 +59,7 @@ local function slot_has_name(slot, name)
 end
 
 ---@param filters LogisticFilter[]?
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function count_manual_filters(filters, context)
 	for _, filter in ipairs(filters or {}) do
 		if source_pair(filter, context) then
@@ -70,7 +70,7 @@ end
 
 ---@param section LuaLogisticSection
 ---@param source_index integer
----@param pair RaziCoalMergePair
+---@param pair RaziRuntimeMergePair
 ---@param replacement LogisticFilter
 ---@return integer?, boolean?
 local function find_target_slot(section, source_index, pair, replacement)
@@ -94,8 +94,8 @@ end
 ---@param source_index integer
 ---@param target_index integer
 ---@param original_target LogisticFilter
----@param pair RaziCoalMergePair
----@param context RaziCoalMergeContext
+---@param pair RaziRuntimeMergePair
+---@param context RaziRuntimeMergeContext
 ---@return boolean
 local function clear_source_slot(section, source_index, target_index, original_target, pair, context)
 	section.clear_slot(source_index)
@@ -113,8 +113,8 @@ end
 
 ---@param section LuaLogisticSection
 ---@param source_index integer
----@param pair RaziCoalMergePair
----@param context RaziCoalMergeContext
+---@param pair RaziRuntimeMergePair
+---@param context RaziRuntimeMergeContext
 local function update_section_slot(section, source_index, pair, context)
 	local source = section.get_slot(source_index)
 	if not slot_has_name(source, pair.from) then
@@ -148,7 +148,7 @@ local function update_section_slot(section, source_index, pair, context)
 end
 
 ---@param section LuaLogisticSection
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_section(section, context)
 	if not section.is_manual then
 		count_manual_filters(section.filters, context)
@@ -173,7 +173,7 @@ local function process_section(section, context)
 end
 
 ---@param entity LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_entity_sections(entity, context)
 	if not entity.get_logistic_point then
 		return
@@ -204,8 +204,8 @@ local function process_entity_sections(entity, context)
 end
 
 ---@param filters LogisticFilter[]?
----@param context RaziCoalMergeContext
----@return LogisticFilter[], RaziCoalMergePair[]
+---@param context RaziRuntimeMergeContext
+---@return LogisticFilter[], RaziRuntimeMergePair[]
 local function process_saved_filter_list(filters, context)
 	local result = common.copy(filters or {})
 	local changes = {}
@@ -247,7 +247,7 @@ end
 
 ---@param holder LuaEntity|LuaPlayer
 ---@param property string
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_saved_bundle(holder, property, context)
 	local bundle = holder[property]
 	if not bundle or not bundle.sections then
@@ -280,7 +280,7 @@ local function process_saved_bundle(holder, property, context)
 end
 
 ---@param entities LuaEntity[]
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 function M.process_entities(entities, context)
 	for _, entity in ipairs(entities) do
 		process_entity_sections(entity, context)
@@ -292,7 +292,7 @@ function M.process_entities(entities, context)
 end
 
 ---@param players LuaPlayer[]
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 function M.process_players(players, context)
 	for _, player in ipairs(players) do
 		process_saved_bundle(player, "saved_logistic_filters", context)
@@ -312,7 +312,7 @@ local function group_types()
 end
 
 ---@param forces LuaForce[]
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_groups(forces, context)
 	local processed = {}
 	---@param left LuaLogisticSection

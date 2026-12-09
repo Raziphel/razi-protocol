@@ -1,4 +1,4 @@
-local common = require("scripts.migration.crushed_coal_merge.common")
+local common = require("scripts.migration.runtime_merges.common")
 
 local M = {}
 local QUICK_BAR_PAGES = 10
@@ -11,7 +11,7 @@ local function has_equipment_grid(item_name)
 end
 
 ---@param grid LuaEquipmentGrid?
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_grid(grid, context)
 	if not grid or context.seen_grids[grid] then
 		return
@@ -36,7 +36,7 @@ local function process_grid(grid, context)
 end
 
 ---@param inventory LuaInventory
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function replace_inventory_filters(inventory, context)
 	if not inventory.is_filtered or not inventory.is_filtered() then
 		return
@@ -60,7 +60,7 @@ end
 
 ---@param inventory LuaInventory
 ---@param contents ItemWithQualityCount[]
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_equipment_in_inventory(inventory, contents, context)
 	local has_grid_item = false
 	for _, item in ipairs(contents) do
@@ -82,7 +82,7 @@ end
 
 ---@param inventory LuaInventory
 ---@param contents ItemWithQualityCount[]
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_auto_sorted_items(inventory, contents, context)
 	for _, item in ipairs(contents) do
 		local pair = context.pairs_by_from[item.name]
@@ -108,7 +108,7 @@ local function process_auto_sorted_items(inventory, contents, context)
 end
 
 ---@param inventory LuaInventory?
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 ---@param auto_sorted boolean
 function M.process_inventory(inventory, context, auto_sorted)
 	if not inventory or context.seen_inventories[inventory] then
@@ -167,7 +167,7 @@ local function auto_sorted_inventory(entity_type, inventory_index)
 end
 
 ---@param entity LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_linked_container(entity, context)
 	local force = entity.force
 	if not force or not force.get_linked_inventory or not entity.link_id then
@@ -186,7 +186,7 @@ local function process_linked_container(entity, context)
 end
 
 ---@param entity LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 function M.process_entity(entity, context)
 	local key = common.entity_key(entity)
 	if context.seen_entities[key] then
@@ -230,7 +230,7 @@ function M.process_entity(entity, context)
 end
 
 ---@param player LuaPlayer
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_player_filters(player, context)
 	local cursor_ghost = player.cursor_ghost
 	for _, pair in ipairs(context.pairs) do
@@ -279,7 +279,7 @@ function M.sorted_players()
 	end)
 end
 
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 ---@param players LuaPlayer[]?
 function M.process_players(context, players)
 	players = players or M.sorted_players()

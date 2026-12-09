@@ -1,9 +1,9 @@
-local common = require("scripts.migration.crushed_coal_merge.common")
+local common = require("scripts.migration.runtime_merges.common")
 
 local M = {}
 
 ---@param entity LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function rewrite_insert_plan(entity, context)
 	local plan = entity.insert_plan
 	if not plan or #plan == 0 then
@@ -35,7 +35,7 @@ end
 
 ---@param target LuaEntity
 ---@param items ItemInventoryPositions
----@param pair RaziCoalMergePair
+---@param pair RaziRuntimeMergePair
 ---@param quality string
 ---@return boolean
 local function matching_inventory_positions(target, items, pair, quality)
@@ -57,7 +57,7 @@ end
 
 ---@param target LuaEntity
 ---@param items ItemInventoryPositions
----@param pair RaziCoalMergePair
+---@param pair RaziRuntimeMergePair
 ---@param quality string
 ---@return boolean
 local function matching_grid_count(target, items, pair, quality)
@@ -80,7 +80,7 @@ end
 
 ---@param target LuaEntity?
 ---@param entry BlueprintInsertPlan
----@param pair RaziCoalMergePair
+---@param pair RaziRuntimeMergePair
 ---@return boolean
 local function target_contains_plan(target, entry, pair)
 	if not target or target.valid == false or not entry.items then
@@ -92,7 +92,7 @@ local function target_contains_plan(target, entry, pair)
 end
 
 ---@param proxy LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function rewrite_removal_plan(proxy, context)
 	local plan = proxy.removal_plan
 	if not plan or #plan == 0 then
@@ -128,7 +128,7 @@ local function rewrite_removal_plan(proxy, context)
 end
 
 ---@param entities LuaEntity[]
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 function M.process_entities(entities, context)
 	for _, entity in ipairs(entities) do
 		if entity.type == "entity-ghost" or entity.type == "item-request-proxy" then

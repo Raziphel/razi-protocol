@@ -1,10 +1,10 @@
-local common = require("scripts.migration.crushed_coal_merge.common")
+local common = require("scripts.migration.runtime_merges.common")
 
 local M = {}
 
 ---@param recipe LuaRecipe?
----@param context RaziCoalMergeContext
----@return RaziCoalMergePair?
+---@param context RaziRuntimeMergeContext
+---@return RaziRuntimeMergePair?
 local function pair_for_recipe(recipe, context)
 	if not recipe then
 		return nil
@@ -14,7 +14,7 @@ local function pair_for_recipe(recipe, context)
 end
 
 ---@param forces LuaForce[]
----@param pairs RaziCoalMergePair[]
+---@param pairs RaziRuntimeMergePair[]
 function M.disable_old_recipes(forces, pairs)
 	for _, force in ipairs(forces) do
 		for _, pair in ipairs(pairs) do
@@ -47,7 +47,7 @@ end
 ---@param surface LuaSurface
 ---@param entity LuaEntity
 ---@param expelled ItemWithQualityCount[]?
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 ---@param restore_source boolean
 local function return_expelled(surface, entity, expelled, context, restore_source)
 	local input = entity.get_inventory(defines.inventory.crafter_input)
@@ -80,7 +80,7 @@ end
 
 ---@param surface LuaSurface
 ---@param entities LuaEntity[]
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 function M.process_surface(surface, entities, context)
 	for _, entity in ipairs(entities) do
 		local is_machine = entity.type == "assembling-machine"

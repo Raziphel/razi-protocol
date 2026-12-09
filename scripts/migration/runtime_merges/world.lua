@@ -1,8 +1,8 @@
-local common = require("scripts.migration.crushed_coal_merge.common")
+local common = require("scripts.migration.runtime_merges.common")
 
 local M = {}
 
----@class RaziCoalMergeSurfaceEntry
+---@class RaziRuntimeMergeSurfaceEntry
 ---@field surface LuaSurface
 ---@field entities LuaEntity[]
 
@@ -75,7 +75,7 @@ local function entity_less(left, right)
 	return left.type < right.type
 end
 
----@return RaziCoalMergeSurfaceEntry[]
+---@return RaziRuntimeMergeSurfaceEntry[]
 function M.collect()
 	local types = available_types()
 	local surfaces = common.sorted_values(game.surfaces, function(left, right)

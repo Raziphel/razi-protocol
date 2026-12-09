@@ -332,8 +332,8 @@ local function set_runtime(pairs, entities, players, current_force, extras)
 	return surface, active_force, logs
 end
 
-local migration = require("scripts.migration.crushed_coal_merge")
-local common = require("scripts.migration.crushed_coal_merge.common")
+local migration = require("scripts.migration.runtime_merges")
+local common = require("scripts.migration.runtime_merges.common")
 
 local function on_configuration_changed()
 	---@type EventData
@@ -789,4 +789,4 @@ set_runtime({}, {})
 on_configuration_changed()
 check(storage.razi_crushed_coal.fi_crushed_coal == nil, "removing a pair clears its saved state")
 
-print("test_crushed_coal_merge: ok")
+print("test_runtime_merges: ok")

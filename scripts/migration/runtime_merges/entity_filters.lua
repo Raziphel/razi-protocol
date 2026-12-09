@@ -1,9 +1,9 @@
-local common = require("scripts.migration.crushed_coal_merge.common")
+local common = require("scripts.migration.runtime_merges.common")
 
 local M = {}
 
 ---@param stack LuaItemStack
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_stack(stack, context)
 	if not stack or not stack.valid_for_read then
 		return
@@ -25,7 +25,7 @@ local function has_item_filter_slots(entity)
 	end
 
 ---@param entity LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function replace_entity_filters(entity, context)
 	if not has_item_filter_slots(entity) then
 		return
@@ -51,7 +51,7 @@ end
 
 ---@param entity LuaEntity
 ---@param property string
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function replace_property_filter(entity, property, context)
 	local filter = entity[property]
 	if not filter then
@@ -91,7 +91,7 @@ local function is_storage_mode(entity)
 end
 
 ---@param entity LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_infinity_filters(entity, context)
 	if entity.type ~= "infinity-container" and entity.type ~= "infinity-cargo-wagon" then
 		return
@@ -125,7 +125,7 @@ local function process_infinity_filters(entity, context)
 end
 
 ---@param entity LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_ghost_filters(entity, context)
 	if entity.type ~= "entity-ghost" then
 		return
@@ -157,7 +157,7 @@ local function process_ghost_filters(entity, context)
 end
 
 ---@param entity LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_entity_filters(entity, context)
 	if entity.type == "splitter" or entity.type == "lane-splitter" then
 		replace_property_filter(entity, "splitter_filter", context)
@@ -170,7 +170,7 @@ local function process_entity_filters(entity, context)
 end
 
 ---@param entities LuaEntity[]
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 function M.process_entities(entities, context)
 	for _, entity in ipairs(entities) do
 		if entity.type == "inserter" and entity.held_stack then
