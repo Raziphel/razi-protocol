@@ -203,9 +203,6 @@ for _, pair in ipairs(definitions.fluids) do
 	dump_data.raw.fluid[pair.to] = {}
 end
 	dump_data.raw.recipe.el_ALK = recipe("el_ALK", {item("el_ceramic", 2), item("el_aluminum", 6)}, {item("el_ALK", 3)})
-dump_data.raw.item["heavy-gun-turret"] = {}
-	dump_data.raw.recipe["steel-gear-wheel"] = recipe("steel-gear-wheel", {item("steel-plate", 2)}, {item("steel-gear-wheel")})
-	dump_data.raw.recipe["heavy-gun-turret"] = recipe("heavy-gun-turret", {item("steel-gear-wheel", 25)}, {item("heavy-gun-turret")})
 	dump_data.raw.recipe.el_ceramic = recipe("el_ceramic", {fluid("steam"), item("stone", 2)}, {item("el_ceramic")})
 	dump_data.raw.recipe.el_ceramic_1 = recipe("el_ceramic_1", {item("stone", 4), item("coal", 3)}, {item("el_ceramic")})
 	dump_data.raw.recipe.fi_ceramic = recipe("fi_ceramic", {fluid("steam", 45), item("fi_crushed_stone", 3)}, {item("el_ceramic", 2)})

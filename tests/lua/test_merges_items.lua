@@ -352,9 +352,6 @@ rawset(_G, "data", {raw = {
 }, extend = extend})
 
 local test_recipes = {
-	["steel-gear-wheel"] = decision_record({replace = "kr-steel-gear-wheel"}),
-	["heavy-gun-turret"] = decision_record("keep"),
-	["diesel-engine-unit"] = decision_record("keep", "diesel_engine"),
 	["fi_rich_powder"] = decision_record("keep", "248k-Redux"),
 	["ei-sand"] = decision_record("keep", "exotic-space-industries-razi"),
 	["ei-energy-crystal-washing"] = decision_record("keep", "exotic-space-industries-razi"),
@@ -417,7 +414,6 @@ local test_recipes = {
 }
 
 local expected_items = {
-	["steel-gear-wheel"] = "kr-steel-gear-wheel",
 	["ei-sand"] = "kr-sand",
 	["ei-glass"] = "kr-glass",
 	["ei-ceramic"] = "ceramic",
@@ -439,6 +435,9 @@ check(coal_chain and coal_chain.members[2].name == "ei-crushed-coal"
 for name in pairs(test_recipes) do
 	check(definitions.recipes[name] ~= nil, name .. " should have a merge decision")
 end
+test_recipes["steel-gear-wheel"] = decision_record({replace = "kr-steel-gear-wheel"})
+test_recipes["heavy-gun-turret"] = decision_record("keep")
+test_recipes["diesel-engine-unit"] = decision_record("keep", "diesel_engine")
 test_recipes["kept-furnace"] = decision_record("keep")
 test_recipes["set-furnace"] = decision_record({set = {
 	from = {ingredients = {item("steel-gear-wheel")}, results = {item("furnace-product")}},

@@ -96,7 +96,6 @@ local expected_keep = {
 	"hydrogen-chloride-explosives", "hydrogen-chloride-from-biter-egg", "hydrogen-chloride-from-spoilage",
 	"hydrogen-chloride-lead-battery", "hydrogen-chloride-oxidation", "igrys-acidworking-science-pack-activation-enhanced",
 	"inert-acidworking-science-pack", "sulfur-chloride-salt-redox", "toxic-rounds-magazine",
-	"heavy-gun-turret", "diesel-engine-unit",
 	"ei-sand", "ei-energy-crystal-washing", "ei-sand-faulty-semiconductor", "ei-uranium-hexafluorite", "ei-water",
 	"ei-ceramic", "ei-ceramic-steam-assembler", "ei-ceramic-water", "ei-cryodust", "ei-molten-glass",
 	"ei-oxygen-difluoride", "ei-semiconductor", "ei-bio-chamber", "ei-cavity", "ei-emtpy-cryo-container",
@@ -432,14 +431,11 @@ check(not collisions:find("item:fi_plutonium239", 1, true)
 	and not collisions:find("The same substance in Exotic Space Industries", 1, true),
 	"resolved isotope names should no longer be accepted collisions")
 
-local steel_gear = decision("steel-gear-wheel")
-check(type(steel_gear) == "table" and steel_gear.replace == "kr-steel-gear-wheel",
-	"steel-gear-wheel should be replaced by K2's recipe")
 local ei_glass = decision("ei-glass")
 check(type(ei_glass) == "table" and ei_glass.replace == "kr-glass", "ei-glass should be replaced by K2's recipe")
 for _, name in ipairs({"empty-fu_hydrogen-barrel", "fu_hydrogen-barrel", "fu_hydrogen-flaring", "fu_hydrogen-outlet",
 	"kr-burn-fu_hydrogen", "maraxsis-fluid-void-fu_hydrogen", "usnr_aperture_control_ske_graphite",
-	"umr_interface_ei-crushed-coal_recipe", "usnr_aperture_control_steel-gear-wheel"}) do
+	"umr_interface_ei-crushed-coal_recipe"}) do
 	check(definitions.recipes[name] == nil, name .. " is a generated recipe and should not need a decision")
 end
 check(definitions.triggers.ske_gas_giant_platform == "confirm", "ceramic's target trigger should be confirmed")
@@ -456,7 +452,7 @@ for _, pair in ipairs(definitions.items) do
 	if pair.from == "ei-glass" then ei_glass_pair = pair end
 	if pair.from == "steel-gear-wheel" then steel_gear_pair = pair end
 end
-check(steel_gear_pair and steel_gear_pair.to == "kr-steel-gear-wheel", "the steel gear pair should target K2")
+check(steel_gear_pair == nil, "steel-gear-wheel should not be merged")
 check(ei_ceramic and ei_ceramic.stack == "max", "ESI ceramic should take the largest stack")
 check(ei_glass_pair and ei_glass_pair.unlocks["ei-glass"][1] == "kr-glass",
 	"ESI glass research should unlock K2 glass")
@@ -535,15 +531,12 @@ check(read("migrations/shared-fluids.json") == expected_shared, "shared-fluids.j
 
 local expected_esi = [=[{
   "item": [
-    ["steel-gear-wheel", "kr-steel-gear-wheel"],
     ["ei-sand", "kr-sand"],
     ["ei-glass", "kr-glass"],
     ["ei-ceramic", "ceramic"]
   ],
   "recipe": [
-    ["steel-gear-wheel", "kr-steel-gear-wheel"],
-    ["ei-glass", "kr-glass"],
-    ["usnr_aperture_control_steel-gear-wheel", "usnr_aperture_control_kr-steel-gear-wheel"]
+    ["ei-glass", "kr-glass"]
   ]
 }
 ]=]

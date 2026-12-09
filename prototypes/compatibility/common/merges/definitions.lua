@@ -27,11 +27,6 @@ return {
 		-- (corrundum/prototypes/item.lua:36,93).
 		{ from = "platin-ore", to = "platinum-ore", target_mod = "corrundum", migration = "merged-nexus.json" },
 		{ from = "platin-plate", to = "platinum-plate", target_mod = "corrundum", migration = "merged-nexus.json" },
-		-- Heavy Gun Turret's gear is its own item and recipe (prototypes/steel-gear-wheel.lua:6,36); its turret and Diesel
-		-- Engine consume it (prototypes/heavy-gun-turret.lua:187, diesel_engine/prototypes/recipe.lua:13-25). K2 owns the
-		-- target (Krastorio2/prototypes/items/items.lua:273).
-		{ from = "steel-gear-wheel", to = "kr-steel-gear-wheel", target_mod = "Krastorio2",
-			migration = "merged-esi-materials.json" },
 		-- ESI makes sand from stone and uses it for glass and landfill (prototypes/steam_age/steam_prototypes.lua:409-435,
 		-- :488). K2 owns the target (Krastorio2/prototypes/items/items.lua:64).
 		{ from = "ei-sand", to = "kr-sand", target_mod = "Krastorio2", migration = "merged-esi-materials.json" },
@@ -326,9 +321,6 @@ return {
 		["ske_graphite"] = {when_mod = "skewer_shattered_planet", decision = "keep"},
 		["ske_high_density_structure"] = {when_mod = "skewer_shattered_planet", decision = "keep"},
 		["ske_prometheum_plate"] = {when_mod = "skewer_shattered_planet", decision = "keep"},
-		["steel-gear-wheel"] = {replace = "kr-steel-gear-wheel"},
-		["heavy-gun-turret"] = "keep",
-		["diesel-engine-unit"] = {when_mod = "diesel_engine", decision = "keep"},
 
 		["ei-sand"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
 		["ei-hydrogen"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},

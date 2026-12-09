@@ -24,9 +24,8 @@ while its modifier is still the last value Razi applied.
   ESI barrel filling is disabled. Existing filled barrels can still be emptied into the shared fluids. ESI uranium
   separation takes 10 uranium hexafluoride per uranium, without a fluid return, and has a 10% productivity cap. The loss of 90% of ESI uranium
   hexafluoride in existing pipes and barrels is accepted.
-- In existing saves, ESI sand, glass and ceramic, and Heavy Gun Turret's steel gear become the matching K2 and Vesta
-  items. Machines using ESI glass or the duplicate steel gear recipe switch to K2 recipes, and ESI glass research
-  unlocks K2 glass. Crushed coal moves to the first installed mod in the Crushing Industry, ESI, 248k order when one is
+- In existing saves, ESI sand, glass and ceramic become the matching K2 and Vesta items. Machines using ESI glass switch
+  to the K2 recipe, and ESI glass research unlocks K2 glass. Crushed coal moves to the first installed mod in the Crushing Industry, ESI, 248k order when one is
   removed or Crushing Industry coal is disabled. If none remain, the coal is lost. UMR machines use the selected owner's
   recipe where available. A missing target recipe leaves the machine and its input inventory untouched. Coal already in
   a machine input can be lost when its recipe changes before Razi moves it. If an auto-sorted inventory cannot fit the

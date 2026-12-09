@@ -20,7 +20,6 @@ local items = {
 	{old = "graphit", new = "graphite", mod = "Nexus"},
 	{old = "platin-ore", new = "platinum-ore", mod = "Nexus"},
 	{old = "platin-plate", new = "platinum-plate", mod = "Nexus"},
-	{old = "steel-gear-wheel", new = "kr-steel-gear-wheel", mod = "heavy_gun_turret"},
 	{old = "ei-sand", new = "kr-sand", mod = "exotic-space-industries-razi"},
 	{old = "ei-glass", new = "kr-glass", mod = "exotic-space-industries-razi"},
 	{old = "ei-ceramic", new = "ceramic", mod = "exotic-space-industries-razi"},
@@ -140,20 +139,6 @@ return function(runner)
 				end
 			end
 		end
-	end)
-
-	runner.test("the heavy gun turret uses K2's steel gear", function()
-		local recipe = prototypes.recipe["heavy-gun-turret"]
-		runner.assert(recipe, "no heavy-gun-turret recipe")
-		local found = false
-		for _, ingredient in ipairs(recipe.ingredients) do
-			if ingredient.name == "kr-steel-gear-wheel" then
-				found = true
-			end
-		end
-		runner.assert(found, "the heavy gun turret does not use kr-steel-gear-wheel")
-		local retired = prototypes.recipe["steel-gear-wheel"]
-		runner.assert(not retired or retired.hidden, "the duplicate steel gear recipe is visible")
 	end)
 
 	if script.active_mods.Nexus then
