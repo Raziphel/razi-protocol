@@ -72,6 +72,16 @@ return {
 			{name = "ei-fluorite", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
 			{name = "fi_flourite", mod = "248k-Redux", holder = {stack_size = 50, weight = 2000}},
 		} },
+		-- Cerys plutonium-238 uses a 200 stack in the pack because of Null's K2SO Tweaks
+		-- (nulls-k2so-tweaks_2.3.2/k2so-tweaks/patches/standardize-stack-sizes.lua:67). It appears across its nuclear recipes
+		-- (Cerys-Moon-of-Fulgora_4.25.1/prototypes/item.lua:306-334,
+		-- prototypes/recipe/recipe.lua:195, prototypes/recipe/nuclear.lua:46-98). Skewer's 50 kg item is made from tiny
+		-- isotopes and used only in its item/fluid conversion recipes (skewer_shattered_planet_1.0.42/prototypes/item.lua:858-868,
+		-- prototypes/recipes.lua:1873-1888, :1981-1994, :2171-2184). Cerys has the wider recipe chain.
+		{ kind = "items", members = {
+			{name = "plutonium-238", mod = "Cerys-Moon-of-Fulgora", holder = {stack_size = 200, weight = 10000}},
+			{name = "ske_plutonium_238", mod = "skewer_shattered_planet", holder = {stack_size = 100, weight = 50000}},
+		} },
 		-- ESI's acid has a 1000-degree limit and 100-degree gas threshold
 		-- (exotic-space-industries-razi/prototypes/fluids.lua:136-152). 248k's acid has a 1500-degree limit and
 		-- 100 kJ heat capacity (248k-Redux/prototypes/248k_fluids.lua:344-358).
@@ -185,6 +195,16 @@ return {
 		["fu_activator_4_recipe"] = keep_248k_fluid_recipe("fu_tritium"),
 		["fu_fusion_card_4"] = keep_248k_fluid_recipe("fu_tritium"),
 		["fu_hydrogen"] = keep_248k_fluid_recipe("fu_tritium"),
+		-- These Skewer recipes use the item side of ske_plutonium_238. The fluid with that ID stays untouched.
+		["ske_plutonium_238"] = {
+			when_mod = "skewer_shattered_planet", when_from = "ske_plutonium_238", when_kind = "items", decision = "keep",
+		},
+		["ske_plutonium_238_fluid"] = {
+			when_mod = "skewer_shattered_planet", when_from = "ske_plutonium_238", when_kind = "items", decision = "keep",
+		},
+		["ske_plutonium_238_reform"] = {
+			when_mod = "skewer_shattered_planet", when_from = "ske_plutonium_238", when_kind = "items", decision = "keep",
+		},
 		["fi_crushed_stone"] = {when_mod = "248k-Redux", decision = {
 			set = {
 				from = {

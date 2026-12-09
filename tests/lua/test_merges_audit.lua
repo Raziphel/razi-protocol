@@ -225,6 +225,13 @@ dump_data.raw.recipe.ske_high_density_structure = recipe("ske_high_density_struc
 	item("ske_graphite", 5), item("ske_prometheum_plate")}, {item("ske_high_density_structure")})
 dump_data.raw.recipe.ske_prometheum_plate = recipe("ske_prometheum_plate", {item("ske_promethium_ore", 2), item("ske_graphite", 5)},
 	{fluid("lava", 100), item("ske_prometheum_plate", 5)})
+dump_data.raw.fluid.ske_plutonium_238 = {}
+dump_data.raw.recipe.ske_plutonium_238 = recipe("ske_plutonium_238", {item("ske_plutonium_238_tiny", 10)},
+	{item("ske_plutonium_238")})
+dump_data.raw.recipe.ske_plutonium_238_fluid = recipe("ske_plutonium_238_fluid", {item("ske_plutonium_238")},
+	{fluid("ske_plutonium_238", 100)})
+dump_data.raw.recipe.ske_plutonium_238_reform = recipe("ske_plutonium_238_reform", {fluid("ske_plutonium_238", 100)},
+	{item("ske_plutonium_238")})
 local hydrogen_chloride_recipes = {
 	"acidthrower-ammo", "acidworking-science-pack-activation", "aqua-regia", "artificial-lichen-colony",
 	"artificial-muriatic-soil", "casting-lead", "casting-lead-pellets", "casting-pickled-copper",

@@ -294,6 +294,34 @@ for _, pair in ipairs(definitions.items) do
 	check(pair.from ~= "ei-fluorite" and pair.from ~= "fi_flourite",
 		"fluorite sediment should be defined as one chain instead of runtime pairs")
 end
+local plutonium_238_chain
+for _, chain in ipairs(definitions.chains) do
+	if chain.kind == "items" and chain.members[1].name == "plutonium-238" then
+		plutonium_238_chain = chain
+	end
+end
+check(plutonium_238_chain and #plutonium_238_chain.members == 2
+	and plutonium_238_chain.members[1].name == "plutonium-238"
+	and plutonium_238_chain.members[1].mod == "Cerys-Moon-of-Fulgora"
+	and plutonium_238_chain.members[2].name == "ske_plutonium_238"
+	and plutonium_238_chain.members[2].mod == "skewer_shattered_planet",
+	"plutonium-238 should use the ordered Cerys, Skewer item chain")
+local cerys_plutonium_238_holder = plutonium_238_chain.members[1].holder
+local skewer_plutonium_238_holder = plutonium_238_chain.members[2].holder
+check(cerys_plutonium_238_holder.stack_size == 200 and cerys_plutonium_238_holder.weight == 10000,
+	"Cerys plutonium-238 holder data should match its stack in the pack and source weight")
+check(skewer_plutonium_238_holder.stack_size == 100 and skewer_plutonium_238_holder.weight == 50000,
+	"Skewer plutonium-238 holder data should match its source stack and weight")
+for _, pair in ipairs(definitions.items) do
+	check(pair.from ~= "plutonium-238" and pair.from ~= "ske_plutonium_238",
+		"plutonium-238 should be defined as one chain instead of runtime pairs")
+end
+for _, name in ipairs({"ske_plutonium_238", "ske_plutonium_238_fluid", "ske_plutonium_238_reform"}) do
+	local record = definitions.recipes[name]
+	check(record and record.when_mod == "skewer_shattered_planet" and record.when_from == "ske_plutonium_238"
+		and record.when_kind == "items" and record.decision == "keep",
+		name .. " should stay when the plutonium-238 item chain is active")
+end
 local steel_gear = decision("steel-gear-wheel")
 check(type(steel_gear) == "table" and steel_gear.replace == "kr-steel-gear-wheel",
 	"steel-gear-wheel should be replaced by K2's recipe")

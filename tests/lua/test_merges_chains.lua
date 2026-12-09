@@ -263,4 +263,157 @@ definitions.chains = actual.chains
 definitions.recipes = actual.recipes
 definitions.triggers = actual.triggers
 
+local plutonium_238_chain
+for _, chain in ipairs(definitions.chains) do
+	if chain.kind == "items" and chain.members[1].name == "plutonium-238" then
+		plutonium_238_chain = chain
+	end
+end
+check(plutonium_238_chain and #plutonium_238_chain.members == 2,
+	"the Cerys and Skewer plutonium-238 chain is defined")
+local pu238_chain = plutonium_238_chain --[[@as any]]
+
+local plutonium_238_source = {items = {}, fluids = {}, chains = {pu238_chain}, recipes = {}, triggers = {}}
+
+local function plutonium_238_world(cerys, skewer)
+	local raw = {item = {}, fluid = {ske_plutonium_238 = {name = "ske_plutonium_238"}}, recipe = {},
+		technology = {}, furnace = {}}
+	if cerys then
+		raw.item["plutonium-238"] = {
+			name = "plutonium-238", icon = "cerys-pu238.png", icon_size = 64, stack_size = 200, weight = 10000,
+		}
+	end
+	if skewer then
+		raw.item.ske_plutonium_238 = {
+			name = "ske_plutonium_238", icon = "skewer-pu238.png", icon_size = 64, stack_size = 100, weight = 50000,
+		}
+	end
+	rawset(_G, "data", {raw = raw, extend = extend})
+	return raw
+end
+
+for mask = 0, 3 do
+	local cerys = mask % 2 == 1
+	local skewer = math.floor(mask / 2) % 2 == 1
+	plutonium_238_world(cerys, skewer)
+	local active, active_chains = merges.active(plutonium_238_source)
+	if cerys and skewer then
+		check(#active == 1 and active[1].kind == "items" and active[1].from == "ske_plutonium_238"
+			and active[1].to == "plutonium-238" and active[1].target_mod == "Cerys-Moon-of-Fulgora",
+			"Cerys wins the item chain when both isotopes are present")
+	elseif cerys or skewer then
+		local expected_winner = cerys and "plutonium-238" or "ske_plutonium_238"
+		check(#active == 0 and #active_chains == 1 and active_chains[1].members[1].name == expected_winner,
+			"the only installed plutonium-238 item owner stays the chain winner")
+	else
+		check(#active == 0 and #active_chains == 0,
+			"the same-named fluid alone does not activate the plutonium-238 item chain")
+	end
+end
+
+local plutonium_238_actual = {
+	items = definitions.items,
+	fluids = definitions.fluids,
+	chains = definitions.chains,
+	recipes = definitions.recipes,
+	triggers = definitions.triggers,
+}
+local plutonium_238_decisions = {}
+for _, name in ipairs({"ske_plutonium_238", "ske_plutonium_238_fluid", "ske_plutonium_238_reform"}) do
+	plutonium_238_decisions[name] = plutonium_238_actual.recipes[name]
+end
+definitions.items = {}
+definitions.fluids = {}
+---@diagnostic disable-next-line: assign-type-mismatch
+definitions.chains = {pu238_chain}
+definitions.recipes = plutonium_238_decisions
+definitions.triggers = {}
+rawset(_G, "mods", {skewer_shattered_planet = "1.0.42"})
+
+local function apply_plutonium_238_chain(cerys, skewer)
+	local raw = plutonium_238_world(cerys, skewer)
+	merges.data_final_fixes()
+	return raw, raw["mod-data"]["razi-merges"].data
+end
+
+local cerys_only, cerys_data = apply_plutonium_238_chain(true, false)
+check(cerys_only.item.ske_plutonium_238.hidden and cerys_only.item.ske_plutonium_238.stack_size == 100
+	and cerys_only.item.ske_plutonium_238.weight == 50000
+	and #cerys_data.runtime_pairs == 1 and cerys_data.runtime_pairs[1].from == "ske_plutonium_238"
+	and cerys_data.runtime_pairs[1].to == "plutonium-238" and cerys_data.runtime_pairs[1].holder == true,
+	"Cerys alone creates the historical Skewer item holder")
+
+local skewer_only, skewer_data = apply_plutonium_238_chain(false, true)
+check(skewer_only.item["plutonium-238"].hidden and skewer_only.item["plutonium-238"].stack_size == 200
+	and skewer_only.item["plutonium-238"].weight == 10000
+	and #skewer_data.runtime_pairs == 1 and skewer_data.runtime_pairs[1].from == "plutonium-238"
+	and skewer_data.runtime_pairs[1].to == "ske_plutonium_238" and skewer_data.runtime_pairs[1].holder == true,
+	"Skewer alone creates the historical Cerys item holder")
+
+local both_plutonium_238 = plutonium_238_world(true, true)
+local function item_entry(name, amount)
+	return {type = "item", name = name, amount = amount or 1}
+end
+local function fluid_entry(name, amount)
+	return {type = "fluid", name = name, amount = amount or 100}
+end
+both_plutonium_238.recipe = {
+	ske_plutonium_238 = {
+		name = "ske_plutonium_238", ingredients = {item_entry("ske_plutonium_238_tiny", 10)},
+		results = {item_entry("ske_plutonium_238")},
+	},
+	ske_plutonium_238_fluid = {
+		name = "ske_plutonium_238_fluid", ingredients = {item_entry("ske_plutonium_238")},
+		results = {fluid_entry("ske_plutonium_238")},
+	},
+	ske_plutonium_238_reform = {
+		name = "ske_plutonium_238_reform", ingredients = {fluid_entry("ske_plutonium_238")},
+		results = {item_entry("ske_plutonium_238")},
+	},
+	["plutonium-238-recycling"] = {
+		name = "plutonium-238-recycling", ingredients = {item_entry("plutonium-238")},
+		results = {item_entry("stone")}, categories = {"recycling"},
+	},
+	["ske_plutonium_238-recycling"] = {
+		name = "ske_plutonium_238-recycling", ingredients = {item_entry("ske_plutonium_238")},
+		results = {item_entry("stone")}, categories = {"recycling"},
+	},
+}
+both_plutonium_238.furnace = {recycler = {crafting_categories = {"recycling"}}}
+local _, both_pu238_data = (function()
+	merges.data_final_fixes()
+	return both_plutonium_238, both_plutonium_238["mod-data"]["razi-merges"].data
+end)()
+check(both_plutonium_238.item.ske_plutonium_238.hidden == true
+	and both_plutonium_238.item["plutonium-238"].hidden ~= true,
+	"the visible Cerys isotope owns the shared item chain")
+check(both_plutonium_238.recipe.ske_plutonium_238.results[1].name == "plutonium-238"
+	and both_plutonium_238.recipe.ske_plutonium_238_fluid.ingredients[1].type == "item"
+	and both_plutonium_238.recipe.ske_plutonium_238_fluid.ingredients[1].name == "plutonium-238"
+	and both_plutonium_238.recipe.ske_plutonium_238_fluid.results[1].type == "fluid"
+	and both_plutonium_238.recipe.ske_plutonium_238_fluid.results[1].name == "ske_plutonium_238"
+	and both_plutonium_238.recipe.ske_plutonium_238_reform.ingredients[1].type == "fluid"
+	and both_plutonium_238.recipe.ske_plutonium_238_reform.ingredients[1].name == "ske_plutonium_238"
+	and both_plutonium_238.recipe.ske_plutonium_238_reform.results[1].type == "item"
+	and both_plutonium_238.recipe.ske_plutonium_238_reform.results[1].name == "plutonium-238",
+	"item recipe references are renamed while same-id Skewer fluid references stay unchanged")
+check(both_plutonium_238.recipe["plutonium-238-recycling"]
+	and both_plutonium_238.recipe["plutonium-238-recycling"].hidden ~= true
+	and both_plutonium_238.recipe["ske_plutonium_238-recycling"].hidden == true
+	and both_plutonium_238.recipe["ske_plutonium_238-recycling"].ingredients[1].name == "ske_plutonium_238",
+	"the duplicate Skewer recycling recipe is hidden without being renamed")
+check(#both_pu238_data.runtime_pairs == 1 and both_pu238_data.runtime_pairs[1].kind == "items"
+	and both_pu238_data.runtime_pairs[1].from == "ske_plutonium_238"
+	and both_pu238_data.runtime_pairs[1].to == "plutonium-238",
+	"the item chain publishes only its item migration pair")
+check(both_plutonium_238.fluid.ske_plutonium_238.name == "ske_plutonium_238",
+	"the item chain leaves the same-named Skewer fluid prototype alone")
+
+definitions.items = plutonium_238_actual.items
+definitions.fluids = plutonium_238_actual.fluids
+definitions.chains = plutonium_238_actual.chains
+definitions.recipes = plutonium_238_actual.recipes
+definitions.triggers = plutonium_238_actual.triggers
+rawset(_G, "mods", {})
+
 print("test_merges_chains: ok")

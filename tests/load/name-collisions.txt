@@ -2,7 +2,6 @@
 # names. A collision passes when all of its prototypes are on one line. Remove a line once the names differ.
 
 # The same isotope names across mods: one name is right.
-item:plutonium-238 item:ske_plutonium_238  # Plutonium-238 / Плутоний-238
 item:fi_plutonium239 item:plutonium-239 item:ske_plutonium_239 item:ei-plutonium-239  # Plutonium-239 / Плутоний-239
 item:fi_uranium233 item:ske_uranium_233 item:ei-uranium-233  # Uranium-233 / Уран-233
 
