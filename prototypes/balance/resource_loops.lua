@@ -49,6 +49,7 @@ local entries = {
 	{ level = "closed", run = require("prototypes.balance.Cerys-Moon-of-Fulgora.static_recycling").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.crushing-industry.crushed_coal").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.Crystalline-Library.uranium_hexafluoride").data_final_fixes },
+	{ level = "strict", run = require("prototypes.balance.Nexus.merged_materials").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.248k-Redux.loops").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.common.gold_motor_loops").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.exotic-space-industries-razi.loops").closed_data_final_fixes },

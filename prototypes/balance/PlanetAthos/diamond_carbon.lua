@@ -2,6 +2,7 @@ local diamond_carbon = {}
 local recipe_matches = require("prototypes.balance.common.recipe_matches")
 
 -- Arig turns carbon into graphite and compresses 20 graphite into a diamond (planetaris-arig/compat/bzcarbon.lua:45-86).
+-- Nexus also makes its diamond from graphite, so that route closes Athos's carbon return even without a BZ recipe.
 -- Athos returns 20 carbon per diamond, or 5 carbon and a 60% diamond on its inefficient route
 -- (PlanetAthos/prototypes/diamond.lua:26-66). Their base productivity can return up to 45 carbon from 20, so close
 -- Athos's recipes while a BZ diamond route exists.
@@ -50,9 +51,19 @@ local function matches_inefficient(recipe)
 		and entries_match(recipe.results, inefficient_results)
 end
 
+local function has_graphite_diamond_route(recipes)
+	for _, ingredient in ipairs(recipes.diamond and recipes.diamond.ingredients or {}) do
+		if type(ingredient) == "table" and (ingredient.type or "item") == "item" and ingredient.name == "graphite" then
+			return true
+		end
+	end
+	return false
+end
+
 function diamond_carbon.data_final_fixes()
 	local recipes = data.raw.recipe or {}
-	if not (recipes["planetaris-compression-bz-diamond"] or recipes["synthetic-diamond"]) then
+	if not (recipes["planetaris-compression-bz-diamond"] or recipes["synthetic-diamond"]
+		or has_graphite_diamond_route(recipes)) then
 		return
 	end
 
