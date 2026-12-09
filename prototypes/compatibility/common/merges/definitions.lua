@@ -82,6 +82,41 @@ return {
 			{name = "plutonium-238", mod = "Cerys-Moon-of-Fulgora", holder = {stack_size = 200, weight = 10000}},
 			{name = "ske_plutonium_238", mod = "skewer_shattered_planet", holder = {stack_size = 100, weight = 50000}},
 		} },
+		-- Cerys writes plutonium-239 into inventories (Cerys-Moon-of-Fulgora_4.25.1/scripts/atmosphere.lua:531,624);
+		-- K2SO Tweaks gives it a 200 stack in the pack (nulls-k2so-tweaks_2.3.2/k2so-tweaks/patches/standardize-stack-sizes.lua:68).
+		-- ESI's 100-stack item is used by its fuel, reprocessing and quantum recipes
+		-- (exotic-space-industries-razi_1.1.3/prototypes/computer_age/high-temperature-reactor.lua:401-407,473-484,550-560,
+		-- prototypes/quantum_age/quantum_prototypes.lua:1178,1507).
+		-- 248k's item is a 20 stack at 50 kg (248k-Redux_2.1.53/prototypes/fission/fi_fuel.lua:155-163) and has its
+		-- own spent-fuel recipe (prototypes/fi_recipes.lua:217-233). Cerys stays first because its script writes this
+		-- item; ESI has the broader recipe chain and larger stack. Skewer stays separate because its solid isotope makes
+		-- its own liquid for the uranium-235 enrichment recipe (skewer_shattered_planet_1.0.42/prototypes/recipes.lua:993-1006,2044-2048).
+		{ kind = "items", members = {
+			{name = "plutonium-239", mod = "Cerys-Moon-of-Fulgora", holder = {stack_size = 200, weight = 10000}},
+			{name = "ei-plutonium-239", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
+			{name = "fi_plutonium239", mod = "248k-Redux", holder = {stack_size = 20, weight = 50000}},
+		} },
+		-- ESI's 100-stack uranium-233 is used in its fuel, nitric-acid reprocessing and quantum recipes
+		-- (exotic-space-industries-razi_1.1.3/prototypes/computer_age/high-temperature-reactor.lua:410-417,648-658,725-734,
+		-- prototypes/quantum_age/quantum_prototypes.lua:1160,1539).
+		-- 248k's item is a 20 stack at 50 kg and comes from its spent-thorium recipe
+		-- (248k-Redux_2.1.53/prototypes/fission/fi_fuel.lua:144-152, prototypes/fi_recipes.lua:254-268).
+		-- Skewer's item stays separate: its HEU-233 branch unlocks with isotope_working and uses uranium-233 without a
+		-- surface condition (skewer_shattered_planet_1.0.42/prototypes/technology.lua:182-185, prototypes/recipes.lua:3831-3848).
+		{ kind = "items", members = {
+			{name = "ei-uranium-233", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
+			{name = "fi_uranium233", mod = "248k-Redux", holder = {stack_size = 20, weight = 50000}},
+		} },
+		-- ESI's 100-stack thorium-232 and its washing recipe are in
+		-- exotic-space-industries-razi_1.1.3/prototypes/computer_age/high-temperature-reactor.lua:419-426,568-583.
+		-- 248k's 20-stack, 50 kg item is made by fi_thorium232 and fi_purify_iron
+		-- (248k-Redux_2.1.53/prototypes/fission/fi_fuel.lua:166-174, prototypes/fi_recipes.lua:235-252,1006-1021).
+		-- ESI's larger stack and HTR/quantum consumers put it first; both mods' recipes stay unchanged
+		-- (exotic-space-industries-razi_1.1.3/prototypes/computer_age/high-temperature-reactor.lua:594, quantum_age/quantum_prototypes.lua:1196,1555).
+		{ kind = "items", members = {
+			{name = "ei-thorium-232", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
+			{name = "fi_thorium232", mod = "248k-Redux", holder = {stack_size = 20, weight = 50000}},
+		} },
 		-- ESI's acid has a 1000-degree limit and 100-degree gas threshold
 		-- (exotic-space-industries-razi/prototypes/fluids.lua:136-152). 248k's acid has a 1500-degree limit and
 		-- 100 kJ heat capacity (248k-Redux/prototypes/248k_fluids.lua:344-358).
@@ -204,6 +239,43 @@ return {
 		},
 		["ske_plutonium_238_reform"] = {
 			when_mod = "skewer_shattered_planet", when_from = "ske_plutonium_238", when_kind = "items", decision = "keep",
+		},
+		["fi_plutonium239"] = {
+			when_mod = "248k-Redux", when_from = "fi_plutonium239", when_kind = "items", decision = "keep",
+		},
+		["fi_uranium233"] = {
+			when_mod = "248k-Redux", when_from = "fi_uranium233", when_kind = "items", decision = "keep",
+		},
+		["fi_thorium232"] = {
+			when_mod = "248k-Redux", when_from = "fi_thorium232", when_kind = "items", decision = "keep",
+		},
+		-- ESI and 248k recipes that read or make a merged isotope stay and use the chain owner after merging.
+		["ei-charged-neutron-container-pt239"] = {
+			when_mod = "exotic-space-industries-razi", when_from = "ei-plutonium-239", when_kind = "items", decision = "keep",
+		},
+		["ei-fission-tech-pt239"] = {
+			when_mod = "exotic-space-industries-razi", when_from = "ei-plutonium-239", when_kind = "items", decision = "keep",
+		},
+		["ei-nitric-acid-plutonium-239-centrifuging"] = {
+			when_mod = "exotic-space-industries-razi", when_from = "ei-plutonium-239", when_kind = "items", decision = "keep",
+		},
+		["ei-nitric-acid-uranium-235-centrifuging"] = {
+			when_mod = "exotic-space-industries-razi", when_from = "ei-plutonium-239", when_kind = "items", decision = "keep",
+		},
+		["fi_advanced_fuel"] = {
+			when_mod = "248k-Redux", when_from = "fi_plutonium239", when_kind = "items", decision = "keep",
+		},
+		["fi_atomic_bomb"] = {
+			when_mod = "248k-Redux", when_from = "fi_plutonium239", when_kind = "items", decision = "keep",
+		},
+		["fi_pure_fuel"] = {
+			when_mod = "248k-Redux", when_from = "fi_plutonium239", when_kind = "items", decision = "keep",
+		},
+		["fi_basic_thorium_fuel"] = {
+			when_mod = "248k-Redux", when_from = "fi_thorium232", when_kind = "items", decision = "keep",
+		},
+		["fi_advanced_thorium_fuel"] = {
+			when_mod = "248k-Redux", when_from = "fi_uranium233", when_kind = "items", decision = "keep",
 		},
 		["fi_crushed_stone"] = {when_mod = "248k-Redux", decision = {
 			set = {

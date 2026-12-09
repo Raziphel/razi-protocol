@@ -39,6 +39,11 @@ while its modifier is still the last value Razi applied.
 - On update, 248k fluorite sediment moves to ESI, returns to 248k if ESI is removed, and is lost if both mods are removed.
 - On update, Skewer plutonium-238 moves to Cerys, returns to Skewer if Cerys is removed, and is lost if both mods are removed.
   Skewer's liquid plutonium-238 does not change.
+- On update, ESI and 248k plutonium-239 moves to Cerys, then to ESI or 248k if Cerys is removed, and is lost if all three
+  mods are removed.
+- On update, 248k uranium-233 and thorium-232 move to ESI, return to 248k if ESI is removed, and are lost if both mods are
+  removed.
+  Skewer's plutonium-239 and uranium-233 stay separate.
 - Nauvis resource settings that a player changes while Razi keeps the resource switched off stay as set when Razi restores it.
 - The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
   utility, and military science research. Already researched technologies stay researched.

@@ -416,4 +416,185 @@ definitions.recipes = plutonium_238_actual.recipes
 definitions.triggers = plutonium_238_actual.triggers
 rawset(_G, "mods", {})
 
+local isotope_actual = {
+	items = definitions.items,
+	fluids = definitions.fluids,
+	chains = definitions.chains,
+	recipes = definitions.recipes,
+	triggers = definitions.triggers,
+}
+local isotope_chains = {}
+for _, chain in ipairs(definitions.chains) do
+	local first = chain.members[1].name
+	if first == "plutonium-239" or first == "ei-uranium-233" or first == "ei-thorium-232" then
+		isotope_chains[first] = chain
+	end
+end
+check(isotope_chains["plutonium-239"] and isotope_chains["ei-uranium-233"] and isotope_chains["ei-thorium-232"],
+	"the plutonium-239, uranium-233 and thorium-232 chains are defined")
+
+definitions.items = {}
+definitions.fluids = {}
+definitions.chains = {isotope_chains["plutonium-239"]}
+definitions.recipes = {}
+definitions.triggers = {}
+
+local function isotope_world(cerys, esi, redux, skewer)
+	local raw = {item = {}, fluid = {}, recipe = {}, technology = {}, furnace = {}}
+	local function add_item(name, stack_size, weight)
+		raw.item[name] = {name = name, icon = name .. ".png", icon_size = 64, stack_size = stack_size, weight = weight}
+	end
+	if cerys then add_item("plutonium-239", 200, 10000) end
+	if esi then
+		add_item("ei-plutonium-239", 100)
+		add_item("ei-uranium-233", 100)
+		add_item("ei-thorium-232", 100)
+	end
+	if redux then
+		add_item("fi_plutonium239", 20, 50000)
+		add_item("fi_uranium233", 20, 50000)
+		add_item("fi_thorium232", 20, 50000)
+	end
+	if skewer then
+		add_item("ske_plutonium_239", 100, 50000)
+		add_item("ske_uranium_233", 100, 50000)
+	end
+	local installed = {}
+	if cerys then installed["Cerys-Moon-of-Fulgora"] = "4.25.1" end
+	if esi then installed["exotic-space-industries-razi"] = "1.1.3" end
+	if redux then installed["248k-Redux"] = "2.1.53" end
+	if skewer then installed.skewer_shattered_planet = "1.0.42" end
+	rawset(_G, "mods", installed)
+	rawset(_G, "data", {raw = raw, extend = extend})
+	return raw
+end
+
+for mask = 0, 3 do
+	local esi = mask % 2 == 1
+	local redux = math.floor(mask / 2) % 2 == 1
+	isotope_world(true, esi, redux, true)
+	local active, active_chains = merges.active(definitions)
+	local expected = {}
+	if esi then expected[#expected + 1] = "ei-plutonium-239" end
+	if redux then expected[#expected + 1] = "fi_plutonium239" end
+	check(#active == #expected and #active_chains == 1
+		and active_chains[1].members[1].name == "plutonium-239",
+		"Cerys remains the Pu-239 owner for ESI/248k availability mask " .. mask)
+	for index, from in ipairs(expected) do
+		check(active[index].kind == "items" and active[index].from == from and active[index].to == "plutonium-239"
+			and active[index].target_mod == "Cerys-Moon-of-Fulgora",
+			"Pu-239 follows the Cerys, ESI and 248k owner order for mask " .. mask)
+	end
+end
+
+definitions.chains = {isotope_chains["ei-uranium-233"], isotope_chains["ei-thorium-232"]}
+for mask = 0, 3 do
+	local esi = mask % 2 == 1
+	local redux = math.floor(mask / 2) % 2 == 1
+	isotope_world(false, esi, redux, true)
+	local active, active_chains = merges.active(definitions)
+	check(#active == (esi and redux and 2 or 0), "U-233 and Th-232 only merge when ESI and 248k are both present")
+	if esi and redux then
+		check(active[1].from == "fi_thorium232" and active[1].to == "ei-thorium-232"
+			and active[2].from == "fi_uranium233" and active[2].to == "ei-uranium-233",
+			"ESI owns U-233 and Th-232 when both sources are installed")
+	elseif esi or redux then
+		local expected = esi and "ei-uranium-233" or "fi_uranium233"
+		check(active_chains[1].members[1].name == expected,
+			"the sole U-233 owner is the chain fallback for availability mask " .. mask)
+		local expected_thorium = esi and "ei-thorium-232" or "fi_thorium232"
+		check(active_chains[2].members[1].name == expected_thorium,
+			"the sole Th-232 owner is the chain fallback for availability mask " .. mask)
+	else
+		check(#active_chains == 0, "absent U-233 and Th-232 owners create no active chain")
+	end
+end
+
+local function apply_isotope_holders(chains, cerys, esi, redux)
+	definitions.chains = chains
+	local raw = isotope_world(cerys, esi, redux, false)
+	merges.data_final_fixes()
+	return raw, raw["mod-data"]["razi-merges"].data
+end
+
+local pu239_holder_world, pu239_holder_data = apply_isotope_holders({isotope_chains["plutonium-239"]}, true, false, false)
+check(pu239_holder_world.item["ei-plutonium-239"].hidden
+	and pu239_holder_world.item["ei-plutonium-239"].stack_size == 100
+	and pu239_holder_world.item.fi_plutonium239.hidden
+	and pu239_holder_world.item.fi_plutonium239.stack_size == 20
+	and #pu239_holder_data.holders == 2,
+	"Cerys alone creates hidden ESI and 248k Pu-239 holders with their recorded stacks")
+
+local u_th_esi_world, u_th_esi_data = apply_isotope_holders({
+	isotope_chains["ei-uranium-233"], isotope_chains["ei-thorium-232"],
+}, false, true, false)
+check(u_th_esi_world.item.fi_uranium233.hidden and u_th_esi_world.item.fi_uranium233.weight == 50000
+	and u_th_esi_world.item.fi_thorium232.hidden and u_th_esi_world.item.fi_thorium232.weight == 50000
+	and #u_th_esi_data.holders == 2,
+	"ESI alone creates hidden 248k holders for U-233 and Th-232")
+
+local u_th_redux_world, u_th_redux_data = apply_isotope_holders({
+	isotope_chains["ei-uranium-233"], isotope_chains["ei-thorium-232"],
+}, false, false, true)
+check(u_th_redux_world.item["ei-uranium-233"].hidden
+	and u_th_redux_world.item["ei-uranium-233"].stack_size == 100
+	and u_th_redux_world.item["ei-thorium-232"].hidden
+	and u_th_redux_world.item["ei-thorium-232"].stack_size == 100
+	and #u_th_redux_data.holders == 2,
+	"248k alone creates hidden ESI holders for U-233 and Th-232")
+
+definitions.chains = {
+	isotope_chains["plutonium-239"], isotope_chains["ei-uranium-233"], isotope_chains["ei-thorium-232"],
+}
+definitions.recipes = {
+	fi_plutonium239 = isotope_actual.recipes.fi_plutonium239,
+	fi_uranium233 = isotope_actual.recipes.fi_uranium233,
+	fi_thorium232 = isotope_actual.recipes.fi_thorium232,
+	fi_purify_iron = isotope_actual.recipes.fi_purify_iron,
+}
+local recycling = function(name, input)
+	return {name = name, type = "recipe", ingredients = {{type = "item", name = input}},
+		results = {{type = "item", name = "stone"}}, categories = {"recycling"}}
+end
+local isotope_recycling_world = isotope_world(true, true, true, true)
+isotope_recycling_world.furnace.recycler = {crafting_categories = {"recycling"}}
+isotope_recycling_world.recipe = {
+	fi_plutonium239 = {name = "fi_plutonium239", ingredients = {{type = "item", name = "spent-fuel"}},
+		results = {{type = "item", name = "fi_plutonium239"}}},
+	fi_uranium233 = {name = "fi_uranium233", ingredients = {{type = "item", name = "spent-thorium"}},
+		results = {{type = "item", name = "fi_uranium233"}}},
+	fi_thorium232 = {name = "fi_thorium232", ingredients = {{type = "item", name = "stone"}},
+		results = {{type = "item", name = "fi_thorium232"}}},
+	fi_purify_iron = {name = "fi_purify_iron", ingredients = {{type = "item", name = "iron-ore"}},
+		results = {{type = "item", name = "fi_thorium232"}}},
+	["plutonium-239-recycling"] = recycling("plutonium-239-recycling", "plutonium-239"),
+	["ei-plutonium-239-recycling"] = recycling("ei-plutonium-239-recycling", "ei-plutonium-239"),
+	["fi_plutonium239-recycling"] = recycling("fi_plutonium239-recycling", "fi_plutonium239"),
+	["ei-uranium-233-recycling"] = recycling("ei-uranium-233-recycling", "ei-uranium-233"),
+	["fi_uranium233-recycling"] = recycling("fi_uranium233-recycling", "fi_uranium233"),
+	["ei-thorium-232-recycling"] = recycling("ei-thorium-232-recycling", "ei-thorium-232"),
+	["fi_thorium232-recycling"] = recycling("fi_thorium232-recycling", "fi_thorium232"),
+}
+rawset(_G, "data", {raw = isotope_recycling_world, extend = extend})
+merges.data_final_fixes()
+for _, pair in ipairs({
+	{"plutonium-239-recycling", "ei-plutonium-239-recycling", "fi_plutonium239-recycling"},
+	{"ei-uranium-233-recycling", "fi_uranium233-recycling"},
+	{"ei-thorium-232-recycling", "fi_thorium232-recycling"},
+}) do
+	check(isotope_recycling_world.recipe[pair[1]].hidden ~= true,
+		pair[1] .. " should remain the visible isotope recycling recipe")
+	for index = 2, #pair do
+		check(isotope_recycling_world.recipe[pair[index]].hidden == true,
+			pair[index] .. " should be hidden as a duplicate isotope recycling recipe")
+	end
+end
+
+definitions.items = isotope_actual.items
+definitions.fluids = isotope_actual.fluids
+definitions.chains = isotope_actual.chains
+definitions.recipes = isotope_actual.recipes
+definitions.triggers = isotope_actual.triggers
+rawset(_G, "mods", {})
+
 print("test_merges_chains: ok")
