@@ -16,7 +16,9 @@ while its modifier is still the last value Razi applied.
   items. Machines using ESI glass or the duplicate steel gear recipe switch to K2 recipes, and ESI glass research
   unlocks K2 glass. When Crushing Industry coal is enabled, existing ESI and 248k crushed coal from active merge pairs
   moves to Crushing Industry coal as the save loads. With that setting disabled and both ESI and 248k installed,
-  existing 248k coal moves to ESI coal and can now be used as fuel. If a UMR recipe for the target is unavailable, the
+  existing 248k coal moves to ESI coal and can now be used as fuel. Coal already in the input slots of machines whose
+  recipe switches to the new coal is lost when the save loads, before Razi can move it.
+  If a UMR recipe for the target is unavailable, the
   machine and its input inventory stay untouched. If an auto-sorted inventory is full, the old coal stays available
   for the hand conversion recipe. Razi does not migrate circuit signals, standalone or unnamed combinator
   settings, machine conditions, train or platform schedules, blueprints, active Planet Express runs, or inventories
