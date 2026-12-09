@@ -765,6 +765,28 @@ check(proxy.insert_plan[1].id.name == "crushed-coal" and proxy.removal_plan[1].i
 check(ghost.insert_plan[1].id.name == "crushed-coal" and ghost._filter.name == "crushed-coal",
 	"ghost insert plan and inventory filter are renamed")
 
+-- A ghost inventory without filters raises in get_inventory_filter, as the engine does; the merge skips it.
+local mixed_ghost = entity("entity-ghost", {})
+mixed_ghost.ghost_prototype = {get_inventory_size = function() return 1 end}
+mixed_ghost.get_max_inventory_index = function() return 2 end
+mixed_ghost._filter = {name = "fi_crushed_coal"}
+mixed_ghost.get_inventory_filter = function(inventory_id)
+	if inventory_id == 1 then
+		error("Given inventory does not have filters.")
+	end
+	return copy(mixed_ghost._filter)
+end
+mixed_ghost.set_inventory_filter = function(inventory_id, _, filter)
+	if inventory_id == 1 then
+		error("Given inventory does not have filters.")
+	end
+	mixed_ghost._filter = copy(filter)
+	return true
+end
+set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {mixed_ghost})
+check(pcall(on_configuration_changed), "a ghost inventory without filters does not stop the migration")
+check(mixed_ghost._filter.name == "crushed-coal", "the filtered inventory of the same ghost is still renamed")
+
 -- A wrong removal position remains untouched; changed targets reset the versioned state.
 local stale_proxy = entity("item-request-proxy", {})
 stale_proxy.removal_plan = {{

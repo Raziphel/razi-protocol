@@ -138,7 +138,9 @@ local function process_ghost_filters(entity, context)
 	local maximum = entity.get_max_inventory_index()
 	for _, inventory_id in ipairs(common.inventories_through(maximum)) do
 		local size = prototype.get_inventory_size(inventory_id)
-		for index = 1, size or 0 do
+		-- get_inventory_filter raises for an inventory without filters, and a ghost has no inventory to ask first.
+		local filtered = (size or 0) > 0 and pcall(entity.get_inventory_filter, inventory_id, 1)
+		for index = 1, filtered and size or 0 do
 			local current = entity.get_inventory_filter(inventory_id, index)
 			for _, pair in ipairs(context.pairs) do
 				local replacement = common.replace_item_filter(current, pair.from, pair.to)
