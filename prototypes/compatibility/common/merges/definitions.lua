@@ -38,7 +38,7 @@ return {
 			stack = "max" },
 		-- Crushing Industry registers crushed-coal only when crushing-industry-coal is enabled
 		-- (crushing-industry_0.6.11/prototypes/crushed-coal.lua:10); razi pins that setting off by default
-		-- (pinned_foreign_settings.lua:171). ESI coal is fuel, while 248k coal is not, so ESI is the fallback target.
+		-- (pinned_foreign_settings.lua:178). ESI coal is fuel, while 248k coal is not, so ESI is the fallback target.
 		-- ESI makes crushed coal from coal and consumes it in its carbon recipes (prototypes/quantum_age/nano-factory.lua:163-185).
 		{ from = "ei-crushed-coal", to = "crushed-coal", target_mod = "crushing-industry", runtime = true },
 		-- 248k makes crushed coal with productivity (prototypes/fi_recipes.lua:578-590).

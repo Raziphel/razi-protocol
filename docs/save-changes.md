@@ -17,15 +17,14 @@ while its modifier is still the last value Razi applied.
   unlocks K2 glass. When Crushing Industry coal is enabled, existing ESI and 248k crushed coal from active merge pairs
   moves to Crushing Industry coal as the save loads. With that setting disabled and both ESI and 248k installed,
   existing 248k coal moves to ESI coal and can now be used as fuel. Coal already in the input slots of machines whose
-  recipe switches to the new coal is lost when the save loads, before Razi can move it.
-  If a UMR recipe for the target is unavailable, the
-  machine and its input inventory stay untouched. If an auto-sorted inventory is full, the old coal stays available
-  for the hand conversion recipe. Razi does not migrate circuit signals, standalone or unnamed combinator
-  settings, machine conditions, train or platform schedules, blueprints, active Planet Express runs, or inventories
-  managed by another mod's scripts. Named logistic groups are updated as a whole, including combinators that use them.
-  Production statistics are not transferred. Turning Crushing Industry coal off removes its coal and stored stock,
-  along with UMR machine assignments for its recipes.
-  Removing ESI removes its coal and stored stock, including 248k coal previously converted into ESI coal.
+  recipe switches to the new coal is lost when the save loads, before Razi can move it. If a UMR recipe for the target
+  is unavailable, the machine and its input inventory stay untouched. If an auto-sorted inventory is full, the old coal
+  stays available for the hand conversion recipe. Razi does not migrate circuit signals, standalone or unnamed
+  combinator settings, machine conditions, train or platform schedules, blueprints, active Planet Express runs, or
+  inventories managed by another mod's scripts. Named logistic groups are updated as a whole, including combinators
+  that use them. Production statistics are not transferred. Turning Crushing Industry coal off removes its coal and
+  stored stock, along with UMR machine assignments for its recipes. Removing ESI removes its coal and stored stock,
+  including 248k coal previously converted into ESI coal.
 - Nauvis resource settings that a player changes while Razi keeps the resource switched off stay as set when Razi restores it.
 - The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
   utility, and military science research. Already researched technologies stay researched.
