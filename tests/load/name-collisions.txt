@@ -10,7 +10,6 @@ item:fi_uranium233 item:ske_uranium_233 item:ei-uranium-233  # Uranium-233 / У�
 item:ei-thorium-232 item:fi_thorium232  # Thorium-232 / Торий-232
 fluid:ei-tritium item:kr-tritium  # Tritium / Тритий
 item:ei-fluorite item:fluorite  # Fluorite / Флюорит
-fluid:ei-uranium-hexafluorite fluid:uranium-hexafluoride  # Uranium hexafluoride / —
 fluid:ei-hydrofluoric-acid fluid:fi_strong_acid  # Hydrofluoric acid / Плавиковая кислота
 fluid:ei-cold-coolant fluid:fu_lead_fluid_cold  # Liquid lead coolant / —
 

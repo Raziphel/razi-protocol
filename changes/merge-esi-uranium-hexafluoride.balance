@@ -1,0 +1,3 @@
+ESI and Crystalline Library now use one uranium hexafluoride fluid.
+ESI uranium separation takes 10 hexafluoride per uranium and returns no fluid.
+On Closed and Strict, uranium fluorination, Crystalline centrifuging, and ESI separation allow at most +10% productivity.

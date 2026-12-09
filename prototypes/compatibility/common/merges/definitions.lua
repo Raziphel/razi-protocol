@@ -78,6 +78,11 @@ return {
 			migration = "merged-esi-chemistry.json", barrels = "drain" },
 		{ from = "ei-nitric-acid", to = "nitric-acid", target_mod = "Paracelsin",
 			migration = "merged-esi-chemistry.json", barrels = "drain" },
+		-- ESI's fluid and separation recipe are in exotic-space-industries-razi/prototypes/fluids.lua:386 and
+		-- prototypes/electricity_age/fission-facility.lua:332-343; Crystalline owns the shared fluid
+		-- (Crystalline-Library/prototypes/items.lua:85).
+		{ from = "ei-uranium-hexafluorite", to = "uranium-hexafluoride", target_mod = "Crystalline-Library",
+			migration = "merged-esi-chemistry.json", barrels = "drain" },
 	},
 	recipes = {
 		["el_ALK"] = {when_mod = "248k-Redux", decision = "keep"},
@@ -142,6 +147,32 @@ return {
 		["ei-energy-crystal-washing"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
 		["ei-sand-faulty-semiconductor"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
 		["ei-uranium-hexafluorite"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		-- ESI returns 99 of 100 hexafluoride; after the fluid merge, separation yields nearly one uranium per unit.
+		-- Use Crystalline's separation form (owner decision 2026-12-08).
+		-- ESI marks its item products always_fresh in exotic-space-industries-razi/scripts/data-final-updates/final-recipe-fixes.lua:159-196.
+		["ei-seperate-uranium"] = {when_mod = "exotic-space-industries-razi", decision = {
+			set = {
+				from = {
+					ingredients = {{type = "fluid", name = "ei-uranium-hexafluorite", amount = 100}},
+					results = {
+						{type = "fluid", name = "ei-uranium-hexafluorite", amount = 99},
+						{type = "item", name = "uranium-235", amount = 1, independent_probability = 0.0072,
+							always_fresh = true},
+						{type = "item", name = "uranium-238", amount = 1, independent_probability = 0.9927,
+							always_fresh = true},
+					},
+				},
+				to = {
+					ingredients = {{type = "fluid", name = "uranium-hexafluoride", amount = 10}},
+					results = {
+						{type = "item", name = "uranium-235", amount = 1, shared_probability = {min = 0, max = 0.007},
+							always_fresh = true},
+						{type = "item", name = "uranium-238", amount = 1, shared_probability = {min = 0.007, max = 1},
+							always_fresh = true},
+					},
+				},
+			},
+		}},
 		["ei-water"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
 		["ei-ceramic"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
 		["ei-ceramic-steam-assembler"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},

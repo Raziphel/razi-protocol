@@ -11,6 +11,7 @@ local fluids = {
 	{old = "ei-nitrogen-gas", new = "nitrogen", mod = "exotic-space-industries-razi"},
 	{old = "ei-ammonia-gas", new = "kr-ammonia", mod = "exotic-space-industries-razi"},
 	{old = "ei-nitric-acid", new = "nitric-acid", mod = "exotic-space-industries-razi"},
+	{old = "ei-uranium-hexafluorite", new = "uranium-hexafluoride", mod = "exotic-space-industries-razi"},
 }
 local items = {
 	{old = "el_ceramic", new = "ceramic", mod = "248k-Redux"},
@@ -156,6 +157,21 @@ return function(runner)
 		runner.test("ESI's ammonia liquefaction recipe is removed", function()
 			runner.assert(prototypes.recipe["ei-liquid-ammonia"] == nil,
 				"ei-liquid-ammonia should not exist after the merge")
+		end)
+
+		runner.test("ESI uranium separation uses shared hexafluoride", function()
+			local recipe = prototypes.recipe["ei-seperate-uranium"]
+			runner.assert(recipe, "ei-seperate-uranium is missing")
+			if not recipe then return end
+			local ingredients = recipe.ingredients or {}
+			runner.assert(#ingredients == 1 and ingredients[1].type == "fluid"
+				and ingredients[1].name == "uranium-hexafluoride" and ingredients[1].amount == 10,
+				"ei-seperate-uranium does not take 10 uranium-hexafluoride")
+			runner.assert(recipe.maximum_productivity == 0.1,
+				"ei-seperate-uranium has maximum_productivity " .. tostring(recipe.maximum_productivity))
+			local products = recipe.products or {}
+			runner.assert(#products == 2 and products[1].always_fresh == true and products[2].always_fresh == true,
+				"ei-seperate-uranium isotope products should keep always_fresh")
 		end)
 
 		runner.test("ESI fills are disabled and its existing barrels still empty into shared fluids", function()

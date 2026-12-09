@@ -40,6 +40,7 @@ end
 -- Crushing Industry depends on PlanetAthos, and Krastorio2-spaced-out depends on Krastorio2.
 local indirect_dependencies = {
 	["crushing-industry"] = "PlanetAthos",
+	["Crystalline-Library"] = "Muria",
 	Krastorio2 = "Krastorio2-spaced-out",
 }
 
@@ -155,6 +156,7 @@ local expected_chemistry_pairs = {
 	{"ei-nitrogen-gas", "nitrogen", "Paracelsin"},
 	{"ei-ammonia-gas", "kr-ammonia", "Krastorio2"},
 	{"ei-nitric-acid", "nitric-acid", "Paracelsin"},
+	{"ei-uranium-hexafluorite", "uranium-hexafluoride", "Crystalline-Library"},
 }
 for _, expected in ipairs(expected_chemistry_pairs) do
 	local found_to, found_target_mod, found_barrels, found_migration
@@ -170,10 +172,35 @@ for _, expected in ipairs(expected_chemistry_pairs) do
 	check(found_barrels == "drain" and found_migration == "merged-esi-chemistry.json",
 		expected[1] .. " should drain barrels into the chemistry migration")
 end
+
 for _, name in ipairs({"fi_crushed_stone", "ei-landfill-sand", "ei-cast-glass", "ei-crushed-coal"}) do
 	local current = decision(name)
 	check(type(current) == "table" and current.set, name .. " should have a set decision")
 end
+
+local uranium_decision = definitions.recipes["ei-seperate-uranium"]
+check(uranium_decision and uranium_decision.when_mod == "exotic-space-industries-razi"
+	and uranium_decision.decision and uranium_decision.decision.set,
+	"ESI uranium separation should have a guarded set decision")
+local uranium_set = uranium_decision.decision.set
+check(uranium_set.from.ingredients[1].name == "ei-uranium-hexafluorite"
+	and uranium_set.from.ingredients[1].amount == 100
+	and uranium_set.from.results[1].name == "ei-uranium-hexafluorite"
+	and uranium_set.from.results[1].amount == 99
+	and uranium_set.from.results[1].ignored_by_productivity == nil
+	and uranium_set.from.results[2].independent_probability == 0.0072
+	and uranium_set.from.results[2].always_fresh == true
+	and uranium_set.from.results[3].independent_probability == 0.9927,
+	"ESI uranium separation should match its upstream form before catalyst fields are added")
+check(uranium_set.to.ingredients[1].name == "uranium-hexafluoride"
+	and uranium_set.to.ingredients[1].amount == 10
+	and uranium_set.to.results[1].shared_probability.min == 0
+	and uranium_set.to.results[1].shared_probability.max == 0.007
+	and uranium_set.to.results[1].always_fresh == true
+	and uranium_set.to.results[2].shared_probability.min == 0.007
+	and uranium_set.to.results[2].shared_probability.max == 1
+	and uranium_set.to.results[2].always_fresh == true,
+	"ESI uranium separation should use Crystalline's ten-unit isotope recipe")
 
 local coal_pairs = {}
 for _, pair in ipairs(definitions.items) do
@@ -294,11 +321,107 @@ local expected_chemistry = [=[{
     ["ei-oxygen-gas", "kr-oxygen"],
     ["ei-nitrogen-gas", "nitrogen"],
     ["ei-ammonia-gas", "kr-ammonia"],
-    ["ei-nitric-acid", "nitric-acid"]
+    ["ei-nitric-acid", "nitric-acid"],
+    ["ei-uranium-hexafluorite", "uranium-hexafluoride"]
   ]
 }
 ]=]
 check(read("migrations/merged-esi-chemistry.json") == expected_chemistry,
 	"merged-esi-chemistry.json should rename only the five fluids")
+
+local merges = require("prototypes.compatibility.common.merges.init")
+local logs = {}
+rawset(_G, "log", function(line)
+	logs[#logs + 1] = line
+end)
+
+local function separation_recipe(input_amount, without_fresh)
+	local uranium_235 = {type = "item", name = "uranium-235", amount = 1, independent_probability = 0.0072,
+		always_fresh = not without_fresh and true or nil}
+	local uranium_238 = {type = "item", name = "uranium-238", amount = 1, independent_probability = 0.9927,
+		always_fresh = not without_fresh and true or nil}
+	return {
+		type = "recipe",
+		name = "ei-seperate-uranium",
+		allow_productivity = true,
+		energy_required = 8,
+		ingredients = {{type = "fluid", name = "ei-uranium-hexafluorite", amount = input_amount or 100}},
+		results = {
+			{type = "fluid", name = "ei-uranium-hexafluorite", amount = 99},
+			uranium_235,
+			uranium_238,
+		},
+	}
+end
+
+local function apply_uranium_merge(input_amount, without_fresh)
+	logs = {}
+	rawset(_G, "mods", { ["exotic-space-industries-razi"] = "1.1.3" })
+	local raw = {
+		fluid = {
+			["ei-uranium-hexafluorite"] = {name = "ei-uranium-hexafluorite"},
+			["uranium-hexafluoride"] = {name = "uranium-hexafluoride"},
+		},
+		item = {},
+		recipe = { ["ei-seperate-uranium"] = separation_recipe(input_amount, without_fresh) },
+		technology = {},
+	}
+	rawset(_G, "data", {raw = raw, extend = function(_, prototypes)
+		for _, prototype in ipairs(prototypes) do
+			raw[prototype.type] = raw[prototype.type] or {}
+			raw[prototype.type][prototype.name] = prototype
+		end
+	end})
+	merges.data_final_fixes()
+	return raw.recipe["ei-seperate-uranium"]
+end
+
+local converted_separation = apply_uranium_merge()
+check(converted_separation.ingredients[1].name == "uranium-hexafluoride"
+	and converted_separation.ingredients[1].amount == 10
+	and #converted_separation.results == 2
+	and converted_separation.results[1].shared_probability.max == 0.007
+	and converted_separation.results[1].always_fresh == true
+	and converted_separation.results[2].shared_probability.min == 0.007
+	and converted_separation.results[2].always_fresh == true
+	and converted_separation.energy_required == 8,
+	"a matching ESI uranium separation recipe should be set to Crystalline's recipe")
+local applied_set = false
+for _, line in ipairs(logs) do
+	if line:find("set recipe ei-seperate-uranium", 1, true) then applied_set = true end
+	check(not line:find("set.to references active from", 1, true),
+		"Crystalline's target recipe should not reference the active ESI fluid source")
+end
+check(applied_set, "the matching ESI uranium separation set should be logged")
+
+converted_separation = apply_uranium_merge(101)
+check(converted_separation.ingredients[1].name == "uranium-hexafluoride"
+	and converted_separation.ingredients[1].amount == 101
+	and converted_separation.results[1].name == "uranium-hexafluoride"
+	and converted_separation.results[1].amount == 99,
+	"a differently shaped ESI uranium separation recipe should only follow the fluid rename")
+local skipped_set = false
+for _, line in ipairs(logs) do
+	if line:find("set.from does not match", 1, true) then skipped_set = true end
+	check(not line:find("set recipe ei-seperate-uranium", 1, true),
+		"a mismatched ESI uranium separation set should not be applied")
+end
+check(skipped_set, "a mismatched ESI uranium separation set should be reported")
+
+converted_separation = apply_uranium_merge(nil, true)
+check(converted_separation.ingredients[1].name == "uranium-hexafluoride"
+	and converted_separation.ingredients[1].amount == 100
+	and converted_separation.results[1].name == "uranium-hexafluoride"
+	and converted_separation.results[1].amount == 99
+	and converted_separation.results[2].always_fresh == nil
+	and converted_separation.results[3].always_fresh == nil,
+	"an ESI uranium separation recipe without always_fresh should only follow the fluid rename")
+skipped_set = false
+for _, line in ipairs(logs) do
+	if line:find("set.from does not match", 1, true) then skipped_set = true end
+	check(not line:find("set recipe ei-seperate-uranium", 1, true),
+		"an ESI recipe without always_fresh should not get the Crystalline target form")
+end
+check(skipped_set, "missing always_fresh metadata should be reported as a set.from mismatch")
 
 print("test_merges_definitions: ok")

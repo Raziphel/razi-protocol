@@ -11,7 +11,11 @@ on every load. Older saves with a modifier of 1 take the selected value, because
 adjusted for it, and another saved value stays as the player's choice. Later difficulty changes update a save only
 while its modifier is still the last value Razi applied.
 
-- Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, and nitric acid are renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed. ESI barrel filling is disabled; existing filled barrels can still be emptied into the shared fluids.
+- Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, nitric acid, and uranium hexafluoride
+  are renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed.
+  ESI barrel filling is disabled. Existing filled barrels can still be emptied into the shared fluids. ESI uranium
+  separation takes 10 uranium hexafluoride per uranium, without a fluid return, and has a 10% productivity cap. The loss of 90% of ESI uranium
+  hexafluoride in existing pipes and barrels is accepted.
 - In existing saves, ESI sand, glass and ceramic, and Heavy Gun Turret's steel gear become the matching K2 and Vesta
   items. Machines using ESI glass or the duplicate steel gear recipe switch to K2 recipes, and ESI glass research
   unlocks K2 glass. When Crushing Industry coal is enabled, existing ESI and 248k crushed coal from active merge pairs

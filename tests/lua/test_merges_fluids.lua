@@ -21,6 +21,14 @@ local fluid_merges = {
 	{ from = "fu_oxygen", to = "kr-oxygen" },
 	{ from = "hydrogen-chloride", to = "kr-hydrogen-chloride" },
 }
+local definitions = require("prototypes.compatibility.common.merges.definitions")
+local uranium_hexafluoride_pair
+for _, pair in ipairs(definitions.fluids) do
+	if pair.from == "ei-uranium-hexafluorite" then
+		uranium_hexafluoride_pair = pair
+	end
+end
+check(uranium_hexafluoride_pair, "ESI uranium hexafluoride should have a fluid merge pair")
 
 local function fluid(name, amount)
 	return {type = "fluid", name = name, amount = amount or 10}
@@ -323,5 +331,29 @@ check(raw.technology.barrels.effects[3] == nil and raw.technology.barrels.effect
 	"recovery, recycling and service links are removed")
 check(raw["assembling-machine"].old_recycler.fixed_recipe == nil
 	and raw["assembling-machine"].old_titanium_recycler.fixed_recipe == nil, "recovery fixed recipes are cleared")
+
+-- The ESI uranium separation recipe follows the shared hexafluoride in every fluid reference.
+logs = {}
+local uranium_raw = {
+	fluid = {
+		["ei-uranium-hexafluorite"] = {name = "ei-uranium-hexafluorite"},
+		["uranium-hexafluoride"] = {name = "uranium-hexafluoride"},
+	},
+	item = {},
+	recipe = {
+		["ei-seperate-uranium"] = recipe("ei-seperate-uranium", {fluid("ei-uranium-hexafluorite", 100)}, {
+			fluid("ei-uranium-hexafluorite", 99), item("uranium-235"), item("uranium-238"),
+		}),
+	},
+	technology = {},
+}
+rawset(_G, "mods", {})
+rawset(_G, "data", {raw = uranium_raw})
+compat.data_final_fixes({uranium_hexafluoride_pair})
+check(uranium_raw.fluid["ei-uranium-hexafluorite"].hidden,
+	"the ESI uranium hexafluoride is hidden after the merge")
+check(uranium_raw.recipe["ei-seperate-uranium"].ingredients[1].name == "uranium-hexafluoride"
+	and uranium_raw.recipe["ei-seperate-uranium"].results[1].name == "uranium-hexafluoride",
+	"the ESI uranium separation recipe follows the shared fluid")
 
 print("shared fluids: ok")
