@@ -17,6 +17,9 @@ local items = {
 	{old = "el_ceramic", new = "ceramic", mod = "248k-Redux"},
 	{old = "fi_crushed_stone", new = "stone-crushed", mod = "248k-Redux"},
 	{old = "ske_graphite", new = "graphite", mod = "skewer_shattered_planet"},
+	{old = "graphit", new = "graphite", mod = "Nexus"},
+	{old = "platin-ore", new = "platinum-ore", mod = "Nexus"},
+	{old = "platin-plate", new = "platinum-plate", mod = "Nexus"},
 	{old = "steel-gear-wheel", new = "kr-steel-gear-wheel", mod = "heavy_gun_turret"},
 	{old = "ei-sand", new = "kr-sand", mod = "exotic-space-industries-razi"},
 	{old = "ei-glass", new = "kr-glass", mod = "exotic-space-industries-razi"},
@@ -152,6 +155,41 @@ return function(runner)
 		local retired = prototypes.recipe["steel-gear-wheel"]
 		runner.assert(not retired or retired.hidden, "the duplicate steel gear recipe is visible")
 	end)
+
+	if script.active_mods.Nexus then
+		runner.test("Nexus graphite and platinum recipes use the merged items", function()
+			local graphit = prototypes.recipe.graphit
+			runner.assert(graphit and not graphit.hidden, "the Nexus graphit recipe is missing or hidden")
+			local graphite_products = graphit and graphit.products or {}
+			runner.assert(#graphite_products == 1 and graphite_products[1].type == "item"
+				and graphite_products[1].name == "graphite" and graphite_products[1].amount == 1,
+				"the Nexus graphit recipe does not make one PlanetAthos graphite")
+
+			local molten = prototypes.recipe["molten-platin"]
+			runner.assert(molten and not molten.hidden, "the Nexus molten-platin recipe is missing or hidden")
+			local molten_ingredients = molten and molten.ingredients or {}
+			local molten_products = molten and molten.products or {}
+			runner.assert(#molten_ingredients == 2 and molten_ingredients[1].type == "item"
+				and molten_ingredients[1].name == "platinum-ore" and molten_ingredients[1].amount == 20
+				and molten_ingredients[2].type == "item" and molten_ingredients[2].name == "calcite"
+				and molten_ingredients[2].amount == 1,
+				"molten-platin does not take 20 Corrundum platinum ore and one calcite")
+			runner.assert(#molten_products == 1 and molten_products[1].type == "fluid"
+				and molten_products[1].name == "molten-platin" and molten_products[1].amount == 50,
+				"molten-platin does not make 50 molten platinum")
+
+			local plate = prototypes.recipe["platin-plate"]
+			runner.assert(plate and not plate.hidden, "the Nexus platin-plate recipe is missing or hidden")
+			local plate_ingredients = plate and plate.ingredients or {}
+			local plate_products = plate and plate.products or {}
+			runner.assert(#plate_ingredients == 1 and plate_ingredients[1].type == "fluid"
+				and plate_ingredients[1].name == "molten-platin" and plate_ingredients[1].amount == 10,
+				"platin-plate does not take 10 molten platinum")
+			runner.assert(#plate_products == 1 and plate_products[1].type == "item"
+				and plate_products[1].name == "platinum-plate" and plate_products[1].amount == 1,
+				"platin-plate does not make one Corrundum platinum plate")
+		end)
+	end
 
 	if script.active_mods["exotic-space-industries-razi"] then
 		runner.test("ESI's ammonia liquefaction recipe is removed", function()

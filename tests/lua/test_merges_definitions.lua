@@ -105,6 +105,9 @@ end
 local expected_keep = {
 	"el_ALK", "el_ceramic", "el_ceramic_1", "fi_ceramic", "fi_rich_powder",
 	"ske_graphite", "ske_high_density_structure", "ske_prometheum_plate",
+	"graphit", "diamond", "advanced-filter", "photon-processor", "element-882-separate", "raw-matter-6",
+	"high-energy-crystal", "platin-plate", "photonen-energy-fluid-mk1", "photonen-energy-fluid-mk2", "omega-alloy",
+	"platin-mesh", "promethium-882-science-pack",
 	"acidthrower-ammo", "acidworking-science-pack-activation", "aqua-regia", "artificial-lichen-colony",
 	"artificial-muriatic-soil", "casting-lead", "casting-lead-pellets", "casting-pickled-copper",
 	"casting-pickled-copper-cable", "casting-pickled-iron", "casting-pickled-iron-gear-wheel",
@@ -143,6 +146,19 @@ end
 
 for _, name in ipairs(expected_keep) do
 	check(decision(name) == "keep", name .. " should have a keep decision")
+end
+for _, name in ipairs({
+	"graphit", "diamond", "advanced-filter", "photon-processor", "element-882-separate", "raw-matter-6",
+	"high-energy-crystal", "platin-plate", "photonen-energy-fluid-mk1", "photonen-energy-fluid-mk2", "omega-alloy",
+	"platin-mesh", "promethium-882-science-pack",
+}) do
+	if type(definitions.recipes[name]) == "table" then
+		local record = definitions.recipes[name]
+		check(record.when_mod == "Nexus" and record.decision == "keep",
+			name .. " should stay available only with Nexus")
+	else
+		check(false, name .. " should stay available only with Nexus")
+	end
 end
 for _, name in ipairs(expected_esi_chemistry_keep) do
 	check(decision(name) == "keep", name .. " should have a keep decision")
@@ -248,6 +264,8 @@ for _, name in ipairs({"empty-fu_hydrogen-barrel", "fu_hydrogen-barrel", "fu_hyd
 end
 check(definitions.triggers.ske_gas_giant_platform == "confirm", "ceramic's target trigger should be confirmed")
 check(definitions.triggers["graphite-usage"] == "confirm", "graphite's target trigger should be confirmed")
+check(definitions.triggers["catalytic-chemical-plant"] == "confirm",
+	"Nexus platinum plates should confirm the catalytic chemical plant trigger")
 check(definitions.triggers.promethium_plate == "rename", "graphite's source trigger should be renamed")
 check(definitions.items[1].stack == "max", "el_ceramic should take the larger stack")
 local ei_ceramic
@@ -268,6 +286,42 @@ check(definitions.triggers["condensing-agricultural-tower"] == "confirm"
 local zirconia = definitions.triggers["zirconia-processing"]
 check(zirconia and zirconia.when_mod == "bzzirconium" and zirconia.decision == "confirm",
 	"zirconia-processing should be confirmed only with BZ Zirconium")
+
+local expected_nexus_pairs = {
+	{ "graphit", "graphite", "PlanetAthos" },
+	{ "platin-ore", "platinum-ore", "corrundum" },
+	{ "platin-plate", "platinum-plate", "corrundum" },
+}
+for _, expected in ipairs(expected_nexus_pairs) do
+	local found
+	for _, pair in ipairs(definitions.items) do
+		if pair.from == expected[1] then found = pair end
+	end
+	check(found and found.to == expected[2] and found.target_mod == expected[3]
+		and found.migration == "merged-nexus.json",
+		expected[1] .. " should merge into " .. expected[2] .. " with the Nexus migration")
+end
+
+local molten_platin = definitions.recipes["molten-platin"]
+check(molten_platin and molten_platin.when_mod == "Nexus" and molten_platin.decision
+	and molten_platin.decision.set, "molten-platin should have a guarded set decision")
+local molten_set = molten_platin.decision.set
+check(#molten_set.from.ingredients == 2
+	and molten_set.from.ingredients[1].type == "item" and molten_set.from.ingredients[1].name == "platin-ore"
+	and molten_set.from.ingredients[1].amount == 5
+	and molten_set.from.ingredients[2].type == "item" and molten_set.from.ingredients[2].name == "calcite"
+	and molten_set.from.ingredients[2].amount == 1
+	and #molten_set.from.results == 1 and molten_set.from.results[1].type == "fluid"
+	and molten_set.from.results[1].name == "molten-platin" and molten_set.from.results[1].amount == 50,
+	"molten-platin should match the Nexus source recipe before the merge")
+check(#molten_set.to.ingredients == 2
+	and molten_set.to.ingredients[1].type == "item" and molten_set.to.ingredients[1].name == "platinum-ore"
+	and molten_set.to.ingredients[1].amount == 20
+	and molten_set.to.ingredients[2].type == "item" and molten_set.to.ingredients[2].name == "calcite"
+	and molten_set.to.ingredients[2].amount == 1
+	and #molten_set.to.results == 1 and molten_set.to.results[1].type == "fluid"
+	and molten_set.to.results[1].name == "molten-platin" and molten_set.to.results[1].amount == 50,
+	"molten-platin should take 20 platinum ore per 50 molten platinum")
 
 -- Exited migrations remain byte-for-byte frozen (including the titanium barrel pairs).
 local expected_merged = [=[{
@@ -314,6 +368,16 @@ local expected_esi = [=[{
 }
 ]=]
 check(read("migrations/merged-esi-materials.json") == expected_esi, "merged-esi-materials.json changed")
+
+local expected_nexus = [=[{
+  "item": [
+    ["graphit", "graphite"],
+    ["platin-ore", "platinum-ore"],
+    ["platin-plate", "platinum-plate"]
+  ]
+}
+]=]
+check(read("migrations/merged-nexus.json") == expected_nexus, "merged-nexus.json changed")
 
 local expected_chemistry = [=[{
   "fluid": [

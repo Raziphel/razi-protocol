@@ -11,6 +11,8 @@ on every load. Older saves with a modifier of 1 take the selected value, because
 adjusted for it, and another saved value stays as the player's choice. Later difficulty changes update a save only
 while its modifier is still the last value Razi applied.
 
+- In existing saves, Nexus's graphit, platin-ore and platin-plate become PlanetAthos graphite and Corrundum platinum
+  ore and plate. Nexus's molten-platin recipe takes 20 platinum ore per 50 molten platinum.
 - Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, nitric acid, and uranium hexafluoride
   are renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed.
   ESI barrel filling is disabled. Existing filled barrels can still be emptied into the shared fluids. ESI uranium

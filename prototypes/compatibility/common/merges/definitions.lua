@@ -18,6 +18,12 @@ return {
 		-- the promethium plate and the high density structure. PlanetAthos graphite (prototypes/graphite.lua:5): four
 		-- carbon to one, also made by bzcarbon from flake graphite.
 		{ from = "ske_graphite", to = "graphite", target_mod = "PlanetAthos", migration = "merged-materials.json" },
+		-- Nexus graphit (Nexus/prototypes/item.lua:542) is the same graphite as PlanetAthos (PlanetAthos/prototypes/graphite.lua:5).
+		{ from = "graphit", to = "graphite", target_mod = "PlanetAthos", migration = "merged-nexus.json" },
+		-- Nexus platinum items (Nexus/prototypes/item.lua:1052,251) match Corrundum's ore and plate
+		-- (corrundum/prototypes/item.lua:36,93).
+		{ from = "platin-ore", to = "platinum-ore", target_mod = "corrundum", migration = "merged-nexus.json" },
+		{ from = "platin-plate", to = "platinum-plate", target_mod = "corrundum", migration = "merged-nexus.json" },
 		-- Heavy Gun Turret's gear is its own item and recipe (prototypes/steel-gear-wheel.lua:6,36); its turret and Diesel
 		-- Engine consume it (prototypes/heavy-gun-turret.lua:187, diesel_engine/prototypes/recipe.lua:13-25). K2 owns the
 		-- target (Krastorio2/prototypes/items/items.lua:273).
@@ -98,6 +104,39 @@ return {
 				to = {
 					ingredients = {{type = "item", name = "stone", amount = 2}},
 					results = {{type = "item", name = "stone-crushed", amount = 3}},
+				},
+			},
+		}},
+		-- Nexus recipes stay available; the item merge repoints their graphite and platinum products and inputs.
+		["graphit"] = {when_mod = "Nexus", decision = "keep"},
+		["diamond"] = {when_mod = "Nexus", decision = "keep"},
+		["advanced-filter"] = {when_mod = "Nexus", decision = "keep"},
+		["photon-processor"] = {when_mod = "Nexus", decision = "keep"},
+		["element-882-separate"] = {when_mod = "Nexus", decision = "keep"},
+		["raw-matter-6"] = {when_mod = "Nexus", decision = "keep"},
+		["high-energy-crystal"] = {when_mod = "Nexus", decision = "keep"},
+		["platin-plate"] = {when_mod = "Nexus", decision = "keep"},
+		["photonen-energy-fluid-mk1"] = {when_mod = "Nexus", decision = "keep"},
+		["photonen-energy-fluid-mk2"] = {when_mod = "Nexus", decision = "keep"},
+		["omega-alloy"] = {when_mod = "Nexus", decision = "keep"},
+		["platin-mesh"] = {when_mod = "Nexus", decision = "keep"},
+		["promethium-882-science-pack"] = {when_mod = "Nexus", decision = "keep"},
+		-- Twenty ore make five plates, matching Corrundum's four-to-one ore-to-plate exchange.
+		["molten-platin"] = {when_mod = "Nexus", decision = {
+			set = {
+				from = {
+					ingredients = {
+						{type = "item", name = "platin-ore", amount = 5},
+						{type = "item", name = "calcite", amount = 1},
+					},
+					results = {{type = "fluid", name = "molten-platin", amount = 50}},
+				},
+				to = {
+					ingredients = {
+						{type = "item", name = "platinum-ore", amount = 20},
+						{type = "item", name = "calcite", amount = 1},
+					},
+					results = {{type = "fluid", name = "molten-platin", amount = 50}},
 				},
 			},
 		}},
@@ -285,6 +324,7 @@ return {
 		["s1_ammonia_chilled_plate"] = "confirm",
 		["ske_gas_giant_platform"] = "confirm",
 		["graphite-usage"] = "confirm",
+		["catalytic-chemical-plant"] = "confirm",
 		["promethium_plate"] = "rename",
 		["s1_sandceramicmesh"] = "confirm",
 		["zirconia-processing"] = {when_mod = "bzzirconium", decision = "confirm"},

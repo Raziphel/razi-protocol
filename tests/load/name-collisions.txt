@@ -13,11 +13,6 @@ item:ei-fluorite item:fluorite  # Fluorite / Флюорит
 fluid:ei-hydrofluoric-acid fluid:fi_strong_acid  # Hydrofluoric acid / Плавиковая кислота
 fluid:ei-cold-coolant fluid:fu_lead_fluid_cold  # Liquid lead coolant / —
 
-# Nexus next to Krastorio 2, corrundum and PlanetAthos: different things under one name; the new Nexus names are for its author.
-item:graphit item:graphite  # Graphite / Графит
-item:platin-ore item:platinum-ore  # Platinum ore / Платиновая руда
-item:platin-plate item:platinum-plate  # Platinum plate / Платиновая плита
-
 # Two prototypes of one mod under one name, as the mod has them.
 item:bioluminescent-z_yira_4a_cw_eb1 item:bioluminescent-z_yira_4a_cw_energy  # Bioluminescent Open Cargo Transport / Биолюминесцентный Open Cargo Transport
 item:z_yira_4a_cw_eb1 item:z_yira_4a_cw_energy  # Open Cargo Transport
