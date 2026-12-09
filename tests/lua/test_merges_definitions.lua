@@ -103,7 +103,7 @@ local expected_keep = {
 	"ei-induction-matrix-basic-solenoid", "ei-insulated-pipe", "ei-module-part", "ei-plutonium-239-fuel",
 	"ei-pre-circuit-board", "ei-thorium-232-fuel", "ei-uranium-233-fuel", "ei-uranium-235-fuel",
 	"ei-uranium-test-fuel", "ei-bio-matter", "ei-carbon", "ei-cast-neodym-ingot", "ei-condensed-cryodust",
-	"fi_refinery_coal", "fi_refinery_kerosene_coal", "fu_carbon_fiber",
+	"fi_flourite", "fi_strong_acid", "fi_refinery_coal", "fi_refinery_kerosene_coal", "fu_carbon_fiber",
 }
 
 local expected_esi_chemistry_keep = {
@@ -238,6 +238,29 @@ check(fi_coal_cc_set and fi_coal_cc_set.set
 	and fi_coal_cc_set.set.to.results[1].name == "crushed-coal"
 	and fi_coal_cc_set.set.to.results[1].amount == 3,
 	"248k crushed coal should use the reviewed 2-to-3 set only for Crushing Industry coal")
+
+local fluorite_chain
+for _, chain in ipairs(definitions.chains) do
+	if chain.kind == "items" and chain.members[1].name == "ei-fluorite" then
+		fluorite_chain = chain
+	end
+end
+check(fluorite_chain and #fluorite_chain.members == 2
+	and fluorite_chain.members[1].name == "ei-fluorite"
+	and fluorite_chain.members[1].mod == "exotic-space-industries-razi"
+	and fluorite_chain.members[2].name == "fi_flourite"
+	and fluorite_chain.members[2].mod == "248k-Redux",
+	"fluorite sediment should use the ordered ESI, 248k owner chain")
+local ei_fluorite_holder = fluorite_chain.members[1].holder
+local fi_fluorite_holder = fluorite_chain.members[2].holder
+check(ei_fluorite_holder.stack_size == 100 and ei_fluorite_holder.weight == nil,
+	"ESI fluorite holder data should preserve its stack size without adding weight")
+check(fi_fluorite_holder.stack_size == 50 and fi_fluorite_holder.weight == 2000,
+	"248k fluorite holder data should preserve its stack size and weight")
+for _, pair in ipairs(definitions.items) do
+	check(pair.from ~= "ei-fluorite" and pair.from ~= "fi_flourite",
+		"fluorite sediment should be defined as one chain instead of runtime pairs")
+end
 local steel_gear = decision("steel-gear-wheel")
 check(type(steel_gear) == "table" and steel_gear.replace == "kr-steel-gear-wheel",
 	"steel-gear-wheel should be replaced by K2's recipe")

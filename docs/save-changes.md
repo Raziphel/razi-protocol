@@ -30,6 +30,7 @@ while its modifier is still the last value Razi applied.
   standalone or unnamed combinator settings, machine conditions, train or platform schedules, blueprints, active Planet
   Express runs, or inventories managed by another mod's scripts. Named logistic groups are updated as a whole,
   including combinators that use them. Production statistics are not transferred.
+- On update, 248k fluorite sediment moves to ESI, returns to 248k if ESI is removed, and is lost if both mods are removed.
 - Nauvis resource settings that a player changes while Razi keeps the resource switched off stay as set when Razi restores it.
 - The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
   utility, and military science research. Already researched technologies stay researched.

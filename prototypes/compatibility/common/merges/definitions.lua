@@ -57,6 +57,17 @@ return {
 			}},
 			{name = "fi_crushed_coal", mod = "248k-Redux", holder = {stack_size = 100, weight = 2000}},
 		} },
+		-- ESI's 100-stack item (exotic-space-industries-razi/prototypes/electricity_age/electricity_prototypes.lua:89-95)
+		-- serves its filter, acid, computer and quantum recipes (electricity_age/purifier.lua:559-571,
+		-- electricity_age/waver-factory.lua:210-225, computer_age/computer_prototypes.lua:789-797,
+		-- quantum_age/quantum_prototypes.lua:1438-1449). 248k's 50-stack, 2 kg item is
+		-- 248k-Redux/prototypes/fission/fi_materials.lua:63-73; its sediment and strong-acid recipes are
+		-- 248k-Redux/prototypes/fi_recipes.lua:935-968. ESI has more consumers and the larger stack, so it is first.
+		-- Both hydrofluoric-acid recipes stay; 248k's strong acid also returns el_acidic_water.
+		{ kind = "items", members = {
+			{name = "ei-fluorite", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
+			{name = "fi_flourite", mod = "248k-Redux", holder = {stack_size = 50, weight = 2000}},
+		} },
 	},
 	fluids = {
 		-- 248k's own hydrogen and oxygen (prototypes/248k_elements.lua:12, :27) are the same gases as K2's, but do not
@@ -100,6 +111,9 @@ return {
 		["el_ceramic"] = {when_mod = "248k-Redux", decision = "keep"},
 		["el_ceramic_1"] = {when_mod = "248k-Redux", decision = "keep"},
 		["fi_ceramic"] = {when_mod = "248k-Redux", decision = "keep"},
+		-- Keep 248k's native fluorite and strong-acid recipes; its acid also returns el_acidic_water.
+		["fi_flourite"] = {when_mod = "248k-Redux", decision = "keep"},
+		["fi_strong_acid"] = {when_mod = "248k-Redux", decision = "keep"},
 		["fi_crushed_stone"] = {when_mod = "248k-Redux", decision = {
 			set = {
 				from = {

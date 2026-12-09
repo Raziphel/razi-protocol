@@ -211,6 +211,10 @@ dump_data.raw.item["heavy-gun-turret"] = {}
 	dump_data.raw.recipe.fi_ceramic = recipe("fi_ceramic", {fluid("steam", 45), item("fi_crushed_stone", 3)}, {item("el_ceramic", 2)})
 dump_data.raw.recipe.fi_crushed_stone = recipe("fi_crushed_stone", {item("stone")}, {item("fi_crushed_stone", 2)})
 dump_data.raw.recipe.fi_crushed_coal = recipe("fi_crushed_coal", {item("coal")}, {item("fi_crushed_coal", 2)})
+dump_data.raw.recipe.fi_flourite = recipe("fi_flourite", {fluid("el_dirty_water", 50)},
+	{fluid("water", 50), item("fi_flourite")})
+dump_data.raw.recipe.fi_strong_acid = recipe("fi_strong_acid", {fluid("water", 100), fluid("sulfuric-acid", 50),
+	item("fi_flourite")}, {fluid("el_acidic_water", 50), fluid("fi_strong_acid", 100)})
 dump_data.raw.recipe.fi_refinery_coal = recipe("fi_refinery_coal", {item("fi_crushed_coal")}, {item("fi_rich_powder")})
 dump_data.raw.recipe.fi_refinery_kerosene_coal = recipe("fi_refinery_kerosene_coal", {item("fi_crushed_coal")}, {item("fi_rich_powder")})
 dump_data.raw.recipe.fu_carbon_fiber = recipe("fu_carbon_fiber", {item("fi_crushed_coal")}, {item("other-product")})

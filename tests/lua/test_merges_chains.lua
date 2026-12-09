@@ -85,6 +85,7 @@ local original = {
 }
 definitions.items = {}
 definitions.fluids = {}
+---@diagnostic disable-next-line: assign-type-mismatch
 definitions.chains = source.chains
 definitions.recipes = {}
 definitions.triggers = {}
@@ -120,6 +121,7 @@ local holder_chain = {{kind = "items", members = {
 }}}
 definitions.items = {}
 definitions.fluids = {}
+---@diagnostic disable-next-line: assign-type-mismatch
 definitions.chains = holder_chain
 definitions.recipes = {}
 definitions.triggers = {}
@@ -174,5 +176,91 @@ definitions.fluids = original.fluids
 definitions.chains = original.chains
 definitions.recipes = original.recipes
 definitions.triggers = original.triggers
+
+local fluorite_chain
+for _, chain in ipairs(definitions.chains) do
+	if chain.kind == "items" and chain.members[1].name == "ei-fluorite" then
+		fluorite_chain = chain
+	end
+end
+check(fluorite_chain and #fluorite_chain.members == 2,
+	"the ESI and 248k fluorite chain is defined")
+local fluorite_source = {items = {}, fluids = {}, chains = {fluorite_chain}, recipes = {}, triggers = {}}
+
+local function fluorite_world(esi, redux)
+	local raw = {item = {}, fluid = {}, recipe = {}, technology = {}, furnace = {}}
+	if esi then
+		raw.item["ei-fluorite"] = {name = "ei-fluorite", icon = "ei-fluorite.png", icon_size = 64}
+	end
+	if redux then
+		raw.item.fi_flourite = {name = "fi_flourite", icon = "fi-flourite.png", icon_size = 64}
+	end
+	rawset(_G, "data", {raw = raw, extend = extend})
+	return raw
+end
+
+for mask = 0, 3 do
+	local esi = mask % 2 == 1
+	local redux = math.floor(mask / 2) % 2 == 1
+	fluorite_world(esi, redux)
+	local active = merges.active(fluorite_source)
+	if esi and redux then
+		check(#active == 1 and active[1].from == "fi_flourite" and active[1].to == "ei-fluorite"
+			and active[1].target_mod == "exotic-space-industries-razi",
+			"ESI wins when both fluorite items are present")
+	else
+		check(#active == 0, "a lone fluorite owner does not create a runtime merge")
+	end
+end
+
+local actual = {
+	items = definitions.items,
+	fluids = definitions.fluids,
+	chains = definitions.chains,
+	recipes = definitions.recipes,
+	triggers = definitions.triggers,
+}
+definitions.items = {}
+definitions.fluids = {}
+definitions.recipes = {}
+definitions.triggers = {}
+
+local function apply_fluorite_chain(esi, redux)
+	local raw = fluorite_world(esi, redux)
+	merges.data_final_fixes()
+	return raw, raw["mod-data"]["razi-merges"].data
+end
+
+local esi_only, esi_data = apply_fluorite_chain(true, false)
+check(esi_only.item.fi_flourite and esi_only.item.fi_flourite.hidden
+	and esi_only.item.fi_flourite.stack_size == 50 and esi_only.item.fi_flourite.weight == 2000
+	and #esi_data.runtime_pairs == 1 and esi_data.runtime_pairs[1].from == "fi_flourite"
+	and esi_data.runtime_pairs[1].to == "ei-fluorite" and esi_data.runtime_pairs[1].holder == true,
+	"ESI alone creates a 248k holder and keeps ESI as owner")
+
+local redux_only, redux_data = apply_fluorite_chain(false, true)
+check(redux_only.item["ei-fluorite"] and redux_only.item["ei-fluorite"].hidden
+	and redux_only.item["ei-fluorite"].stack_size == 100 and redux_only.item["ei-fluorite"].weight == nil
+	and #redux_data.runtime_pairs == 1 and redux_data.runtime_pairs[1].from == "ei-fluorite"
+	and redux_data.runtime_pairs[1].to == "fi_flourite" and redux_data.runtime_pairs[1].holder == true,
+	"248k alone creates an ESI holder and keeps 248k as owner")
+
+local both_items, both_data = apply_fluorite_chain(true, true)
+
+check(not both_items.item["ei-fluorite"].hidden and both_items.item.fi_flourite.hidden
+	and #both_data.holders == 0 and #both_data.runtime_pairs == 1
+	and both_data.runtime_pairs[1].from == "fi_flourite" and both_data.runtime_pairs[1].to == "ei-fluorite",
+	"the 248k item retires into ESI and publishes one migration")
+
+local no_items, no_data = apply_fluorite_chain(false, false)
+check(no_items.item["ei-fluorite"] == nil and no_items.item.fi_flourite == nil
+	and #no_data.holders == 0 and #no_data.runtime_pairs == 0,
+	"no fluorite owner creates no holder or migration")
+
+definitions.items = actual.items
+definitions.fluids = actual.fluids
+definitions.chains = actual.chains
+definitions.recipes = actual.recipes
+definitions.triggers = actual.triggers
 
 print("test_merges_chains: ok")
