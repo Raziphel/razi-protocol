@@ -23,6 +23,7 @@ end
 
 local merges = require("prototypes.compatibility.common.merges.init")
 local definitions = require("prototypes.compatibility.common.merges.definitions")
+local merge_audit = require("prototypes.compatibility.common.merges.audit")
 
 local function item(name, amount)
 	return {type = "item", name = name, amount = amount or 1}
@@ -54,6 +55,20 @@ local active = {
 	{kind = "items", from = "old-a", to = "new-a"},
 	{kind = "items", from = "old-b", to = "new-b"},
 }
+
+local same_id_active = {
+	{kind = "items", from = "ske_plutonium_238", to = "item-target"},
+	{kind = "fluids", from = "ske_plutonium_238", to = "fluid-target"},
+}
+rawset(_G, "data", {raw = {recipe = {}}})
+local same_id_context = merge_audit.prepare(same_id_active, {recipes = {
+	by_kind = {when_from = "ske_plutonium_238", when_kind = "fluids", by_to = {
+		["item-target"] = "keep",
+		["fluid-target"] = "remove",
+	}},
+}, triggers = {}})
+check(same_id_context.decisions.by_kind.value == "remove",
+	"when_from selects a merge by kind when item and fluid ids match")
 
 -- A missing decision is reported once, while one decision covers a recipe that touches both pairs.
 rawset(_G, "data", {raw = {
@@ -174,8 +189,13 @@ local dump_data = {raw = {item = {}, fluid = {}, recipe = {}, technology = {}, f
 }}}
 for _, pair in ipairs(definitions.items) do
 	dump_data.raw.item[pair.from] = {}
-	for _, target in ipairs(pair.targets or {{to = pair.to}}) do
-		dump_data.raw.item[target.to] = {}
+	dump_data.raw.item[pair.to] = {}
+end
+for _, chain in ipairs(definitions.chains) do
+	if chain.kind == "items" then
+		for _, member in ipairs(chain.members) do
+			dump_data.raw.item[member.name] = {}
+		end
 	end
 end
 for _, pair in ipairs(definitions.fluids) do

@@ -41,6 +41,15 @@ class OwnNamesTests(TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("item/old-name", result.stdout + result.stderr)
 
+    def test_holder_names_are_not_counted_as_razi_names(self):
+        self.current.write_text(
+            '{"names":["item/coal-holder","item/new-item"],"holders":["coal-holder"]}\n')
+        self.baseline.write_text("")
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("item/new-item", result.stdout)
+        self.assertNotIn("item/coal-holder", result.stdout)
+
     def test_a_json_rename_of_the_same_type_allows_removal(self):
         self.current.write_text("[]\n")
         self.baseline.write_text("technology/old-name\n")

@@ -96,6 +96,11 @@ local function process_auto_sorted_items(inventory, contents, context)
 				if removed == inserted then
 					common.record_stack(context)
 				else
+					local rollback_count = inserted - removed
+					local rolled_back = inventory.remove({name = pair.to, count = rollback_count, quality = quality})
+					if rolled_back < rollback_count then
+						common.record_failure(context, pair.from, rollback_count - rolled_back)
+					end
 					common.record_failure(context, pair.from, count - removed)
 					refused = true
 				end

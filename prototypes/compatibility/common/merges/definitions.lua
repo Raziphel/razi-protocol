@@ -1,8 +1,7 @@
--- Pair fields: from/to are prototype names, target_mod owns `to`, and migration names the save migration. Runtime pairs
--- use Lua for save migration and cannot have a migration file; targets is an ordered list of {to, mod} choices for a
--- runtime pair, exclusive with to and target_mod. Fluid pairs also choose barrels = "retire" or "drain". Optional
--- unlocks adds technology unlocks; stack = "max" gives `to` the larger stack size. Recipe and research-trigger
--- decisions are global tables keyed by prototype ID.
+-- Pair fields: from/to are prototype names, target_mod owns `to`, and migration names the save migration. Chains list
+-- ordered owners for runtime merges; the first visible member is the target. Fluid pairs also choose barrels =
+-- "retire" or "drain". Optional unlocks adds technology unlocks; stack = "max" gives `to` the larger stack size.
+-- Recipe and research-trigger decisions are global tables keyed by prototype ID.
 return {
 	items = {
 		-- 248k-Redux el_ceramic (prototypes/electronic/el_materials.lua:43): stone and steam (el_recipes.lua:1412,
@@ -42,16 +41,22 @@ return {
 		-- prototypes/computer_age/advanced-chem-plant.lua:67-78); use the largest stack among the partners.
 		{ from = "ei-ceramic", to = "ceramic", target_mod = "skewer_planet_vesta", migration = "merged-esi-materials.json",
 			stack = "max" },
-		-- Crushing Industry registers crushed-coal only when crushing-industry-coal is enabled
-		-- (crushing-industry_0.6.11/prototypes/crushed-coal.lua:10); razi pins that setting off by default
-		-- (pinned_foreign_settings.lua:178). ESI coal is fuel, while 248k coal is not, so ESI is the fallback target.
-		-- ESI makes crushed coal from coal and consumes it in its carbon recipes (prototypes/quantum_age/nano-factory.lua:163-185).
-		{ from = "ei-crushed-coal", to = "crushed-coal", target_mod = "crushing-industry", runtime = true },
-		-- 248k makes crushed coal with productivity (prototypes/fi_recipes.lua:578-590).
-		{ from = "fi_crushed_coal", runtime = true, targets = {
-			{to = "crushed-coal", mod = "crushing-industry"},
-			{to = "ei-crushed-coal", mod = "exotic-space-industries-razi"},
-		}},
+	},
+	chains = {
+		-- Crushing Industry's coal is enabled by crushing-industry-coal (crushing-industry_0.6.11/prototypes/crushed-coal.lua:17-32).
+		-- Null's K2SO Tweaks sets its stack to 200 by default (nulls-k2so-tweaks_2.3.2/k2so-tweaks/patches/standardize-stack-sizes.lua:89).
+		-- ESI's coal is fuel and appears in its prototypes/quantum_age/quantum_prototypes.lua:289-298. 248k's coal is
+		-- made with productivity in 248k-Redux_2.1.53/prototypes/fi_recipes.lua:578-590 and has no fuel properties
+		-- (prototypes/fission/fi_crushed.lua:53-60). The owner order follows CI, ESI, then 248k.
+		{ kind = "items", members = {
+			{name = "crushed-coal", mod = "crushing-industry", holder = {
+				stack_size = 200, fuel_categories = {"chemical"}, fuel_value = "3.2MJ", weight = 2000,
+			}},
+			{name = "ei-crushed-coal", mod = "exotic-space-industries-razi", holder = {
+				stack_size = 100, fuel_categories = {"chemical"}, fuel_value = "2MJ",
+			}},
+			{name = "fi_crushed_coal", mod = "248k-Redux", holder = {stack_size = 100, weight = 2000}},
+		} },
 	},
 	fluids = {
 		-- 248k's own hydrogen and oxygen (prototypes/248k_elements.lua:12, :27) are the same gases as K2's, but do not

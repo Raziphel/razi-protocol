@@ -11,26 +11,43 @@ local M = {}
 local MIGRATION_VERSION = 1
 local MAX_FAILURES = 3
 
+---@param pair RaziRuntimeMergePair
+---@return string
+local function state_key(pair)
+	return pair.kind .. ":" .. pair.from
+end
+
 ---@return RaziRuntimeMergePair[]?
 local function active_pairs()
 	local mod_data = prototypes.mod_data and prototypes.mod_data["razi-merges"]
 	if not mod_data or not mod_data.data then
 		return nil
 	end
-	---@type RaziRuntimeMergePair[]
 	local result = {}
 	local runtime_pairs = mod_data.data.runtime_pairs or {}
 	if type(runtime_pairs) ~= "table" then
-		return {}
+		return result
 	end
-	---@type RaziRuntimeMergePair[]
-	local checked_runtime_pairs = runtime_pairs
-	for _, pair in ipairs(checked_runtime_pairs) do
-		if type(pair) == "table" and type(pair.from) == "string" and type(pair.to) == "string" then
-			result[#result + 1] = {from = pair.from, to = pair.to}
+	for _, pair in ipairs(runtime_pairs) do
+		if type(pair) == "table" and type(pair.kind) == "string" and type(pair.from) == "string"
+			and type(pair.to) == "string" and type(pair.chain) == "string"
+		then
+			if pair.kind == "items" then
+				result[#result + 1] = {
+					kind = pair.kind,
+					from = pair.from,
+					to = pair.to,
+					chain = pair.chain,
+				}
+			else
+				log("razi-protocol: skipped runtime merge " .. pair.kind .. " " .. pair.from .. " -> " .. pair.to)
+			end
 		end
 	end
 	table.sort(result, function(left, right)
+		if left.kind ~= right.kind then
+			return left.kind < right.kind
+		end
 		return left.from < right.from
 	end)
 	return result
@@ -39,26 +56,41 @@ end
 ---@param active_list RaziRuntimeMergePair[]
 ---@return table<string, RaziRuntimeMergeMigrationState>, RaziRuntimeMergePair[]
 local function prepare_state(active_list)
-	local states = storage.razi_crushed_coal or {}
-	storage.razi_crushed_coal = states
-	---@type table<string, RaziRuntimeMergePair>
+	local states = storage.razi_runtime_merges or {}
+	storage.razi_runtime_merges = states
+	local legacy_states = storage.razi_crushed_coal
+	if type(legacy_states) == "table" then
+		for from, state in pairs(legacy_states) do
+			if type(from) == "string" and type(state) == "table" then
+				local key = "items:" .. from
+				if states[key] == nil then
+					states[key] = state
+				end
+			end
+			legacy_states[from] = nil
+		end
+	end
+	storage.razi_crushed_coal = nil
+
 	local active = {}
 	for _, pair in ipairs(active_list) do
-		active[pair.from] = pair
+		active[state_key(pair)] = pair
 	end
-	for from in pairs(states) do
-		if not active[from] then
-			states[from] = nil
+	for key in pairs(states) do
+		if not active[key] then
+			states[key] = nil
 		end
 	end
 
-	---@type RaziRuntimeMergePair[]
 	local pending = {}
 	for _, pair in ipairs(active_list) do
-		local state = states[pair.from]
-		if type(state) ~= "table" or state.to ~= pair.to or state.version ~= MIGRATION_VERSION then
-			state = {to = pair.to, version = MIGRATION_VERSION, failures = 0}
-			states[pair.from] = state
+		local key = state_key(pair)
+		local state = states[key]
+		if type(state) ~= "table" or state.to ~= pair.to or state.chain ~= pair.chain
+			or state.version ~= MIGRATION_VERSION
+		then
+			state = {to = pair.to, chain = pair.chain, version = MIGRATION_VERSION, failures = 0}
+			states[key] = state
 		end
 		if state.status ~= "done" and state.status ~= "done_with_leftover" then
 			pending[#pending + 1] = pair
@@ -129,7 +161,7 @@ end
 local function finish_state(states, pending, context)
 	local retry_notes = {}
 	for _, pair in ipairs(pending) do
-		local state = states[pair.from]
+		local state = states[state_key(pair)]
 		local failures = context.failures[pair.from] or 0
 		if failures > 0 then
 			state.failures = (state.failures or 0) + 1
@@ -148,7 +180,7 @@ local function finish_state(states, pending, context)
 end
 
 function M.on_init()
-	storage.razi_crushed_coal = {}
+	storage.razi_runtime_merges = {}
 end
 
 ---@param _event EventData
@@ -168,7 +200,7 @@ function M.on_configuration_changed(_event)
 	end
 	local retry_notes = finish_state(states, pending, context)
 	local retry_text = retry_notes ~= "" and ("; refusals " .. retry_notes) or ""
-	log(("razi-protocol: crushed coal migration moved %d stacks, %d filters and %d plans, spilled %d items, %d left%s")
+	log(("razi-protocol: runtime merge migration moved %d stacks, %d filters and %d plans, spilled %d items, %d left%s")
 		:format(context.stats.stacks, context.stats.filters, context.stats.plans, context.stats.spilled,
 			context.stats.left, retry_text))
 end

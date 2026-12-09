@@ -1,6 +1,8 @@
 ---@class RaziRuntimeMergePair
+---@field kind string
 ---@field from string
 ---@field to string
+---@field chain string
 
 ---@class RaziRuntimeMergeStats
 ---@field stacks integer

@@ -37,8 +37,9 @@ local function decision_value(record, active)
 	end
 	local when_pair
 	if type(record) == "table" and record.when_from then
+		local when_kind = record.when_kind or "items"
 		for _, pair in ipairs(active or {}) do
-			if pair.from == record.when_from then
+			if pair.from == record.when_from and (pair.kind or "items") == when_kind then
 				when_pair = pair
 				break
 			end

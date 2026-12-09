@@ -139,7 +139,9 @@ local function write_own_names()
 		end
 	end
 	table.sort(names)
-	helpers.write_file("razi-load-check/own-names.json", helpers.table_to_json(names))
+	local merge_data = prototypes.mod_data and prototypes.mod_data["razi-merges"]
+	local holders = merge_data and merge_data.data and merge_data.data.holders or {}
+	helpers.write_file("razi-load-check/own-names.json", helpers.table_to_json({names = names, holders = holders}))
 end
 
 script.on_init(function()

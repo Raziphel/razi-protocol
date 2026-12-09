@@ -388,30 +388,21 @@ local expected_items = {
 	["ei-sand"] = "kr-sand",
 	["ei-glass"] = "kr-glass",
 	["ei-ceramic"] = "ceramic",
-	["ei-crushed-coal"] = "crushed-coal",
-	fi_crushed_coal = {"crushed-coal", "ei-crushed-coal"},
 }
 local defined_items = {}
 for _, pair in ipairs(definitions.items) do
-	if pair.targets then
-		local targets = {}
-		for _, target in ipairs(pair.targets) do
-			targets[#targets + 1] = target.to
-		end
-		defined_items[pair.from] = targets
-	else
-		defined_items[pair.from] = pair.to
-	end
+	defined_items[pair.from] = pair.to
 end
 for from, to in pairs(expected_items) do
-	if type(to) == "table" then
-		local actual = defined_items[from]
-		check(type(actual) == "table" and #actual == #to and actual[1] == to[1] and actual[2] == to[2],
-			from .. " should have the reviewed ordered target list")
-	else
-		check(defined_items[from] == to, from .. " should be defined as " .. to)
-	end
+	check(defined_items[from] == to, from .. " should be defined as " .. to)
 end
+local coal_chain
+for _, chain in ipairs(definitions.chains) do
+	if chain.kind == "items" and chain.members[1].name == "crushed-coal" then coal_chain = chain end
+end
+check(coal_chain and coal_chain.members[2].name == "ei-crushed-coal"
+	and coal_chain.members[3].name == "fi_crushed_coal",
+	"crushed coal should use the reviewed ordered owner chain")
 for name in pairs(test_recipes) do
 	check(definitions.recipes[name] ~= nil, name .. " should have a merge decision")
 end

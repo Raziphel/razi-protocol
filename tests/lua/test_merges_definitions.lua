@@ -1,3 +1,4 @@
+---@diagnostic disable: need-check-nil, undefined-field
 -- The merge table pins target ownership, save migrations, and the reviewed decisions for every shipped pair.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
@@ -44,14 +45,6 @@ local indirect_dependencies = {
 	Krastorio2 = "Krastorio2-spaced-out",
 }
 
-local runtime_migrations = {}
-local migration_files = io.popen("find migrations -maxdepth 1 -type f -name '*.json'")
-check(migration_files, "Cannot list migration JSON files")
-for path in migration_files:lines() do
-	runtime_migrations[path] = read(path)
-end
-migration_files:close()
-
 local function check_runtime_owner(mod, from)
 	local owner = indirect_dependencies[mod]
 	check(declared[mod] or owner and declared[owner], from .. " runtime target references undeclared mod " .. mod)
@@ -60,45 +53,32 @@ end
 for _, kind in ipairs({"items", "fluids"}) do
 	for _, pair in ipairs(definitions[kind]) do
 		check(type(pair.from) == "string", kind .. " pair has no from")
-		check(pair.runtime == nil or pair.runtime == true, pair.from .. " has an invalid runtime value")
-		check(not (pair.runtime and pair.migration), pair.from .. " cannot have both runtime and migration")
-		check(not (pair.targets and not pair.runtime), pair.from .. " can only declare targets for a runtime pair")
-		if pair.targets then
-			check(type(pair.targets) == "table" and #pair.targets > 0 and pair.to == nil and pair.target_mod == nil,
-				pair.from .. " targets cannot be combined with to or target_mod")
-			for _, target in ipairs(pair.targets) do
-				check(type(target.to) == "string" and type(target.mod) == "string" and target.mod ~= "",
-					pair.from .. " has an invalid runtime target")
-				check_runtime_owner(target.mod, pair.from)
-				for path, migration in pairs(runtime_migrations) do
-					check(not migration:find('"' .. pair.from .. '"', 1, true),
-						path .. " must not migrate runtime pair " .. pair.from)
-				end
-			end
-		else
-			check(type(pair.to) == "string", pair.from .. " pair has no to")
-			check(type(pair.target_mod) == "string" and pair.target_mod ~= "", pair.from .. " has no target_mod")
-			if pair.runtime then
-				check_runtime_owner(pair.target_mod, pair.from)
-				for path, migration in pairs(runtime_migrations) do
-					check(not migration:find('"' .. pair.from .. '"', 1, true),
-						path .. " must not migrate runtime pair " .. pair.from)
-				end
-			else
-				check(type(pair.migration) == "string" and pair.migration ~= "", pair.from .. " has no migration")
-			end
-		end
+		check(pair.runtime == nil and pair.targets == nil, pair.from .. " pair cannot define runtime chain fields")
+		check(type(pair.to) == "string", pair.from .. " pair has no to")
+		check(type(pair.target_mod) == "string" and pair.target_mod ~= "", pair.from .. " has no target_mod")
 		if kind == "fluids" then
 			check(pair.barrels == "retire" or pair.barrels == "drain", pair.from .. " has no barrel policy")
 		end
 		local owner = indirect_dependencies[pair.target_mod]
-		if not pair.runtime then
-			check(required[pair.target_mod] or owner and required[owner],
-				pair.from .. " targets non-required mod " .. pair.target_mod)
-			local migration = read("migrations/" .. pair.migration)
-			local entry = '["' .. pair.from .. '", "' .. pair.to .. '"]'
-			check(migration:find(entry, 1, true), pair.migration .. " does not rename " .. pair.from .. " to " .. pair.to)
-		end
+		check(required[pair.target_mod] or owner and required[owner],
+			pair.from .. " targets non-required mod " .. pair.target_mod)
+		check(type(pair.migration) == "string" and pair.migration ~= "", pair.from .. " has no migration")
+		local migration = read("migrations/" .. pair.migration)
+		local entry = '["' .. pair.from .. '", "' .. pair.to .. '"]'
+		check(migration:find(entry, 1, true), pair.migration .. " does not rename " .. pair.from .. " to " .. pair.to)
+	end
+end
+
+for _, chain in ipairs(definitions.chains) do
+	check(chain.kind == "items" or chain.kind == "fluids", "a chain has an invalid kind")
+	check(type(chain.members) == "table" and #chain.members > 1, "a chain needs at least two ordered members")
+	local seen = {}
+	for _, member in ipairs(chain.members) do
+		check(type(member.name) == "string" and member.name ~= "", "a chain member has no name")
+		check(type(member.mod) == "string" and member.mod ~= "", member.name .. " has no owner")
+		check_runtime_owner(member.mod, member.name)
+		check(not seen[member.name], member.name .. " appears twice in one chain")
+		seen[member.name] = true
 	end
 end
 
@@ -218,28 +198,34 @@ check(uranium_set.to.ingredients[1].name == "uranium-hexafluoride"
 	and uranium_set.to.results[2].always_fresh == true,
 	"ESI uranium separation should use Crystalline's ten-unit isotope recipe")
 
-local coal_pairs = {}
-for _, pair in ipairs(definitions.items) do
-	if pair.from == "ei-crushed-coal" or pair.from == "fi_crushed_coal" then
-		coal_pairs[pair.from] = pair
+local coal_chain
+for _, chain in ipairs(definitions.chains) do
+	if chain.kind == "items" and chain.members[1].name == "crushed-coal" then
+		coal_chain = chain
 	end
 end
-local esi_coal_pair = coal_pairs["ei-crushed-coal"]
-check(esi_coal_pair and esi_coal_pair.to == "crushed-coal" and esi_coal_pair.target_mod == "crushing-industry"
-	and esi_coal_pair.runtime == true and esi_coal_pair.migration == nil,
-	"ESI crushed coal should use a runtime pair targeting Crushing Industry coal")
-local fi_coal_pair = assert(coal_pairs.fi_crushed_coal, "248k crushed coal pair is missing") --[[@as any]]
-check(fi_coal_pair.runtime == true and fi_coal_pair.migration == nil
-	and fi_coal_pair.to == nil and fi_coal_pair.target_mod == nil and #fi_coal_pair.targets == 2,
-	"248k crushed coal should use an ordered runtime target list")
-local fi_coal_targets = {}
-for _, target in ipairs(fi_coal_pair.targets) do
-	fi_coal_targets[#fi_coal_targets + 1] = {to = target.to, mod = target.mod}
+check(coal_chain and #coal_chain.members == 3
+	and coal_chain.members[1].name == "crushed-coal" and coal_chain.members[1].mod == "crushing-industry"
+	and coal_chain.members[2].name == "ei-crushed-coal"
+	and coal_chain.members[2].mod == "exotic-space-industries-razi"
+	and coal_chain.members[3].name == "fi_crushed_coal" and coal_chain.members[3].mod == "248k-Redux",
+	"crushed coal should use the ordered CI, ESI, 248k owner chain")
+local ci_holder = coal_chain.members[1].holder
+local esi_holder = coal_chain.members[2].holder
+local fi_holder = coal_chain.members[3].holder
+check(ci_holder.stack_size == 200 and ci_holder.fuel_categories[1] == "chemical"
+	and ci_holder.fuel_value == "3.2MJ" and ci_holder.weight == 2000,
+	"Crushing Industry holder data should preserve the final stack, fuel and weight values")
+check(esi_holder.stack_size == 100 and esi_holder.fuel_categories[1] == "chemical"
+	and esi_holder.fuel_value == "2MJ" and esi_holder.weight == nil,
+	"ESI holder data should preserve its fuel properties without adding weight")
+check(fi_holder.stack_size == 100 and fi_holder.weight == 2000
+	and fi_holder.fuel_categories == nil and fi_holder.fuel_value == nil,
+	"248k holder data should preserve its weight and remain non-fuel")
+for _, pair in ipairs(definitions.items) do
+	check(pair.from ~= "ei-crushed-coal" and pair.from ~= "fi_crushed_coal",
+		"crushed coal should be defined as one chain instead of runtime pairs")
 end
-check(fi_coal_targets[1].to == "crushed-coal" and fi_coal_targets[1].mod == "crushing-industry"
-	and fi_coal_targets[2].to == "ei-crushed-coal"
-	and fi_coal_targets[2].mod == "exotic-space-industries-razi",
-	"248k crushed coal should fall back to ESI when Crushing Industry coal is unavailable")
 local fi_coal_decision = definitions.recipes.fi_crushed_coal
 check(fi_coal_decision.when_mod == "248k-Redux" and fi_coal_decision.when_from == "fi_crushed_coal"
 	and fi_coal_decision.decision == nil and fi_coal_decision.by_to["ei-crushed-coal"] == "keep",
