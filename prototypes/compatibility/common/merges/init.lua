@@ -156,25 +156,75 @@ local function holder_prototype(member, winner, winner_name)
 	return prototype
 end
 
+local function fluid_holder_prototype(member, winner, winner_name)
+	local prototype = {
+		type = "fluid",
+		name = member.name,
+		hidden = true,
+		hidden_in_factoriopedia = true,
+		default_temperature = winner.default_temperature,
+		base_color = copy(winner.base_color),
+		flow_color = copy(winner.flow_color),
+	}
+	for key, value in pairs(member.holder) do
+		prototype[key] = copy(value)
+	end
+	prototype.type = "fluid"
+	prototype.name = member.name
+	prototype.hidden = true
+	prototype.hidden_in_factoriopedia = true
+	prototype.base_color = copy(winner.base_color)
+	prototype.flow_color = copy(winner.flow_color)
+	prototype.localised_name = copy(winner.localised_name or {"fluid-name." .. winner_name})
+	prototype.subgroup = winner.subgroup
+	prototype.order = winner.order
+	if type(winner.icons) == "table" then
+		prototype.icons = copy(winner.icons)
+	else
+		prototype.icon = winner.icon
+		prototype.icon_size = winner.icon_size
+	end
+	return prototype
+end
+
 local function create_holders(chains)
 	local prototypes_to_add, runtime_pairs, holders = {}, {}, {}
 	for _, chain in ipairs(chains) do
-		if chain.definition.kind == "items" then
+		local kind = chain.definition.kind
+		if kind == "items" or kind == "fluids" then
 			local winner_member = chain.members[1]
-			local winner = find_item(winner_member.name)
+			local winner = find_endpoint(kind, winner_member.name)
 			if winner then
 				for _, member in ipairs(chain.definition.members) do
-					if not find_item(member.name) and type(member.holder) == "table" then
-						prototypes_to_add[#prototypes_to_add + 1] = holder_prototype(member, winner, winner_member.name)
+					if not find_endpoint(kind, member.name) and type(member.holder) == "table" then
+						local prototype = kind == "fluids"
+							and fluid_holder_prototype(member, winner, winner_member.name)
+							or holder_prototype(member, winner, winner_member.name)
+						prototypes_to_add[#prototypes_to_add + 1] = prototype
 						runtime_pairs[#runtime_pairs + 1] = {
 							from = member.name,
-						to = winner_member.name,
+							to = winner_member.name,
 							kind = chain.definition.kind,
 							chain = chain.signature,
 							holder = true,
 						}
 						holders[#holders + 1] = member.name
 						log("razi-protocol: holder " .. member.name .. " for " .. winner_member.name)
+					end
+				end
+				if kind == "fluids" then
+					for index = 2, #chain.members do
+						local from = chain.members[index].name .. "-barrel"
+						local to = winner_member.name .. "-barrel"
+						if data.raw.item and data.raw.item[from] and data.raw.item[to] then
+							runtime_pairs[#runtime_pairs + 1] = {
+								from = from,
+								to = to,
+								kind = "items",
+								chain = chain.signature,
+							}
+							log("razi-protocol: barrel merge " .. from .. " -> " .. to)
+						end
 					end
 				end
 			end

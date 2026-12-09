@@ -9,17 +9,22 @@
 ---@field filters integer
 ---@field plans integer
 ---@field left integer
+---@field fluids number
+---@field fluid_left number
 ---@field refused integer
 ---@field spilled integer
 
 ---@class RaziRuntimeMergeContext
----@field pairs RaziRuntimeMergePair[]
----@field pairs_by_from table<string, RaziRuntimeMergePair>
+---@field item_pairs RaziRuntimeMergePair[]
+---@field item_pairs_by_from table<string, RaziRuntimeMergePair>
+---@field fluid_pairs RaziRuntimeMergePair[]
+---@field fluid_pairs_by_from table<string, RaziRuntimeMergePair>
 ---@field failures table<string, integer>
 ---@field stats RaziRuntimeMergeStats
 ---@field seen_entities table<integer|LuaEntity, boolean>
 ---@field seen_inventories table<LuaInventory, boolean>
 ---@field seen_grids table<LuaEquipmentGrid, boolean>
+---@field seen_fluid_segments table<string, boolean>
 ---@field seen_linked table<string, boolean>
 ---@field skip_inventories table<integer|LuaEntity, boolean>
 
@@ -235,11 +240,16 @@ end
 
 ---@param context RaziRuntimeMergeContext
 ---@param from string
----@param amount integer?
-function M.record_failure(context, from, amount)
+---@param amount number?
+---@param fluid boolean?
+function M.record_failure(context, from, amount, fluid)
 	context.failures[from] = (context.failures[from] or 0) + 1
 	context.stats.refused = context.stats.refused + 1
-	context.stats.left = context.stats.left + (amount or 1)
+	if fluid then
+		context.stats.fluid_left = context.stats.fluid_left + (amount or 1)
+	else
+		context.stats.left = context.stats.left + math.floor(amount or 1)
+	end
 end
 
 ---@param context RaziRuntimeMergeContext
@@ -256,6 +266,12 @@ end
 ---@param context RaziRuntimeMergeContext
 function M.record_filter(context)
 	context.stats.filters = context.stats.filters + 1
+end
+
+---@param context RaziRuntimeMergeContext
+---@param amount number
+function M.record_fluid(context, amount)
+	context.stats.fluids = context.stats.fluids + amount
 end
 
 ---@param context RaziRuntimeMergeContext

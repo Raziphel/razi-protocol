@@ -8,7 +8,7 @@ local function process_stack(stack, context)
 	if not stack or not stack.valid_for_read then
 		return
 	end
-	local pair = context.pairs_by_from[stack.name]
+	local pair = context.item_pairs_by_from[stack.name]
 	if pair then
 		common.try_stack(stack, pair, context)
 	end
@@ -36,7 +36,7 @@ local function replace_entity_filters(entity, context)
 	end
 	for index = 1, count do
 		local filter = entity.get_filter(index)
-		local pair = filter and context.pairs_by_from[common.item_name(filter)]
+		local pair = filter and context.item_pairs_by_from[common.item_name(filter)]
 		if pair then
 			local replacement = common.replace_entity_filter(filter, pair.from, pair.to)
 			entity.set_filter(index, replacement)
@@ -57,7 +57,7 @@ local function replace_property_filter(entity, property, context)
 	if not filter then
 		return
 	end
-	local pair = context.pairs_by_from[common.item_name(filter)]
+	local pair = context.item_pairs_by_from[common.item_name(filter)]
 	if not pair then
 		return
 	end
@@ -103,7 +103,7 @@ local function process_infinity_filters(entity, context)
 	local updated = common.copy(filters)
 	local changed = {}
 	for index, filter in ipairs(updated) do
-		local pair = context.pairs_by_from[common.item_id_name(filter.name)]
+		local pair = context.item_pairs_by_from[common.item_id_name(filter.name)]
 		if pair then
 			filter.name = pair.to
 			changed[#changed + 1] = {index = index, pair = pair}
@@ -140,7 +140,7 @@ local function process_ghost_filters(entity, context)
 		local size = prototype.get_inventory_size(inventory_id)
 		for index = 1, size or 0 do
 			local current = entity.get_inventory_filter(inventory_id, index)
-			for _, pair in ipairs(context.pairs) do
+			for _, pair in ipairs(context.item_pairs) do
 				local replacement = common.replace_item_filter(current, pair.from, pair.to)
 				if replacement then
 					local accepted = entity.set_inventory_filter(inventory_id, index, replacement)

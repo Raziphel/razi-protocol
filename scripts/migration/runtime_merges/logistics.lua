@@ -48,7 +48,7 @@ end
 ---@return RaziRuntimeMergePair?
 local function source_pair(filter, context)
 	local name = common.logistic_item_name(filter)
-	return name and context.pairs_by_from[name] or nil
+	return name and context.item_pairs_by_from[name] or nil
 end
 
 ---@param slot LogisticFilter?

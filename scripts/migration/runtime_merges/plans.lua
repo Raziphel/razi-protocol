@@ -12,7 +12,7 @@ local function rewrite_insert_plan(entity, context)
 	local updated = common.copy(plan)
 	local changes = {}
 	for _, entry in ipairs(updated) do
-		local pair = entry.id and context.pairs_by_from[common.item_id_name(entry.id.name)]
+		local pair = entry.id and context.item_pairs_by_from[common.item_id_name(entry.id.name)]
 		if pair then
 			entry.id.name = pair.to
 			changes[#changes + 1] = pair
@@ -102,7 +102,7 @@ local function rewrite_removal_plan(proxy, context)
 	local updated = common.copy(plan)
 	local changes = {}
 	for _, entry in ipairs(updated) do
-		local pair = entry.id and context.pairs_by_from[common.item_id_name(entry.id.name)]
+		local pair = entry.id and context.item_pairs_by_from[common.item_id_name(entry.id.name)]
 		if pair then
 			if target_contains_plan(target, entry, pair) then
 				entry.id.name = pair.to

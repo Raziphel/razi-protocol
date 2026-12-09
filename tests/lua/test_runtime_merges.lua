@@ -851,10 +851,41 @@ check(storage.razi_runtime_merges["items:fi_crushed_coal"].to == "crushed-coal"
 	and storage.razi_crushed_coal == nil,
 	"legacy coal state is migrated and its old storage field is removed")
 
-local _, _, fluid_logs = set_runtime({{kind = "fluids", from = "old-fluid", to = "new-fluid", chain = "old-fluid>new-fluid"}}, {})
+local mixed_belt = entity("transport-belt")
+local mixed_belt_stack = item_stack("fi_crushed_coal", 1)
+local mixed_line = {
+	get_item_count = function(filter)
+		check(filter.name == "fi_crushed_coal", "belt handler should receive only item pairs")
+		return mixed_belt_stack.valid_for_read and mixed_belt_stack.count or 0
+	end,
+	get_detailed_contents = function() return {{stack = mixed_belt_stack}} end,
+}
+mixed_belt.get_max_transport_line_index = function() return 1 end
+mixed_belt.get_transport_line = function() return mixed_line end
+local mixed_fluid = {name = "fi_strong_acid", amount = 10, temperature = 20}
+local mixed_tank = entity("storage-tank")
+mixed_tank.fluids_count = 1
+mixed_tank.has_fluid_segment = function() return false end
+mixed_tank.get_fluid = function(index)
+	check(index == 1, "fluid handler should read the fluid box")
+	return mixed_fluid
+end
+mixed_tank.set_fluid = function(index, fluid)
+	check(index == 1 and fluid.name == "new-acid", "fluid handler should receive only fluid pairs")
+	mixed_fluid = fluid
+	return fluid.amount
+end
+mixed_tank.get_fluid_filter = function() return nil end
+local _, _, fluid_logs = set_runtime({
+	{from = "fi_crushed_coal", to = "crushed-coal"},
+	{kind = "fluids", from = "fi_strong_acid", to = "new-acid"},
+}, {mixed_belt, mixed_tank})
 on_configuration_changed()
-check(fluid_logs[1] and fluid_logs[1]:find("skipped runtime merge fluids old-fluid -> new-fluid", 1, true),
-	"fluid runtime merges are logged and skipped until fluid migration is implemented")
+check(mixed_belt_stack.name == "crushed-coal" and mixed_fluid.name == "new-acid",
+	"one migration pass should route item and fluid pairs to their matching handlers")
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].status == "done"
+	and storage.razi_runtime_merges["fluids:fi_strong_acid"].status == "done" and fluid_logs[1],
+	"both item and fluid pair states should complete in one pass")
 
 set_runtime_pairs({})
 on_configuration_changed()

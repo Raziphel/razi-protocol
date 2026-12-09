@@ -43,7 +43,7 @@ local function replace_inventory_filters(inventory, context)
 	end
 	for index = 1, #inventory do
 		local current = inventory.get_filter(index)
-		for _, pair in ipairs(context.pairs) do
+		for _, pair in ipairs(context.item_pairs) do
 			local replacement = common.replace_item_filter(current, pair.from, pair.to)
 			if replacement then
 				local accepted = inventory.set_filter(index, replacement)
@@ -85,7 +85,7 @@ end
 ---@param context RaziRuntimeMergeContext
 local function process_auto_sorted_items(inventory, contents, context)
 	for _, item in ipairs(contents) do
-		local pair = context.pairs_by_from[item.name]
+		local pair = context.item_pairs_by_from[item.name]
 		if pair then
 			local count = item.count
 			local quality = common.quality_name(item)
@@ -131,7 +131,7 @@ function M.process_inventory(inventory, context, auto_sorted)
 	end)
 	local has_source = false
 	for _, item in ipairs(contents) do
-		if context.pairs_by_from[item.name] then
+		if context.item_pairs_by_from[item.name] then
 			has_source = true
 			break
 		end
@@ -154,7 +154,7 @@ function M.process_inventory(inventory, context, auto_sorted)
 	for index = 1, #inventory do
 		local stack = inventory[index]
 		if stack and stack.valid_for_read then
-			local pair = context.pairs_by_from[stack.name]
+			local pair = context.item_pairs_by_from[stack.name]
 			if pair then
 				common.try_stack(stack, pair, context)
 			end
@@ -238,7 +238,7 @@ end
 ---@param context RaziRuntimeMergeContext
 local function process_player_filters(player, context)
 	local cursor_ghost = player.cursor_ghost
-	for _, pair in ipairs(context.pairs) do
+	for _, pair in ipairs(context.item_pairs) do
 		local replacement = common.replace_item_id_quality(cursor_ghost, pair.from, pair.to)
 		if replacement then
 			player.cursor_ghost = replacement
@@ -258,7 +258,7 @@ local function process_player_filters(player, context)
 		for slot_index = 1, width do
 			local slot = player.get_quick_bar_slot(page, slot_index)
 			if slot and (slot.type == "filter" or slot.type == "remote") then
-				for _, pair in ipairs(context.pairs) do
+				for _, pair in ipairs(context.item_pairs) do
 					local replacement = common.replace_item_filter(slot.filter, pair.from, pair.to)
 					if replacement then
 						local updated = common.copy(slot)
@@ -298,7 +298,7 @@ function M.process_players(context, players)
 			M.process_entity(player.character, context)
 		end
 		if player.cursor_stack then
-			for _, pair in ipairs(context.pairs) do
+			for _, pair in ipairs(context.item_pairs) do
 				if common.try_stack(player.cursor_stack, pair, context) then
 					break
 				end

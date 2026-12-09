@@ -2,6 +2,7 @@ local common = require("scripts.migration.runtime_merges.common")
 local inventory = require("scripts.migration.runtime_merges.inventory")
 local umr = require("scripts.migration.runtime_merges.umr")
 local world = require("scripts.migration.runtime_merges.world")
+local fluid_migration = require("scripts.migration.runtime_merges.fluids")
 local belts = require("scripts.migration.runtime_merges.belts")
 local entity_filters = require("scripts.migration.runtime_merges.entity_filters")
 local logistics = require("scripts.migration.runtime_merges.logistics")
@@ -32,7 +33,7 @@ local function active_pairs()
 		if type(pair) == "table" and type(pair.kind) == "string" and type(pair.from) == "string"
 			and type(pair.to) == "string" and type(pair.chain) == "string"
 		then
-			if pair.kind == "items" then
+			if pair.kind == "items" or pair.kind == "fluids" then
 				result[#result + 1] = {
 					kind = pair.kind,
 					from = pair.from,
@@ -107,18 +108,28 @@ end
 local function run_migration(pairs, pending, forces, players)
 	---@type RaziRuntimeMergeContext
 	local context = {
-		pairs = pending,
-		pairs_by_from = {},
+		item_pairs = {},
+		item_pairs_by_from = {},
+		fluid_pairs = {},
+		fluid_pairs_by_from = {},
 		failures = {},
-		stats = {stacks = 0, filters = 0, plans = 0, left = 0, refused = 0, spilled = 0},
+		stats = {stacks = 0, filters = 0, plans = 0, left = 0, fluids = 0, fluid_left = 0, refused = 0, spilled = 0},
 		seen_entities = {},
 		seen_inventories = {},
 		seen_grids = {},
+		seen_fluid_segments = {},
 		seen_linked = {},
 		skip_inventories = {},
 	}
 	for _, pair in ipairs(pending) do
-		context.pairs_by_from[pair.from] = pair
+		local list, by_from
+		if pair.kind == "fluids" then
+			list, by_from = context.fluid_pairs, context.fluid_pairs_by_from
+		else
+			list, by_from = context.item_pairs, context.item_pairs_by_from
+		end
+		list[#list + 1] = pair
+		by_from[pair.from] = pair
 	end
 
 	umr.disable_old_recipes(forces, pairs)
@@ -127,6 +138,7 @@ local function run_migration(pairs, pending, forces, players)
 	end
 
 	local surfaces = world.collect()
+	fluid_migration.process_surfaces(surfaces, context)
 	for _, entry in ipairs(surfaces) do
 		umr.process_surface(entry.surface, entry.entities, context)
 	end
@@ -200,9 +212,10 @@ function M.on_configuration_changed(_event)
 	end
 	local retry_notes = finish_state(states, pending, context)
 	local retry_text = retry_notes ~= "" and ("; refusals " .. retry_notes) or ""
-	log(("razi-protocol: runtime merge migration moved %d stacks, %d filters and %d plans, spilled %d items, %d left%s")
-		:format(context.stats.stacks, context.stats.filters, context.stats.plans, context.stats.spilled,
-			context.stats.left, retry_text))
+	log(("razi-protocol: runtime merge migration moved %d stacks and %.3f fluid units, %d filters and %d plans, "
+		.. "spilled %d items, %d items and %.3f fluid units left%s")
+		:format(context.stats.stacks, context.stats.fluids, context.stats.filters, context.stats.plans,
+			context.stats.spilled, context.stats.left, context.stats.fluid_left, retry_text))
 end
 
 return M
