@@ -6,6 +6,7 @@ local M = {}
 local terrapalus = require("prototypes.ui.distinct_icons.terrapalus")
 local exotic_space_industries = require("prototypes.ui.distinct_icons.exotic_space_industries")
 local thrusters = require("prototypes.ui.distinct_icons.thrusters")
+local skewer_shattered_planet = require("prototypes.ui.distinct_icons.skewer_shattered_planet")
 local void_processing = require("prototypes.ui.distinct_icons.void_processing")
 local derived = require("prototypes.ui.distinct_icons.derived")
 
@@ -13,6 +14,7 @@ function M.data_updates()
 	terrapalus.data_updates()
 	exotic_space_industries.data_updates()
 	thrusters.data_updates()
+	skewer_shattered_planet.data_updates()
 	void_processing.data_updates()
 end
 

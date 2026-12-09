@@ -84,6 +84,7 @@ end
 
 local expected_keep = {
 	"el_ALK", "el_ceramic", "el_ceramic_1", "fi_ceramic", "fi_rich_powder",
+	"fi_plutonium239", "fi_uranium233", "fi_thorium232",
 	"ske_graphite", "ske_high_density_structure", "ske_prometheum_plate",
 	"graphit", "diamond", "advanced-filter", "photon-processor", "element-882-separate", "raw-matter-6",
 	"high-energy-crystal", "platin-plate", "photonen-energy-fluid-mk1", "photonen-energy-fluid-mk2", "omega-alloy",
@@ -322,6 +323,115 @@ for _, name in ipairs({"ske_plutonium_238", "ske_plutonium_238_fluid", "ske_plut
 		and record.when_kind == "items" and record.decision == "keep",
 		name .. " should stay when the plutonium-238 item chain is active")
 end
+
+local expected_isotope_chains = {
+	{
+		first = "plutonium-239",
+		members = {
+			{"plutonium-239", "Cerys-Moon-of-Fulgora", 200, 10000},
+			{"ei-plutonium-239", "exotic-space-industries-razi", 100, nil},
+			{"fi_plutonium239", "248k-Redux", 20, 50000},
+		},
+	},
+	{
+		first = "ei-uranium-233",
+		members = {
+			{"ei-uranium-233", "exotic-space-industries-razi", 100, nil},
+			{"fi_uranium233", "248k-Redux", 20, 50000},
+		},
+	},
+	{
+		first = "ei-thorium-232",
+		members = {
+			{"ei-thorium-232", "exotic-space-industries-razi", 100, nil},
+			{"fi_thorium232", "248k-Redux", 20, 50000},
+		},
+	},
+}
+for _, expected in ipairs(expected_isotope_chains) do
+	local chain
+	for _, candidate in ipairs(definitions.chains) do
+		if candidate.kind == "items" and candidate.members[1].name == expected.first then
+			chain = candidate
+		end
+	end
+	check(chain and #chain.members == #expected.members, expected.first .. " should have its ordered isotope chain")
+	for index, member in ipairs(expected.members) do
+		local actual = chain.members[index]
+		check(actual.name == member[1] and actual.mod == member[2], expected.first .. " has the wrong owner at " .. index)
+		check(actual.holder and actual.holder.stack_size == member[3] and actual.holder.weight == member[4],
+			actual.name .. " should preserve its pack holder properties")
+		check(actual.mod ~= "skewer_shattered_planet", actual.name .. " should not make Skewer part of the chain")
+	end
+end
+
+local expected_isotope_keeps = {
+	{"fi_plutonium239", "248k-Redux", "fi_plutonium239"},
+	{"fi_uranium233", "248k-Redux", "fi_uranium233"},
+	{"fi_thorium232", "248k-Redux", "fi_thorium232"},
+	{"ei-charged-neutron-container-pt239", "exotic-space-industries-razi", "ei-plutonium-239"},
+	{"ei-fission-tech-pt239", "exotic-space-industries-razi", "ei-plutonium-239"},
+	{"ei-nitric-acid-plutonium-239-centrifuging", "exotic-space-industries-razi", "ei-plutonium-239"},
+	{"ei-nitric-acid-uranium-235-centrifuging", "exotic-space-industries-razi", "ei-plutonium-239"},
+	{"fi_advanced_fuel", "248k-Redux", "fi_plutonium239"},
+	{"fi_atomic_bomb", "248k-Redux", "fi_plutonium239"},
+	{"fi_pure_fuel", "248k-Redux", "fi_plutonium239"},
+	{"fi_basic_thorium_fuel", "248k-Redux", "fi_thorium232"},
+	{"fi_advanced_thorium_fuel", "248k-Redux", "fi_uranium233"},
+}
+for _, expected in ipairs(expected_isotope_keeps) do
+	local record = definitions.recipes[expected[1]]
+	check(record and record.when_mod == expected[2] and record.when_from == expected[3]
+		and record.when_kind == "items" and record.decision == "keep",
+		expected[1] .. " should stay when its isotope is merged")
+end
+local iron_purification = definitions.recipes.fi_purify_iron
+check(iron_purification and iron_purification.when_mod == "248k-Redux"
+	and iron_purification.when_from == "fi_strong_acid" and iron_purification.when_kind == "fluids"
+	and iron_purification.decision == "keep",
+	"fi_purify_iron should stay under its fluid-chain decision while it also makes 248k thorium-232")
+
+local function parse_cfg_sections(text)
+	local sections = {}
+	local current
+	for line in text:gmatch("([^\r\n]+)") do
+		local section = line:match("^%[([^%]]+)%]%s*$")
+		if section then
+			current = {}
+			sections[section] = current
+		elseif current and not line:match("^%s*;") then
+			local key, value = line:match("^([^=]+)=(.*)$")
+			if key then
+				current[key] = value
+			end
+		end
+	end
+	return sections
+end
+
+local en_sections = parse_cfg_sections(read("locale/en/distinct-names.cfg"))
+local ru_sections = parse_cfg_sections(read("locale/ru/distinct-names.cfg"))
+check(en_sections["item-name"]
+	and en_sections["item-name"].ske_plutonium_239 == "Plutonium-239 clump"
+	and en_sections["item-name"].ske_uranium_233 == "Uranium-233 clump"
+	and not (en_sections["entity-name"] and (en_sections["entity-name"].ske_plutonium_239
+		or en_sections["entity-name"].ske_uranium_233)),
+	"Skewer plutonium-239 and uranium-233 should have distinct English names in [item-name]")
+check(ru_sections["item-name"]
+	and ru_sections["item-name"].ske_plutonium_239 == "Кусок плутония-239"
+	and ru_sections["item-name"].ske_uranium_233 == "Кусок урана-233"
+	and not (ru_sections["entity-name"] and (ru_sections["entity-name"].ske_plutonium_239
+		or ru_sections["entity-name"].ske_uranium_233)),
+	"Skewer isotope names in [item-name] should use the Russian word used for its tiny pieces")
+
+local collisions = read("tests/load/name-collisions.txt")
+check(not collisions:find("item:fi_plutonium239", 1, true)
+	and not collisions:find("item:fi_uranium233", 1, true)
+	and not collisions:find("item:ei-thorium-232", 1, true)
+	and not collisions:find("The same isotope names across mods", 1, true)
+	and not collisions:find("The same substance in Exotic Space Industries", 1, true),
+	"resolved isotope names should no longer be accepted collisions")
+
 local steel_gear = decision("steel-gear-wheel")
 check(type(steel_gear) == "table" and steel_gear.replace == "kr-steel-gear-wheel",
 	"steel-gear-wheel should be replaced by K2's recipe")

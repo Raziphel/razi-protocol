@@ -1,13 +1,6 @@
 # Accepted name collisions for tests/load/names.py: the prototype ids of one collision per line, then # and the
 # names. A collision passes when all of its prototypes are on one line. Remove a line once the names differ.
 
-# The same isotope names across mods: one name is right.
-item:fi_plutonium239 item:plutonium-239 item:ske_plutonium_239 item:ei-plutonium-239  # Plutonium-239 / Плутоний-239
-item:fi_uranium233 item:ske_uranium_233 item:ei-uranium-233  # Uranium-233 / Уран-233
-
-# The same substance in Exotic Space Industries and another mod: one name is right.
-item:ei-thorium-232 item:fi_thorium232  # Thorium-232 / Торий-232
-
 # Two prototypes of one mod under one name, as the mod has them.
 item:bioluminescent-z_yira_4a_cw_eb1 item:bioluminescent-z_yira_4a_cw_energy  # Bioluminescent Open Cargo Transport / Биолюминесцентный Open Cargo Transport
 item:z_yira_4a_cw_eb1 item:z_yira_4a_cw_energy  # Open Cargo Transport

@@ -50,25 +50,34 @@ local function recipe_with_source(icon_path, icon_size, scale, shift)
 	}
 end
 
-local function set_mods()
+local function set_mods(with_skewer)
 	rawset(_G, "mods", {
 		["terrapalus-updated"] = "0.6.3",
 		["exotic-space-industries-razi"] = "1.1.3",
 		Nexus = "1.4.1",
 		foliax = "3.0.13",
 		["VoidProcessing-Updated"] = "2.3.0",
+		skewer_shattered_planet = with_skewer and "1.0.42" or nil,
 	})
 end
 
-local function world()
+local function world(with_skewer)
 	logs = {}
-	set_mods()
+	set_mods(with_skewer)
 	local lamp_icons = {
 		{icon = "__terrapalus-updated__/graphics/icons/inhibitor-lamp.png", icon_size = 64, scale = 0.4},
 		{icon = "__base__/graphics/icons/signal/signal_2.png", icon_size = 64, scale = 0.2, shift = {6.4, 6.4}},
 	}
 	local recipes = {
 		["foliax-thruster"] = icon("__space-age__/graphics/icons/thruster.png", 64),
+		["ske_plutonium_239-recycling"] = recipe_with_source(
+			"__skewer_shattered_planet_assets__/graphics/icons/plutonium_239.png", 64, 0.4),
+		["ske_plutonium_239-macerating"] = recipe_with_source(
+			"__skewer_shattered_planet_assets__/graphics/icons/plutonium_239.png", 64, 0.4),
+		["ske_uranium_233-recycling"] = recipe_with_source(
+			"__skewer_shattered_planet_assets__/graphics/icons/uranium_233.png", 64, 0.4),
+		["ske_uranium_233-macerating"] = recipe_with_source(
+			"__skewer_shattered_planet_assets__/graphics/icons/uranium_233.png", 64, 0.4),
 		["uv-turret-recycling"] = recipe_with_source(
 			"__base__/graphics/icons/laser-turret.png", nil, 0.4),
 		["uv-turret-mk2-recycling"] = recipe_with_source(
@@ -102,6 +111,10 @@ local function world()
 				"__exotic-space-industries-graphics-1__/graphics/items/simulation-data.png", 128),
 			["photon-stream-thruster"] = icon(
 				"__Nexus-Graphics__/graphics/items/photon-stream-thruster.png"),
+			ske_plutonium_239 = icon(
+				"__skewer_shattered_planet_assets__/graphics/icons/plutonium_239.png"),
+			ske_uranium_233 = icon(
+				"__skewer_shattered_planet_assets__/graphics/icons/uranium_233.png"),
 		},
 		technology = {
 			["uv-turret-mk2"] = icon("__base__/graphics/technology/laser-turret.png", 256),
@@ -122,6 +135,13 @@ end
 local modules = require("prototypes.ui.distinct_icons.init")
 local recipes = world()
 modules.data_updates()
+for _, entry in ipairs({
+	{"ske_plutonium_239", "__skewer_shattered_planet_assets__/graphics/icons/plutonium_239.png"},
+	{"ske_uranium_233", "__skewer_shattered_planet_assets__/graphics/icons/uranium_233.png"},
+}) do
+	check(data.raw.item[entry[1]].icon == entry[2] and data.raw.item[entry[1]].icons == nil,
+		"Skewer isotope icons stay unchanged when the mod is absent")
+end
 
 local uv_aoe = data.raw.item["uv-turret-aoe"]
 check(uv_aoe.icon == nil and #uv_aoe.icons == 3, "the UV AOE item has a turret and two badge layers")
@@ -238,6 +258,32 @@ check(#logs == 1 and logs[1] == "razi-protocol: distinct icons: skipped item uv-
 modules.data_final_fixes()
 check(foreign_recipe.icons[2].icon == "__base__/graphics/icons/laser-turret.png",
 	"derived recipes ignore an item not changed by this module")
+
+local isotope_recipes = world(true)
+modules.data_updates()
+for _, entry in ipairs({
+	{"ske_plutonium_239", "__skewer_shattered_planet_assets__/graphics/icons/plutonium_239.png"},
+	{"ske_uranium_233", "__skewer_shattered_planet_assets__/graphics/icons/uranium_233.png"},
+}) do
+	local item_prototype = data.raw.item[entry[1]]
+	check(item_prototype.icon == nil and #item_prototype.icons == 3
+		and item_prototype.icons[1].icon == entry[2]
+		and item_prototype.icons[2].icon == "__razi-protocol__/graphics/icons/distinct/outline-isotope.png"
+		and item_prototype.icons[2].icon_size == 72 and item_prototype.icons[2].scale == 0.25
+		and equal(item_prototype.icons[2].shift, {8, 8})
+		and item_prototype.icons[3].icon == "__skewer_shattered_planet_assets__/graphics/icons/isotope_seperation_facility.png",
+		entry[1] .. " uses its source icon and the isotope facility badge")
+end
+modules.data_final_fixes()
+for _, name in ipairs({"ske_plutonium_239", "ske_uranium_233"}) do
+	for _, suffix in ipairs({"-recycling", "-macerating"}) do
+		local recipe_prototype = isotope_recipes[name .. suffix]
+		check(recipe_prototype.icons[3].icon == "__razi-protocol__/graphics/icons/distinct/outline-isotope.png"
+			and recipe_prototype.icons[4].icon
+			== "__skewer_shattered_planet_assets__/graphics/icons/isotope_seperation_facility.png",
+			name .. suffix .. " inherits the item's isotope badge layers")
+	end
+end
 
 -- Optional mods absent from the load are quiet and leave their prototypes alone.
 logs = {}
