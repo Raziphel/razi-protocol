@@ -187,7 +187,12 @@ local function split_research(technology, card, unlock, kept)
 	copy.icon = nil
 	copy.icon_size = nil
 	copy.icons = icons_with_label(technology, card)
-	copy.localised_name = reference("name", technology, base)
+	-- The game's level suffix applies to this Razi continuation after it gets its own route name.
+	if base == "research-productivity" then
+		copy.localised_name = {"technology-name.razi-cards-research-productivity"}
+	else
+		copy.localised_name = reference("name", technology, base)
+	end
 	copy.localised_description = reference("description", technology, base)
 	-- the unlocking research is nil when the recipe of the card is open from the start
 	copy.prerequisites = {technology.name, unlock}
