@@ -2,6 +2,10 @@
 -- ordered owners for runtime merges; the first visible member is the target. Fluid pairs also choose barrels =
 -- "retire" or "drain". Optional unlocks adds technology unlocks; stack = "max" gives `to` the larger stack size.
 -- Recipe and research-trigger decisions are global tables keyed by prototype ID.
+local function keep_248k_fluid_recipe(from)
+	return {when_mod = "248k-Redux", when_from = from, when_kind = "fluids", decision = "keep"}
+end
+
 return {
 	items = {
 		-- 248k-Redux el_ceramic (prototypes/electronic/el_materials.lua:43): stone and steam (el_recipes.lua:1412,
@@ -68,6 +72,39 @@ return {
 			{name = "ei-fluorite", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
 			{name = "fi_flourite", mod = "248k-Redux", holder = {stack_size = 50, weight = 2000}},
 		} },
+		-- ESI's acid has a 1000-degree limit and 100-degree gas threshold
+		-- (exotic-space-industries-razi/prototypes/fluids.lua:136-152). 248k's acid has a 1500-degree limit and
+		-- 100 kJ heat capacity (248k-Redux/prototypes/248k_fluids.lua:344-358).
+		{ kind = "fluids", members = {
+			{name = "ei-hydrofluoric-acid", mod = "exotic-space-industries-razi", holder = {
+				default_temperature = 15, max_temperature = 1000, gas_temperature = 100,
+			}},
+			{name = "fi_strong_acid", mod = "248k-Redux", holder = {
+				default_temperature = 15, max_temperature = 1500, heat_capacity = "100kJ",
+			}},
+		} },
+		-- ESI's coolant has a 1000-degree limit and 100-degree gas threshold
+		-- (exotic-space-industries-razi/prototypes/fluids.lua:840-854). 248k's cold lead coolant has a 1500-degree limit
+		-- and 100 kJ heat capacity (248k-Redux/prototypes/248k_fluids.lua:194-208). Hot coolant is separate.
+		{ kind = "fluids", members = {
+			{name = "ei-cold-coolant", mod = "exotic-space-industries-razi", holder = {
+				default_temperature = 15, max_temperature = 1000, gas_temperature = 100,
+			}},
+			{name = "fu_lead_fluid_cold", mod = "248k-Redux", holder = {
+				default_temperature = 15, max_temperature = 1500, heat_capacity = "100kJ",
+			}},
+		} },
+		-- ESI's tritium has a 1000-degree limit and 15-degree gas threshold
+		-- (exotic-space-industries-razi/prototypes/fluids.lua:705-719). 248k's tritium has 1 kJ heat capacity
+		-- (248k-Redux/prototypes/248k_elements.lua:74-87). Vesta's tritium is separate.
+		{ kind = "fluids", members = {
+			{name = "ei-tritium", mod = "exotic-space-industries-razi", holder = {
+				default_temperature = 15, max_temperature = 1000, gas_temperature = 15,
+			}},
+			{name = "fu_tritium", mod = "248k-Redux", holder = {
+				default_temperature = 15, max_temperature = 1000, heat_capacity = "1kJ",
+			}},
+		} },
 	},
 	fluids = {
 		-- 248k's own hydrogen and oxygen (prototypes/248k_elements.lua:12, :27) are the same gases as K2's, but do not
@@ -113,7 +150,41 @@ return {
 		["fi_ceramic"] = {when_mod = "248k-Redux", decision = "keep"},
 		-- Keep 248k's native fluorite and strong-acid recipes; its acid also returns el_acidic_water.
 		["fi_flourite"] = {when_mod = "248k-Redux", decision = "keep"},
-		["fi_strong_acid"] = {when_mod = "248k-Redux", decision = "keep"},
+		["fi_strong_acid"] = {
+			when_mod = "248k-Redux", when_from = "fi_flourite", when_kind = "items", decision = "keep",
+		},
+		["fi_purify_copper"] = keep_248k_fluid_recipe("fi_strong_acid"),
+		["fi_purify_iron"] = keep_248k_fluid_recipe("fi_strong_acid"),
+		["fi_purify_stone"] = keep_248k_fluid_recipe("fi_strong_acid"),
+		["fi_purify_uranium"] = keep_248k_fluid_recipe("fi_strong_acid"),
+		["fi_solution"] = keep_248k_fluid_recipe("fi_strong_acid"),
+		["fu_extract_stone"] = keep_248k_fluid_recipe("fi_strong_acid"),
+		["fu_space_probe_ore"] = keep_248k_fluid_recipe("fi_strong_acid"),
+		["gr_circuit"] = keep_248k_fluid_recipe("fi_strong_acid"),
+		["fu_energy_crystal"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_exchanger_1"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_exchanger_2"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_exchanger_3"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_exchanger_4"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_heat_lead"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_laser_card"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_lead_molten"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_materials_magnet"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_materials_magnet_card"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_plasma_card"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_stelerator_1"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_stelerator_2"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_stelerator_2_neutron"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_stelerator_3"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_stelerator_3_neutron"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_tokamak_1"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_tokamak_2"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["gr_magnet"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["gr_plasma_cube"] = keep_248k_fluid_recipe("fu_lead_fluid_cold"),
+		["fu_activator_2"] = keep_248k_fluid_recipe("fu_tritium"),
+		["fu_activator_4_recipe"] = keep_248k_fluid_recipe("fu_tritium"),
+		["fu_fusion_card_4"] = keep_248k_fluid_recipe("fu_tritium"),
+		["fu_hydrogen"] = keep_248k_fluid_recipe("fu_tritium"),
 		["fi_crushed_stone"] = {when_mod = "248k-Redux", decision = {
 			set = {
 				from = {

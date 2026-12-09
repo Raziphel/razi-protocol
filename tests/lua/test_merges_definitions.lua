@@ -104,6 +104,13 @@ local expected_keep = {
 	"ei-pre-circuit-board", "ei-thorium-232-fuel", "ei-uranium-233-fuel", "ei-uranium-235-fuel",
 	"ei-uranium-test-fuel", "ei-bio-matter", "ei-carbon", "ei-cast-neodym-ingot", "ei-condensed-cryodust",
 	"fi_flourite", "fi_strong_acid", "fi_refinery_coal", "fi_refinery_kerosene_coal", "fu_carbon_fiber",
+	"fi_purify_copper", "fi_purify_iron", "fi_purify_stone", "fi_purify_uranium", "fi_solution",
+	"fu_extract_stone", "fu_space_probe_ore", "gr_circuit",
+	"fu_energy_crystal", "fu_exchanger_1", "fu_exchanger_2", "fu_exchanger_3", "fu_exchanger_4",
+	"fu_heat_lead", "fu_laser_card", "fu_lead_molten", "fu_materials_magnet", "fu_materials_magnet_card",
+	"fu_plasma_card", "fu_stelerator_1", "fu_stelerator_2", "fu_stelerator_2_neutron", "fu_stelerator_3",
+	"fu_stelerator_3_neutron", "fu_tokamak_1", "fu_tokamak_2", "gr_magnet", "gr_plasma_cube",
+	"fu_activator_2", "fu_activator_4_recipe", "fu_fusion_card_4", "fu_hydrogen",
 }
 
 local expected_esi_chemistry_keep = {
@@ -127,6 +134,32 @@ end
 for _, name in ipairs(expected_keep) do
 	check(decision(name) == "keep", name .. " should have a keep decision")
 end
+local fluid_recipe_groups = {
+	{from = "fi_strong_acid", kind = "fluids", names = {
+		"fi_purify_copper", "fi_purify_iron", "fi_purify_stone", "fi_purify_uranium", "fi_solution",
+		"fu_extract_stone", "fu_space_probe_ore", "gr_circuit",
+	}},
+	{from = "fu_lead_fluid_cold", kind = "fluids", names = {
+		"fu_energy_crystal", "fu_exchanger_1", "fu_exchanger_2", "fu_exchanger_3", "fu_exchanger_4",
+		"fu_heat_lead", "fu_laser_card", "fu_lead_molten", "fu_materials_magnet", "fu_materials_magnet_card",
+		"fu_plasma_card", "fu_stelerator_1", "fu_stelerator_2", "fu_stelerator_2_neutron", "fu_stelerator_3",
+		"fu_stelerator_3_neutron", "fu_tokamak_1", "fu_tokamak_2", "gr_magnet", "gr_plasma_cube",
+	}},
+	{from = "fu_tritium", kind = "fluids", names = {
+		"fu_activator_2", "fu_activator_4_recipe", "fu_fusion_card_4", "fu_hydrogen",
+	}},
+}
+for _, group in ipairs(fluid_recipe_groups) do
+	for _, name in ipairs(group.names) do
+		local record = definitions.recipes[name]
+		check(record.when_mod == "248k-Redux" and record.when_from == group.from and record.when_kind == group.kind
+			and record.decision == "keep", name .. " should be kept only for its active fluid chain")
+	end
+end
+local strong_acid_recipe = definitions.recipes.fi_strong_acid
+check(strong_acid_recipe.when_mod == "248k-Redux" and strong_acid_recipe.when_from == "fi_flourite"
+	and strong_acid_recipe.when_kind == "items" and strong_acid_recipe.decision == "keep",
+	"fi_strong_acid should stay when its fluorite input is merged")
 for _, name in ipairs({
 	"graphit", "diamond", "advanced-filter", "photon-processor", "element-882-separate", "raw-matter-6",
 	"high-energy-crystal", "platin-plate", "photonen-energy-fluid-mk1", "photonen-energy-fluid-mk2", "omega-alloy",

@@ -11,6 +11,12 @@ on every load. Older saves with a modifier of 1 take the selected value, because
 adjusted for it, and another saved value stays as the player's choice. Later difficulty changes update a save only
 while its modifier is still the last value Razi applied.
 
+- On update, 248k hydrofluoric acid, cold coolant, and tritium gas use ESI fluids when both mods are installed. Fluids
+  in pipes, tanks, fluid wagons, machines, and pump filters move when the save loads. Temperatures above the ESI limit
+  are capped. Barrels move when both fluids have a standard barrel item. If ESI is removed while 248k remains, the
+  fluid returns to 248k. If both mods are removed, stored fluid is lost. Barrels from removed mods disappear. A machine
+  that loses a removed mod's recipe while loading can lose its fluid before migration. Circuit signals and conditions
+  are not migrated.
 - In existing saves, Nexus's graphit, platin-ore and platin-plate become PlanetAthos graphite and Corrundum platinum
   ore and plate. Nexus's molten-platin recipe takes 20 platinum ore per 50 molten platinum.
 - Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, nitric acid, and uranium hexafluoride

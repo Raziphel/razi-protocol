@@ -141,6 +141,19 @@ check(recipes.el_lithium_basic_battery.results[1].ignored_by_productivity == nil
 	"the lithium battery recipe has no returned ingredient to close")
 check(#support.logs == 27, "each changed returned product and recipe cap is logged")
 
+raw = install(nil, true)
+for _, name in ipairs({"fu_exchanger_1", "fu_exchanger_2", "fu_exchanger_3", "fu_exchanger_4"}) do
+	raw.recipe[name].results[1].name = "ei-cold-coolant"
+end
+raw["mod-data"] = { ["razi-merges"] = {data = {runtime_pairs = {{
+	kind = "fluids", from = "fu_lead_fluid_cold", to = "ei-cold-coolant", chain = "ei-cold-coolant>fu_lead_fluid_cold",
+}}}}}
+fix.data_final_fixes()
+for name, amount in pairs({fu_exchanger_1 = 50, fu_exchanger_2 = 100, fu_exchanger_3 = 100, fu_exchanger_4 = 100}) do
+	check(raw.recipe[name].results[1].ignored_by_productivity == amount,
+		name .. " keeps its merged ESI coolant return out of productivity")
+end
+
 fix.data_final_fixes()
 check(#support.logs == 27, "a second pass makes no further changes")
 

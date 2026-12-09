@@ -8,8 +8,6 @@ item:fi_uranium233 item:ske_uranium_233 item:ei-uranium-233  # Uranium-233 / У�
 
 # The same substance in Exotic Space Industries and another mod: one name is right.
 item:ei-thorium-232 item:fi_thorium232  # Thorium-232 / Торий-232
-fluid:ei-hydrofluoric-acid fluid:fi_strong_acid  # Hydrofluoric acid / Плавиковая кислота
-fluid:ei-cold-coolant fluid:fu_lead_fluid_cold  # Liquid lead coolant / —
 
 # Two prototypes of one mod under one name, as the mod has them.
 item:bioluminescent-z_yira_4a_cw_eb1 item:bioluminescent-z_yira_4a_cw_energy  # Bioluminescent Open Cargo Transport / Биолюминесцентный Open Cargo Transport
