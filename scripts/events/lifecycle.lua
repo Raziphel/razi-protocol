@@ -2,6 +2,7 @@
 local entities = require("scripts.events.entities")
 local difficulty_save_settings = require("scripts.difficulty.save_settings")
 local aai_dry_loaders = require("scripts.compatibility.aai-loaders.dry_loaders")
+local crushed_coal_merge = require("scripts.migration.crushed_coal_merge")
 local razi_prepared_2x = require("scripts.migration.prepared_2x")
 local removed_mods = require("scripts.migration.removed_mods")
 local returned_technologies = require("scripts.migration.returned_technologies")
@@ -44,6 +45,7 @@ end
 
 function lifecycle.register(events)
 	events:on_init(difficulty_save_settings.on_init)
+	events:on_init(crushed_coal_merge.on_init)
 	events:on_init(prepare_journal_state)
 	events:on_init(entities.check_existing_transceivers)
 	-- Surfaces that exist already get the switched-off nests of their planet for their new chunks.
@@ -57,6 +59,7 @@ function lifecycle.register(events)
 	events:on_configuration_changed(function(event)
 		difficulty_save_settings.on_configuration_changed(event)
 		aai_dry_loaders.on_configuration_changed(event)
+		crushed_coal_merge.on_configuration_changed(event)
 		prepare_journal_state()
 		entities.check_existing_transceivers()
 		enemy_surfaces.apply()

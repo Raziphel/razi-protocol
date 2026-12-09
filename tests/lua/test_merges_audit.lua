@@ -14,6 +14,13 @@ rawset(_G, "log", function(line)
 end)
 rawset(_G, "mods", {})
 
+local function extend(_, prototypes)
+	for _, prototype in ipairs(prototypes) do
+		data.raw[prototype.type] = data.raw[prototype.type] or {}
+		data.raw[prototype.type][prototype.name] = prototype
+	end
+end
+
 local merges = require("prototypes.compatibility.common.merges.init")
 local definitions = require("prototypes.compatibility.common.merges.definitions")
 
@@ -56,7 +63,7 @@ rawset(_G, "data", {raw = {
 		needs_decision = recipe("needs_decision", {item("old-a")}, {item("stone")}),
 	},
 	technology = {},
-}})
+}, extend = extend})
 local audit_definitions = {recipes = {shared = "keep"}, triggers = {}}
 local warnings = merges.audit(active, audit_definitions)
 check(#warnings == 1 and warnings[1]:find("recipe needs_decision reads old-a", 1, true),
@@ -104,6 +111,15 @@ check(#warnings == 1 and warnings[1]:find("optional_recipe has a decision but do
 audit_definitions.recipes = {optional_recipe = {when_mod = "absent-mod", when_from = "old-a", decision = "keep"}}
 warnings = merges.audit(active, audit_definitions)
 check(#warnings == 0, "A missing when_mod should disable a decision that also has when_from")
+data.raw.recipe = {}
+audit_definitions.recipes = {absent_optional_recipe = {when_mod = "absent-mod", decision = "keep"}}
+warnings = merges.audit(active, audit_definitions)
+check(#warnings == 0, "A missing when_mod should not report a recipe that does not exist")
+data.raw.recipe.optional_recipe = recipe("optional_recipe", {item("old-a")}, {item("stone")})
+audit_definitions.recipes = {optional_recipe = {when_from = "inactive-from", decision = "keep"}}
+warnings = merges.audit(active, audit_definitions)
+check(#warnings == 1 and warnings[1]:find("recipe optional_recipe reads old-a", 1, true),
+	"A visible recipe with an unmatched when_from should still require a decision")
 
 -- A source recipe that makes an active from requires confirmation when its target has a craft trigger.
 data.raw.recipe.shared = recipe("shared", {item("old-a")}, {item("old-b")})
@@ -116,6 +132,32 @@ check(#warnings == 1 and warnings[1]:find("target_trigger", 1, true)
 	and warnings[1]:find("without confirm", 1, true), "A target craft trigger should require confirm")
 audit_definitions.triggers.target_trigger = "confirm"
 check(#merges.audit(active, audit_definitions) == 0, "A confirmed target trigger should pass")
+
+data.raw.recipe = {makes_from_other_pair = recipe("makes_from_other_pair", {}, {item("old-b")})}
+audit_definitions.recipes = {
+	makes_from_other_pair = {when_from = "old-a", decision = "keep"},
+}
+audit_definitions.triggers = {}
+warnings = merges.audit(active, audit_definitions)
+check(#warnings == 1 and warnings[1]:find("target_trigger", 1, true)
+	and warnings[1]:find("without confirm", 1, true),
+	"A recipe decision conditioned on another active pair should count when checking a target trigger")
+
+data.raw.recipe = {target_specific = recipe("target_specific", {item("old-a")}, {item("stone")})}
+audit_definitions.recipes = {target_specific = {when_from = "old-a", by_to = { ["new-a"] = "keep" }}}
+check(#merges.audit(active, audit_definitions) == 0, "by_to should select the decision for the active target")
+local alternate_target = {{kind = "items", from = "old-a", to = "alternate-a"}}
+warnings = merges.audit(alternate_target, audit_definitions)
+check(#warnings == 1 and warnings[1]:find("recipe target_specific reads old-a", 1, true),
+	"a missing by_to branch should leave the recipe without a decision")
+audit_definitions.recipes = {target_specific = {
+	when_from = "old-a", decision = "keep", by_to = {["new-a"] = "keep"},
+}}
+local ok, message = pcall(function()
+	merges.audit(active, audit_definitions)
+end)
+check(not ok and tostring(message):find("both by_to and decision", 1, true),
+	"by_to and decision in the same recipe record should fail data loading")
 
 -- Active pairs exclude hidden endpoints.
 data.raw.item["old-a"].hidden = true
@@ -132,7 +174,9 @@ local dump_data = {raw = {item = {}, fluid = {}, recipe = {}, technology = {}, f
 }}}
 for _, pair in ipairs(definitions.items) do
 	dump_data.raw.item[pair.from] = {}
-	dump_data.raw.item[pair.to] = {}
+	for _, target in ipairs(pair.targets or {{to = pair.to}}) do
+		dump_data.raw.item[target.to] = {}
+	end
 end
 for _, pair in ipairs(definitions.fluids) do
 	dump_data.raw.fluid[pair.from] = {}
@@ -188,9 +232,56 @@ dump_data.raw.technology = {
 	promethium_plate = {research_trigger = {type = "craft-item", item = "ske_graphite"}},
 }
 rawset(_G, "data", dump_data)
+data.extend = extend
 local dump_active = merges.active(definitions)
 local dump_warnings = merges.audit(dump_active, definitions)
 check(#dump_warnings == 0, "The supplied dump list should be fully decided: " .. table.concat(dump_warnings, "; "))
+
+-- The real 248k recipe is changed only when Crushing Industry coal is selected; the ESI fallback keeps its yield.
+local function exercise_fi_coal_target(target_name, expected_input_amount, expected_result_amount)
+	mods = { ["248k-Redux"] = "2.1.53" }
+	local all_recipes = definitions.recipes
+	definitions.recipes = {}
+	for _, name in ipairs({"fi_crushed_coal", "fi_refinery_coal", "fi_refinery_kerosene_coal", "fu_carbon_fiber",
+		"fi_rich_powder"}) do
+		definitions.recipes[name] = all_recipes[name]
+	end
+	local target = {
+		icon = "__base__/graphics/icons/coal.png", icon_size = 64, subgroup = "raw-material", order = "b[coal]",
+	}
+	data.raw = {
+		item = {fi_crushed_coal = {}, [target_name] = target}, fluid = {},
+		recipe = {
+			fi_crushed_coal = recipe("fi_crushed_coal", {item("coal")}, {item("fi_crushed_coal", 2)}),
+			fi_refinery_coal = recipe("fi_refinery_coal", {item("fi_crushed_coal")}, {item("fi_rich_powder")}),
+			fi_refinery_kerosene_coal = recipe("fi_refinery_kerosene_coal", {item("fi_crushed_coal")},
+				{item("fi_rich_powder")}),
+			fu_carbon_fiber = recipe("fu_carbon_fiber", {item("fi_crushed_coal")}, {item("other-product")}),
+			fi_rich_powder = recipe("fi_rich_powder", {item("fi_solution"), item("fi_crushed_stone", 16),
+				item("fi_crushed_coal", 10)}, {item("fi_crushed_coal", 7), item("fi_rich_powder", 3),
+				item("fi_empty_solution")}),
+		},
+		technology = {}, furnace = {},
+	}
+	rawset(_G, "data", {raw = data.raw, extend = extend})
+	local active_coal = merges.active(definitions)
+	local fi_pair
+	for _, pair in ipairs(active_coal) do
+		if pair.from == "fi_crushed_coal" then fi_pair = pair end
+	end
+	check(fi_pair and fi_pair.to == target_name, "248k coal should select " .. target_name)
+	local coal_warnings = merges.audit(active_coal, definitions)
+	check(#coal_warnings == 0, "248k coal decisions should cover the selected target: " .. table.concat(coal_warnings, "; "))
+	merges.data_final_fixes()
+	local coal_recipe = data.raw.recipe.fi_crushed_coal
+	check(coal_recipe.ingredients[1].name == "coal" and coal_recipe.ingredients[1].amount == expected_input_amount
+		and coal_recipe.results[1].name == target_name and coal_recipe.results[1].amount == expected_result_amount,
+		"248k coal recipe should retain or change its yield for " .. target_name)
+	definitions.recipes = all_recipes
+end
+
+exercise_fi_coal_target("crushed-coal", 2, 3)
+exercise_fi_coal_target("ei-crushed-coal", 1, 2)
 
 -- Exercise post-rename actions with two pairs, a set mismatch, a duplicate recipe, and link cleanup.
 local original = {
@@ -203,7 +294,7 @@ definitions.items = {
 	{from = "from-a", to = "to-a", stack = "max", unlocks = {unlock = {"new-recipe"}}},
 	{from = "from-b", to = "to-b"},
 }
-definitions.fluids = {}
+definitions.fluids = {{from = "old-fluid", to = "new-fluid", target_mod = "fluid-mod", barrels = "retire"}}
 definitions.recipes = {
 	["replace-both"] = {replace = "kept-recipe"},
 	["set-valid"] = {set = {
@@ -213,6 +304,16 @@ definitions.recipes = {
 	["set-invalid"] = {set = {
 		from = {ingredients = {item("from-a", 2)}, results = {item("from-b", 1)}},
 		to = {ingredients = {item("to-a", 5)}, results = {item("to-b", 3)}},
+	}},
+	["set-conflict"] = {set = {
+		from = {ingredients = {item("from-a"), item("to-a"), fluid("old-fluid"), fluid("new-fluid")},
+			results = {item("from-b")}},
+		to = {ingredients = {item("from-a"), item("to-a"), fluid("old-fluid"), fluid("new-fluid")},
+			results = {item("from-b")}},
+	}},
+	["set-clean-after-rename"] = {set = {
+		from = {ingredients = {item("from-a"), item("to-a")}, results = {item("from-b")}},
+		to = {ingredients = {item("to-a")}, results = {item("to-b")}},
 	}},
 	["keep-both"] = "keep",
 	["remove-me"] = "remove",
@@ -226,11 +327,16 @@ data.raw = {
 		["from-a"] = {stack_size = 100}, ["to-a"] = {stack_size = 20},
 		["from-b"] = {stack_size = 50}, ["to-b"] = {stack_size = 30},
 	},
+	fluid = { ["old-fluid"] = {}, ["new-fluid"] = {} },
 	recipe = {
 		["replace-both"] = recipe("replace-both", {item("from-a")}, {item("from-b")}),
 		["kept-recipe"] = recipe("kept-recipe", {item("stone")}, {item("to-b")}),
 		["set-valid"] = recipe("set-valid", {item("from-a", 2)}, {item("from-b")}),
 		["set-invalid"] = recipe("set-invalid", {item("from-a", 1)}, {item("from-b")}),
+		["set-conflict"] = recipe("set-conflict",
+			{item("from-a"), item("to-a"), fluid("old-fluid"), fluid("new-fluid")}, {item("from-b")}),
+		["set-clean-after-rename"] = recipe("set-clean-after-rename",
+			{item("from-a"), item("to-a")}, {item("from-b")}),
 		["keep-both"] = recipe("keep-both", {item("from-a")}, {item("from-b")}),
 		["remove-me"] = recipe("remove-me", {item("from-a")}, {item("stone")}),
 		["optional-recipe"] = recipe("optional-recipe", {item("from-a")}, {item("stone")}),
@@ -253,6 +359,11 @@ data.raw = {
 }
 merges.data_final_fixes()
 
+local runtime_pair_data = data.raw["mod-data"] and data.raw["mod-data"]["razi-merges"]
+check(runtime_pair_data and type(runtime_pair_data.data.runtime_pairs) == "table"
+	and #runtime_pair_data.data.runtime_pairs == 0,
+	"razi-merges should be created with an empty runtime_pairs list when no runtime pair is active")
+
 check(data.raw.recipe["replace-both"].enabled == false and data.raw.recipe["replace-both"].hidden
 	and data.raw.recipe["replace-both"].hidden_in_factoriopedia, "A replaced recipe should be disabled and hidden")
 check(#data.raw.technology.replace.effects == 0, "A replaced recipe should lose its unlock")
@@ -262,6 +373,23 @@ check(data.raw.recipe["set-valid"].ingredients[1].amount == 5
 	and data.raw.recipe["set-valid"].results[1].amount == 3, "A matching set should apply after renaming")
 check(data.raw.recipe["set-invalid"].ingredients[1].amount == 1
 	and data.raw.recipe["set-invalid"].results[1].amount == 1, "A mismatched set should not change recipe values")
+check(data.raw.recipe["set-conflict"].ingredients[1].name == "from-a"
+	and data.raw.recipe["set-conflict"].ingredients[2].name == "to-a"
+	and data.raw.recipe["set-conflict"].ingredients[3].name == "old-fluid"
+	and data.raw.recipe["set-conflict"].ingredients[4].name == "new-fluid"
+	and data.raw.recipe["set-conflict"].results[1].name == "from-b",
+	"A set that collides after renaming should preserve the recipe's full original composition")
+local clean_set_warnings = 0
+for _, line in ipairs(logs) do
+	if line:find("warning: merge", 1, true) and line:find("set-clean-after-rename", 1, true) then
+		clean_set_warnings = clean_set_warnings + 1
+	end
+end
+check(clean_set_warnings == 0, "A clean set.to should not warn about a collision in the replaced source recipe")
+check(data.raw.recipe["set-clean-after-rename"].ingredients[1].name == "to-a"
+	and #data.raw.recipe["set-clean-after-rename"].ingredients == 1
+	and data.raw.recipe["set-clean-after-rename"].results[1].name == "to-b",
+	"A clean set.to should replace an old recipe even when its source composition collides after rename")
 check(data.raw.recipe["remove-me"] == nil, "A remove decision should delete the recipe")
 check(#data.raw.technology.remove.effects == 1 and data.raw.technology.remove.effects[1].recipe == "keep-both",
 	"A removed recipe should lose unlock and productivity effects")
@@ -275,6 +403,9 @@ check(data.raw.technology.unlock.effects[1].recipe == "new-recipe", "Pair unlock
 check(logs_containing("warning: merge from-b -> to-b: technology unconfirmed") == 1,
 	"A missing target-trigger confirmation should be logged")
 check(logs_containing("set.from does not match") == 1, "A mismatched set should be warned")
+check(logs_containing("recipe set-conflict") == 1
+	and logs_containing("collide after renaming") == 1,
+	"A set that refers to an active source and collides after renaming should be warned")
 
 definitions.items = original.items
 definitions.fluids = original.fluids

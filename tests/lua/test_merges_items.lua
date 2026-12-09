@@ -15,6 +15,13 @@ rawset(_G, "log", function(line)
 	logs[#logs + 1] = line
 end)
 
+local function extend(_, prototypes)
+	for _, prototype in ipairs(prototypes) do
+		data.raw[prototype.type] = data.raw[prototype.type] or {}
+		data.raw[prototype.type][prototype.name] = prototype
+	end
+end
+
 local compat = require("prototypes.compatibility.common.merges.items")
 local item_merges = {
 	{ from = "el_ceramic", to = "ceramic" },
@@ -101,7 +108,7 @@ local function world()
 			biter = {name = "biter", loot = {{item = "el_ceramic", probability = 0.5}}},
 		},
 	}
-	rawset(_G, "data", {raw = raw})
+	rawset(_G, "data", {raw = raw, extend = extend})
 	return raw
 end
 
@@ -225,6 +232,7 @@ rawset(_G, "data", {raw = {
 		["fi_rich_powder"] = {name = "fi_rich_powder"},
 		["fi_empty_solution"] = {name = "fi_empty_solution"},
 		["ei-insulated-pipe"] = {name = "ei-insulated-pipe"},
+		["furnace-product"] = {name = "furnace-product"},
 	},
 	fluid = { ["ei-molten-glass"] = {name = "ei-molten-glass"} },
 	recipe = {
@@ -288,6 +296,12 @@ rawset(_G, "data", {raw = {
 		fu_carbon_fiber = recipe_with_item("fu_carbon_fiber", "fi_crushed_coal"),
 		["umr_interface_ei-crushed-coal_recipe"] = recipe_with_item("umr_interface_ei-crushed-coal_recipe", "ei-crushed-coal"),
 		["umr_interface_crushed-coal_recipe"] = recipe_with_item("umr_interface_crushed-coal_recipe", "crushed-coal"),
+		["kept-furnace"] = recipe("kept-furnace", {item("steel-gear-wheel")}, {item("furnace-product")},
+			{category = "smelting"}),
+		["set-furnace"] = recipe("set-furnace", {item("steel-gear-wheel")}, {item("furnace-product")},
+			{category = "smelting"}),
+		["kept-target-furnace"] = recipe("kept-target-furnace", {item("kr-steel-gear-wheel")}, {item("furnace-product")},
+			{category = "smelting"}),
 	},
 	technology = {
 		["steel-processing"] = {effects = {{type = "unlock-recipe", recipe = "steel-gear-wheel"},
@@ -299,8 +313,10 @@ rawset(_G, "data", {raw = {
 		["planetaris-compression"] = {research_trigger = {type = "craft-item", item = "kr-glass", count = 1}},
 		ske_gas_giant_platform = {research_trigger = {type = "craft-item", item = "ceramic", count = 1}},
 	},
-	furnace = {},
-}})
+	furnace = {
+		smelter = {name = "smelter", crafting_categories = {"smelting"}},
+	},
+}, extend = extend})
 
 local test_recipes = {
 	["steel-gear-wheel"] = decision_record({replace = "kr-steel-gear-wheel"}),
@@ -373,18 +389,37 @@ local expected_items = {
 	["ei-glass"] = "kr-glass",
 	["ei-ceramic"] = "ceramic",
 	["ei-crushed-coal"] = "crushed-coal",
-	fi_crushed_coal = "crushed-coal",
+	fi_crushed_coal = {"crushed-coal", "ei-crushed-coal"},
 }
 local defined_items = {}
 for _, pair in ipairs(definitions.items) do
-	defined_items[pair.from] = pair.to
+	if pair.targets then
+		local targets = {}
+		for _, target in ipairs(pair.targets) do
+			targets[#targets + 1] = target.to
+		end
+		defined_items[pair.from] = targets
+	else
+		defined_items[pair.from] = pair.to
+	end
 end
 for from, to in pairs(expected_items) do
-	check(defined_items[from] == to, from .. " should be defined as " .. to)
+	if type(to) == "table" then
+		local actual = defined_items[from]
+		check(type(actual) == "table" and #actual == #to and actual[1] == to[1] and actual[2] == to[2],
+			from .. " should have the reviewed ordered target list")
+	else
+		check(defined_items[from] == to, from .. " should be defined as " .. to)
+	end
 end
 for name in pairs(test_recipes) do
 	check(definitions.recipes[name] ~= nil, name .. " should have a merge decision")
 end
+test_recipes["kept-furnace"] = decision_record("keep")
+test_recipes["set-furnace"] = decision_record({set = {
+	from = {ingredients = {item("steel-gear-wheel")}, results = {item("furnace-product")}},
+	to = {ingredients = {item("kr-steel-gear-wheel")}, results = {item("furnace-product")}},
+}})
 
 local original = {
 	items = definitions.items,
@@ -417,6 +452,12 @@ merges.data_final_fixes()
 
 check(raw.recipe["steel-gear-wheel"].enabled == false and raw.recipe["steel-gear-wheel"].hidden,
 	"the duplicate steel gear recipe is replaced by K2's")
+check(not raw.recipe["kept-furnace"].hidden
+	and names(raw.recipe["kept-furnace"].ingredients) == "kr-steel-gear-wheel",
+	"a furnace recipe with an explicit keep decision is renamed instead of hidden")
+check(not raw.recipe["set-furnace"].hidden
+	and names(raw.recipe["set-furnace"].ingredients) == "kr-steel-gear-wheel",
+	"a furnace recipe with an explicit set decision is renamed instead of hidden")
 check(names(raw.recipe["heavy-gun-turret"].ingredients) == "kr-steel-gear-wheel",
 	"the heavy gun turret takes K2's steel gear")
 check(names(raw.recipe["diesel-engine-unit"].ingredients) == "kr-steel-gear-wheel",

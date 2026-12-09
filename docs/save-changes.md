@@ -12,9 +12,20 @@ adjusted for it, and another saved value stays as the player's choice. Later dif
 while its modifier is still the last value Razi applied.
 
 - Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, and nitric acid are renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed. ESI barrel filling is disabled; existing filled barrels can still be emptied into the shared fluids.
-- In existing saves, ESI sand, glass and ceramic, ESI and 248k crushed coal, and Heavy Gun Turret's steel gear
-  become the matching K2, Vesta and Crushing Industry items. Machines using ESI glass or the duplicate steel gear recipe
-  switch to K2 recipes, and ESI glass research unlocks K2 glass. No player action is needed.
+- In existing saves, ESI sand, glass and ceramic, and Heavy Gun Turret's steel gear become the matching K2 and Vesta
+  items. Machines using ESI glass or the duplicate steel gear recipe switch to K2 recipes, and ESI glass research
+  unlocks K2 glass. When Crushing Industry coal is enabled, existing ESI and 248k crushed coal from active merge pairs
+  moves to Crushing Industry coal as the save loads. With that setting disabled and both ESI and 248k installed,
+  existing 248k coal moves to ESI coal and can now be used as fuel. Coal already in the input slots of machines whose
+  recipe switches to the new coal is lost when the save loads, before Razi can move it.
+  If a UMR recipe for the target is unavailable, the
+  machine and its input inventory stay untouched. If an auto-sorted inventory is full, the old coal stays available
+  for the hand conversion recipe. Razi does not migrate circuit signals, standalone or unnamed combinator
+  settings, machine conditions, train or platform schedules, blueprints, active Planet Express runs, or inventories
+  managed by another mod's scripts. Named logistic groups are updated as a whole, including combinators that use them.
+  Production statistics are not transferred. Turning Crushing Industry coal off removes its coal and stored stock,
+  along with UMR machine assignments for its recipes.
+  Removing ESI removes its coal and stored stock, including 248k coal previously converted into ESI coal.
 - Nauvis resource settings that a player changes while Razi keeps the resource switched off stay as set when Razi restores it.
 - The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
   utility, and military science research. Already researched technologies stay researched.
@@ -60,6 +71,10 @@ while its modifier is still the last value Razi applied.
   6. Existing conversion lines may produce less matter.
 - With Recipe loops set to Closed or Strict and BZ Carbon installed, its synthetic diamond recipe no longer gains
   productivity.
+- With Recipe loops set to Closed or Strict, Crushing Industry's coal-crushing recipe takes at most +15% productivity,
+  and 248k's recipe that merges into ESI coal takes at most +50%. On Strict, Krastorio 2 glass takes at most +200%.
+  Existing lines may produce less. Without AAI Industry, glass recycled into sand now counts in production statistics.
+  When 248k crushed coal merges into ESI coal, its weight remains 2 kg.
 - With Recipe loops set to Closed or Strict, Secretas's Solid fuel liquefaction returns 75 heavy oil on Closed and
   60 on Strict instead of 120, and gains no productivity. Existing liquefaction lines may produce less oil.
 - With Recipe loops set to Closed or Strict, Rabbasca's recipe for recycling explosives returns 0.125 each of sulfur
@@ -93,6 +108,8 @@ while its modifier is still the last value Razi applied.
 - With USNR installed, Aperture Control loses its recipes for the infinity glyph, transfer zone, lex railgun and
   flying saucer laser ammo. An Aperture Control set to one of them in an existing save loses that recipe; choose
   another target.
+- UMR bulk recipes are switched off. A save made with 1000x loses the copied recipes, and UMR heavy production
+  plants set to one of them lose their recipe. Set them to the ordinary recipe again.
 
 ## 3.6.0
 

@@ -10,10 +10,17 @@ rawset(_G, "defines", { prototypes = { item = { item = 1 } } })
 
 local fix = require("prototypes.balance.planet-muluna.barrel_gates")
 
-local function barrel(name, fluid, ingredient, result)
-	local entry = { type = "fluid", name = fluid, amount = 50 }
-	return { name = name, ingredients = { ingredient and entry or { type = "item", name = "barrel", amount = 1 } },
-		results = { result and entry or { type = "item", name = "barrel", amount = 1 } } }
+local function barrel(name, fluid)
+	local fluid_entry = { type = "fluid", name = fluid, amount = 50 }
+	local barrel_name = name:gsub("^empty%-", "")
+	if name:find("^empty%-") then
+		return { type = "recipe", name = name,
+			ingredients = { { type = "item", name = barrel_name, amount = 1 } },
+			results = { fluid_entry, { type = "item", name = "barrel", amount = 1 } } }
+	end
+	return { type = "recipe", name = name,
+		ingredients = { fluid_entry, { type = "item", name = "barrel", amount = 1 } },
+		results = { { type = "item", name = name, amount = 1 } } }
 end
 
 local function unlock(recipe)
@@ -32,17 +39,35 @@ end
 -- hidden: the technology of the acid is hidden.
 local function install(hidden)
 	return support.install({
-		["water-barrel"] = barrel("water-barrel", "water", true, false),
-		["empty-water-barrel"] = barrel("empty-water-barrel", "water", false, true),
-		["sulfuric-acid-barrel"] = barrel("sulfuric-acid-barrel", "sulfuric-acid", true, false),
-		["empty-sulfuric-acid-barrel"] = barrel("empty-sulfuric-acid-barrel", "sulfuric-acid", false, true),
-		["sulfuric-acid"] = { name = "sulfuric-acid", results = { { type = "fluid", name = "sulfuric-acid", amount = 50 } } },
+		["water-barrel"] = barrel("water-barrel", "water"),
+		["empty-water-barrel"] = barrel("empty-water-barrel", "water"),
+		["sulfuric-acid-barrel"] = barrel("sulfuric-acid-barrel", "sulfuric-acid"),
+		["empty-sulfuric-acid-barrel"] = barrel("empty-sulfuric-acid-barrel", "sulfuric-acid"),
+		["hidden-acid-barrel"] = barrel("hidden-acid-barrel", "hidden-acid"),
+		["empty-hidden-acid-barrel"] = barrel("empty-hidden-acid-barrel", "hidden-acid"),
+		["missing-acid-barrel"] = barrel("missing-acid-barrel", "missing-acid"),
+		["empty-missing-acid-barrel"] = barrel("empty-missing-acid-barrel", "missing-acid"),
+		["sulfuric-acid"] = { type = "recipe", name = "sulfuric-acid",
+			results = { { type = "fluid", name = "sulfuric-acid", amount = 50 } } },
+		["hidden-acid-source"] = { type = "recipe", name = "hidden-acid-source",
+			results = { { type = "fluid", name = "hidden-acid", amount = 50 } } },
+		["missing-acid-source"] = { type = "recipe", name = "missing-acid-source",
+			results = { { type = "fluid", name = "missing-acid", amount = 50 } } },
 	}, {
 		["fluid-handling"] = { effects = {} },
 		["fluid-barreling"] = { effects = {
-			unlock("water-barrel"), unlock("empty-water-barrel"), unlock("sulfuric-acid-barrel"), unlock("empty-sulfuric-acid-barrel") } },
+			unlock("water-barrel"), unlock("empty-water-barrel"), unlock("sulfuric-acid-barrel"),
+			unlock("empty-sulfuric-acid-barrel"), unlock("hidden-acid-barrel"), unlock("empty-hidden-acid-barrel"),
+			unlock("missing-acid-barrel"), unlock("empty-missing-acid-barrel") } },
 		["sulfur-processing"] = { hidden = hidden, effects = { unlock("sulfuric-acid") } },
+		["hidden-acid-processing"] = { effects = { unlock("hidden-acid-source") } },
+		["missing-acid-processing"] = { effects = { unlock("missing-acid-source") } },
 	}, {
+		item = {
+			barrel = { name = "barrel", hidden = false },
+			["sulfuric-acid-barrel"] = { name = "sulfuric-acid-barrel", hidden = false },
+			["hidden-acid-barrel"] = { name = "hidden-acid-barrel", hidden = true },
+		},
 		tile = { water = { fluid = "water" } },
 		planet = { nauvis = { map_gen_settings = { autoplace_settings = { tile = { settings = { water = {} } } } } } },
 	})
@@ -61,9 +86,18 @@ local gated = names(raw.technology["sulfur-processing"])
 local barreling = names(raw.technology["fluid-barreling"])
 check(gated["sulfuric-acid-barrel"] and gated["empty-sulfuric-acid-barrel"], "The acid barrels open with sulfur processing")
 check(not barreling["sulfuric-acid-barrel"] and not barreling["empty-sulfuric-acid-barrel"], "The acid barrels leave fluid barreling")
+local hidden_acid = names(raw.technology["hidden-acid-processing"])
+check(hidden_acid["hidden-acid-barrel"], "The hidden barrel fill moves to hidden-acid processing")
+check(barreling["empty-hidden-acid-barrel"] and not hidden_acid["empty-hidden-acid-barrel"],
+	"A drain that consumes a hidden barrel stays on fluid barreling")
+local missing_acid = names(raw.technology["missing-acid-processing"])
+check(missing_acid["missing-acid-barrel"] and missing_acid["empty-missing-acid-barrel"]
+	and not barreling["empty-missing-acid-barrel"],
+	"A missing barrel item is not treated as a hidden barrel")
 check(barreling["water-barrel"] and barreling["empty-water-barrel"] and not gated["water-barrel"], "The water barrels stay")
 check(support.logged("barrels of sulfuric-acid unlocked by: sulfur-processing") == 1
-	and support.logged("moved the barrels of 1 fluids, kept 1 (water)") == 1
+	and support.logged("barrels of hidden-acid unlocked by: hidden-acid-processing") == 1
+	and support.logged("moved the barrels of 3 fluids, kept 2 (hidden-acid, water)") == 1
 	and support.logs[1]:find("^razi%-protocol: "), "The log names the move")
 
 -- A hidden technology gets nothing: the acid keeps its place.

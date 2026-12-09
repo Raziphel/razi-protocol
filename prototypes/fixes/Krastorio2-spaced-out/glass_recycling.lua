@@ -14,7 +14,7 @@ local function categories(recipe)
 	if type(recipe.categories) == "table" then
 		return recipe.categories
 	end
-	return {recipe.category or "crafting"}
+	return {"crafting"}
 end
 
 local function has_category(recipe, wanted)
@@ -117,6 +117,12 @@ function glass_recycling.data_final_fixes()
 			kept.results[1].extra_count_fraction = nil
 		end
 		log("razi-protocol: kr-glass-recycling returns " .. fraction .. " kr-sand instead of the glass itself")
+		local glass_ingredient = kept.ingredients and kept.ingredients[1]
+		-- Factorio's recycler marks this input ignored by production statistics (data/recycler/recycling.lua:262).
+		if glass_ingredient and glass_ingredient.ignored_by_stats == 1 then
+			glass_ingredient.ignored_by_stats = nil
+			log("razi-protocol: kr-glass-recycling counts its kr-glass input in production statistics")
+		end
 	end
 
 	local removed = {}

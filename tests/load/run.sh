@@ -17,6 +17,7 @@
 #   --difficulty LIST     values of razi-difficulty-preset to load, default "normal nightmare"
 #   --pool DIR            take the mods from the zips in DIR (newest of each), repeatable; no portal, no account
 #   --optional-mods FILE  include optional mods from this list and their dependencies
+#   --setting KEY=VALUE   set a mod startup setting; repeatable
 #   --extra-own-names FILE also check a second razi-owned name baseline
 #   --ticks N             ticks to run after the new map, default 60
 #   --work DIR            working folder, default .load in the repository
@@ -68,6 +69,7 @@ map_out=""
 map_in=""
 pools=()
 optional_mods=()
+settings_args=()
 extra_own_names=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -76,6 +78,7 @@ while [ $# -gt 0 ]; do
     --difficulty) levels="$2"; shift 2 ;;
     --pool) pools+=(--pool "$2"); shift 2 ;;
     --optional-mods) optional_mods=(--optional-mods "$2"); shift 2 ;;
+    --setting) settings_args+=("$2"); shift 2 ;;
     --extra-own-names) extra_own_names="$2"; shift 2 ;;
     --ticks) ticks="$2"; shift 2 ;;
     --work) work="$2"; shift 2 ;;
@@ -222,7 +225,8 @@ run_level() {
   check_mod_arg=()
   [ "$check_mod" -eq 1 ] && check_mod_arg=(--extra "$here/check-mod")
   py mods.py link --lock "$work/mods.lock" --dir "$work/mods-cache" --out "$dir/mods" ${razi[@]+"${razi[@]}"} ${check_mod_arg[@]+"${check_mod_arg[@]}"} > /dev/null || return 1
-  py mod_settings.py write "$dir/mods/mod-settings.dat" --game "$game" "razi-difficulty-preset=$level" || return 1
+  py mod_settings.py write "$dir/mods/mod-settings.dat" --game "$game" "razi-difficulty-preset=$level" \
+    ${settings_args[@]+"${settings_args[@]}"} || return 1
   local readdata="__PATH__system-read-data__"
   [ -d "$(dirname "$bin")/../../data/base" ] && readdata="__PATH__executable__/../../data"
   printf '[path]\nread-data=%s\nwrite-data=%s\n[other]\nenable-new-mods=false\n' "$readdata" "$dir" > "$dir/config.ini"
@@ -344,7 +348,8 @@ run_funit() {
   local level="$1" dir="$work/run-$1" started code
   rm -rf "$dir/test-mods" "$dir/script-output"
   py mods.py link --lock "$work/mods.lock" --dir "$work/mods-cache" --out "$dir/test-mods" ${razi[@]+"${razi[@]}"} --extra "$root/tests/funit" --with-extra-mods > /dev/null || return 1
-  py mod_settings.py write "$dir/test-mods/mod-settings.dat" --game "$game" "razi-difficulty-preset=$level" || return 1
+  py mod_settings.py write "$dir/test-mods/mod-settings.dat" --game "$game" "razi-difficulty-preset=$level" \
+    ${settings_args[@]+"${settings_args[@]}"} || return 1
   started=$(date +%s)
   limit 1500 "$bin" -c "$dir/config.ini" --mod-directory "$dir/test-mods" --test-scenario zzz-razi-funit/funit-razi < /dev/null > "$dir/test.txt" 2>&1
   code=$?

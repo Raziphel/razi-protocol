@@ -81,6 +81,21 @@ function barrel_gates.data_final_fixes()
 		end
 	end
 
+	-- Keep drains with hidden barrels on their original unlock: Razi leaves them usable after a fluid merge, while
+	-- Muluna moves all barrel recipes together (planet-muluna/data-final-fixes.lua:89-132).
+	local function has_hidden_barrel_input(recipe_name)
+		local recipe = recipes[recipe_name]
+		for _, ingredient in ipairs(recipe and recipe.ingredients or {}) do
+			if ingredient.type == "item" and ingredient.name:match("barrel$") then
+				local item = data.raw.item and data.raw.item[ingredient.name]
+				if item and item.hidden == true then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
 	local function add_to_set(sets, key, value)
 		sets[key] = sets[key] or {}
 		sets[key][value] = true
@@ -343,25 +358,29 @@ function barrel_gates.data_final_fixes()
 			local fluid_name = effect.type == "unlock-recipe" and barrel_fluid(effect.recipe)
 
 			if fluid_name then
-				local targets = gate_technologies(fluid_name)
-
-				if targets then
-					targets = without_redundant(targets, effect.recipe)
-
-					-- The source technology may itself unlock a producer; keep the effect then.
-					if targets[source_name] then
-						targets[source_name] = nil
-					else
-						table.remove(effects, index)
-					end
-
-					for target_name in pairs(targets) do
-						add_unlock(target_name, effect.recipe)
-					end
-
-					moved[fluid_name] = targets
-				else
+				if has_hidden_barrel_input(effect.recipe) then
 					kept[fluid_name] = source_name
+				else
+					local targets = gate_technologies(fluid_name)
+
+					if targets then
+						targets = without_redundant(targets, effect.recipe)
+
+						-- The source technology may itself unlock a producer; keep the effect then.
+						if targets[source_name] then
+							targets[source_name] = nil
+						else
+							table.remove(effects, index)
+						end
+
+						for target_name in pairs(targets) do
+							add_unlock(target_name, effect.recipe)
+						end
+
+						moved[fluid_name] = targets
+					else
+						kept[fluid_name] = source_name
+					end
 				end
 			end
 		end

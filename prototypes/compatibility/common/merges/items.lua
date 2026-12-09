@@ -65,7 +65,7 @@ local function furnace_categories()
 end
 
 -- Furnace recipes of a retired item that the kept item already has in the same category.
-local function duplicate_furnace_recipes(renamed)
+local function duplicate_furnace_recipes(renamed, protected, skip_rename)
 	local furnaces = furnace_categories()
 	local taken = {}
 	for _, recipe in pairs(data.raw.recipe or {}) do
@@ -82,7 +82,7 @@ local function duplicate_furnace_recipes(renamed)
 	local duplicates = {}
 	for name, recipe in pairs(data.raw.recipe or {}) do
 		local new = renamed[single_input(recipe) or ""]
-		if new then
+		if new and not (protected and protected[name]) and not (skip_rename and skip_rename[name]) then
 			for _, category in pairs(categories_of(recipe)) do
 				if furnaces[category] and taken[category .. "\0" .. new] then
 					duplicates[name] = true
@@ -221,7 +221,7 @@ local function remove_unlocks(recipes)
 	return removed
 end
 
-function items.data_final_fixes(list)
+function items.data_final_fixes(list, skip_rename, protected)
 	local renamed = {}
 	for _, pair in ipairs(list) do
 		if visible(find_item(pair.from)) and visible(find_item(pair.to)) then
@@ -232,17 +232,24 @@ function items.data_final_fixes(list)
 		return
 	end
 
-	local skipped = duplicate_furnace_recipes(renamed)
+	local duplicates = duplicate_furnace_recipes(renamed, protected, skip_rename)
+	local skipped = {}
+	for name in pairs(skip_rename or {}) do
+		skipped[name] = true
+	end
+	for name in pairs(duplicates) do
+		skipped[name] = true
+	end
 	local recipes, others = rename_everywhere(renamed, skipped)
 
 	local hidden = {}
-	for name in pairs(skipped) do
+	for name in pairs(duplicates) do
 		if hide(data.raw.recipe[name]) then
 			hidden[#hidden + 1] = name
 		end
 	end
 	table.sort(hidden)
-	local unlocks = remove_unlocks(skipped)
+	local unlocks = remove_unlocks(duplicates)
 
 	local olds = {}
 	for old in pairs(renamed) do

@@ -1,5 +1,6 @@
 -- Materials that two mods make under one name are one prototype in the loaded game
 -- (prototypes/compatibility/common/merges/definitions.lua, prototypes/compatibility/common/merges/init.lua).
+local definitions = require("__razi-protocol__.prototypes.compatibility.common.merges.definitions")
 
 -- Retired prototype -> the one that replaces it, and the mod of the retired one.
 local fluids = {
@@ -19,15 +20,13 @@ local items = {
 	{old = "ei-sand", new = "kr-sand", mod = "exotic-space-industries-razi"},
 	{old = "ei-glass", new = "kr-glass", mod = "exotic-space-industries-razi"},
 	{old = "ei-ceramic", new = "ceramic", mod = "exotic-space-industries-razi"},
-	{old = "ei-crushed-coal", new = "crushed-coal", mod = "exotic-space-industries-razi"},
-	{old = "fi_crushed_coal", new = "crushed-coal", mod = "248k-Redux"},
 }
 
 -- Visible recipes that still take or make the prototype.
 local function users(kind, name)
 	local found = {}
 	for recipe_name, recipe in pairs(prototypes.recipe) do
-		if not recipe.hidden then
+		if not recipe.hidden and recipe_name:sub(1, #"razi-convert-") ~= "razi-convert-" then
 			for _, list in ipairs({recipe.ingredients, recipe.products}) do
 				for _, entry in ipairs(list) do
 					if entry.type == kind and entry.name == name then
@@ -64,6 +63,81 @@ return function(runner)
 		end
 	end
 
+	runner.test("crushed coal pairs follow Crushing Industry's setting and loaded mods", function()
+		local coal_setting = settings.startup["crushing-industry-coal"]
+		runner.assert(coal_setting,
+			"Crushing Industry is required for razi: startup setting crushing-industry-coal is missing")
+
+		local crushing_industry_coal = coal_setting.value == true
+		local has_esi = script.active_mods["exotic-space-industries-razi"] ~= nil
+		local has_248k = script.active_mods["248k-Redux"] ~= nil
+		local expected_targets = {}
+		if crushing_industry_coal then
+			if has_esi then expected_targets["ei-crushed-coal"] = "crushed-coal" end
+			if has_248k then expected_targets.fi_crushed_coal = "crushed-coal" end
+		elseif has_esi and has_248k then
+			expected_targets.fi_crushed_coal = "ei-crushed-coal"
+		end
+
+		for _, source in ipairs({
+			{ name = "ei-crushed-coal", mod = "exotic-space-industries-razi" },
+			{ name = "fi_crushed_coal", mod = "248k-Redux" },
+		}) do
+			if script.active_mods[source.mod] then
+				local prototype = prototypes.item[source.name]
+				runner.assert(prototype, "no item " .. source.name .. " from " .. source.mod)
+				local target_name = expected_targets[source.name]
+				if target_name then
+					runner.assert(prototype.hidden, source.name .. " is visible despite an active coal pair")
+					local target = prototypes.item[target_name]
+					runner.assert(target and not target.hidden, target_name .. " is missing or hidden")
+					local left = users("item", source.name)
+					runner.assert(#left == 0, source.name .. " is still used by " .. table.concat(left, ", "))
+					local transition_name = "razi-convert-" .. source.name:gsub("_", "-")
+					local transition = prototypes.recipe[transition_name]
+					runner.assert(transition and not transition.hidden,
+						"no visible conversion recipe " .. transition_name)
+					if not transition then return end
+					local player = game.players[1]
+					local force = player and player.force
+					runner.assert(force, "no player force for checking " .. transition_name)
+					if not force then return end
+					local recipes = force.recipes
+					runner.assert(recipes, "the player's force has no recipe table")
+					if not recipes then return end
+					local force_transition = recipes[transition_name]
+					runner.assert(force_transition and force_transition.enabled,
+						transition_name .. " is not enabled for the player's force")
+					if not force_transition then return end
+					local ingredients = force_transition.ingredients
+					runner.assert(#ingredients == 1 and ingredients[1].type == "item"
+						and ingredients[1].name == source.name and ingredients[1].amount == 1,
+						transition_name .. " does not take exactly one " .. source.name)
+					local products = force_transition.products
+					runner.assert(#products == 1 and products[1].type == "item"
+						and products[1].name == target_name and products[1].amount == 1,
+						transition_name .. " does not return exactly one " .. target_name)
+					runner.assert(transition.maximum_productivity == 0,
+						transition_name .. " has maximum productivity " .. tostring(transition.maximum_productivity))
+				else
+					runner.assert(not prototype.hidden,
+						source.name .. " should remain visible because its pair is inactive for this setting and mod set")
+				end
+			end
+		end
+	end)
+
+	runner.test("JSON merge targets exist without optional-mod checks", function()
+		for _, pairs in ipairs({definitions.items, definitions.fluids}) do
+			for _, pair in ipairs(pairs) do
+				if pair.migration then
+					local target = prototypes.item[pair.to] or prototypes.fluid[pair.to]
+					runner.assert(target, pair.migration .. " targets missing prototype " .. pair.to)
+				end
+			end
+		end
+	end)
+
 	runner.test("the heavy gun turret uses K2's steel gear", function()
 		local recipe = prototypes.recipe["heavy-gun-turret"]
 		runner.assert(recipe, "no heavy-gun-turret recipe")
@@ -94,7 +168,7 @@ return function(runner)
 					local empty = prototypes.recipe[empty_name]
 					runner.assert(fill and fill.hidden and fill.enabled == false,
 						fill_name .. " is visible or enabled")
-					runner.assert(empty and empty.hidden, empty_name .. " is visible")
+					runner.assert(empty and not empty.hidden, empty_name .. " is hidden")
 					local found = false
 					for _, product in ipairs(empty.products or {}) do
 						if product.type == "fluid" and product.name == pair.new then
@@ -184,12 +258,13 @@ return function(runner)
 		end)(), ", "))
 		runner.assert(matching[1].name == "kr-glass-recycling", "The only kr-glass recycler is not K2's recipe")
 		local products = matching[1].recipe.products or {}
-		local sand = false
-		for _, product in ipairs(products) do
-			if product.type == "item" and product.name == "kr-sand" then
-				sand = true
-			end
-		end
-		runner.assert(sand, "kr-glass-recycling does not return kr-sand")
+		runner.assert(#products == 1, "kr-glass-recycling has " .. #products .. " products")
+		local sand = products[1]
+		runner.assert(sand.type == "item" and sand.name == "kr-sand" and sand.amount == 0
+			and sand.extra_count_fraction == 0.5,
+			"kr-glass-recycling must return only 0.5 kr-sand on average")
+		local old_recycling = prototypes.recipe["glass-recycling"]
+		runner.assert(not old_recycling or old_recycling.hidden,
+			"glass-recycling remains visible alongside kr-glass-recycling")
 	end)
 end
