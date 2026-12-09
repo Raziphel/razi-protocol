@@ -356,4 +356,38 @@ check(uranium_raw.recipe["ei-seperate-uranium"].ingredients[1].name == "uranium-
 	and uranium_raw.recipe["ei-seperate-uranium"].results[1].name == "uranium-hexafluoride",
 	"the ESI uranium separation recipe follows the shared fluid")
 
+-- Merging a fluid into one the recipe already uses combines matching fluid ingredients and keeps differing limits.
+raw = world()
+raw.recipe["acid-equal"] = recipe("acid-equal", {
+	{type = "fluid", name = "hydrogen-chloride", amount = 15, temperature = 100, ignored_by_stats = 5},
+	{type = "fluid", name = "kr-hydrogen-chloride", amount = 25, temperature = 100},
+}, {item("lead")})
+raw.recipe["acid-different"] = recipe("acid-different", {
+	{type = "fluid", name = "hydrogen-chloride", amount = 15, minimum_temperature = 100},
+	{type = "fluid", name = "kr-hydrogen-chloride", amount = 25, minimum_temperature = 200},
+}, {item("lead")})
+compat.data_final_fixes({{from = "hydrogen-chloride", to = "kr-hydrogen-chloride"}})
+check(#raw.recipe["acid-equal"].ingredients == 1
+	and raw.recipe["acid-equal"].ingredients[1].name == "kr-hydrogen-chloride"
+	and raw.recipe["acid-equal"].ingredients[1].amount == 40
+	and raw.recipe["acid-equal"].ingredients[1].temperature == 100
+	and raw.recipe["acid-equal"].ingredients[1].ignored_by_stats == 5,
+	"matching fluid ingredients are summed into the first entry")
+check(#raw.recipe["acid-different"].ingredients == 2
+	and raw.recipe["acid-different"].ingredients[1].amount == 15
+	and raw.recipe["acid-different"].ingredients[2].amount == 25,
+	"fluid ingredients with differing temperature limits are kept separate")
+local merged_fluid_log, kept_fluid_log = false, false
+for _, line in ipairs(logs) do
+	if line:find("acid-equal", 1, true) and line:find("kr-hydrogen-chloride", 1, true) then
+		merged_fluid_log = true
+	end
+	if line:find("acid-different", 1, true) and line:find("keeps two entries", 1, true)
+		and line:find("kr-hydrogen-chloride", 1, true) then
+		kept_fluid_log = true
+	end
+end
+check(merged_fluid_log, "merging duplicate fluid ingredients is logged with recipe and fluid")
+check(kept_fluid_log, "keeping separate fluid entries is logged with recipe and fluid")
+
 print("shared fluids: ok")

@@ -184,6 +184,39 @@ compat.data_final_fixes(item_merges)
 check(names(raw.recipe.ske_graphite.results) == "ske_graphite", "an item its mod hides is not merged")
 check(names(raw.recipe.el_ALK.ingredients) == "ceramic,stone", "the other pairs are merged")
 
+-- Merging an item into one the recipe already uses combines duplicate item ingredients.
+logs = {}
+raw = world()
+raw.item["steel-gear-wheel"] = {name = "steel-gear-wheel"}
+raw.item["kr-steel-gear-wheel"] = {name = "kr-steel-gear-wheel"}
+raw.recipe["heavy-gun-turret"] = recipe("heavy-gun-turret",
+	{item("steel-gear-wheel", 25), item("kr-steel-gear-wheel", 20)},
+	{item("heavy-gun-turret")})
+raw.recipe["stats-turret"] = recipe("stats-turret",
+	{
+		{type = "item", name = "steel-gear-wheel", amount = 10, ignored_by_stats = 4},
+		{type = "item", name = "kr-steel-gear-wheel", amount = 5, ignored_by_stats = 2},
+	},
+	{item("steel-gear-wheel", 1), item("kr-steel-gear-wheel", 2)})
+compat.data_final_fixes({{from = "steel-gear-wheel", to = "kr-steel-gear-wheel"}})
+check(#raw.recipe["heavy-gun-turret"].ingredients == 1
+	and raw.recipe["heavy-gun-turret"].ingredients[1].name == "kr-steel-gear-wheel"
+	and raw.recipe["heavy-gun-turret"].ingredients[1].amount == 45
+	and raw.recipe["heavy-gun-turret"].ingredients[1].ignored_by_stats == nil,
+	"duplicate item ingredients are summed into the first entry")
+check(#raw.recipe["stats-turret"].ingredients == 1
+	and raw.recipe["stats-turret"].ingredients[1].amount == 15
+	and raw.recipe["stats-turret"].ingredients[1].ignored_by_stats == 6,
+	"ignored_by_stats is summed when present")
+check(#raw.recipe["stats-turret"].results == 2, "duplicate item results are left alone")
+local merged_item_log = false
+for _, line in ipairs(logs) do
+	if line:find("heavy-gun-turret", 1, true) and line:find("kr-steel-gear-wheel", 1, true) then
+		merged_item_log = true
+	end
+end
+check(merged_item_log, "merging duplicate item ingredients is logged with recipe and item")
+
 -- Exercise the planned ESI, 248k and steel gear decisions through the shared merge entry point.
 local definitions = require("prototypes.compatibility.common.merges.definitions")
 local merges = require("prototypes.compatibility.common.merges.init")
