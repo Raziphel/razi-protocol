@@ -1,37 +1,6 @@
 # Accepted name collisions for tests/load/names.py: the prototype ids of one collision per line, then # and the
 # names. A collision passes when all of its prototypes are on one line. Remove a line once the names differ.
 
-# The same isotope names across mods: one name is right.
-item:plutonium-238 item:ske_plutonium_238  # Plutonium-238 / Плутоний-238
-item:fi_plutonium239 item:plutonium-239 item:ske_plutonium_239 item:ei-plutonium-239  # Plutonium-239 / Плутоний-239
-item:fi_uranium233 item:ske_uranium_233 item:ei-uranium-233  # Uranium-233 / Уран-233
-
-# The same substance in Exotic Space Industries and another mod: one name is right.
-item:ei-thorium-232 item:fi_thorium232  # Thorium-232 / Торий-232
-fluid:ei-tritium item:kr-tritium  # Tritium / Тритий
-item:ei-fluorite item:fluorite  # Fluorite / Флюорит
-fluid:ei-uranium-hexafluorite fluid:uranium-hexafluoride  # Uranium hexafluoride / —
-fluid:ei-hydrofluoric-acid fluid:fi_strong_acid  # Hydrofluoric acid / Плавиковая кислота
-fluid:ei-cold-coolant fluid:fu_lead_fluid_cold  # Liquid lead coolant / —
-
-# Nexus next to Krastorio 2, corrundum and PlanetAthos: different things under one name; the new Nexus names are for its author.
-item:graphit item:graphite  # Graphite / Графит
-item:platin-ore item:platinum-ore  # Platinum ore / Платиновая руда
-item:platin-plate item:platinum-plate  # Platinum plate / Платиновая плита
-
 # Two prototypes of one mod under one name, as the mod has them.
 item:bioluminescent-z_yira_4a_cw_eb1 item:bioluminescent-z_yira_4a_cw_energy  # Bioluminescent Open Cargo Transport / Биолюминесцентный Open Cargo Transport
 item:z_yira_4a_cw_eb1 item:z_yira_4a_cw_energy  # Open Cargo Transport
-
-# Technologies of one name that unlock the same buildings or recipes or give the same bonus: Foliax repeats the base
-# technologies for its own planet.
-technology:efficiency-module-2 technology:foliax-efficiency-module-two  # Efficiency module 2 / Модуль эффективности 2
-technology:foliax-adv-assembler technology:kr-automation  # Advanced assembling machine / —
-technology:foliax-adv-beacon technology:kr-singularity-beacon  # Singularity beacon / Сингулярный маяк
-technology:foliax-adv-chemical technology:kr-advanced-chemical-plant  # Advanced chemical plant / Продвинутый химический завод
-technology:foliax-adv-furnace technology:kr-advanced-furnace  # Advanced furnace / Продвинутая печь
-technology:foliax-productivity-module-two technology:productivity-module-2  # Productivity module 2 / Модуль продуктивности 2
-technology:foliax-quality-module-two technology:quality-module-2  # Quality module 2 / Модуль качества 2
-technology:foliax-research-productivity technology:razi-cards-research-productivity-6 technology:research-productivity  # Research productivity / —
-technology:foliax-speed-module-two technology:speed-module-2  # Speed module 2 / Модуль скорости 2
-technology:nulla-transport-belt-capacity technology:s2_transport-belt-capacity-vesta technology:tellus-transport-belt-capacity-3  # Transport belt capacity / —

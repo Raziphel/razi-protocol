@@ -208,6 +208,14 @@ check(mixed.localised_name[1] == "?" and mixed.localised_name[2][1] == "technolo
 	"the name is the one of the research it continues")
 check(mixed.localised_description[2][1] == "technology-description.mixed-productivity", "so is the description")
 
+local deep_research = build({research("research-productivity", {"promethium-science-pack"})})
+module.data_final_fixes()
+local deep_productivity = deep_research.technology["razi-cards-research-productivity-6"] or error("research-productivity continues at level 6")
+check(deep_productivity.localised_name[1] == "technology-name.razi-cards-research-productivity",
+	"Deep Space research productivity uses its own level-neutral name")
+check(deep_productivity.unit.ingredients[1][1] == "deep-space-tech-card",
+	"research-productivity continues on the Deep Space card")
+
 local red = techs["razi-cards-red-damage-11"] or error("red-damage-6 continues at level 11")
 check(red.unit.ingredients[1][1] == "calidus-tech-card" and #red.unit.ingredients == 1,
 	"only Calidus packs: the Calidus card, nothing else")

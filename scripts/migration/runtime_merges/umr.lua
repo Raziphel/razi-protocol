@@ -1,26 +1,28 @@
-local common = require("scripts.migration.crushed_coal_merge.common")
+local common = require("scripts.migration.runtime_merges.common")
 
 local M = {}
 
 ---@param recipe LuaRecipe?
----@param context RaziCoalMergeContext
----@return RaziCoalMergePair?
+---@param context RaziRuntimeMergeContext
+---@return RaziRuntimeMergePair?
 local function pair_for_recipe(recipe, context)
 	if not recipe then
 		return nil
 	end
 	local from = recipe.name:match("^umr_interface_(.+)_recipe$")
-	return from and context.pairs_by_from[from] or nil
+	return from and context.item_pairs_by_from[from] or nil
 end
 
 ---@param forces LuaForce[]
----@param pairs RaziCoalMergePair[]
+---@param pairs RaziRuntimeMergePair[]
 function M.disable_old_recipes(forces, pairs)
 	for _, force in ipairs(forces) do
 		for _, pair in ipairs(pairs) do
-			local recipe = force.recipes["umr_interface_" .. pair.from .. "_recipe"]
-			if recipe then
-				recipe.enabled = false
+			if pair.kind == "items" then
+				local recipe = force.recipes["umr_interface_" .. pair.from .. "_recipe"]
+				if recipe then
+					recipe.enabled = false
+				end
 			end
 		end
 	end
@@ -47,7 +49,7 @@ end
 ---@param surface LuaSurface
 ---@param entity LuaEntity
 ---@param expelled ItemWithQualityCount[]?
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 ---@param restore_source boolean
 local function return_expelled(surface, entity, expelled, context, restore_source)
 	local input = entity.get_inventory(defines.inventory.crafter_input)
@@ -55,7 +57,7 @@ local function return_expelled(surface, entity, expelled, context, restore_sourc
 		---@type string
 		local name = item.name
 		local count = item.count
-		local item_pair = context.pairs_by_from[name]
+		local item_pair = context.item_pairs_by_from[name]
 		if not restore_source and item_pair then
 			name = item_pair.to
 		end
@@ -80,7 +82,7 @@ end
 
 ---@param surface LuaSurface
 ---@param entities LuaEntity[]
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 function M.process_surface(surface, entities, context)
 	for _, entity in ipairs(entities) do
 		local is_machine = entity.type == "assembling-machine"

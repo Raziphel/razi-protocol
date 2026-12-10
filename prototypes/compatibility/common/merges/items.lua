@@ -8,6 +8,7 @@
 -- recipe by the input, so a furnace recipe of the retired item next to one of the kept item would make the choice
 -- arbitrary: such a recipe is hidden instead (the recycling of the retired item, its 248k burn recipe).
 local items = {}
+local merge_ingredients = require("prototypes.compatibility.common.merges.ingredients")
 
 local function visible(prototype)
 	return prototype and not prototype.hidden
@@ -162,7 +163,11 @@ local function rename_everywhere(renamed, skipped)
 	local recipes, others = 0, 0
 	for name, recipe in pairs(data.raw.recipe or {}) do
 		if not skipped[name] then
-			local changed = rename_entries(recipe.ingredients, renamed)
+			local ingredients_changed = rename_entries(recipe.ingredients, renamed)
+			if ingredients_changed then
+				merge_ingredients.merge_duplicates(name, recipe.ingredients, "item")
+			end
+			local changed = ingredients_changed
 			changed = rename_entries(recipe.results, renamed) or changed
 			if recipe.main_product and renamed[recipe.main_product] then
 				recipe.main_product = renamed[recipe.main_product]

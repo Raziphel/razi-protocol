@@ -1,14 +1,14 @@
-local common = require("scripts.migration.crushed_coal_merge.common")
+local common = require("scripts.migration.runtime_merges.common")
 
 local M = {}
 
 ---@param stack LuaItemStack
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_stack(stack, context)
 	if not stack or not stack.valid_for_read then
 		return
 	end
-	local pair = context.pairs_by_from[stack.name]
+	local pair = context.item_pairs_by_from[stack.name]
 	if pair then
 		common.try_stack(stack, pair, context)
 	end
@@ -25,7 +25,7 @@ local function has_item_filter_slots(entity)
 	end
 
 ---@param entity LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function replace_entity_filters(entity, context)
 	if not has_item_filter_slots(entity) then
 		return
@@ -36,7 +36,7 @@ local function replace_entity_filters(entity, context)
 	end
 	for index = 1, count do
 		local filter = entity.get_filter(index)
-		local pair = filter and context.pairs_by_from[common.item_name(filter)]
+		local pair = filter and context.item_pairs_by_from[common.item_name(filter)]
 		if pair then
 			local replacement = common.replace_entity_filter(filter, pair.from, pair.to)
 			entity.set_filter(index, replacement)
@@ -51,13 +51,13 @@ end
 
 ---@param entity LuaEntity
 ---@param property string
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function replace_property_filter(entity, property, context)
 	local filter = entity[property]
 	if not filter then
 		return
 	end
-	local pair = context.pairs_by_from[common.item_name(filter)]
+	local pair = context.item_pairs_by_from[common.item_name(filter)]
 	if not pair then
 		return
 	end
@@ -91,7 +91,7 @@ local function is_storage_mode(entity)
 end
 
 ---@param entity LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_infinity_filters(entity, context)
 	if entity.type ~= "infinity-container" and entity.type ~= "infinity-cargo-wagon" then
 		return
@@ -103,7 +103,7 @@ local function process_infinity_filters(entity, context)
 	local updated = common.copy(filters)
 	local changed = {}
 	for index, filter in ipairs(updated) do
-		local pair = context.pairs_by_from[common.item_id_name(filter.name)]
+		local pair = context.item_pairs_by_from[common.item_id_name(filter.name)]
 		if pair then
 			filter.name = pair.to
 			changed[#changed + 1] = {index = index, pair = pair}
@@ -125,7 +125,7 @@ local function process_infinity_filters(entity, context)
 end
 
 ---@param entity LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_ghost_filters(entity, context)
 	if entity.type ~= "entity-ghost" then
 		return
@@ -142,7 +142,7 @@ local function process_ghost_filters(entity, context)
 		local filtered = (size or 0) > 0 and pcall(entity.get_inventory_filter, inventory_id, 1)
 		for index = 1, filtered and size or 0 do
 			local current = entity.get_inventory_filter(inventory_id, index)
-			for _, pair in ipairs(context.pairs) do
+			for _, pair in ipairs(context.item_pairs) do
 				local replacement = common.replace_item_filter(current, pair.from, pair.to)
 				if replacement then
 					local accepted = entity.set_inventory_filter(inventory_id, index, replacement)
@@ -159,7 +159,7 @@ local function process_ghost_filters(entity, context)
 end
 
 ---@param entity LuaEntity
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 local function process_entity_filters(entity, context)
 	if entity.type == "splitter" or entity.type == "lane-splitter" then
 		replace_property_filter(entity, "splitter_filter", context)
@@ -172,7 +172,7 @@ local function process_entity_filters(entity, context)
 end
 
 ---@param entities LuaEntity[]
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 function M.process_entities(entities, context)
 	for _, entity in ipairs(entities) do
 		if entity.type == "inserter" and entity.held_stack then

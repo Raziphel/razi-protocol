@@ -58,13 +58,31 @@ local function ignore_productivity(fix)
 	end
 end
 
+local function merged_fluid_name(name)
+	local mod_data = data.raw["mod-data"] and data.raw["mod-data"]["razi-merges"]
+	local runtime_pairs = mod_data and mod_data.data and mod_data.data.runtime_pairs
+	if type(runtime_pairs) ~= "table" then
+		return name
+	end
+	for _, pair in ipairs(runtime_pairs) do
+		if pair.kind == "fluids" and pair.from == name and not pair.holder then
+			return pair.to
+		end
+	end
+	return name
+end
+
 function M.data_final_fixes()
 	if not (mods and mods["248k-Redux"]) then
 		return
 	end
 
 	for _, fix in ipairs(products) do
-		ignore_productivity(fix)
+		if fix.name == "fu_lead_fluid_cold" then
+			ignore_productivity({recipe = fix.recipe, name = merged_fluid_name(fix.name), amount = fix.amount})
+		else
+			ignore_productivity(fix)
+		end
 	end
 
 	for _, name in ipairs(capped_recipes) do

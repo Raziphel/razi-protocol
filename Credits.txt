@@ -93,7 +93,7 @@ ModuleInserterSimplified, mining-patch-planner, pump, PipeVisualizer-2-1-Support
 Icons
 - The UV turret icon (graphics/icons/distinct/uv-turret.png) is a frame of the UV turret sprite of Terra Palus by Lukah (MIT License).
 - The green resonance data card (graphics/icons/distinct/ei-resonance-data.png) is a recolour of the simulation data icon of Exotic Space Industries by Eliont.
-- The outlines of badges (graphics/icons/distinct/outline-*.png) follow the shapes of Factorio signal icons (Wube Software), the omega alloy of Nexus Graphics (GPL-3.0), the motor of Commons by Crethor and the semi-destabilized void of Void Processing (GPL-3.0).
+- The outlines of badges (graphics/icons/distinct/outline-*.png) follow the shapes of Factorio signal icons (Wube Software), the omega alloy of Nexus Graphics (GPL-3.0), the motor of Commons by Crethor, the semi-destabilized void of Void Processing (GPL-3.0), and the isotope separation facility of Skewer Shattered Planet by CPU Black Heart (AKA Skewer).
 - Changes, December 2026: the UV turret frame was cropped and brightened, the resonance data card was recoloured green, and the outlines were drawn around the silhouettes for badges. The PNG files are their own source form.
 
 

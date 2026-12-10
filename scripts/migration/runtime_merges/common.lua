@@ -1,27 +1,34 @@
----@class RaziCoalMergePair
+---@class RaziRuntimeMergePair
+---@field kind string
 ---@field from string
 ---@field to string
+---@field chain string
 
----@class RaziCoalMergeStats
+---@class RaziRuntimeMergeStats
 ---@field stacks integer
 ---@field filters integer
 ---@field plans integer
 ---@field left integer
+---@field fluids number
+---@field fluid_left number
 ---@field refused integer
 ---@field spilled integer
 
----@class RaziCoalMergeContext
----@field pairs RaziCoalMergePair[]
----@field pairs_by_from table<string, RaziCoalMergePair>
+---@class RaziRuntimeMergeContext
+---@field item_pairs RaziRuntimeMergePair[]
+---@field item_pairs_by_from table<string, RaziRuntimeMergePair>
+---@field fluid_pairs RaziRuntimeMergePair[]
+---@field fluid_pairs_by_from table<string, RaziRuntimeMergePair>
 ---@field failures table<string, integer>
----@field stats RaziCoalMergeStats
+---@field stats RaziRuntimeMergeStats
 ---@field seen_entities table<integer|LuaEntity, boolean>
 ---@field seen_inventories table<LuaInventory, boolean>
 ---@field seen_grids table<LuaEquipmentGrid, boolean>
+---@field seen_fluid_segments table<string, boolean>
 ---@field seen_linked table<string, boolean>
 ---@field skip_inventories table<integer|LuaEntity, boolean>
 
----@alias RaziCoalMergeQualityValue LuaItemStack|ItemWithQualityCount|EquipmentWithQualityCounts|ItemFilter|ItemIDAndQualityIDPair|{quality?: string|LuaQualityPrototype}
+---@alias RaziRuntimeMergeQualityValue LuaItemStack|ItemWithQualityCount|EquipmentWithQualityCounts|ItemFilter|ItemIDAndQualityIDPair|{quality?: string|LuaQualityPrototype}
 
 local M = {}
 
@@ -101,7 +108,7 @@ function M.inventories_through(maximum)
 	return result
 end
 
----@param value RaziCoalMergeQualityValue?
+---@param value RaziRuntimeMergeQualityValue?
 ---@return string
 function M.quality_name(value)
 	local quality = value and value.quality
@@ -231,39 +238,50 @@ function M.sorted_values(source, less)
 	return result
 end
 
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 ---@param from string
----@param amount integer?
-function M.record_failure(context, from, amount)
+---@param amount number?
+---@param fluid boolean?
+function M.record_failure(context, from, amount, fluid)
 	context.failures[from] = (context.failures[from] or 0) + 1
 	context.stats.refused = context.stats.refused + 1
-	context.stats.left = context.stats.left + (amount or 1)
+	if fluid then
+		context.stats.fluid_left = context.stats.fluid_left + (amount or 1)
+	else
+		context.stats.left = context.stats.left + math.floor(amount or 1)
+	end
 end
 
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 ---@param amount integer?
 function M.record_manual(context, amount)
 	context.stats.left = context.stats.left + (amount or 1)
 end
 
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 function M.record_stack(context)
 	context.stats.stacks = context.stats.stacks + 1
 end
 
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
 function M.record_filter(context)
 	context.stats.filters = context.stats.filters + 1
 end
 
----@param context RaziCoalMergeContext
+---@param context RaziRuntimeMergeContext
+---@param amount number
+function M.record_fluid(context, amount)
+	context.stats.fluids = context.stats.fluids + amount
+end
+
+---@param context RaziRuntimeMergeContext
 function M.record_plan(context)
 	context.stats.plans = context.stats.plans + 1
 end
 
 ---@param stack LuaItemStack
----@param pair RaziCoalMergePair
----@param context RaziCoalMergeContext
+---@param pair RaziRuntimeMergePair
+---@param context RaziRuntimeMergeContext
 ---@return boolean
 function M.try_stack(stack, pair, context)
 	if not stack or not stack.valid_for_read or stack.name ~= pair.from then
