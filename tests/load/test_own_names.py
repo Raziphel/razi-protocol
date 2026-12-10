@@ -43,12 +43,21 @@ class OwnNamesTests(TestCase):
 
     def test_holder_names_are_not_counted_as_razi_names(self):
         self.current.write_text(
-            '{"names":["item/coal-holder","item/new-item"],"holders":["coal-holder"]}\n')
+            '{"names":["item/coal-holder","item/new-item"],"holders":["item/coal-holder"]}\n')
         self.baseline.write_text("")
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("item/new-item", result.stdout)
         self.assertNotIn("item/coal-holder", result.stdout)
+
+    def test_fluid_holder_names_are_not_counted_as_razi_names(self):
+        self.current.write_text(
+            '{"names":["fluid/gas-holder","item/new-item"],"holders":["fluid/gas-holder"]}\n')
+        self.baseline.write_text("")
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("item/new-item", result.stdout)
+        self.assertNotIn("fluid/gas-holder", result.stdout)
 
     def test_a_json_rename_of_the_same_type_allows_removal(self):
         self.current.write_text("[]\n")

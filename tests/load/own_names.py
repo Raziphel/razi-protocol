@@ -64,10 +64,10 @@ def read_names(path):
         if not isinstance(names, list) or any(not isinstance(name, str) for name in names):
             raise ValueError(f"{path} names must be a JSON array of names")
         if not isinstance(holders, list) or any(not isinstance(name, str) for name in holders):
-            raise ValueError(f"{path} holders must be a JSON array of item names")
-        if any("/" in name for name in holders):
-            raise ValueError(f"{path} holder names must not include a prototype type")
-        value = set(names) - {f"item/{name}" for name in holders}
+            raise ValueError(f"{path} holders must be a JSON array of typed names")
+        if any("/" not in name for name in holders):
+            raise ValueError(f"{path} holder names must include a prototype type")
+        value = set(names) - set(holders)
     elif isinstance(value, list) and all(isinstance(name, str) for name in value):
         value = set(value)
     else:

@@ -140,7 +140,18 @@ local function write_own_names()
 	end
 	table.sort(names)
 	local merge_data = prototypes.mod_data and prototypes.mod_data["razi-merges"]
-	local holders = merge_data and merge_data.data and merge_data.data.holders or {}
+	local raw_holders = type(merge_data and merge_data.data) == "table" and merge_data.data.holders or nil
+	local holders = {}
+	if type(raw_holders) == "table" then
+		for _, name in ipairs(raw_holders) do
+			if prototypes.item and prototypes.item[name] then
+				holders[#holders + 1] = "item/" .. name
+			end
+			if prototypes.fluid and prototypes.fluid[name] then
+				holders[#holders + 1] = "fluid/" .. name
+			end
+		end
+	end
 	helpers.write_file("razi-load-check/own-names.json", helpers.table_to_json({names = names, holders = holders}))
 end
 
