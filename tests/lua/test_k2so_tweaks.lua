@@ -1,3 +1,4 @@
+---@diagnostic disable: need-check-nil, undefined-field
 -- Common K2SO nitrogen and nitric acid must be selectable in Factoriopedia after Paracelsin's fluids are restored.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 

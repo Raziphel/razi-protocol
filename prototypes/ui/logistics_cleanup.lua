@@ -111,6 +111,7 @@ end
 
 -- Items, recipes and recipe results mostly share their names: test the patterns once per distinct name.
 local function memoized_matcher(patterns)
+	---@type table<string, boolean>
 	local matches = {}
 	return function(name)
 		local match = matches[name]
