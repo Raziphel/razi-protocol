@@ -11,10 +11,39 @@ on every load. Older saves with a modifier of 1 take the selected value, because
 adjusted for it, and another saved value stays as the player's choice. Later difficulty changes update a save only
 while its modifier is still the last value Razi applied.
 
-- Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, and nitric acid are renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed. ESI barrel filling is disabled; existing filled barrels can still be emptied into the shared fluids.
-- In existing saves, ESI sand, glass and ceramic, ESI and 248k crushed coal, and Heavy Gun Turret's steel gear
-  become the matching K2, Vesta and Crushing Industry items. Machines using ESI glass or the duplicate steel gear recipe
-  switch to K2 recipes, and ESI glass research unlocks K2 glass. No player action is needed.
+- On update, 248k hydrofluoric acid, cold coolant, and tritium gas use ESI fluids when both mods are installed. Fluids
+  in pipes, tanks, fluid wagons, machines, and pump filters move when the save loads. Temperatures above the ESI limit
+  are capped. Barrels move when both fluids have a standard barrel item. If ESI is removed while 248k remains, the
+  fluid returns to 248k. If both mods are removed, stored fluid is lost. Barrels from removed mods disappear. A machine
+  that loses a removed mod's recipe while loading can lose its fluid before migration. Circuit signals and conditions
+  are not migrated.
+- In existing saves, Nexus's graphit, platin-ore and platin-plate become PlanetAthos graphite and Corrundum platinum
+  ore and plate. Nexus's molten-platin recipe takes 20 platinum ore per 50 molten platinum.
+- Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, nitric acid, and uranium hexafluoride are
+  renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed. ESI
+  barrel filling is disabled. Existing filled barrels can still be emptied into the shared fluids. ESI uranium
+  separation takes 10 uranium hexafluoride per uranium, without a fluid return, and has a 10% productivity cap. The loss
+  of 90% of ESI uranium hexafluoride in existing pipes and barrels is accepted.
+- In existing saves, ESI sand, glass and ceramic become the matching K2 and Vesta items. Machines using ESI glass switch
+  to the K2 recipe, and ESI glass research unlocks K2 glass. Crushed coal moves to the first installed mod in the
+  Crushing Industry, ESI, 248k order when one is removed or Crushing Industry coal is disabled. If none remain, the coal
+  is lost. UMR machines use the selected owner's recipe where available. A missing target recipe leaves the machine and
+  its input inventory untouched. Coal already in a machine input can be lost when its recipe changes before Razi moves
+  it. If an auto-sorted inventory cannot fit the converted coal, the old coal stays available for the hand conversion
+  recipe. Fuel slots keep their previous coal in a hidden holder when 248k is selected because its coal is not fuel, so
+  it keeps burning and moves to the new owner when that coal is fuel again. Razi does not migrate circuit signals,
+  standalone or unnamed combinator settings, machine conditions, train or platform schedules, blueprints, active Planet
+  Express runs, or inventories managed by another mod's scripts. Named logistic groups are updated as a whole, including
+  combinators that use them. Production statistics are not transferred.
+- On update, 248k fluorite sediment moves to ESI, returns to 248k if ESI is removed, and is lost if both mods are
+  removed.
+- On update, Skewer plutonium-238 moves to Cerys, returns to Skewer if Cerys is removed, and is lost if both mods are removed.
+  Skewer's liquid plutonium-238 does not change.
+- On update, ESI and 248k plutonium-239 moves to Cerys, then to ESI or 248k if Cerys is removed, and is lost if all three
+  mods are removed.
+- On update, 248k uranium-233 and thorium-232 move to ESI, return to 248k if ESI is removed, and are lost if both mods are
+  removed.
+  Skewer's plutonium-239 and uranium-233 stay separate.
 - Nauvis resource settings that a player changes while Razi keeps the resource switched off stay as set when Razi restores it.
 - The opening Solaris and Nyxaris gates, and the Vulcanus, Gleba, and Moshine discoveries, now require production,
   utility, and military science research. Already researched technologies stay researched.
@@ -60,6 +89,10 @@ while its modifier is still the last value Razi applied.
   6. Existing conversion lines may produce less matter.
 - With Recipe loops set to Closed or Strict and BZ Carbon installed, its synthetic diamond recipe no longer gains
   productivity.
+- With Recipe loops set to Closed or Strict, Crushing Industry's coal-crushing recipe takes at most +15% productivity,
+  and 248k's recipe that merges into ESI coal takes at most +50%. On Strict, Krastorio 2 glass takes at most +200%.
+  Existing lines may produce less. Without AAI Industry, glass recycled into sand now counts in production statistics.
+  When 248k crushed coal merges into ESI coal, its weight remains 2 kg.
 - With Recipe loops set to Closed or Strict, Secretas's Solid fuel liquefaction returns 75 heavy oil on Closed and
   60 on Strict instead of 120, and gains no productivity. Existing liquefaction lines may produce less oil.
 - With Recipe loops set to Closed or Strict, Rabbasca's recipe for recycling explosives returns 0.125 each of sulfur
@@ -93,6 +126,8 @@ while its modifier is still the last value Razi applied.
 - With USNR installed, Aperture Control loses its recipes for the infinity glyph, transfer zone, lex railgun and
   flying saucer laser ammo. An Aperture Control set to one of them in an existing save loses that recipe; choose
   another target.
+- UMR bulk recipes are switched off. A save made with 1000x loses the copied recipes, and UMR heavy production
+  plants set to one of them lose their recipe. Set them to the ordinary recipe again.
 
 ## 3.6.0
 

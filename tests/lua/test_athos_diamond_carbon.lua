@@ -23,6 +23,11 @@ local function fixture(route)
 		recipes["planetaris-compression-bz-diamond"] = {}
 	elseif route == "bzcarbon" then
 		recipes["synthetic-diamond"] = {}
+	elseif route == "nexus" then
+		recipes.diamond = { ingredients = {
+			{ type = "fluid", name = "high-energetic-photonen-fluid", amount = 2000 },
+			{ type = "item", name = "graphite", amount = 10 },
+		} }
 	end
 	return recipes
 end
@@ -43,11 +48,23 @@ local raw = support.install(recipes)
 loops.data_final_fixes()
 check(closed(raw), "The synthetic-diamond route also activates the Athos carbon balance")
 
+recipes = fixture("nexus")
+raw = support.install(recipes)
+loops.data_final_fixes()
+check(closed(raw), "The Nexus graphite-to-diamond route also activates the Athos carbon balance")
+
 recipes = fixture()
 raw = support.install(recipes)
 local before = support.copy(raw)
 loops.data_final_fixes()
 check(support.same(raw, before), "Without either BZ diamond recipe, Athos recipes stay unchanged")
+
+recipes = fixture("nexus")
+recipes.diamond.ingredients[2].name = "carbon"
+raw = support.install(recipes)
+before = support.copy(raw)
+loops.data_final_fixes()
+check(support.same(raw, before), "A Nexus diamond recipe that does not use graphite leaves Athos unchanged")
 
 recipes = fixture("arig")
 recipes["carbon-from-diamond"].results[1].amount = 10

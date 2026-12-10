@@ -1,13 +1,14 @@
 local definitions = require("prototypes.compatibility.common.merges.definitions")
 local items = require("prototypes.compatibility.common.merges.items")
 local fluids = require("prototypes.compatibility.common.merges.fluids")
+local merge_audit = require("prototypes.compatibility.common.merges.audit")
+local transitions = require("prototypes.compatibility.common.merges.transitions")
 
 local merges = {}
 local item_types = {
 	"item", "tool", "capsule", "module", "ammo", "item-with-entity-data", "rail-planner", "repair-tool", "gun",
 	"armor", "selection-tool",
 }
-local service_recipe_patterns = {"%s-flaring", "%s-outlet", "maraxsis-fluid-void-%s", "kr-burn-%s"}
 
 local function find_item(name)
 	for _, kind in ipairs(item_types) do
@@ -23,6 +24,13 @@ local function visible(prototype)
 	return prototype ~= nil and prototype.hidden ~= true
 end
 
+local function find_endpoint(kind, name)
+	if kind == "fluids" then
+		return (data.raw.fluid or {})[name]
+	end
+	return find_item(name)
+end
+
 local function pair_lists(source)
 	return {
 		{kind = "items", pairs = source.items or {}},
@@ -32,17 +40,11 @@ end
 
 function merges.active(source)
 	local active = {}
+	local active_chains = {}
 	for _, list in ipairs(pair_lists(source)) do
 		for _, pair in ipairs(list.pairs) do
-			local from, to
-			if list.kind == "fluids" then
-				local prototypes = data.raw.fluid or {}
-				from = prototypes[pair.from]
-				to = prototypes[pair.to]
-			else
-				from = find_item(pair.from)
-				to = find_item(pair.to)
-			end
+			local from = find_endpoint(list.kind, pair.from)
+			local to = find_endpoint(list.kind, pair.to)
 			if visible(from) and visible(to) then
 				local active_pair = {}
 				for key, value in pairs(pair) do
@@ -53,6 +55,52 @@ function merges.active(source)
 			end
 		end
 	end
+	for _, chain in ipairs(source.chains or {}) do
+		local members = {}
+		for _, member in ipairs(chain.members) do
+			if visible(find_endpoint(chain.kind, member.name)) then
+				members[#members + 1] = member
+			end
+		end
+		if #members > 1 then
+			local names = {}
+			for _, member in ipairs(members) do
+				names[#names + 1] = member.name
+			end
+			local chain_signature = table.concat(names, ">")
+			active_chains[#active_chains + 1] = {definition = chain, members = members, signature = chain_signature}
+			local winner = members[1]
+			if winner then
+				for index = 2, #members do
+					active[#active + 1] = {
+						from = members[index].name,
+						to = winner.name,
+						kind = chain.kind,
+						runtime = true,
+						target_mod = winner.mod,
+						chain = chain_signature,
+					}
+				end
+			end
+		elseif #members == 1 then
+			active_chains[#active_chains + 1] = {definition = chain, members = members, signature = members[1].name}
+		end
+	end
+
+	local active_from = {}
+	for _, pair in ipairs(active) do
+		active_from[pair.kind .. "\0" .. pair.from] = true
+	end
+	for _, pair in ipairs(active) do
+		if pair.to == pair.from then
+			error("Invalid active merge pair " .. pair.from .. " -> " .. pair.to .. ": target matches its source")
+		end
+		if active_from[pair.kind .. "\0" .. pair.to] then
+			error("Invalid active merge pair " .. pair.from .. " -> " .. pair.to
+				.. ": target is the source of another active pair")
+		end
+	end
+
 	table.sort(active, function(a, b)
 		if a.kind ~= b.kind then
 			return a.kind < b.kind
@@ -62,27 +110,7 @@ function merges.active(source)
 		end
 		return a.to < b.to
 	end)
-	return active
-end
-
-local function deep_equal(left, right)
-	if type(left) ~= type(right) then
-		return false
-	end
-	if type(left) ~= "table" then
-		return left == right
-	end
-	for key, value in pairs(left) do
-		if not deep_equal(value, right[key]) then
-			return false
-		end
-	end
-	for key in pairs(right) do
-		if left[key] == nil then
-			return false
-		end
-	end
-	return true
+	return active, active_chains
 end
 
 local function copy(value)
@@ -96,293 +124,120 @@ local function copy(value)
 	return result
 end
 
-local function decision_value(record, active)
-	if type(record) == "table" and record.when_mod then
-		if not (mods and mods[record.when_mod]) then
-			return nil, false
-		end
-	end
-	if type(record) == "table" and record.when_from then
-		local active_from = false
-		for _, pair in ipairs(active or {}) do
-			if pair.from == record.when_from then
-				active_from = true
-				break
-			end
-		end
-		if not active_from then
-			return nil, false
-		end
-	end
-	if type(record) == "table" and (record.when_mod or record.when_from) then
-		return record.decision, true
-	end
-	return record, true
-end
-
-local function entries(recipe, key)
-	local list = recipe[key]
-	if type(list) == "table" then
-		return list
-	end
-	if key == "results" and recipe.result then
-		return {{type = "item", name = recipe.result, amount = recipe.result_count or 1}}
-	end
-	return {}
-end
-
-local function recipe_mentions(recipe, pair)
-	local item_type = pair.kind == "fluids" and "fluid" or "item"
-	local reads, makes = false, false
-	for _, ingredient in pairs(entries(recipe, "ingredients")) do
-		if type(ingredient) == "table" and (ingredient.type or "item") == item_type and ingredient.name == pair.from then
-			reads = true
-		end
-	end
-	for _, result in pairs(entries(recipe, "results")) do
-		if type(result) == "table" and (result.type or "item") == item_type and result.name == pair.from then
-			makes = true
-		end
-	end
-	return reads, makes
-end
-
-local function recipe_touches_active(recipe, active)
-	for _, pair in ipairs(active) do
-		local reads, makes = recipe_mentions(recipe, pair)
-		if reads or makes then
-			return true
-		end
-	end
-	return false
-end
-
-local function set_matches(recipe, set)
-	return type(set) == "table" and type(set.from) == "table"
-		and deep_equal(recipe.ingredients, set.from.ingredients)
-		and deep_equal(recipe.results, set.from.results)
-end
-
-local function item_renames(active)
-	local renamed = {}
-	for _, pair in ipairs(active) do
-		if pair.kind == "items" then
-			renamed[pair.from] = pair.to
-		end
-	end
-	return renamed
-end
-
-local function references_barrel(recipe, fluid)
-	for _, barrel in ipairs({fluid .. "-barrel", fluid .. "-titanium-barrel"}) do
-		for _, key in ipairs({"ingredients", "results"}) do
-			for _, entry in pairs(entries(recipe, key)) do
-				if type(entry) == "table" and (entry.type or "item") == "item" and entry.name == barrel then
-					return true
-				end
-			end
-		end
-	end
-	return false
-end
-
-local function generator_recipe(name, recipe, active)
-	if name:sub(1, #"usnr_aperture_control_") == "usnr_aperture_control_" then
-		return true
-	end
-	for _, pair in ipairs(active) do
-		if pair.kind == "items" and name == "umr_interface_" .. pair.from .. "_recipe" then
-			return true
-		end
-		if pair.kind == "fluids" then
-			for _, pattern in ipairs(service_recipe_patterns) do
-				if name == string.format(pattern, pair.from) then
-					return true
-				end
-			end
-			if references_barrel(recipe, pair.from) then
-				return true
-			end
-		end
-	end
-	return false
-end
-
 local function sorted_names(source)
 	local names = {}
-	for name in pairs(source or {}) do
+	for name in pairs(source) do
 		names[#names + 1] = name
 	end
 	table.sort(names)
 	return names
 end
 
-local function warning(warnings, pair, reason)
-	warnings[#warnings + 1] = pair.from .. " -> " .. pair.to .. ": " .. reason
+local function holder_prototype(member, winner, winner_name)
+	local prototype = {
+		type = "item",
+		name = member.name,
+		hidden = true,
+		hidden_in_factoriopedia = true,
+		localised_name = copy(winner.localised_name or {"item-name." .. winner_name}),
+		subgroup = winner.subgroup,
+		order = winner.order,
+	}
+	if type(winner.icons) == "table" then
+		prototype.icons = copy(winner.icons)
+	else
+		prototype.icon = winner.icon
+		prototype.icon_size = winner.icon_size
+		prototype.icon_mipmaps = winner.icon_mipmaps
+	end
+	for key, value in pairs(member.holder) do
+		prototype[key] = copy(value)
+	end
+	return prototype
 end
 
-local function warning_pair(active, recipe, set)
-	if set and type(set.from) == "table" then
-		for _, pair in ipairs(active) do
-			for _, entry in pairs(set.from.ingredients or {}) do
-				if entry.name == pair.from then
-					return pair
+local function fluid_holder_prototype(member, winner, winner_name)
+	local prototype = {
+		type = "fluid",
+		name = member.name,
+		hidden = true,
+		hidden_in_factoriopedia = true,
+		default_temperature = winner.default_temperature,
+		base_color = copy(winner.base_color),
+		flow_color = copy(winner.flow_color),
+	}
+	for key, value in pairs(member.holder) do
+		prototype[key] = copy(value)
+	end
+	prototype.type = "fluid"
+	prototype.name = member.name
+	prototype.hidden = true
+	prototype.hidden_in_factoriopedia = true
+	prototype.base_color = copy(winner.base_color)
+	prototype.flow_color = copy(winner.flow_color)
+	prototype.localised_name = copy(winner.localised_name or {"fluid-name." .. winner_name})
+	prototype.subgroup = winner.subgroup
+	prototype.order = winner.order
+	if type(winner.icons) == "table" then
+		prototype.icons = copy(winner.icons)
+	else
+		prototype.icon = winner.icon
+		prototype.icon_size = winner.icon_size
+	end
+	return prototype
+end
+
+local function create_holders(chains)
+	local prototypes_to_add, runtime_pairs, holders = {}, {}, {}
+	for _, chain in ipairs(chains) do
+		local kind = chain.definition.kind
+		if kind == "items" or kind == "fluids" then
+			local winner_member = chain.members[1]
+			local winner = find_endpoint(kind, winner_member.name)
+			if winner then
+				for _, member in ipairs(chain.definition.members) do
+					if not find_endpoint(kind, member.name) and type(member.holder) == "table" then
+						local prototype = kind == "fluids"
+							and fluid_holder_prototype(member, winner, winner_member.name)
+							or holder_prototype(member, winner, winner_member.name)
+						prototypes_to_add[#prototypes_to_add + 1] = prototype
+						runtime_pairs[#runtime_pairs + 1] = {
+							from = member.name,
+							to = winner_member.name,
+							kind = chain.definition.kind,
+							chain = chain.signature,
+							holder = true,
+						}
+						holders[#holders + 1] = member.name
+						log("razi-protocol: holder " .. member.name .. " for " .. winner_member.name)
+					end
 				end
-			end
-			for _, entry in pairs(set.from.results or {}) do
-				if entry.name == pair.from then
-					return pair
-				end
-			end
-		end
-	end
-	for _, pair in ipairs(active) do
-		if recipe and recipe_touches_active(recipe, {pair}) then
-			return pair
-		end
-	end
-	return active[1]
-end
-
-local function trigger_item(trigger)
-	local item = trigger.item
-	if type(item) == "table" then
-		return item.name
-	end
-	return item
-end
-
-local function trigger_matches(trigger, pair, name)
-	if not trigger then
-		return false
-	end
-	if pair.kind == "fluids" then
-		return trigger.type == "craft-fluid" and trigger.fluid == name
-	end
-	return (trigger.type == "craft-item" or trigger.type == "send-item-to-orbit") and trigger_item(trigger) == name
-end
-
-local function makes_from_with_keep_or_set(active, decisions)
-	for name, record in pairs(decisions or {}) do
-		local decision, enabled = decision_value(record, active)
-		local recipe = data.raw.recipe and data.raw.recipe[name]
-		local accepted = decision == "keep" or type(decision) == "table" and decision.set
-			and set_matches(recipe or {}, decision.set)
-		if enabled and recipe and not recipe.hidden and accepted then
-			for _, pair in ipairs(active) do
-				local _, makes = recipe_mentions(recipe, pair)
-				if makes then
-					return pair
-				end
-			end
-		end
-	end
-	return nil
-end
-
-function merges.audit(active, source)
-	local warnings = {}
-	local recipes = source.recipes or {}
-	local raw_recipes = data.raw.recipe or {}
-	local skipped = items.duplicate_furnace_recipes(item_renames(active))
-
-	for name, recipe in pairs(raw_recipes) do
-		local record = recipes[name]
-		local decision, enabled = decision_value(record, active)
-		if not recipe.hidden and not skipped[name] and not generator_recipe(name, recipe, active)
-			and not (record ~= nil and not enabled) then
-			for _, pair in ipairs(active) do
-				local reads, makes = recipe_mentions(recipe, pair)
-				if reads or makes then
-					if decision == nil then
-						local action = reads and makes and "reads and makes" or (reads and "reads" or "makes")
-						warning(warnings, pair, "recipe " .. name .. " " .. action .. " " .. pair.from)
+				if kind == "fluids" then
+					for index = 2, #chain.members do
+						local from = chain.members[index].name .. "-barrel"
+						local to = winner_member.name .. "-barrel"
+						if data.raw.item and data.raw.item[from] and data.raw.item[to] then
+							runtime_pairs[#runtime_pairs + 1] = {
+								from = from,
+								to = to,
+								kind = "items",
+								chain = chain.signature,
+							}
+							log("razi-protocol: barrel merge " .. from .. " -> " .. to)
+						end
 					end
 				end
 			end
 		end
 	end
-
-	for _, name in ipairs(sorted_names(recipes)) do
-		local record = recipes[name]
-		local decision, enabled = decision_value(record, active)
-		if enabled then
-			local recipe = raw_recipes[name]
-			if not recipe then
-				local pair = warning_pair(active, nil, type(decision) == "table" and decision.set)
-				if pair then
-					warning(warnings, pair, "recipe " .. name .. " has a decision but does not exist")
-				end
-			elseif not recipe_touches_active(recipe, active) then
-				local pair = warning_pair(active, recipe, type(decision) == "table" and decision.set)
-				if pair then
-					warning(warnings, pair, "recipe " .. name .. " has a decision but does not touch an active from")
-				end
-			elseif type(decision) == "table" and decision.set and not set_matches(recipe, decision.set) then
-				local pair = warning_pair(active, recipe, decision.set)
-				if pair then
-					warning(warnings, pair, "recipe " .. name .. " set.from does not match")
-				end
-			elseif decision ~= "keep" and decision ~= "remove" and not (type(decision) == "table"
-				and (decision.replace or decision.set)) then
-				local pair = warning_pair(active, recipe)
-				if pair then
-					warning(warnings, pair, "recipe " .. name .. " has an unknown decision")
-				end
-			end
-		end
+	if #prototypes_to_add > 0 then
+		data:extend(prototypes_to_add)
 	end
-
-	for technology_name, technology in pairs(data.raw.technology or {}) do
-		local trigger = technology.research_trigger
-		if trigger then
-			for _, pair in ipairs(active) do
-				local decision, enabled = decision_value((source.triggers or {})[technology_name], active)
-				if enabled and trigger_matches(trigger, pair, pair.from) and decision ~= "rename" then
-					warning(warnings, pair, "technology " .. technology_name .. " has a research_trigger on " .. pair.from
-						.. " without rename")
-				end
-				if enabled and trigger_matches(trigger, pair, pair.to) then
-					local makes_pair = makes_from_with_keep_or_set({pair}, recipes)
-					if makes_pair and decision ~= "confirm" then
-						warning(warnings, pair, "technology " .. technology_name .. " has a research_trigger on " .. pair.to
-							.. " without confirm")
-					end
-				end
-			end
-		end
-	end
-
-	table.sort(warnings)
-	return warnings
-end
-
-local function build_action_plan(active, source)
-	local actions = {}
-	local recipes = data.raw.recipe or {}
-	for name, record in pairs(source.recipes or {}) do
-		local decision, enabled = decision_value(record, active)
-		local recipe = recipes[name]
-		if enabled and decision and recipe and recipe_touches_active(recipe, active) then
-			if decision == "remove" then
-				actions[name] = {kind = "remove"}
-			elseif type(decision) == "table" and decision.replace then
-				actions[name] = {kind = "replace", target = decision.replace}
-			elseif type(decision) == "table" and decision.set and set_matches(recipe, decision.set) then
-				actions[name] = {kind = "set", value = decision.set.to}
-			end
-		end
-	end
-	for _, pair in ipairs(active) do
-		if pair.kind == "items" then
-			local old = "umr_interface_" .. pair.from .. "_recipe"
-			local kept = "umr_interface_" .. pair.to .. "_recipe"
-			if recipes[old] and recipes[kept] then
-				actions[old] = {kind = "remove", generated = "UMR"}
-			end
-		end
-	end
-	return actions
+	table.sort(runtime_pairs, function(left, right)
+		return left.from < right.from
+	end)
+	table.sort(holders)
+	return runtime_pairs, holders
 end
 
 local function remove_unlocks(names)
@@ -442,8 +297,9 @@ local function apply_actions(actions)
 				recipe.hidden = true
 				recipe.hidden_in_factoriopedia = true
 				local unlocks = remove_unlocks({[name] = true})
-				log("razi-protocol: replaced recipe " .. name .. " with " .. action.target .. "; removed " .. unlocks
-					.. " unlocks")
+				local generated = action.generated and action.generated .. " " or ""
+				log("razi-protocol: replaced " .. generated .. "recipe " .. name .. " with " .. action.target .. "; removed "
+					.. unlocks .. " unlocks")
 			elseif action.kind == "remove" then
 				recipes[name] = nil
 				local effects, fixed = remove_recipe_links({[name] = true})
@@ -497,25 +353,51 @@ local function apply_pair_options(active)
 	end
 end
 
+function merges.audit(active, source)
+	return merge_audit.audit(active, source or definitions)
+end
+
 function merges.data_final_fixes()
-	local active = merges.active(definitions)
-	local actions = build_action_plan(active, definitions)
-	for _, message in ipairs(merges.audit(active, definitions)) do
+	local active, active_chains = merges.active(definitions)
+	local context = merge_audit.prepare(active, definitions)
+	local actions = merge_audit.build_action_plan(active, definitions, context)
+	for _, message in ipairs(merge_audit.audit(active, definitions, context)) do
 		log("razi-protocol: warning: merge " .. message)
 	end
 
+	local runtime_pairs = {}
 	local active_items, active_fluids = {}, {}
 	for _, pair in ipairs(active) do
+		if pair.runtime then
+			runtime_pairs[#runtime_pairs + 1] = {
+				from = pair.from,
+				to = pair.to,
+				kind = pair.kind,
+				chain = pair.chain,
+			}
+		end
 		if pair.kind == "items" then
 			active_items[#active_items + 1] = pair
 		else
 			active_fluids[#active_fluids + 1] = pair
 		end
 	end
-	fluids.data_final_fixes(active_fluids)
-	items.data_final_fixes(active_items)
+	fluids.data_final_fixes(active_fluids, context.skip_rename)
+	items.data_final_fixes(active_items, context.skip_rename, context.protected)
 	apply_actions(actions)
 	apply_pair_options(active)
+	local holder_pairs, holders = create_holders(active_chains)
+	for _, pair in ipairs(holder_pairs) do
+		runtime_pairs[#runtime_pairs + 1] = pair
+	end
+	table.sort(runtime_pairs, function(a, b)
+		if a.kind ~= b.kind then
+			return a.kind < b.kind
+		end
+		return a.from < b.from
+	end)
+	transitions.data_final_fixes(active)
+	data:extend({{type = "mod-data", name = "razi-merges", data = {runtime_pairs = runtime_pairs, holders = holders}}})
 end
 
 return merges

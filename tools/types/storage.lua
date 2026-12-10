@@ -34,6 +34,13 @@
 ---@field nauvis RaziNauvisSavedState?
 ---@field to boolean?
 
+---@class RaziRuntimeMergeMigrationState
+---@field to string target item for this migration
+---@field chain string? ordered visible owners for this migration
+---@field version integer migration algorithm version
+---@field failures integer consecutive configuration changes with refused operations
+---@field status string? done or done_with_leftover; nil means retry on the next configuration change
+
 ---@class RaziStorage
 ---@field castra_expansion_nests_cleared boolean? whether the Castra expansion nest cleanup has run
 ---@field razi_archive_relay_refresh_pending boolean
@@ -45,6 +52,8 @@
 ---@field razi_convergence table<integer, table> Convergence deliveries and victory by force index
 ---@field razi_convergence_pending table<integer, boolean> by force index
 ---@field razi_convergence_witness table<integer, table> witness status cache by force index
+---@field razi_crushed_coal table<string, RaziRuntimeMergeMigrationState>? legacy migration state by source item
+---@field razi_runtime_merges table<string, RaziRuntimeMergeMigrationState> migration state by kind and source item
 ---@field razi_deep_space_visits table<integer, table> visited destinations by force index
 ---@field razi_dyson_status table<integer|string, table> receiver status cache by force index
 ---@field razi_expedition_journal table<integer, table> Journal state by player index

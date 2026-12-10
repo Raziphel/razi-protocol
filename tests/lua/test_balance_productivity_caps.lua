@@ -22,6 +22,13 @@ local function fixture(cap)
 			allow_productivity = true,
 			maximum_productivity = cap,
 		},
+		["kr-glass"] = {
+			categories = { "smelting" },
+			ingredients = { { type = "item", name = "kr-sand", amount = 16 } },
+			results = { { type = "item", name = "kr-glass", amount = 8 } },
+			allow_productivity = true,
+			maximum_productivity = cap,
+		},
 		["kr-uranium-238-to-matter"] = { results = {
 			{ type = "fluid", name = "kr-matter", amount = 47.1, ignored_by_productivity = 47.1, ignored_by_stats = 47.1 } } },
 	}
@@ -36,6 +43,7 @@ check(recipes["linox-recipe_rapid-distillation"].maximum_productivity == 0.5, "R
 check(recipes["slime-weed-processing"].maximum_productivity == 2, "Slime weed takes at most +200 %")
 check(recipes["advanced-circuit-from-silicon"].maximum_productivity == 1, "Advanced circuits from silicon take at most +100 %")
 check(recipes["kr-sand"].maximum_productivity == 0.5, "K2 sand takes at most +50 %")
+check(recipes["kr-glass"].maximum_productivity == 2, "K2 glass takes at most +200 %")
 local matter = recipes["kr-uranium-238-to-matter"].results[1]
 check(matter.amount == 20 and matter.ignored_by_productivity == 20 and matter.ignored_by_stats == 20,
 	"Uranium 238 sells for 20 matter, the marks follow")
@@ -44,7 +52,8 @@ check(support.logged("nutrients-spoiling takes at most +0 % productivity") == 1
 	and support.logged("slime-weed-processing takes at most +200 % productivity") == 1
 	and support.logged("advanced-circuit-from-silicon takes at most +100 % productivity") == 1
 	and support.logged("kr-sand takes at most +50 % productivity") == 1
-	and support.logged("kr-uranium-238-to-matter gives 20 matter, not 47.1") == 1 and #support.logs == 7
+	and support.logged("kr-glass takes at most +200 % productivity") == 1
+	and support.logged("kr-uranium-238-to-matter gives 20 matter, not 47.1") == 1 and #support.logs == 8
 	and support.logs[1]:find("^razi%-protocol: "), "One line for each change")
 
 -- A cap the author set stays, whatever it is.
@@ -80,9 +89,21 @@ raw = support.install({ ["kr-sand"] = changed_sand })
 fix.data_final_fixes()
 check(raw.recipe["kr-sand"].maximum_productivity == nil, "A changed K2 sand recipe keeps its cap")
 
+local changed_glass = support.copy(fixture()["kr-glass"])
+changed_glass.ingredients[1].amount = 15
+raw = support.install({ ["kr-glass"] = changed_glass })
+fix.data_final_fixes()
+check(raw.recipe["kr-glass"].maximum_productivity == nil, "A changed K2 glass recipe keeps its cap")
+changed_glass = support.copy(fixture()["kr-glass"])
+changed_glass.allow_productivity = false
+raw = support.install({ ["kr-glass"] = changed_glass })
+fix.data_final_fixes()
+check(raw.recipe["kr-glass"].maximum_productivity == nil, "K2 glass without productivity stays uncapped")
+
 support.gate(loops, function() return fixture() end, function(data_raw)
 	return data_raw.recipe["nutrients-spoiling"].maximum_productivity == 0
 		and data_raw.recipe["kr-sand"].maximum_productivity == 0.5
+		and data_raw.recipe["kr-glass"].maximum_productivity == 2
 		and data_raw.recipe["kr-uranium-238-to-matter"].results[1].amount == 20
 end, "strict")
 
