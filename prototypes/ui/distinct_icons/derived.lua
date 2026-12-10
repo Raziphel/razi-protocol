@@ -6,6 +6,7 @@ for _, module_name in ipairs({
 	"prototypes.ui.distinct_icons.terrapalus",
 	"prototypes.ui.distinct_icons.exotic_space_industries",
 	"prototypes.ui.distinct_icons.thrusters",
+	"prototypes.ui.distinct_icons.skewer_shattered_planet",
 }) do
 	local module = require(module_name)
 	for _, rule in ipairs(module.rules) do

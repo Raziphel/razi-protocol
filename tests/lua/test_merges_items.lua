@@ -15,6 +15,13 @@ rawset(_G, "log", function(line)
 	logs[#logs + 1] = line
 end)
 
+local function extend(_, prototypes)
+	for _, prototype in ipairs(prototypes) do
+		data.raw[prototype.type] = data.raw[prototype.type] or {}
+		data.raw[prototype.type][prototype.name] = prototype
+	end
+end
+
 local compat = require("prototypes.compatibility.common.merges.items")
 local item_merges = {
 	{ from = "el_ceramic", to = "ceramic" },
@@ -101,7 +108,7 @@ local function world()
 			biter = {name = "biter", loot = {{item = "el_ceramic", probability = 0.5}}},
 		},
 	}
-	rawset(_G, "data", {raw = raw})
+	rawset(_G, "data", {raw = raw, extend = extend})
 	return raw
 end
 
@@ -177,6 +184,39 @@ compat.data_final_fixes(item_merges)
 check(names(raw.recipe.ske_graphite.results) == "ske_graphite", "an item its mod hides is not merged")
 check(names(raw.recipe.el_ALK.ingredients) == "ceramic,stone", "the other pairs are merged")
 
+-- Merging an item into one the recipe already uses combines duplicate item ingredients.
+logs = {}
+raw = world()
+raw.item["steel-gear-wheel"] = {name = "steel-gear-wheel"}
+raw.item["kr-steel-gear-wheel"] = {name = "kr-steel-gear-wheel"}
+raw.recipe["heavy-gun-turret"] = recipe("heavy-gun-turret",
+	{item("steel-gear-wheel", 25), item("kr-steel-gear-wheel", 20)},
+	{item("heavy-gun-turret")})
+raw.recipe["stats-turret"] = recipe("stats-turret",
+	{
+		{type = "item", name = "steel-gear-wheel", amount = 10, ignored_by_stats = 4},
+		{type = "item", name = "kr-steel-gear-wheel", amount = 5, ignored_by_stats = 2},
+	},
+	{item("steel-gear-wheel", 1), item("kr-steel-gear-wheel", 2)})
+compat.data_final_fixes({{from = "steel-gear-wheel", to = "kr-steel-gear-wheel"}})
+check(#raw.recipe["heavy-gun-turret"].ingredients == 1
+	and raw.recipe["heavy-gun-turret"].ingredients[1].name == "kr-steel-gear-wheel"
+	and raw.recipe["heavy-gun-turret"].ingredients[1].amount == 45
+	and raw.recipe["heavy-gun-turret"].ingredients[1].ignored_by_stats == nil,
+	"duplicate item ingredients are summed into the first entry")
+check(#raw.recipe["stats-turret"].ingredients == 1
+	and raw.recipe["stats-turret"].ingredients[1].amount == 15
+	and raw.recipe["stats-turret"].ingredients[1].ignored_by_stats == 6,
+	"ignored_by_stats is summed when present")
+check(#raw.recipe["stats-turret"].results == 2, "duplicate item results are left alone")
+local merged_item_log = false
+for _, line in ipairs(logs) do
+	if line:find("heavy-gun-turret", 1, true) and line:find("kr-steel-gear-wheel", 1, true) then
+		merged_item_log = true
+	end
+end
+check(merged_item_log, "merging duplicate item ingredients is logged with recipe and item")
+
 -- Exercise the planned ESI, 248k and steel gear decisions through the shared merge entry point.
 local definitions = require("prototypes.compatibility.common.merges.definitions")
 local merges = require("prototypes.compatibility.common.merges.init")
@@ -225,6 +265,7 @@ rawset(_G, "data", {raw = {
 		["fi_rich_powder"] = {name = "fi_rich_powder"},
 		["fi_empty_solution"] = {name = "fi_empty_solution"},
 		["ei-insulated-pipe"] = {name = "ei-insulated-pipe"},
+		["furnace-product"] = {name = "furnace-product"},
 	},
 	fluid = { ["ei-molten-glass"] = {name = "ei-molten-glass"} },
 	recipe = {
@@ -288,6 +329,12 @@ rawset(_G, "data", {raw = {
 		fu_carbon_fiber = recipe_with_item("fu_carbon_fiber", "fi_crushed_coal"),
 		["umr_interface_ei-crushed-coal_recipe"] = recipe_with_item("umr_interface_ei-crushed-coal_recipe", "ei-crushed-coal"),
 		["umr_interface_crushed-coal_recipe"] = recipe_with_item("umr_interface_crushed-coal_recipe", "crushed-coal"),
+		["kept-furnace"] = recipe("kept-furnace", {item("steel-gear-wheel")}, {item("furnace-product")},
+			{category = "smelting"}),
+		["set-furnace"] = recipe("set-furnace", {item("steel-gear-wheel")}, {item("furnace-product")},
+			{category = "smelting"}),
+		["kept-target-furnace"] = recipe("kept-target-furnace", {item("kr-steel-gear-wheel")}, {item("furnace-product")},
+			{category = "smelting"}),
 	},
 	technology = {
 		["steel-processing"] = {effects = {{type = "unlock-recipe", recipe = "steel-gear-wheel"},
@@ -299,13 +346,12 @@ rawset(_G, "data", {raw = {
 		["planetaris-compression"] = {research_trigger = {type = "craft-item", item = "kr-glass", count = 1}},
 		ske_gas_giant_platform = {research_trigger = {type = "craft-item", item = "ceramic", count = 1}},
 	},
-	furnace = {},
-}})
+	furnace = {
+		smelter = {name = "smelter", crafting_categories = {"smelting"}},
+	},
+}, extend = extend})
 
 local test_recipes = {
-	["steel-gear-wheel"] = decision_record({replace = "kr-steel-gear-wheel"}),
-	["heavy-gun-turret"] = decision_record("keep"),
-	["diesel-engine-unit"] = decision_record("keep", "diesel_engine"),
 	["fi_rich_powder"] = decision_record("keep", "248k-Redux"),
 	["ei-sand"] = decision_record("keep", "exotic-space-industries-razi"),
 	["ei-energy-crystal-washing"] = decision_record("keep", "exotic-space-industries-razi"),
@@ -368,12 +414,9 @@ local test_recipes = {
 }
 
 local expected_items = {
-	["steel-gear-wheel"] = "kr-steel-gear-wheel",
 	["ei-sand"] = "kr-sand",
 	["ei-glass"] = "kr-glass",
 	["ei-ceramic"] = "ceramic",
-	["ei-crushed-coal"] = "crushed-coal",
-	fi_crushed_coal = "crushed-coal",
 }
 local defined_items = {}
 for _, pair in ipairs(definitions.items) do
@@ -382,9 +425,24 @@ end
 for from, to in pairs(expected_items) do
 	check(defined_items[from] == to, from .. " should be defined as " .. to)
 end
+local coal_chain
+for _, chain in ipairs(definitions.chains) do
+	if chain.kind == "items" and chain.members[1].name == "crushed-coal" then coal_chain = chain end
+end
+check(coal_chain and coal_chain.members[2].name == "ei-crushed-coal"
+	and coal_chain.members[3].name == "fi_crushed_coal",
+	"crushed coal should use the reviewed ordered owner chain")
 for name in pairs(test_recipes) do
 	check(definitions.recipes[name] ~= nil, name .. " should have a merge decision")
 end
+test_recipes["steel-gear-wheel"] = decision_record({replace = "kr-steel-gear-wheel"})
+test_recipes["heavy-gun-turret"] = decision_record("keep")
+test_recipes["diesel-engine-unit"] = decision_record("keep", "diesel_engine")
+test_recipes["kept-furnace"] = decision_record("keep")
+test_recipes["set-furnace"] = decision_record({set = {
+	from = {ingredients = {item("steel-gear-wheel")}, results = {item("furnace-product")}},
+	to = {ingredients = {item("kr-steel-gear-wheel")}, results = {item("furnace-product")}},
+}})
 
 local original = {
 	items = definitions.items,
@@ -417,6 +475,12 @@ merges.data_final_fixes()
 
 check(raw.recipe["steel-gear-wheel"].enabled == false and raw.recipe["steel-gear-wheel"].hidden,
 	"the duplicate steel gear recipe is replaced by K2's")
+check(not raw.recipe["kept-furnace"].hidden
+	and names(raw.recipe["kept-furnace"].ingredients) == "kr-steel-gear-wheel",
+	"a furnace recipe with an explicit keep decision is renamed instead of hidden")
+check(not raw.recipe["set-furnace"].hidden
+	and names(raw.recipe["set-furnace"].ingredients) == "kr-steel-gear-wheel",
+	"a furnace recipe with an explicit set decision is renamed instead of hidden")
 check(names(raw.recipe["heavy-gun-turret"].ingredients) == "kr-steel-gear-wheel",
 	"the heavy gun turret takes K2's steel gear")
 check(names(raw.recipe["diesel-engine-unit"].ingredients) == "kr-steel-gear-wheel",

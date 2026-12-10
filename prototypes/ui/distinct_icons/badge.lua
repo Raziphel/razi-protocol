@@ -64,6 +64,12 @@ local ICONS = {
 		outline = "outline-voidfluid.png",
 		outline_size = 282,
 	},
+	isotope = {
+		icon = "__skewer_shattered_planet_assets__/graphics/icons/isotope_seperation_facility.png",
+		size = 64,
+		outline = "outline-isotope.png",
+		outline_size = 72,
+	},
 }
 
 function badge.path(file)

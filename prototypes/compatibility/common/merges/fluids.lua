@@ -5,6 +5,7 @@
 -- If nothing else makes a retired fluid, its generated service recipes and barrels are hidden too. A drain merge keeps
 -- emptying recipes available and disables filling instead.
 local fluids = {}
+local ingredients = require("prototypes.compatibility.common.merges.ingredients")
 local k2so_materials = require("prototypes.compatibility.Krastorio2-spaced-out.k2so_materials")
 
 -- The per-fluid recipes other mods generate, "%s" is the fluid.
@@ -53,7 +54,11 @@ local function rename_everywhere(renamed, skipped)
 	local recipes, others = 0, 0
 	for name, recipe in pairs(data.raw.recipe or {}) do
 		if not skipped[name] then
-			local changed = rename_entries(recipe.ingredients, renamed)
+			local ingredients_changed = rename_entries(recipe.ingredients, renamed)
+			if ingredients_changed then
+				ingredients.merge_duplicates(name, recipe.ingredients, "fluid")
+			end
+			local changed = ingredients_changed
 			changed = rename_entries(recipe.results, renamed) or changed
 			if recipe.main_product and renamed[recipe.main_product] then
 				recipe.main_product = renamed[recipe.main_product]
@@ -331,7 +336,7 @@ local function change_recipe_visibility(name, kind, disabled, remove_unlock)
 	end
 end
 
-local function drain(fluid, barrels, recipes)
+local function drain(fluid, target, barrels, recipes)
 	remove_recovery_recipes(recipes.recoveries)
 	for _, name in ipairs(recipes.fills) do
 		change_recipe_visibility(name, "barrel fill recipe", true, true)
@@ -347,7 +352,7 @@ local function drain(fluid, barrels, recipes)
 	end
 	for _, name in ipairs(recipes.drains) do
 		if data.raw.recipe[name] then
-			log("razi-protocol: kept barrel drain recipe " .. name .. " for " .. fluid)
+			log("razi-protocol: kept barrel drain recipe " .. name .. " for " .. target)
 		end
 	end
 	for _, name in ipairs(sorted_names(barrels)) do
@@ -395,7 +400,7 @@ local function retire(fluid, barrels, indexes)
 	end
 end
 
-function fluids.data_final_fixes(list)
+function fluids.data_final_fixes(list, skip_rename)
 	local fluid_prototypes = data.raw.fluid or {}
 	local renamed, pairs_by_fluid = {}, {}
 	for _, pair in ipairs(list) do
@@ -417,7 +422,11 @@ function fluids.data_final_fixes(list)
 	end
 	-- This pre-rename index must include barrel items in results too, including fill recipes that only return a barrel.
 	local rename_indexes = recipe_indexes(barrels_to_skip, {})
-	local skipped = {}
+	local skipped, forced_skipped = {}, {}
+	for name in pairs(skip_rename or {}) do
+		skipped[name] = true
+		forced_skipped[name] = true
+	end
 	for old in pairs(renamed) do
 		local pair = pairs_by_fluid[old]
 		if pair and pair.barrels == "drain" then
@@ -433,7 +442,9 @@ function fluids.data_final_fixes(list)
 	-- If multiple retiring fluids refer to the same barrel recipe, keep a recognized drain eligible for fluid renaming.
 	for _, recipes in pairs(drain_plans) do
 		for _, name in ipairs(recipes.drains) do
-			skipped[name] = nil
+			if not forced_skipped[name] then
+				skipped[name] = nil
+			end
 		end
 	end
 
@@ -446,7 +457,7 @@ function fluids.data_final_fixes(list)
 		end
 	end
 	for old, recipes in pairs(drain_plans) do
-		drain(old, barrels_by_fluid[old], recipes)
+		drain(old, pairs_by_fluid[old].to, barrels_by_fluid[old], recipes)
 	end
 
 	if not mods["Krastorio2-spaced-out"] then

@@ -88,6 +88,7 @@ local raw = {
   },
   ["string-setting"] = {
     ["s6x-ii-krastorio-overlap-tech"] = { default_value = "ii", allowed_values = { "ii", "kr", "both" } },
+    ["umr_modded_crafting_recipes"] = { default_value = "Disabled", allowed_values = { "Disabled", "10", "100", "1000" } },
     ["si-range-adder"] = {
       default_value = "equal",
       allowed_values = { "inserter", "incremental", "equal", "rebase", "incremental-with-rebase", "inserter-with-rebase" },
@@ -126,6 +127,11 @@ check(override_krastorio_endgame.default_value == true and override_krastorio_en
 local overlap = raw["string-setting"]["s6x-ii-krastorio-overlap-tech"]
 check(overlap.default_value == "kr" and #overlap.allowed_values == 1 and overlap.allowed_values[1] == "kr" and overlap.hidden == true,
   "Krastorio overlap setting not pinned to kr")
+---@type table
+local umr_bulk_recipes = raw["string-setting"]["umr_modded_crafting_recipes"]
+check(umr_bulk_recipes.default_value == "Disabled" and #umr_bulk_recipes.allowed_values == 1
+  and umr_bulk_recipes.allowed_values[1] == "Disabled" and umr_bulk_recipes.hidden == true,
+  "UMR bulk recipes not pinned to Disabled")
 
 -- Smart Inserters starts with vectors available, keeps long inserters and power use, and chases belt items.
 for _, name in ipairs({ "si-disable-inserters-consumption", "si-disable-long-inserters", "si-range-technologies",
