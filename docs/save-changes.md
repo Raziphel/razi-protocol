@@ -19,23 +19,24 @@ while its modifier is still the last value Razi applied.
   are not migrated.
 - In existing saves, Nexus's graphit, platin-ore and platin-plate become PlanetAthos graphite and Corrundum platinum
   ore and plate. Nexus's molten-platin recipe takes 20 platinum ore per 50 molten platinum.
-- Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, nitric acid, and uranium hexafluoride
-  are renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed.
-  ESI barrel filling is disabled. Existing filled barrels can still be emptied into the shared fluids. ESI uranium
-  separation takes 10 uranium hexafluoride per uranium, without a fluid return, and has a 10% productivity cap. The loss of 90% of ESI uranium
-  hexafluoride in existing pipes and barrels is accepted.
+- Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, nitric acid, and uranium hexafluoride are
+  renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed. ESI
+  barrel filling is disabled. Existing filled barrels can still be emptied into the shared fluids. ESI uranium
+  separation takes 10 uranium hexafluoride per uranium, without a fluid return, and has a 10% productivity cap. The loss
+  of 90% of ESI uranium hexafluoride in existing pipes and barrels is accepted.
 - In existing saves, ESI sand, glass and ceramic become the matching K2 and Vesta items. Machines using ESI glass switch
-  to the K2 recipe, and ESI glass research unlocks K2 glass. Crushed coal moves to the first installed mod in the Crushing Industry, ESI, 248k order when one is
-  removed or Crushing Industry coal is disabled. If none remain, the coal is lost. UMR machines use the selected owner's
-  recipe where available. A missing target recipe leaves the machine and its input inventory untouched. Coal already in
-  a machine input can be lost when its recipe changes before Razi moves it. If an auto-sorted inventory cannot fit the
-  converted coal, the old coal stays available for the hand conversion recipe. Fuel slots keep their previous coal in a
-  hidden holder when 248k is selected because its coal is not fuel, so it keeps burning and moves to the new owner when
-  that coal is fuel again. Razi does not migrate circuit signals,
+  to the K2 recipe, and ESI glass research unlocks K2 glass. Crushed coal moves to the first installed mod in the
+  Crushing Industry, ESI, 248k order when one is removed or Crushing Industry coal is disabled. If none remain, the coal
+  is lost. UMR machines use the selected owner's recipe where available. A missing target recipe leaves the machine and
+  its input inventory untouched. Coal already in a machine input can be lost when its recipe changes before Razi moves
+  it. If an auto-sorted inventory cannot fit the converted coal, the old coal stays available for the hand conversion
+  recipe. Fuel slots keep their previous coal in a hidden holder when 248k is selected because its coal is not fuel, so
+  it keeps burning and moves to the new owner when that coal is fuel again. Razi does not migrate circuit signals,
   standalone or unnamed combinator settings, machine conditions, train or platform schedules, blueprints, active Planet
-  Express runs, or inventories managed by another mod's scripts. Named logistic groups are updated as a whole,
-  including combinators that use them. Production statistics are not transferred.
-- On update, 248k fluorite sediment moves to ESI, returns to 248k if ESI is removed, and is lost if both mods are removed.
+  Express runs, or inventories managed by another mod's scripts. Named logistic groups are updated as a whole, including
+  combinators that use them. Production statistics are not transferred.
+- On update, 248k fluorite sediment moves to ESI, returns to 248k if ESI is removed, and is lost if both mods are
+  removed.
 - On update, Skewer plutonium-238 moves to Cerys, returns to Skewer if Cerys is removed, and is lost if both mods are removed.
   Skewer's liquid plutonium-238 does not change.
 - On update, ESI and 248k plutonium-239 moves to Cerys, then to ESI or 248k if Cerys is removed, and is lost if all three
