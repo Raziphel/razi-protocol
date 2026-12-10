@@ -142,11 +142,16 @@ local merges = require("prototypes.compatibility.common.merges.init")
 local original = {
 	items = definitions.items,
 	fluids = definitions.fluids,
+	chains = definitions.chains,
 	recipes = definitions.recipes,
 	triggers = definitions.triggers,
 }
-definitions.items = {{from = "integrated-old", to = "integrated-new", target_mod = "test-mod", runtime = true}}
+definitions.items = {}
 definitions.fluids = {}
+definitions.chains = {{kind = "items", members = {
+	{name = "integrated-new", mod = "test-mod"},
+	{name = "integrated-old", mod = "old-mod"},
+}}}
 definitions.recipes = {}
 definitions.triggers = {}
 added = {}
@@ -171,6 +176,7 @@ check(integrated_recipe and integrated_recipe.results[1].name == "integrated-new
 	"merges.data_final_fixes should add transitions for selected runtime pairs")
 definitions.items = original.items
 definitions.fluids = original.fluids
+definitions.chains = original.chains
 definitions.recipes = original.recipes
 definitions.triggers = original.triggers
 

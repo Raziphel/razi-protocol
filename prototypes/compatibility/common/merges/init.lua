@@ -40,30 +40,50 @@ end
 
 function merges.active(source)
 	local active = {}
+	local active_chains = {}
 	for _, list in ipairs(pair_lists(source)) do
 		for _, pair in ipairs(list.pairs) do
 			local from = find_endpoint(list.kind, pair.from)
-			local to_name, target_mod = pair.to, pair.target_mod
-			if visible(from) and pair.targets then
-				to_name, target_mod = nil, nil
-				for _, target in ipairs(pair.targets) do
-					if visible(find_endpoint(list.kind, target.to)) then
-						to_name, target_mod = target.to, target.mod
-						break
-					end
-				end
-			end
-			local to = to_name and find_endpoint(list.kind, to_name)
+			local to = find_endpoint(list.kind, pair.to)
 			if visible(from) and visible(to) then
 				local active_pair = {}
 				for key, value in pairs(pair) do
 					active_pair[key] = value
 				end
-				active_pair.to = to_name
-				active_pair.target_mod = target_mod
 				active_pair.kind = list.kind
 				active[#active + 1] = active_pair
 			end
+		end
+	end
+	for _, chain in ipairs(source.chains or {}) do
+		local members = {}
+		for _, member in ipairs(chain.members) do
+			if visible(find_endpoint(chain.kind, member.name)) then
+				members[#members + 1] = member
+			end
+		end
+		if #members > 1 then
+			local names = {}
+			for _, member in ipairs(members) do
+				names[#names + 1] = member.name
+			end
+			local chain_signature = table.concat(names, ">")
+			active_chains[#active_chains + 1] = {definition = chain, members = members, signature = chain_signature}
+			local winner = members[1]
+			if winner then
+				for index = 2, #members do
+					active[#active + 1] = {
+						from = members[index].name,
+						to = winner.name,
+						kind = chain.kind,
+						runtime = true,
+						target_mod = winner.mod,
+						chain = chain_signature,
+					}
+				end
+			end
+		elseif #members == 1 then
+			active_chains[#active_chains + 1] = {definition = chain, members = members, signature = members[1].name}
 		end
 	end
 
@@ -90,7 +110,7 @@ function merges.active(source)
 		end
 		return a.to < b.to
 	end)
-	return active
+	return active, active_chains
 end
 
 local function copy(value)
@@ -111,6 +131,113 @@ local function sorted_names(source)
 	end
 	table.sort(names)
 	return names
+end
+
+local function holder_prototype(member, winner, winner_name)
+	local prototype = {
+		type = "item",
+		name = member.name,
+		hidden = true,
+		hidden_in_factoriopedia = true,
+		localised_name = copy(winner.localised_name or {"item-name." .. winner_name}),
+		subgroup = winner.subgroup,
+		order = winner.order,
+	}
+	if type(winner.icons) == "table" then
+		prototype.icons = copy(winner.icons)
+	else
+		prototype.icon = winner.icon
+		prototype.icon_size = winner.icon_size
+		prototype.icon_mipmaps = winner.icon_mipmaps
+	end
+	for key, value in pairs(member.holder) do
+		prototype[key] = copy(value)
+	end
+	return prototype
+end
+
+local function fluid_holder_prototype(member, winner, winner_name)
+	local prototype = {
+		type = "fluid",
+		name = member.name,
+		hidden = true,
+		hidden_in_factoriopedia = true,
+		default_temperature = winner.default_temperature,
+		base_color = copy(winner.base_color),
+		flow_color = copy(winner.flow_color),
+	}
+	for key, value in pairs(member.holder) do
+		prototype[key] = copy(value)
+	end
+	prototype.type = "fluid"
+	prototype.name = member.name
+	prototype.hidden = true
+	prototype.hidden_in_factoriopedia = true
+	prototype.base_color = copy(winner.base_color)
+	prototype.flow_color = copy(winner.flow_color)
+	prototype.localised_name = copy(winner.localised_name or {"fluid-name." .. winner_name})
+	prototype.subgroup = winner.subgroup
+	prototype.order = winner.order
+	if type(winner.icons) == "table" then
+		prototype.icons = copy(winner.icons)
+	else
+		prototype.icon = winner.icon
+		prototype.icon_size = winner.icon_size
+	end
+	return prototype
+end
+
+local function create_holders(chains)
+	local prototypes_to_add, runtime_pairs, holders = {}, {}, {}
+	for _, chain in ipairs(chains) do
+		local kind = chain.definition.kind
+		if kind == "items" or kind == "fluids" then
+			local winner_member = chain.members[1]
+			local winner = find_endpoint(kind, winner_member.name)
+			if winner then
+				for _, member in ipairs(chain.definition.members) do
+					if not find_endpoint(kind, member.name) and type(member.holder) == "table" then
+						local prototype = kind == "fluids"
+							and fluid_holder_prototype(member, winner, winner_member.name)
+							or holder_prototype(member, winner, winner_member.name)
+						prototypes_to_add[#prototypes_to_add + 1] = prototype
+						runtime_pairs[#runtime_pairs + 1] = {
+							from = member.name,
+							to = winner_member.name,
+							kind = chain.definition.kind,
+							chain = chain.signature,
+							holder = true,
+						}
+						holders[#holders + 1] = member.name
+						log("razi-protocol: holder " .. member.name .. " for " .. winner_member.name)
+					end
+				end
+				if kind == "fluids" then
+					for index = 2, #chain.members do
+						local from = chain.members[index].name .. "-barrel"
+						local to = winner_member.name .. "-barrel"
+						if data.raw.item and data.raw.item[from] and data.raw.item[to] then
+							runtime_pairs[#runtime_pairs + 1] = {
+								from = from,
+								to = to,
+								kind = "items",
+								chain = chain.signature,
+							}
+							log("razi-protocol: barrel merge " .. from .. " -> " .. to)
+						end
+					end
+				end
+			end
+		end
+	end
+	if #prototypes_to_add > 0 then
+		data:extend(prototypes_to_add)
+	end
+	table.sort(runtime_pairs, function(left, right)
+		return left.from < right.from
+	end)
+	table.sort(holders)
+	return runtime_pairs, holders
 end
 
 local function remove_unlocks(names)
@@ -231,7 +358,7 @@ function merges.audit(active, source)
 end
 
 function merges.data_final_fixes()
-	local active = merges.active(definitions)
+	local active, active_chains = merges.active(definitions)
 	local context = merge_audit.prepare(active, definitions)
 	local actions = merge_audit.build_action_plan(active, definitions, context)
 	for _, message in ipairs(merge_audit.audit(active, definitions, context)) do
@@ -242,7 +369,12 @@ function merges.data_final_fixes()
 	local active_items, active_fluids = {}, {}
 	for _, pair in ipairs(active) do
 		if pair.runtime then
-			runtime_pairs[#runtime_pairs + 1] = {from = pair.from, to = pair.to}
+			runtime_pairs[#runtime_pairs + 1] = {
+				from = pair.from,
+				to = pair.to,
+				kind = pair.kind,
+				chain = pair.chain,
+			}
 		end
 		if pair.kind == "items" then
 			active_items[#active_items + 1] = pair
@@ -250,19 +382,22 @@ function merges.data_final_fixes()
 			active_fluids[#active_fluids + 1] = pair
 		end
 	end
-	table.sort(runtime_pairs, function(a, b)
-		if a.from ~= b.from then
-			return a.from < b.from
-		end
-		return a.to < b.to
-	end)
-	data:extend({{type = "mod-data", name = "razi-merges", data = {runtime_pairs = runtime_pairs}}})
-
 	fluids.data_final_fixes(active_fluids, context.skip_rename)
 	items.data_final_fixes(active_items, context.skip_rename, context.protected)
 	apply_actions(actions)
 	apply_pair_options(active)
+	local holder_pairs, holders = create_holders(active_chains)
+	for _, pair in ipairs(holder_pairs) do
+		runtime_pairs[#runtime_pairs + 1] = pair
+	end
+	table.sort(runtime_pairs, function(a, b)
+		if a.kind ~= b.kind then
+			return a.kind < b.kind
+		end
+		return a.from < b.from
+	end)
 	transitions.data_final_fixes(active)
+	data:extend({{type = "mod-data", name = "razi-merges", data = {runtime_pairs = runtime_pairs, holders = holders}}})
 end
 
 return merges

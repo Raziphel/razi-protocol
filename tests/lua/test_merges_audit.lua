@@ -23,6 +23,7 @@ end
 
 local merges = require("prototypes.compatibility.common.merges.init")
 local definitions = require("prototypes.compatibility.common.merges.definitions")
+local merge_audit = require("prototypes.compatibility.common.merges.audit")
 
 local function item(name, amount)
 	return {type = "item", name = name, amount = amount or 1}
@@ -54,6 +55,20 @@ local active = {
 	{kind = "items", from = "old-a", to = "new-a"},
 	{kind = "items", from = "old-b", to = "new-b"},
 }
+
+local same_id_active = {
+	{kind = "items", from = "ske_plutonium_238", to = "item-target"},
+	{kind = "fluids", from = "ske_plutonium_238", to = "fluid-target"},
+}
+rawset(_G, "data", {raw = {recipe = {}}})
+local same_id_context = merge_audit.prepare(same_id_active, {recipes = {
+	by_kind = {when_from = "ske_plutonium_238", when_kind = "fluids", by_to = {
+		["item-target"] = "keep",
+		["fluid-target"] = "remove",
+	}},
+}, triggers = {}})
+check(same_id_context.decisions.by_kind.value == "remove",
+	"when_from selects a merge by kind when item and fluid ids match")
 
 -- A missing decision is reported once, while one decision covers a recipe that touches both pairs.
 rawset(_G, "data", {raw = {
@@ -174,8 +189,13 @@ local dump_data = {raw = {item = {}, fluid = {}, recipe = {}, technology = {}, f
 }}}
 for _, pair in ipairs(definitions.items) do
 	dump_data.raw.item[pair.from] = {}
-	for _, target in ipairs(pair.targets or {{to = pair.to}}) do
-		dump_data.raw.item[target.to] = {}
+	dump_data.raw.item[pair.to] = {}
+end
+for _, chain in ipairs(definitions.chains) do
+	if chain.kind == "items" then
+		for _, member in ipairs(chain.members) do
+			dump_data.raw.item[member.name] = {}
+		end
 	end
 end
 for _, pair in ipairs(definitions.fluids) do
@@ -183,14 +203,35 @@ for _, pair in ipairs(definitions.fluids) do
 	dump_data.raw.fluid[pair.to] = {}
 end
 	dump_data.raw.recipe.el_ALK = recipe("el_ALK", {item("el_ceramic", 2), item("el_aluminum", 6)}, {item("el_ALK", 3)})
-dump_data.raw.item["heavy-gun-turret"] = {}
-	dump_data.raw.recipe["steel-gear-wheel"] = recipe("steel-gear-wheel", {item("steel-plate", 2)}, {item("steel-gear-wheel")})
-	dump_data.raw.recipe["heavy-gun-turret"] = recipe("heavy-gun-turret", {item("steel-gear-wheel", 25)}, {item("heavy-gun-turret")})
 	dump_data.raw.recipe.el_ceramic = recipe("el_ceramic", {fluid("steam"), item("stone", 2)}, {item("el_ceramic")})
 	dump_data.raw.recipe.el_ceramic_1 = recipe("el_ceramic_1", {item("stone", 4), item("coal", 3)}, {item("el_ceramic")})
 	dump_data.raw.recipe.fi_ceramic = recipe("fi_ceramic", {fluid("steam", 45), item("fi_crushed_stone", 3)}, {item("el_ceramic", 2)})
 dump_data.raw.recipe.fi_crushed_stone = recipe("fi_crushed_stone", {item("stone")}, {item("fi_crushed_stone", 2)})
 dump_data.raw.recipe.fi_crushed_coal = recipe("fi_crushed_coal", {item("coal")}, {item("fi_crushed_coal", 2)})
+dump_data.raw.recipe.fi_flourite = recipe("fi_flourite", {fluid("el_dirty_water", 50)},
+	{fluid("water", 50), item("fi_flourite")})
+dump_data.raw.recipe.fi_strong_acid = recipe("fi_strong_acid", {fluid("water", 100), fluid("sulfuric-acid", 50),
+	item("fi_flourite")}, {fluid("el_acidic_water", 50), fluid("fi_strong_acid", 100)})
+dump_data.raw.recipe.fi_plutonium239 = recipe("fi_plutonium239", {item("fi_used_basic_fuel", 6), item("fi_solution")},
+	{item("fi_plutonium239"), item("fi_waste")})
+dump_data.raw.recipe.fi_uranium233 = recipe("fi_uranium233", {item("fi_used_basic_thorium_fuel", 6), item("fi_solution")},
+	{item("fi_uranium233"), item("fi_waste")})
+dump_data.raw.recipe.fi_thorium232 = recipe("fi_thorium232", {item("stone", 80)}, {item("fi_thorium232", 2)})
+dump_data.raw.recipe["ei-charged-neutron-container-pt239"] = recipe("ei-charged-neutron-container-pt239",
+	{item("ei-plutonium-239")}, {item("ei-charged-neutron-container")})
+dump_data.raw.recipe["ei-fission-tech-pt239"] = recipe("ei-fission-tech-pt239",
+	{item("ei-plutonium-239")}, {item("ei-fission-tech")})
+dump_data.raw.recipe["ei-nitric-acid-plutonium-239-centrifuging"] = recipe(
+	"ei-nitric-acid-plutonium-239-centrifuging", {fluid("ei-nitric-acid-plutonium-239")}, {item("ei-plutonium-239")})
+dump_data.raw.recipe["ei-nitric-acid-uranium-235-centrifuging"] = recipe(
+	"ei-nitric-acid-uranium-235-centrifuging", {fluid("ei-nitric-acid-uranium-235")}, {item("ei-plutonium-239")})
+dump_data.raw.recipe.fi_advanced_fuel = recipe("fi_advanced_fuel", {item("fi_plutonium239")}, {item("fi_advanced_fuel")})
+dump_data.raw.recipe.fi_atomic_bomb = recipe("fi_atomic_bomb", {item("fi_plutonium239")}, {item("atomic-bomb")})
+dump_data.raw.recipe.fi_pure_fuel = recipe("fi_pure_fuel", {item("fi_plutonium239")}, {item("fi_pure_fuel")})
+dump_data.raw.recipe.fi_basic_thorium_fuel = recipe("fi_basic_thorium_fuel",
+	{item("fi_thorium232")}, {item("fi_basic_thorium_fuel")})
+dump_data.raw.recipe.fi_advanced_thorium_fuel = recipe("fi_advanced_thorium_fuel",
+	{item("fi_uranium233")}, {item("fi_advanced_thorium_fuel")})
 dump_data.raw.recipe.fi_refinery_coal = recipe("fi_refinery_coal", {item("fi_crushed_coal")}, {item("fi_rich_powder")})
 dump_data.raw.recipe.fi_refinery_kerosene_coal = recipe("fi_refinery_kerosene_coal", {item("fi_crushed_coal")}, {item("fi_rich_powder")})
 dump_data.raw.recipe.fu_carbon_fiber = recipe("fu_carbon_fiber", {item("fi_crushed_coal")}, {item("other-product")})
@@ -201,6 +242,13 @@ dump_data.raw.recipe.ske_high_density_structure = recipe("ske_high_density_struc
 	item("ske_graphite", 5), item("ske_prometheum_plate")}, {item("ske_high_density_structure")})
 dump_data.raw.recipe.ske_prometheum_plate = recipe("ske_prometheum_plate", {item("ske_promethium_ore", 2), item("ske_graphite", 5)},
 	{fluid("lava", 100), item("ske_prometheum_plate", 5)})
+dump_data.raw.fluid.ske_plutonium_238 = {}
+dump_data.raw.recipe.ske_plutonium_238 = recipe("ske_plutonium_238", {item("ske_plutonium_238_tiny", 10)},
+	{item("ske_plutonium_238")})
+dump_data.raw.recipe.ske_plutonium_238_fluid = recipe("ske_plutonium_238_fluid", {item("ske_plutonium_238")},
+	{fluid("ske_plutonium_238", 100)})
+dump_data.raw.recipe.ske_plutonium_238_reform = recipe("ske_plutonium_238_reform", {fluid("ske_plutonium_238", 100)},
+	{item("ske_plutonium_238")})
 local hydrogen_chloride_recipes = {
 	"acidthrower-ammo", "acidworking-science-pack-activation", "aqua-regia", "artificial-lichen-colony",
 	"artificial-muriatic-soil", "casting-lead", "casting-lead-pellets", "casting-pickled-copper",
@@ -236,6 +284,45 @@ data.extend = extend
 local dump_active = merges.active(definitions)
 local dump_warnings = merges.audit(dump_active, definitions)
 check(#dump_warnings == 0, "The supplied dump list should be fully decided: " .. table.concat(dump_warnings, "; "))
+
+local isotope_audit_actual = {
+	items = definitions.items,
+	fluids = definitions.fluids,
+	chains = definitions.chains,
+	recipes = definitions.recipes,
+	triggers = definitions.triggers,
+}
+definitions.items = {}
+definitions.fluids = {}
+definitions.chains = {
+	{kind = "items", members = {
+		{name = "ei-thorium-232", mod = "exotic-space-industries-razi"},
+		{name = "fi_thorium232", mod = "248k-Redux"},
+	}},
+	{kind = "fluids", members = {
+		{name = "ei-hydrofluoric-acid", mod = "exotic-space-industries-razi"},
+		{name = "fi_strong_acid", mod = "248k-Redux"},
+	}},
+}
+definitions.recipes = {fi_purify_iron = isotope_audit_actual.recipes.fi_purify_iron}
+definitions.triggers = {}
+mods = { ["248k-Redux"] = "2.1.53" }
+data.raw = {
+	item = { ["ei-thorium-232"] = {}, fi_thorium232 = {} },
+	fluid = { ["ei-hydrofluoric-acid"] = {}, fi_strong_acid = {} },
+	recipe = {fi_purify_iron = recipe("fi_purify_iron", {fluid("fi_strong_acid", 800), item("iron-ore", 80)},
+		{item("fi_thorium232"), item("el_pure_iron", 39)})},
+	technology = {},
+}
+local isotope_active = merges.active(definitions)
+local isotope_warnings = merges.audit(isotope_active, definitions)
+check(#isotope_active == 2 and #isotope_warnings == 0,
+	"fi_purify_iron's fluid-chain keep decision also covers its thorium-232 output")
+definitions.items = isotope_audit_actual.items
+definitions.fluids = isotope_audit_actual.fluids
+definitions.chains = isotope_audit_actual.chains
+definitions.recipes = isotope_audit_actual.recipes
+definitions.triggers = isotope_audit_actual.triggers
 
 -- The real 248k recipe is changed only when Crushing Industry coal is selected; the ESI fallback keeps its yield.
 local function exercise_fi_coal_target(target_name, expected_input_amount, expected_result_amount)

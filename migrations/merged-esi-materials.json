@@ -1,13 +1,10 @@
 {
   "item": [
-    ["steel-gear-wheel", "kr-steel-gear-wheel"],
     ["ei-sand", "kr-sand"],
     ["ei-glass", "kr-glass"],
     ["ei-ceramic", "ceramic"]
   ],
   "recipe": [
-    ["steel-gear-wheel", "kr-steel-gear-wheel"],
-    ["ei-glass", "kr-glass"],
-    ["usnr_aperture_control_steel-gear-wheel", "usnr_aperture_control_kr-steel-gear-wheel"]
+    ["ei-glass", "kr-glass"]
   ]
 }

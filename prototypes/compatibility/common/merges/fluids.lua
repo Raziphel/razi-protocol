@@ -5,6 +5,7 @@
 -- If nothing else makes a retired fluid, its generated service recipes and barrels are hidden too. A drain merge keeps
 -- emptying recipes available and disables filling instead.
 local fluids = {}
+local ingredients = require("prototypes.compatibility.common.merges.ingredients")
 local k2so_materials = require("prototypes.compatibility.Krastorio2-spaced-out.k2so_materials")
 
 -- The per-fluid recipes other mods generate, "%s" is the fluid.
@@ -53,7 +54,11 @@ local function rename_everywhere(renamed, skipped)
 	local recipes, others = 0, 0
 	for name, recipe in pairs(data.raw.recipe or {}) do
 		if not skipped[name] then
-			local changed = rename_entries(recipe.ingredients, renamed)
+			local ingredients_changed = rename_entries(recipe.ingredients, renamed)
+			if ingredients_changed then
+				ingredients.merge_duplicates(name, recipe.ingredients, "fluid")
+			end
+			local changed = ingredients_changed
 			changed = rename_entries(recipe.results, renamed) or changed
 			if recipe.main_product and renamed[recipe.main_product] then
 				recipe.main_product = renamed[recipe.main_product]

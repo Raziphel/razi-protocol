@@ -133,20 +133,24 @@ local function inventory(contents, options)
 		return item.count - remaining
 	end
 	value.remove = function(item)
+		local maximum = options.remove_limits and options.remove_limits[item.name] or item.count
 		local remaining = item.count
+		---@type number
+		local removed_total = 0
 		local quality = item.quality or "normal"
 		for _, stack in ipairs(slots) do
-			if stack.valid_for_read and stack.name == item.name
+			if removed_total < maximum and stack.valid_for_read and stack.name == item.name
 				and (stack.quality and stack.quality.name or "normal") == quality
 			then
-				local removed = math.min(remaining, stack.count)
+				local removed = math.min(remaining, stack.count, maximum - removed_total)
 				stack.count = stack.count - removed
 				remaining = remaining - removed
+				removed_total = removed_total + removed
 				if stack.count == 0 then
 					stack.valid_for_read = false
 					stack.name = ""
 				end
-				if remaining == 0 then
+				if remaining == 0 or removed_total == maximum then
 					break
 				end
 			end
@@ -154,7 +158,7 @@ local function inventory(contents, options)
 		if options.reorder_on_insert then
 			sort_slots(slots)
 		end
-		return item.count - remaining
+		return removed_total
 	end
 	value._slots = slots
 	value._filters = filters
@@ -288,6 +292,23 @@ local function logistic_section(slots, options)
 	return value
 end
 
+local function encode_runtime_pairs(pairs)
+	local result = {}
+	for _, pair in ipairs(pairs or {}) do
+		result[#result + 1] = {
+			kind = pair.kind or "items",
+			from = pair.from,
+			to = pair.to,
+			chain = pair.chain or (pair.from .. ">" .. pair.to),
+		}
+	end
+	return result
+end
+
+local function set_runtime_pairs(pairs)
+	prototypes.mod_data["razi-merges"].data.runtime_pairs = encode_runtime_pairs(pairs)
+end
+
 local function set_runtime(pairs, entities, players, current_force, extras)
 	extras = extras or {}
 	local all_entities = entities or {}
@@ -303,7 +324,7 @@ local function set_runtime(pairs, entities, players, current_force, extras)
 	local logs = {}
 	rawset(_G, "storage", {})
 	rawset(_G, "prototypes", {
-		mod_data = extras.no_mod_data and {} or { ["razi-merges"] = {data = {runtime_pairs = pairs or {}}} },
+		mod_data = extras.no_mod_data and {} or { ["razi-merges"] = {data = {runtime_pairs = encode_runtime_pairs(pairs)}} },
 		entity = entity_prototypes,
 		item = extras.items or {},
 		recipe = extras.recipes or {},
@@ -332,8 +353,8 @@ local function set_runtime(pairs, entities, players, current_force, extras)
 	return surface, active_force, logs
 end
 
-local migration = require("scripts.migration.crushed_coal_merge")
-local common = require("scripts.migration.crushed_coal_merge.common")
+local migration = require("scripts.migration.runtime_merges")
+local common = require("scripts.migration.runtime_merges.common")
 
 local function on_configuration_changed()
 	---@type EventData
@@ -358,17 +379,17 @@ check(common.quality_name({quality = "rare"}) == "rare"
 -- Initialization is empty; a missing mod-data prototype is a complete no-op.
 set_runtime({}, {}, {})
 migration.on_init()
-check(next(storage.razi_crushed_coal) == nil, "on_init creates empty migration state")
+check(next(storage.razi_runtime_merges) == nil, "on_init creates empty migration state")
 set_runtime({}, {}, {}, nil, {no_mod_data = true})
-storage.razi_crushed_coal = {keep = {to = "keep", version = 1, failures = 0, status = "done"}}
+storage.razi_runtime_merges = {keep = {to = "keep", version = 1, failures = 0, status = "done"}}
 on_configuration_changed()
-check(storage.razi_crushed_coal.keep ~= nil, "missing mod-data leaves migration state alone")
+check(storage.razi_runtime_merges.keep ~= nil, "missing mod-data leaves migration state alone")
 
 local initial_stack = item_stack("fi_crushed_coal", 1)
 local initial_entity = entity("container", {inventory({initial_stack})})
 set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {initial_entity})
 migration.on_init()
-check(next(storage.razi_crushed_coal) == nil, "on_init starts empty even when a pair is active")
+check(next(storage.razi_runtime_merges) == nil, "on_init starts empty even when a pair is active")
 on_configuration_changed()
 check(initial_stack.name == "crushed-coal", "the first configuration change performs the migration")
 
@@ -401,7 +422,7 @@ check(chest_inventory._slots[1].name == "ei-crushed-coal"
 	and chest_inventory._slots[1].quality.name == "rare", "rare chest coal is renamed")
 check(chest_inventory._filters[1].name == "ei-crushed-coal", "inventory filter moves before its stack")
 check(belt_stack.name == "ei-crushed-coal" and belt_stack.quality.name == "rare", "rare belt coal is renamed")
-check(storage.razi_crushed_coal.fi_crushed_coal.status == "done", "a complete pass finishes its pair")
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].status == "done", "a complete pass finishes its pair")
 check(#logs == 1 and logs[1]:find("moved 2 stacks", 1, true), "one summary log counts moved stacks")
 local prior_searches = game.surfaces[1].searches
 on_configuration_changed()
@@ -412,8 +433,8 @@ local refused_stack = item_stack("fi_crushed_coal", 2, "normal", {reject_set = t
 local refused_entity = entity("container", {inventory({refused_stack})})
 set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {refused_entity})
 on_configuration_changed()
-check(storage.razi_crushed_coal.fi_crushed_coal.failures == 1
-	and storage.razi_crushed_coal.fi_crushed_coal.status == nil, "set_stack refusal is retried")
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].failures == 1
+	and storage.razi_runtime_merges["items:fi_crushed_coal"].status == nil, "set_stack refusal is retried")
 refused_stack.set_stack = function(value)
 	refused_stack.name = value.name
 	refused_stack.quality = {name = value.quality}
@@ -421,7 +442,7 @@ refused_stack.set_stack = function(value)
 end
 on_configuration_changed()
 check(refused_stack.name == "crushed-coal"
-	and storage.razi_crushed_coal.fi_crushed_coal.status == "done", "retry succeeds after a refusal clears")
+	and storage.razi_runtime_merges["items:fi_crushed_coal"].status == "done", "retry succeeds after a refusal clears")
 
 local filtered_stack = item_stack("fi_crushed_coal", 1, "normal", {reject_can_set = true})
 local filtered_inventory = inventory({filtered_stack}, {filters = {[1] = {name = "iron-plate"}}})
@@ -429,7 +450,7 @@ local filtered_entity = entity("container", {filtered_inventory})
 set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {filtered_entity})
 on_configuration_changed()
 check(filtered_stack.name == "fi_crushed_coal" and filtered_stack.set_calls == 0
-	and storage.razi_crushed_coal.fi_crushed_coal.failures == 1,
+	and storage.razi_runtime_merges["items:fi_crushed_coal"].failures == 1,
 	"a stack rejected by a different slot filter is retained and retried")
 
 local function filter_entity(entity_type, ghost_type, filter, silent)
@@ -463,7 +484,7 @@ local silent_loader_filter = filter_entity("loader", nil, {name = "fi_crushed_co
 set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {silent_loader_filter})
 on_configuration_changed()
 check(silent_loader_filter._filter.name == "fi_crushed_coal"
-	and storage.razi_crushed_coal.fi_crushed_coal.failures == 1,
+	and storage.razi_runtime_merges["items:fi_crushed_coal"].failures == 1,
 	"a silent entity.set_filter refusal is detected by reading the filter back")
 
 local permanent_stack = item_stack("fi_crushed_coal", 1, "normal", {reject_set = true})
@@ -472,8 +493,8 @@ set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {permanent_entity
 for _ = 1, 3 do
 	on_configuration_changed()
 end
-check(storage.razi_crushed_coal.fi_crushed_coal.failures == 3
-	and storage.razi_crushed_coal.fi_crushed_coal.status == "done_with_leftover",
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].failures == 3
+	and storage.razi_runtime_merges["items:fi_crushed_coal"].status == "done_with_leftover",
 	"three refused configuration changes leave a recorded manual remainder")
 local completed_searches = game.surfaces[1].searches
 on_configuration_changed()
@@ -498,6 +519,22 @@ check(active_player.cursor_ghost.name == "crushed-coal", "cursor ghost filter mo
 check(active_player.quick_slots["1:1"].filter.name == "crushed-coal", "quick bar filter moves")
 check(active_player.saved_logistic_filters.sections[1].filters[1].value.name == "crushed-coal",
 	"saved player logistic filters move")
+
+-- If removal from an auto-sorted inventory is partial, undo the excess target insertion.
+local partial_inventory = inventory({item_stack("fi_crushed_coal", 5)}, {
+	size = 4,
+	reorder_on_insert = true,
+	remove_limits = {fi_crushed_coal = 2},
+})
+local partial_player = player(2, partial_inventory)
+set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {}, {[2] = partial_player})
+on_configuration_changed()
+local partial_totals = {}
+for _, item in ipairs(partial_inventory.get_contents()) do
+	partial_totals[item.name] = item.count
+end
+check(partial_totals["fi_crushed_coal"] == 3 and partial_totals["crushed-coal"] == 2,
+	"partial source removal rolls back the unmatched target insertion")
 
 -- An armor item in a chest exposes its equipment grid; burner fuel moves without changing current burn.
 local burner_inventory = inventory({item_stack("fi_crushed_coal", 2)})
@@ -595,7 +632,7 @@ set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {missing_target_m
 on_configuration_changed()
 check(umr_force.recipes[old_recipe.name].enabled == false, "old UMR recipe is disabled")
 check(umr_input._slots[1].name == "fi_crushed_coal", "missing target leaves the whole machine inventory alone")
-check(storage.razi_crushed_coal.fi_crushed_coal.status == "done", "manual UMR remainder does not block completion")
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].status == "done", "manual UMR remainder does not block completion")
 
 -- A confirmed UMR recipe change preserves recipe quality and returns expelled source coal.
 local expel_input = inventory({})
@@ -670,7 +707,7 @@ set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {unchanged_machin
 	recipes = { ["umr_interface_crushed-coal_recipe"] = {} },
 })
 on_configuration_changed()
-check(storage.razi_crushed_coal.fi_crushed_coal.failures == 1,
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].failures == 1,
 	"empty expelled list with unchanged recipe counts as a refusal")
 
 -- Named groups are edited once, with compatible delivery settings merged.
@@ -713,7 +750,7 @@ set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {}, {}, collision
 on_configuration_changed()
 check(collision_section._slots[1].value.name == "fi_crushed_coal",
 	"different import_from settings leave the old group slot in place")
-check(storage.razi_crushed_coal.fi_crushed_coal.status == "done",
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].status == "done",
 	"a delivery collision is a manual remainder rather than a refusal")
 
 local silent_section = logistic_section({[1] = source_filter}, {silent = true})
@@ -722,7 +759,7 @@ silent_force.group_names[1] = {"silent"}
 silent_force.groups["1:silent"] = {filters = {}, members = {silent_section}}
 set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {}, {}, silent_force)
 on_configuration_changed()
-check(storage.razi_crushed_coal.fi_crushed_coal.failures == 1
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].failures == 1
 	and silent_section._slots[1].value.name == "fi_crushed_coal", "silent set_slot refusal is detected by readback")
 
 local conflict_section = logistic_section({[1] = source_filter, [2] = target_filter}, {conflict_index = 2})
@@ -731,7 +768,7 @@ conflict_force.group_names[1] = {"conflict"}
 conflict_force.groups["1:conflict"] = {filters = {}, members = {conflict_section}}
 set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {}, {}, conflict_force)
 on_configuration_changed()
-check(storage.razi_crushed_coal.fi_crushed_coal.failures == 1
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].failures == 1
 	and conflict_section._slots[1].value.name == "fi_crushed_coal",
 	"set_slot conflict return leaves the source filter and records a refusal")
 
@@ -775,18 +812,83 @@ stale_proxy.proxy_target = entity("container", {inventory({item_stack("iron-plat
 set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {stale_proxy})
 on_configuration_changed()
 check(stale_proxy.removal_plan[1].id.name == "fi_crushed_coal", "a mismatched removal position stays old")
-local prior = storage.razi_crushed_coal.fi_crushed_coal
+local prior = storage.razi_runtime_merges["items:fi_crushed_coal"]
 prior.failures = 2
 prior.status = nil
-set_runtime({{from = "fi_crushed_coal", to = "ei-crushed-coal"}}, {})
+set_runtime_pairs({{from = "fi_crushed_coal", to = "ei-crushed-coal"}})
 on_configuration_changed()
-check(storage.razi_crushed_coal.fi_crushed_coal.to == "ei-crushed-coal"
-	and storage.razi_crushed_coal.fi_crushed_coal.failures == 0, "changing the target resets migration progress")
-set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {})
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].to == "ei-crushed-coal"
+	and storage.razi_runtime_merges["items:fi_crushed_coal"].failures == 0, "changing the target resets migration progress")
+set_runtime_pairs({{from = "fi_crushed_coal", to = "crushed-coal"}})
 on_configuration_changed()
-check(storage.razi_crushed_coal.fi_crushed_coal.to == "crushed-coal", "the selected target can change again")
-set_runtime({}, {})
-on_configuration_changed()
-check(storage.razi_crushed_coal.fi_crushed_coal == nil, "removing a pair clears its saved state")
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].to == "crushed-coal", "the selected target can change again")
 
-print("test_crushed_coal_merge: ok")
+local chain_state = storage.razi_runtime_merges["items:fi_crushed_coal"]
+chain_state.failures = 2
+chain_state.status = nil
+set_runtime_pairs({{from = "fi_crushed_coal", to = "crushed-coal", chain = "crushed-coal>ei-crushed-coal>fi_crushed_coal"}})
+on_configuration_changed()
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].chain == "crushed-coal>ei-crushed-coal>fi_crushed_coal"
+	and storage.razi_runtime_merges["items:fi_crushed_coal"].failures == 0,
+	"changing the owner chain resets migration progress even when the target stays the same")
+
+-- The selected target and chain can move A -> B -> A without reusing completed state.
+set_runtime({{from = "fi_crushed_coal", to = "owner-a", chain = "owner-a>fi_crushed_coal"}}, {})
+on_configuration_changed()
+set_runtime_pairs({{from = "fi_crushed_coal", to = "owner-b", chain = "owner-b>fi_crushed_coal"}})
+on_configuration_changed()
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].to == "owner-b", "owner A can change to owner B")
+set_runtime_pairs({{from = "fi_crushed_coal", to = "owner-a", chain = "owner-a>fi_crushed_coal"}})
+on_configuration_changed()
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].to == "owner-a", "owner B can change back to owner A")
+
+-- Old saves move source-keyed state into the kind-prefixed runtime namespace and discard the old field.
+set_runtime({{from = "fi_crushed_coal", to = "crushed-coal", chain = "crushed-coal>fi_crushed_coal"}}, {})
+storage.razi_crushed_coal = {fi_crushed_coal = {to = "crushed-coal", version = 1, failures = 1}}
+on_configuration_changed()
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].to == "crushed-coal"
+	and storage.razi_runtime_merges["items:fi_crushed_coal"].chain == "crushed-coal>fi_crushed_coal"
+	and storage.razi_crushed_coal == nil,
+	"legacy coal state is migrated and its old storage field is removed")
+
+local mixed_belt = entity("transport-belt")
+local mixed_belt_stack = item_stack("fi_crushed_coal", 1)
+local mixed_line = {
+	get_item_count = function(filter)
+		check(filter.name == "fi_crushed_coal", "belt handler should receive only item pairs")
+		return mixed_belt_stack.valid_for_read and mixed_belt_stack.count or 0
+	end,
+	get_detailed_contents = function() return {{stack = mixed_belt_stack}} end,
+}
+mixed_belt.get_max_transport_line_index = function() return 1 end
+mixed_belt.get_transport_line = function() return mixed_line end
+local mixed_fluid = {name = "fi_strong_acid", amount = 10, temperature = 20}
+local mixed_tank = entity("storage-tank")
+mixed_tank.fluids_count = 1
+mixed_tank.has_fluid_segment = function() return false end
+mixed_tank.get_fluid = function(index)
+	check(index == 1, "fluid handler should read the fluid box")
+	return mixed_fluid
+end
+mixed_tank.set_fluid = function(index, fluid)
+	check(index == 1 and fluid.name == "new-acid", "fluid handler should receive only fluid pairs")
+	mixed_fluid = fluid
+	return fluid.amount
+end
+mixed_tank.get_fluid_filter = function() return nil end
+local _, _, fluid_logs = set_runtime({
+	{from = "fi_crushed_coal", to = "crushed-coal"},
+	{kind = "fluids", from = "fi_strong_acid", to = "new-acid"},
+}, {mixed_belt, mixed_tank})
+on_configuration_changed()
+check(mixed_belt_stack.name == "crushed-coal" and mixed_fluid.name == "new-acid",
+	"one migration pass should route item and fluid pairs to their matching handlers")
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].status == "done"
+	and storage.razi_runtime_merges["fluids:fi_strong_acid"].status == "done" and fluid_logs[1],
+	"both item and fluid pair states should complete in one pass")
+
+set_runtime_pairs({})
+on_configuration_changed()
+check(storage.razi_runtime_merges["items:fi_crushed_coal"] == nil, "removing a pair clears its saved state")
+
+print("test_runtime_merges: ok")

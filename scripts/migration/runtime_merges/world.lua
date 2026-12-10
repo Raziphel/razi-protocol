@@ -1,8 +1,8 @@
-local common = require("scripts.migration.crushed_coal_merge.common")
+local common = require("scripts.migration.runtime_merges.common")
 
 local M = {}
 
----@class RaziCoalMergeSurfaceEntry
+---@class RaziRuntimeMergeSurfaceEntry
 ---@field surface LuaSurface
 ---@field entities LuaEntity[]
 
@@ -10,11 +10,13 @@ local wanted_types = {
 	"agricultural-tower", "ammo-turret", "artillery-turret", "artillery-wagon", "assembling-machine",
 	"asteroid-collector", "boiler", "burner-generator", "cargo-landing-pad", "cargo-pod", "cargo-wagon",
 	"car", "character", "character-corpse", "constant-combinator", "construction-robot", "container", "electric-turret",
-	"entity-ghost", "fluid-turret", "fluid-wagon", "furnace", "generator", "infinity-cargo-wagon",
+	"entity-ghost", "fluid-turret", "fluid-wagon", "furnace", "fusion-generator", "fusion-reactor", "generator",
+	"infinity-cargo-wagon", "infinity-pipe",
 	"infinity-container", "inserter", "item-entity", "item-request-proxy", "lab", "lane-splitter",
 	"linked-belt", "linked-container", "loader", "loader-1x1", "logistic-container", "logistic-robot",
 	"locomotive", "mining-drill", "offshore-pump", "pump", "reactor", "roboport", "rocket-silo",
-	"space-platform-hub", "spider-vehicle", "splitter", "transport-belt", "turret", "underground-belt",
+	"pipe", "pipe-to-ground", "simple-entity", "space-platform-hub", "spider-vehicle", "splitter", "storage-tank",
+	"thruster", "transport-belt", "turret", "underground-belt", "valve",
 }
 
 local wanted = {}
@@ -75,7 +77,7 @@ local function entity_less(left, right)
 	return left.type < right.type
 end
 
----@return RaziCoalMergeSurfaceEntry[]
+---@return RaziRuntimeMergeSurfaceEntry[]
 function M.collect()
 	local types = available_types()
 	local surfaces = common.sorted_values(game.surfaces, function(left, right)

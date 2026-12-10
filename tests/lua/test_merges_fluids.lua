@@ -21,6 +21,14 @@ local fluid_merges = {
 	{ from = "fu_oxygen", to = "kr-oxygen" },
 	{ from = "hydrogen-chloride", to = "kr-hydrogen-chloride" },
 }
+local definitions = require("prototypes.compatibility.common.merges.definitions")
+local uranium_hexafluoride_pair
+for _, pair in ipairs(definitions.fluids) do
+	if pair.from == "ei-uranium-hexafluorite" then
+		uranium_hexafluoride_pair = pair
+	end
+end
+check(uranium_hexafluoride_pair, "ESI uranium hexafluoride should have a fluid merge pair")
 
 local function fluid(name, amount)
 	return {type = "fluid", name = name, amount = amount or 10}
@@ -323,5 +331,63 @@ check(raw.technology.barrels.effects[3] == nil and raw.technology.barrels.effect
 	"recovery, recycling and service links are removed")
 check(raw["assembling-machine"].old_recycler.fixed_recipe == nil
 	and raw["assembling-machine"].old_titanium_recycler.fixed_recipe == nil, "recovery fixed recipes are cleared")
+
+-- The ESI uranium separation recipe follows the shared hexafluoride in every fluid reference.
+logs = {}
+local uranium_raw = {
+	fluid = {
+		["ei-uranium-hexafluorite"] = {name = "ei-uranium-hexafluorite"},
+		["uranium-hexafluoride"] = {name = "uranium-hexafluoride"},
+	},
+	item = {},
+	recipe = {
+		["ei-seperate-uranium"] = recipe("ei-seperate-uranium", {fluid("ei-uranium-hexafluorite", 100)}, {
+			fluid("ei-uranium-hexafluorite", 99), item("uranium-235"), item("uranium-238"),
+		}),
+	},
+	technology = {},
+}
+rawset(_G, "mods", {})
+rawset(_G, "data", {raw = uranium_raw})
+compat.data_final_fixes({uranium_hexafluoride_pair})
+check(uranium_raw.fluid["ei-uranium-hexafluorite"].hidden,
+	"the ESI uranium hexafluoride is hidden after the merge")
+check(uranium_raw.recipe["ei-seperate-uranium"].ingredients[1].name == "uranium-hexafluoride"
+	and uranium_raw.recipe["ei-seperate-uranium"].results[1].name == "uranium-hexafluoride",
+	"the ESI uranium separation recipe follows the shared fluid")
+
+-- Merging a fluid into one the recipe already uses combines matching fluid ingredients and keeps differing limits.
+raw = world()
+raw.recipe["acid-equal"] = recipe("acid-equal", {
+	{type = "fluid", name = "hydrogen-chloride", amount = 15, temperature = 100, ignored_by_stats = 5},
+	{type = "fluid", name = "kr-hydrogen-chloride", amount = 25, temperature = 100},
+}, {item("lead")})
+raw.recipe["acid-different"] = recipe("acid-different", {
+	{type = "fluid", name = "hydrogen-chloride", amount = 15, minimum_temperature = 100},
+	{type = "fluid", name = "kr-hydrogen-chloride", amount = 25, minimum_temperature = 200},
+}, {item("lead")})
+compat.data_final_fixes({{from = "hydrogen-chloride", to = "kr-hydrogen-chloride"}})
+check(#raw.recipe["acid-equal"].ingredients == 1
+	and raw.recipe["acid-equal"].ingredients[1].name == "kr-hydrogen-chloride"
+	and raw.recipe["acid-equal"].ingredients[1].amount == 40
+	and raw.recipe["acid-equal"].ingredients[1].temperature == 100
+	and raw.recipe["acid-equal"].ingredients[1].ignored_by_stats == 5,
+	"matching fluid ingredients are summed into the first entry")
+check(#raw.recipe["acid-different"].ingredients == 2
+	and raw.recipe["acid-different"].ingredients[1].amount == 15
+	and raw.recipe["acid-different"].ingredients[2].amount == 25,
+	"fluid ingredients with differing temperature limits are kept separate")
+local merged_fluid_log, kept_fluid_log = false, false
+for _, line in ipairs(logs) do
+	if line:find("acid-equal", 1, true) and line:find("kr-hydrogen-chloride", 1, true) then
+		merged_fluid_log = true
+	end
+	if line:find("acid-different", 1, true) and line:find("keeps two entries", 1, true)
+		and line:find("kr-hydrogen-chloride", 1, true) then
+		kept_fluid_log = true
+	end
+end
+check(merged_fluid_log, "merging duplicate fluid ingredients is logged with recipe and fluid")
+check(kept_fluid_log, "keeping separate fluid entries is logged with recipe and fluid")
 
 print("shared fluids: ok")

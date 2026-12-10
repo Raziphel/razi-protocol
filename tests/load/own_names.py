@@ -58,11 +58,23 @@ def read_names(path):
         value = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise ValueError(f"cannot read current names from {path}: {error}") from error
-    if not isinstance(value, list) or any(not isinstance(name, str) for name in value):
-        raise ValueError(f"{path} must contain a JSON array of names")
+    if isinstance(value, dict):
+        names = value.get("names")
+        holders = value.get("holders")
+        if not isinstance(names, list) or any(not isinstance(name, str) for name in names):
+            raise ValueError(f"{path} names must be a JSON array of names")
+        if not isinstance(holders, list) or any(not isinstance(name, str) for name in holders):
+            raise ValueError(f"{path} holders must be a JSON array of typed names")
+        if any("/" not in name for name in holders):
+            raise ValueError(f"{path} holder names must include a prototype type")
+        value = set(names) - set(holders)
+    elif isinstance(value, list) and all(isinstance(name, str) for name in value):
+        value = set(value)
+    else:
+        raise ValueError(f"{path} must contain a JSON array of names or an object with names and holders")
     if any("/" not in name for name in value):
         raise ValueError(f"every name in {path} must start with a type and slash")
-    return set(value)
+    return value
 
 
 def lua_names(text):
