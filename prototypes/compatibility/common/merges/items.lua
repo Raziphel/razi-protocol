@@ -8,6 +8,7 @@
 -- recipe by the input, so a furnace recipe of the retired item next to one of the kept item would make the choice
 -- arbitrary: such a recipe is hidden instead (the recycling of the retired item, its 248k burn recipe).
 local items = {}
+local merge_ingredients = require("prototypes.compatibility.common.merges.ingredients")
 
 local function visible(prototype)
 	return prototype and not prototype.hidden
@@ -106,45 +107,6 @@ local function rename_entries(entries, renamed)
 	return changed
 end
 
-local function merge_duplicate_items(recipe_name, entries)
-	if type(entries) ~= "table" then
-		return
-	end
-	local seen, merged = {}, {}
-	local write = 1
-	for read = 1, #entries do
-		local entry = entries[read]
-		if type(entry) == "table" and entry.type == "item" then
-			local first = seen[entry.name]
-			if first then
-				first.amount = (first.amount or 0) + (entry.amount or 0)
-				if first.ignored_by_stats ~= nil or entry.ignored_by_stats ~= nil then
-					first.ignored_by_stats = (first.ignored_by_stats or 0) + (entry.ignored_by_stats or 0)
-				end
-				merged[entry.name] = true
-				entry = nil
-			else
-				seen[entry.name] = entry
-			end
-		end
-		if entry ~= nil then
-			entries[write] = entry
-			write = write + 1
-		end
-	end
-	for i = write, #entries do
-		entries[i] = nil
-	end
-	if next(merged) then
-		local names = {}
-		for name in pairs(merged) do
-			names[#names + 1] = name
-		end
-		table.sort(names)
-		log("razi-protocol: merged duplicate ingredient " .. table.concat(names, ", ") .. " in recipe " .. recipe_name)
-	end
-end
-
 -- An ItemIDFilter is a name or a table with the name.
 local function rename_filter(holder, key, renamed)
 	local value = holder[key]
@@ -203,7 +165,7 @@ local function rename_everywhere(renamed, skipped)
 		if not skipped[name] then
 			local ingredients_changed = rename_entries(recipe.ingredients, renamed)
 			if ingredients_changed then
-				merge_duplicate_items(name, recipe.ingredients)
+				merge_ingredients.merge_duplicates(name, recipe.ingredients, "item")
 			end
 			local changed = ingredients_changed
 			changed = rename_entries(recipe.results, renamed) or changed

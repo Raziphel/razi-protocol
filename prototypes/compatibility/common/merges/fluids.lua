@@ -5,6 +5,7 @@
 -- If nothing else makes a retired fluid, its generated service recipes and barrels are hidden too. A drain merge keeps
 -- emptying recipes available and disables filling instead.
 local fluids = {}
+local ingredients = require("prototypes.compatibility.common.merges.ingredients")
 local k2so_materials = require("prototypes.compatibility.Krastorio2-spaced-out.k2so_materials")
 
 -- The per-fluid recipes other mods generate, "%s" is the fluid.
@@ -40,73 +41,6 @@ local function rename_entries(entries, renamed)
 	return changed
 end
 
-local function same_fluid_limits(a, b)
-	return a.temperature == b.temperature
-		and a.minimum_temperature == b.minimum_temperature
-		and a.maximum_temperature == b.maximum_temperature
-		and a.fluidbox_index == b.fluidbox_index
-end
-
-local function merge_duplicate_fluids(recipe_name, entries)
-	if type(entries) ~= "table" then
-		return
-	end
-	local seen, merged, kept_separate = {}, {}, {}
-	local write = 1
-	for read = 1, #entries do
-		local entry = entries[read]
-		if type(entry) == "table" and entry.type == "fluid" then
-			local existing = seen[entry.name]
-			if existing then
-				local target
-				for _, candidate in ipairs(existing) do
-					if same_fluid_limits(candidate, entry) then
-						target = candidate
-						break
-					end
-				end
-				if target then
-					target.amount = (target.amount or 0) + (entry.amount or 0)
-					if target.ignored_by_stats ~= nil or entry.ignored_by_stats ~= nil then
-						target.ignored_by_stats = (target.ignored_by_stats or 0) + (entry.ignored_by_stats or 0)
-					end
-					merged[entry.name] = true
-					entry = nil
-				else
-					existing[#existing + 1] = entry
-					kept_separate[entry.name] = true
-				end
-			else
-				seen[entry.name] = {entry}
-			end
-		end
-		if entry ~= nil then
-			entries[write] = entry
-			write = write + 1
-		end
-	end
-	for i = write, #entries do
-		entries[i] = nil
-	end
-	if next(merged) then
-		local names = {}
-		for name in pairs(merged) do
-			names[#names + 1] = name
-		end
-		table.sort(names)
-		log("razi-protocol: merged duplicate fluid ingredient " .. table.concat(names, ", ")
-			.. " in recipe " .. recipe_name)
-	end
-	if next(kept_separate) then
-		local names = {}
-		for name in pairs(kept_separate) do
-			names[#names + 1] = name
-		end
-		table.sort(names)
-		log("razi-protocol: recipe " .. recipe_name .. " keeps two entries of fluid " .. table.concat(names, ", "))
-	end
-end
-
 local function rename_fluid_box(box, renamed)
 	if type(box) == "table" and box.filter and renamed[box.filter] then
 		box.filter = renamed[box.filter]
@@ -122,7 +56,7 @@ local function rename_everywhere(renamed, skipped)
 		if not skipped[name] then
 			local ingredients_changed = rename_entries(recipe.ingredients, renamed)
 			if ingredients_changed then
-				merge_duplicate_fluids(name, recipe.ingredients)
+				ingredients.merge_duplicates(name, recipe.ingredients, "fluid")
 			end
 			local changed = ingredients_changed
 			changed = rename_entries(recipe.results, renamed) or changed
