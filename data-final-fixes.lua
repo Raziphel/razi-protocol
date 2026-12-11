@@ -82,6 +82,7 @@ require("prototypes.compatibility.common.merges.init").data_final_fixes()
 -- K2SO turns Crushing Industry's sand output into kr-sand; retire its second stone-to-sand recipe after the merge pass.
 require("prototypes.fixes.crushing-industry.duplicate_sand").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.lufter").data_final_fixes()
+require("prototypes.balance.exotic-space-industries-razi.advanced_bots").data_final_fixes()
 -- Keep 248k crushed coal's weight when it merges into ESI coal.
 require("prototypes.balance.exotic-space-industries-razi.crushed_coal_weight").data_final_fixes()
 
