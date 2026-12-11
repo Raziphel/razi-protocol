@@ -33,7 +33,8 @@ return {
 		{ from = "platin-plate", to = "platinum-plate", target_mod = "corrundum", migration = "merged-nexus.json" },
 		-- ESI makes sand from stone and uses it for glass and landfill (prototypes/steam_age/steam_prototypes.lua:409-435,
 		-- :488). K2 owns the target (Krastorio2/prototypes/items/items.lua:64).
-		{ from = "ei-sand", to = "kr-sand", target_mod = "Krastorio2", migration = "merged-esi-materials.json" },
+		{ from = "ei-sand", to = "kr-sand", target_mod = "Krastorio2", migration = "merged-esi-materials.json",
+			stack = "max" },
 		-- ESI makes the same glass from sand or molten glass (prototypes/steam_age/steam_prototypes.lua:424-435,
 		-- prototypes/electricity_age/electricity_prototypes.lua:845-856); its final recipe pass marks item products
 		-- always fresh (scripts/data-final-updates/final-recipe-fixes.lua:159-180). K2 owns the target
@@ -42,7 +43,8 @@ return {
 			unlocks = { ["ei-glass"] = {"kr-glass"} } },
 		-- ESI's steam recipes and consumers use its ceramic (prototypes/steam_age/steam_prototypes.lua:138,439-465,
 		-- prototypes/computer_age/advanced-chem-plant.lua:67-78); use the largest stack among the partners.
-		{ from = "ei-ceramic", to = "ceramic", target_mod = "skewer_planet_vesta", migration = "merged-esi-materials.json" },
+		{ from = "ei-ceramic", to = "ceramic", target_mod = "skewer_planet_vesta", migration = "merged-esi-materials.json",
+			stack = "max" },
 	},
 	chains = {
 		-- Crushing Industry's coal is enabled by crushing-industry-coal (crushing-industry_0.6.11/prototypes/crushed-coal.lua:17-32).
