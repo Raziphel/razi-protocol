@@ -85,6 +85,7 @@ end
 local expected_keep = {
 	"el_ALK", "el_ceramic", "el_ceramic_1", "fi_ceramic", "fi_rich_powder",
 	"fi_plutonium239", "fi_uranium233", "fi_thorium232",
+	"fu_gold_ingot", "fu_gold_plate", "fu_lead_ingot", "fu_lead_plate", "fu_neodym_ingot", "fu_neodym_plate",
 	"ske_graphite", "ske_high_density_structure", "ske_prometheum_plate",
 	"graphit", "diamond", "advanced-filter", "photon-processor", "element-882-separate", "raw-matter-6",
 	"high-energy-crystal", "platin-plate", "photonen-energy-fluid-mk1", "photonen-energy-fluid-mk2", "omega-alloy",

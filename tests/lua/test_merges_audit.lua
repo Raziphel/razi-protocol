@@ -232,6 +232,13 @@ dump_data.raw.recipe.fi_basic_thorium_fuel = recipe("fi_basic_thorium_fuel",
 	{item("fi_thorium232")}, {item("fi_basic_thorium_fuel")})
 dump_data.raw.recipe.fi_advanced_thorium_fuel = recipe("fi_advanced_thorium_fuel",
 	{item("fi_uranium233")}, {item("fi_advanced_thorium_fuel")})
+for _, ingot in ipairs({"fu_gold_ingot", "fu_lead_ingot", "fu_neodym_ingot"}) do
+	dump_data.raw.recipe[ingot] = recipe(ingot, {}, {item(ingot)})
+	local metal = ingot:match("fu_(.+)_ingot")
+	dump_data.raw.recipe["fu_" .. metal .. "_plate"] = recipe("fu_" .. metal .. "_plate",
+		{item(ingot)}, {item("plate-product")})
+end
+dump_data.raw.recipe.fu_lead_ore = recipe("fu_lead_ore", {}, {item("fu_lead_ore")})
 dump_data.raw.recipe.fi_refinery_coal = recipe("fi_refinery_coal", {item("fi_crushed_coal")}, {item("fi_rich_powder")})
 dump_data.raw.recipe.fi_refinery_kerosene_coal = recipe("fi_refinery_kerosene_coal", {item("fi_crushed_coal")}, {item("fi_rich_powder")})
 dump_data.raw.recipe.fu_carbon_fiber = recipe("fu_carbon_fiber", {item("fi_crushed_coal")}, {item("other-product")})

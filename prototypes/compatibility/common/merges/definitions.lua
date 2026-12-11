@@ -6,6 +6,10 @@ local function keep_248k_fluid_recipe(from)
 	return {when_mod = "248k-Redux", when_from = from, when_kind = "fluids", decision = "keep"}
 end
 
+local function keep_248k_item_recipe(from)
+	return {when_mod = "248k-Redux", when_from = from, when_kind = "items", decision = "keep"}
+end
+
 return {
 	items = {
 		-- 248k-Redux el_ceramic (prototypes/electronic/el_materials.lua:43): stone and steam (el_recipes.lua:1412,
@@ -38,8 +42,7 @@ return {
 			unlocks = { ["ei-glass"] = {"kr-glass"} } },
 		-- ESI's steam recipes and consumers use its ceramic (prototypes/steam_age/steam_prototypes.lua:138,439-465,
 		-- prototypes/computer_age/advanced-chem-plant.lua:67-78); use the largest stack among the partners.
-		{ from = "ei-ceramic", to = "ceramic", target_mod = "skewer_planet_vesta", migration = "merged-esi-materials.json",
-			stack = "max" },
+		{ from = "ei-ceramic", to = "ceramic", target_mod = "skewer_planet_vesta", migration = "merged-esi-materials.json" },
 	},
 	chains = {
 		-- Crushing Industry's coal is enabled by crushing-industry-coal (crushing-industry_0.6.11/prototypes/crushed-coal.lua:17-32).
@@ -66,6 +69,21 @@ return {
 		{ kind = "items", members = {
 			{name = "ei-fluorite", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
 			{name = "fi_flourite", mod = "248k-Redux", holder = {stack_size = 50, weight = 2000}},
+		} },
+		-- ESI's ingots are 100-stack items with no explicit weight (exotic-space-industries-razi_1.1.4/
+		-- prototypes/electricity_age/electricity_prototypes.lua:108-134). 248k's ingots are 100-stack, 2 kg items
+		-- (248k-Redux_2.1.53/prototypes/fusion/fu_materials.lua:176-213); both mods' recipes keep using the shared item.
+		{ kind = "items", members = {
+			{name = "ei-gold-ingot", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
+			{name = "fu_gold_ingot", mod = "248k-Redux", holder = {stack_size = 100, weight = 2000}},
+		} },
+		{ kind = "items", members = {
+			{name = "ei-lead-ingot", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
+			{name = "fu_lead_ingot", mod = "248k-Redux", holder = {stack_size = 100, weight = 2000}},
+		} },
+		{ kind = "items", members = {
+			{name = "ei-neodym-ingot", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
+			{name = "fu_neodym_ingot", mod = "248k-Redux", holder = {stack_size = 100, weight = 2000}},
 		} },
 		-- Cerys plutonium-238 uses a 200 stack in the pack because of Null's K2SO Tweaks
 		-- (nulls-k2so-tweaks_2.3.2/k2so-tweaks/patches/standardize-stack-sizes.lua:67). It appears across its nuclear recipes
@@ -244,6 +262,13 @@ return {
 		["fi_thorium232"] = {
 			when_mod = "248k-Redux", when_from = "fi_thorium232", when_kind = "items", decision = "keep",
 		},
+		-- Keep 248k's ingot and plate recipes when their ingot is part of an active ESI chain.
+		["fu_gold_ingot"] = keep_248k_item_recipe("fu_gold_ingot"),
+		["fu_gold_plate"] = keep_248k_item_recipe("fu_gold_ingot"),
+		["fu_lead_ingot"] = keep_248k_item_recipe("fu_lead_ingot"),
+		["fu_lead_plate"] = keep_248k_item_recipe("fu_lead_ingot"),
+		["fu_neodym_ingot"] = keep_248k_item_recipe("fu_neodym_ingot"),
+		["fu_neodym_plate"] = keep_248k_item_recipe("fu_neodym_ingot"),
 		-- ESI and 248k recipes that read or make a merged isotope stay and use the chain owner after merging.
 		["ei-charged-neutron-container-pt239"] = {
 			when_mod = "exotic-space-industries-razi", when_from = "ei-plutonium-239", when_kind = "items", decision = "keep",
