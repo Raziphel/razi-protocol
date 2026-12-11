@@ -11,6 +11,8 @@ local void_processing = require("prototypes.ui.distinct_icons.void_processing")
 local derived = require("prototypes.ui.distinct_icons.derived")
 local final_icons = require("prototypes.ui.distinct_icons.final_icons")
 local final_icons_alt = require("prototypes.ui.distinct_icons.final_icons_alt")
+local grenade_technologies = require("prototypes.ui.distinct_icons.grenade_technologies")
+local nexus_crusher = require("prototypes.ui.distinct_icons.nexus_crusher")
 
 -- The approved table owns these prototypes; discard older per-mod rules for them.
 local owned = {}
@@ -33,10 +35,12 @@ function M.data_updates()
 	thrusters.data_updates()
 	skewer_shattered_planet.data_updates()
 	void_processing.data_updates()
+	grenade_technologies.data_updates()
 end
 
 function M.data_final_fixes()
 	final_icons.data_final_fixes(final_icons_alt)
+	nexus_crusher.data_final_fixes()
 	derived.data_final_fixes()
 end
 

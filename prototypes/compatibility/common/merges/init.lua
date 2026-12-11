@@ -136,7 +136,7 @@ end
 
 local function holder_prototype(member, winner, winner_name)
 	local prototype = {
-		type = "item",
+		type = member.holder.type or "item",
 		name = member.name,
 		hidden = true,
 		hidden_in_factoriopedia = true,
@@ -153,6 +153,9 @@ local function holder_prototype(member, winner, winner_name)
 	end
 	for key, value in pairs(member.holder) do
 		prototype[key] = copy(value)
+	end
+	if prototype.type == "capsule" then
+		prototype.capsule_action = copy(winner.capsule_action)
 	end
 	return prototype
 end

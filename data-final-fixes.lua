@@ -79,6 +79,7 @@ require("prototypes.compatibility.Krastorio2-spaced-out.k2so_planet_integration"
 require("prototypes.fixes.Krastorio2-spaced-out.renamed_research_triggers").data_final_fixes()
 -- One item and fluid per material; the pairs and their sources are in compatibility/common/merges/definitions.lua.
 require("prototypes.compatibility.common.merges.init").data_final_fixes()
+require("prototypes.balance.exotic-space-industries-razi.grenades").data_final_fixes()
 -- K2SO turns Crushing Industry's sand output into kr-sand; retire its second stone-to-sand recipe after the merge pass.
 require("prototypes.fixes.crushing-industry.duplicate_sand").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.lufter").data_final_fixes()
@@ -410,6 +411,7 @@ require("prototypes.industry.cards.deep_space_nexus_gate").data_final_fixes()
 -- Foliax belts and its loader slow to the turbo speed before planet_tiers powers the loader by its speed.
 require("prototypes.balance.foliax.belts").data_final_fixes()
 require("prototypes.compatibility.aai-loaders.planet_tiers").data_final_fixes()
+require("prototypes.balance.Obsidiax.foliax_loader_merge").data_final_fixes()
 -- The Promethium belt family follows the pinned 120/s tier only at LithiumBattery's own 75/s default.
 require("prototypes.compatibility.common.promethium_belt_speed").data_final_fixes()
 -- After planet_tiers: the iridescent loader runs on power only from there.

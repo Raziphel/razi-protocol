@@ -51,6 +51,15 @@ function distinct_localised_names.data_final_fixes()
 		replace_if_expected(technologies[name], "technology", name,
 			"technology-name.linox-technology_adding-pipeline", "technology-name." .. suffix)
 	end
+
+	-- 248k's recipe otherwise inherits the retired capsule's item-name key after the merge.
+	if mods and mods["248k-Redux"] and mods["exotic-space-industries-razi"] then
+		local recipe = recipes.el_grenade
+		if recipe and type(recipe.localised_name) == "table" and #recipe.localised_name == 1
+			and recipe.localised_name[1] == "item-name.el_grenade" then
+			recipe.localised_name = {"recipe-name.el_grenade"}
+		end
+	end
 end
 
 return distinct_localised_names
