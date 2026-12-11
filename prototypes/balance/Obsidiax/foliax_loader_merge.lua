@@ -45,7 +45,7 @@ function M.data_final_fixes()
 	local recycling = data.raw.recipe and data.raw.recipe[RECYCLING]
 	if recycling then
 		recycling.ingredients = {{type = "item", name = OWNER, amount = 1}}
-		recycling.results = {{type = "item", name = OWNER, amount = 1, probability = 0.25}}
+		recycling.results = {{type = "item", name = OWNER, amount = 1, independent_probability = 0.25}}
 		---@diagnostic disable-next-line: inject-field
 		recycling.result = nil
 		---@diagnostic disable-next-line: inject-field

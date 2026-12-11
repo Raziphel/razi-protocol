@@ -58,8 +58,8 @@ local function world()
 		recipe = {
 			["aai-foliax-loader"] = {results = {{type = "item", name = "aai-foliax-loader", amount = 1}},
 				categories = {"foliax"}, surface_conditions = {{property = "arcane-botany", min = 100}}, enabled = false},
-			["scrap-recycling-basic"] = {results = {{type = "item", name = "aai-foliax-loader", amount = 1, probability = probabilities[1]}}},
-			["scrap-recycling-advanced"] = {results = {{type = "item", name = "aai-foliax-loader", amount = 1, probability = probabilities[2]}}},
+			["scrap-recycling-basic"] = {results = {{type = "item", name = "aai-foliax-loader", amount = 1, independent_probability = probabilities[1]}}},
+			["scrap-recycling-advanced"] = {results = {{type = "item", name = "aai-foliax-loader", amount = 1, independent_probability = probabilities[2]}}},
 			["scrap-recycling-final"] = {results = {{type = "item", name = "aai-foliax-loader", amount = 1}}},
 			["aai-foliax-loader-recycling"] = {enabled = true},
 			["aai-obsidiax-turbo-loader-recycling"] = {ingredients = {}, results = {{name = "iron-plate"}}},
@@ -84,14 +84,14 @@ check(raw.recipe["aai-foliax-loader"].results[1].name == "aai-obsidiax-turbo-loa
 	and raw.recipe["aai-foliax-loader"].enabled == false,
 	"the Foliax recipe must retain its category, condition and unlock state while producing the owner")
 check(raw.recipe["scrap-recycling-basic"].results[1].name == "aai-obsidiax-turbo-loader"
-	and raw.recipe["scrap-recycling-basic"].results[1].probability == 0.2
-	and raw.recipe["scrap-recycling-advanced"].results[1].probability == 0.1
+	and raw.recipe["scrap-recycling-basic"].results[1].independent_probability == 0.2
+	and raw.recipe["scrap-recycling-advanced"].results[1].independent_probability == 0.1
 	and raw.recipe["scrap-recycling-final"].results[1].name == "aai-obsidiax-turbo-loader",
 	"the scrap recipes must produce the common loader without changing their chances")
 local recycling = raw.recipe["aai-obsidiax-turbo-loader-recycling"]
 check(#recycling.ingredients == 1 and recycling.ingredients[1].name == "aai-obsidiax-turbo-loader"
 	and #recycling.results == 1 and recycling.results[1].name == "aai-obsidiax-turbo-loader"
-	and recycling.results[1].probability == 0.25 and recycling.allow_productivity == false,
+	and recycling.results[1].independent_probability == 0.25 and recycling.allow_productivity == false,
 	"the owner recycling recipe must return one loader at 25 percent without productivity or extra components")
 check(raw.recipe["aai-foliax-loader-recycling"].hidden
 	and raw.recipe["aai-foliax-loader-recycling"].enabled == false,

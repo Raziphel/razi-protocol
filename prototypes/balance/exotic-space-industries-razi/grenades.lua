@@ -25,7 +25,7 @@ function M.data_final_fixes()
 	local recipe = data.raw.recipe and data.raw.recipe["ei-charged-grenade-recycling"]
 	if recipe then
 		recipe.ingredients = {{type = "item", name = "ei-charged-grenade", amount = 1}}
-		recipe.results = {{type = "item", name = "grenade", amount = 1, probability = 0.25}}
+		recipe.results = {{type = "item", name = "grenade", amount = 1, independent_probability = 0.25}}
 		---@diagnostic disable-next-line: inject-field
 		recipe.result = nil
 		---@diagnostic disable-next-line: inject-field

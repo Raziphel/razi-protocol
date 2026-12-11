@@ -137,7 +137,7 @@ check(pulse.damage.amount == 40, "the second ESI pulse must match 248k's 40 expl
 local recycling = data.raw.recipe["ei-charged-grenade-recycling"]
 check(#recycling.ingredients == 1 and recycling.ingredients[1].name == "ei-charged-grenade"
 	and #recycling.results == 1 and recycling.results[1].name == "grenade"
-	and recycling.results[1].probability == 0.25 and recycling.main_product == "grenade"
+	and recycling.results[1].independent_probability == 0.25 and recycling.main_product == "grenade"
 	and recycling.allow_productivity == false,
 	"the shared recycling recipe must return one ordinary grenade at 25 percent without productivity")
 check(data.raw.recipe["el_grenade-recycling"].hidden and data.raw.recipe["el_grenade-recycling"].enabled == false
