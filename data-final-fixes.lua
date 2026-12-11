@@ -304,6 +304,8 @@ require("prototypes.balance.common.promethium_research_data").data_final_fixes()
 require("prototypes.balance.space-age.space_calcite").data_final_fixes()
 require("prototypes.balance.ribbonia.beacon").data_final_fixes()
 require("prototypes.balance.planetaris-arig.solar_power").data_final_fixes()
+-- planetaris-tellus assigns the base-game name to its belt-capacity research, which has a distinct route and effect.
+require("prototypes.compatibility.planetaris-tellus.belt_capacity_name").data_final_fixes()
 require("prototypes.balance.foliax.rocket_silo").data_final_fixes()
 
 -- Mech Armor Expanded: its three tiers get grids, inventory and resistances between mech armor and the armor of the
