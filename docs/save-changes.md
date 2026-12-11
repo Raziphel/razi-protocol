@@ -35,6 +35,22 @@ while its modifier is still the last value Razi applied.
   standalone or unnamed combinator settings, machine conditions, train or platform schedules, blueprints, active Planet
   Express runs, or inventories managed by another mod's scripts. Named logistic groups are updated as a whole, including
   combinators that use them. Production statistics are not transferred.
+- On update, 248k gold, lead, and neodymium ingots move to ESI when both mods are installed, return to 248k if ESI is
+  removed, and are lost if both mods are removed. The recipes from both mods remain available. 248k ingots already in a
+  machine input can be lost when the save loads.
+- On update, 248k lead ore moves to bzlead when both mods are installed, returns to 248k if bzlead is removed, and is
+  lost if both mods are removed. The 248k ore item remains unobtainable from recipes, as before. Lead ore already in a
+  machine input can be lost when the save loads.
+- On update, Foliax alumina moves to Muluna alumina when both mods are installed. Foliax recipes remain available and
+  use the shared item.
+- On update, 248k carbon fiber moves to Space Age carbon fiber. Its 248k recipe remains available, and recipes that
+  use either item use the shared item.
+- On update, ESI rocket control units move to Ribbonia's item, and machines using either ESI rocket control recipe
+  switch to Ribbonia's recipe.
+- On update, holmium powder moves between Foliax and Crushing Industry when the visible owner changes. Foliax scrap
+  recycling yields the visible powder. If both Foliax promethium and Crushing Industry ore crushing are disabled,
+  there is no visible powder item or holder, so saved `holmium-powder` is lost. With Null's stack standardization,
+  disabling Crushing Industry ore crushing also reduces Foliax powder's stack from 200 to 100.
 - On update, 248k fluorite sediment moves to ESI, returns to 248k if ESI is removed, and is lost if both mods are
   removed.
 - On update, Skewer plutonium-238 moves to Cerys, returns to Skewer if Cerys is removed, and is lost if both mods are removed.

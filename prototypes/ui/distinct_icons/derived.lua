@@ -1,109 +1,183 @@
 local M = {}
 local rules = require("prototypes.ui.distinct_icons.rules")
+local final_icons = require("prototypes.ui.distinct_icons.final_icons")
 
-local item_rules = {}
-for _, module_name in ipairs({
+local legacy_modules = {
 	"prototypes.ui.distinct_icons.terrapalus",
 	"prototypes.ui.distinct_icons.exotic_space_industries",
 	"prototypes.ui.distinct_icons.thrusters",
 	"prototypes.ui.distinct_icons.skewer_shattered_planet",
-}) do
-	local module = require(module_name)
-	for _, rule in ipairs(module.rules) do
-		if rule.type == "item" then
-			item_rules[#item_rules + 1] = rule
-		end
-	end
+}
+
+local function shifts(value)
+	if not value then return 0, 0 end
+	return value[1] or value.x or 0, value[2] or value.y or 0
 end
 
-local function shift_components(shift)
-	if not shift then
-		return 0, 0
-	end
-	return shift[1] or shift.x or 0, shift[2] or shift.y or 0
+local function record_layers(record)
+	if record.to then return record.to end
+	if record.icons then return record.icons() end
+	return nil
 end
 
-local function already_composed(recipe, item_icons, source_icon)
-	local last_layer = item_icons[#item_icons]
-	if not last_layer or not last_layer.icon or last_layer.icon == source_icon then
-		return false
-	end
-	for _, layer in ipairs(recipe.icons) do
-		if layer.icon == last_layer.icon then
-			return true
+local function from_layers(record)
+	local from = record.from or record.source
+	if not from then return nil end
+	if from.icons then return from.icons end
+	if from.icon then return {{icon = from.icon, icon_size = from.icon_size}} end
+	return nil
+end
+
+local function source_layer_index(layers, from, expected_size)
+	for i, layer in ipairs(layers or {}) do
+		for _, old in ipairs(from or {}) do
+			if rules.same_icon_layer(layer, old, expected_size, true) then return i, layer end
 		end
 	end
-	return false
 end
 
 local function scaled_layers(source_layers, old_layer)
 	local old_size = old_layer.icon_size or 64
 	local old_scale = old_layer.scale or 32 / old_size
-	local old_shift_x, old_shift_y = shift_components(old_layer.shift)
+	local ox, oy = shifts(old_layer.shift)
 	local ratio = old_scale / (32 / old_size)
-	local layers = {}
-
-	for _, source_layer in ipairs(source_layers) do
-		local size = source_layer.icon_size or 64
-		local scale = source_layer.scale or 32 / size
-		local shift_x, shift_y = shift_components(source_layer.shift)
-		local layer = rules.copy_layer(source_layer)
+	local result = {}
+	for i, source in ipairs(source_layers) do
+		local layer = rules.copy_layer(source)
+		local size = source.icon_size or 64
+		local scale = source.scale or 32 / size
+		local sx, sy = shifts(source.shift)
 		layer.scale = scale * ratio
-		layer.shift = {
-			shift_x * ratio + old_shift_x,
-			shift_y * ratio + old_shift_y,
-		}
-		layer.draw_background = old_layer.draw_background
-		layers[#layers + 1] = layer
+		layer.shift = {sx * ratio + ox, sy * ratio + oy}
+		if i == 1 and old_layer.draw_background ~= nil then
+			layer.draw_background = old_layer.draw_background
+		end
+		result[#result + 1] = layer
 	end
-
-	return layers
+	return result
 end
 
-local function update_recipe(recipe, item_icons, source_icon)
-	if already_composed(recipe, item_icons, source_icon) then
-		return false
-	end
-
-	local icons = {}
-	local replaced = false
-	for _, layer in ipairs(recipe.icons) do
-		if layer.icon == source_icon then
-			for _, replacement in ipairs(scaled_layers(item_icons, layer)) do
-				icons[#icons + 1] = replacement
-			end
-			replaced = true
-		else
-			icons[#icons + 1] = layer
+local function already_has_to(layers, to, expected_size)
+	if #to == 0 then return false end
+	for start = 1, #layers - #to + 1 do
+		local matches = true
+		for offset, expected in ipairs(to) do
+			local actual = layers[start + offset - 1]
+			if not rules.same_icon_layer(actual, expected, expected_size, true) then matches = false; break end
 		end
-	end
-
-	if replaced then
-		recipe.icons = icons
-		return true
+		if matches then return true end
 	end
 	return false
 end
 
-function M.data_final_fixes()
-	local recipes = data.raw.recipe
-	if not recipes then
-		return
+local function replace_source(derived, from_options, to, expected_size)
+	if not derived.icons then
+		if derived.icon then
+			derived.icons = {{icon = derived.icon, icon_size = derived.icon_size}}
+			derived.icon, derived.icon_size = nil, nil
+		else
+			return false, "no icon or icons array"
+		end
 	end
+	if already_has_to(derived.icons, to, expected_size) then return "already" end
+	local index, old_layer
+	for _, from in ipairs(from_options) do
+		index, old_layer = source_layer_index(derived.icons, from, expected_size)
+		if index then break end
+	end
+	if not index then return false, "source layer from/from-alt not found" end
+	local replacement = scaled_layers(to, old_layer)
+	local icons = {}
+	for i, layer in ipairs(derived.icons) do
+		if i == index then
+			for _, new_layer in ipairs(replacement) do icons[#icons + 1] = new_layer end
+		else icons[#icons + 1] = layer end
+	end
+	derived.icons = icons
+	return true
+end
 
-	for _, rule in ipairs(item_rules) do
-		local item = data.raw.item and data.raw.item[rule.name]
-		if item and item.icons and rules.same(item.icons, rule.icons()) then
-			for _, suffix in ipairs({"-recycling", "-macerating"}) do
-				local name = rule.name .. suffix
-				local recipe = recipes[name]
-				if recipe and recipe.icons and update_recipe(recipe, item.icons, rule.source.icon) then
-					log("razi-protocol: distinct icons: recipe " .. name .. " = "
-						.. serpent.line(recipe.icons, {comment = false}))
+local function derived_names(name, proto_type)
+	local names = {name .. "-recycling", name .. "-macerating", "fu_burn_" .. name .. "_recipe",
+		"kr-crush-" .. name, "item-" .. name .. "-panglia_crushing", "yeet-item-" .. name,
+		"usnr_aperture_control_" .. name, name .. "-arcane-infusion-normal"}
+	if proto_type == "fluid" then
+		names[#names + 1] = name .. "-barrel"
+		names[#names + 1] = "empty-" .. name .. "-barrel"
+	end
+	return names
+end
+
+local function add_source(sources, seen, proto_type, name, froms, to)
+	local key = proto_type .. "\0" .. name
+	if not seen[key] and #froms > 0 and to and #to > 0 then
+		seen[key] = true
+		sources[#sources + 1] = {type = proto_type, name = name, froms = froms, to = to}
+	end
+end
+
+local function get_sources()
+	local sources, seen = {}, {}
+	local alternatives = require("prototypes.ui.distinct_icons.final_icons_alt")
+	for _, record in ipairs(final_icons.records) do
+		local froms = {}
+		local from = from_layers(record)
+		if from then froms[#froms + 1] = from end
+		local alternate = alternatives[record.type .. "/" .. record.name]
+		if alternate then froms[#froms + 1] = from_layers({from = alternate}) end
+		add_source(sources, seen, record.type, record.name, froms, record_layers(record))
+	end
+	for _, module_name in ipairs(legacy_modules) do
+		local module = require(module_name)
+		for _, rule in ipairs(module.rules) do
+			local from = from_layers(rule)
+			add_source(sources, seen, rule.type, rule.name, from and {from} or {}, record_layers(rule))
+		end
+	end
+	return sources
+end
+
+local function candidate_names(source)
+	local names = derived_names(source.name, source.type)
+	if source.type == "fluid" then
+		-- Factorio barrel recipes are named after the fluid item plus the barrel suffix.
+		names[#names + 1] = "fill-" .. source.name .. "-barrel"
+		names[#names + 1] = "empty-" .. source.name .. "-barrel"
+	end
+	return names
+end
+
+function M.data_final_fixes()
+	local applied, already, skipped, seen = 0, 0, 0, {}
+	local sources = get_sources()
+	for _, source in ipairs(sources) do
+		local prototypes = data.raw[source.type]
+		local prototype = prototypes and prototypes[source.name]
+		if prototype and prototype.icons and rules.same_icons(prototype.icons, source.to, source.type == "technology" and 256 or 64) and #source.to > 0 then
+			local source_layers = {}
+			for _, layer in ipairs(source.to) do source_layers[#source_layers + 1] = rules.copy_layer(layer) end
+			for _, name in ipairs(candidate_names(source)) do
+				local recipe = data.raw.recipe and data.raw.recipe[name]
+				if recipe and not seen[recipe] then
+					seen[recipe] = true
+					local result, reason = replace_source(recipe, source.froms, source_layers, source.type == "technology" and 256 or 64)
+					if result == true then applied = applied + 1
+					elseif result == "already" then already = already + 1
+					else skipped = skipped + 1; log("razi-protocol: derived icons skipped " .. name .. ": " .. reason) end
+				end
+			end
+			if source.type == "fluid" then
+				local barrel = data.raw.item and data.raw.item[source.name .. "-barrel"]
+				if barrel then
+					local result, reason = replace_source(barrel, source.froms, source_layers, 64)
+					if result == true then applied = applied + 1
+					elseif result == "already" then already = already + 1
+					else skipped = skipped + 1; log("razi-protocol: derived icons skipped " .. (source.name .. "-barrel") .. ": " .. reason) end
 				end
 			end
 		end
 	end
+	log("razi-protocol: derived icons rebuilt " .. applied .. ", already " .. already .. ", skipped " .. skipped)
 end
 
 return M

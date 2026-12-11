@@ -56,7 +56,7 @@ local function make_recipe(pair, target)
 		subgroup = target.subgroup,
 		order = (target.order or "") .. "-z[razi-convert]",
 		localised_name = {"recipe-name." .. name},
-		localised_description = {"recipe-description.razi-convert-crushed-coal"},
+		localised_description = {"recipe-description.razi-convert-shared-item"},
 		ingredients = {{type = "item", name = pair.from, amount = 1}},
 		results = {{type = "item", name = pair.to, amount = 1}},
 		main_product = pair.to,
