@@ -501,8 +501,6 @@ local definitions = {
 		}},
 		["fi_refinery_coal"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = "keep"},
 		["fi_refinery_kerosene_coal"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = "keep"},
-		["fu_carbon_fiber"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = "keep"},
-
 		["acidthrower-ammo"] = "keep",
 		["acidworking-science-pack-activation"] = "keep",
 		["aqua-regia"] = "keep",

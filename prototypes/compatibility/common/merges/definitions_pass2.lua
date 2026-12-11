@@ -5,6 +5,8 @@ return {
 		-- feed each other's recipes; keep Foliax's routes while sharing the item.
 		{ from = "foliax-alumina", to = "alumina", target_mod = "planet-muluna", migration = "merged-dupes-pass2.json",
 			stack = "max" },
+		-- Space Age carbon fiber is the shared item; 248k's route remains available at its measured price.
+		{ from = "fu_carbon_fiber", to = "carbon-fiber", target_mod = "space-age", migration = "merged-dupes-pass2.json" },
 	},
 	chains = {
 		-- Foliax's powder is hidden by foliax-promethium (prototypes/hide.lua:29-36), while Crushing Industry's
@@ -53,6 +55,14 @@ return {
 		},
 		["s6xvcinv-holmium-powder"] = {
 			when_mod = "Voidcraft", when_from = "holmium-powder", when_kind = "items", decision = "keep",
+		},
+		-- Keep the 248k fiber price and its consumers when the source material is renamed.
+		["fu_carbon_fiber"] = {when_mod = "248k-Redux", decision = "keep"},
+		["fu_KFK"] = {
+			when_mod = "248k-Redux", when_from = "fu_carbon_fiber", when_kind = "items", decision = "keep",
+		},
+		["gr_pcb"] = {
+			when_mod = "248k-Redux", when_from = "fu_carbon_fiber", when_kind = "items", decision = "keep",
 		},
 	},
 	triggers = {

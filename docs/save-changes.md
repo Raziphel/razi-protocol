@@ -43,6 +43,8 @@ while its modifier is still the last value Razi applied.
   machine input can be lost when the save loads.
 - On update, Foliax alumina moves to Muluna alumina when both mods are installed. Foliax recipes remain available and
   use the shared item.
+- On update, 248k carbon fiber moves to Space Age carbon fiber. Its 248k recipe remains available, and recipes that
+  use either item use the shared item.
 - On update, holmium powder moves between Foliax and Crushing Industry when the visible owner changes. Foliax scrap
   recycling yields the visible powder. If both Foliax promethium and Crushing Industry ore crushing are disabled,
   there is no visible powder item or holder, so saved `holmium-powder` is lost. With Null's stack standardization,
