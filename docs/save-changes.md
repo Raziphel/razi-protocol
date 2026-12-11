@@ -38,6 +38,9 @@ while its modifier is still the last value Razi applied.
 - On update, 248k gold, lead, and neodymium ingots move to ESI when both mods are installed, return to 248k if ESI is
   removed, and are lost if both mods are removed. The recipes from both mods remain available. 248k ingots already in a
   machine input can be lost when the save loads.
+- On update, 248k lead ore moves to bzlead when both mods are installed, returns to 248k if bzlead is removed, and is
+  lost if both mods are removed. The 248k ore item remains unobtainable from recipes, as before. Lead ore already in a
+  machine input can be lost when the save loads.
 - On update, 248k fluorite sediment moves to ESI, returns to 248k if ESI is removed, and is lost if both mods are
   removed.
 - On update, Skewer plutonium-238 moves to Cerys, returns to Skewer if Cerys is removed, and is lost if both mods are removed.

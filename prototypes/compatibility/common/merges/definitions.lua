@@ -85,6 +85,12 @@ return {
 			{name = "ei-neodym-ingot", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
 			{name = "fu_neodym_ingot", mod = "248k-Redux", holder = {stack_size = 100, weight = 2000}},
 		} },
+		-- bzlead's lead-ore has a 50 stack and 4.5 kg weight (bzlead item prototype); 248k's fu_lead_ore has
+		-- a 100 stack and 4 kg weight (248k-Redux_2.1.53/prototypes/fusion/fu_lead.lua:12).
+		{ kind = "items", members = {
+			{name = "lead-ore", mod = "bzlead", holder = {stack_size = 50, weight = 4500}},
+			{name = "fu_lead_ore", mod = "248k-Redux", holder = {stack_size = 100, weight = 4000}},
+		} },
 		-- Cerys plutonium-238 uses a 200 stack in the pack because of Null's K2SO Tweaks
 		-- (nulls-k2so-tweaks_2.3.2/k2so-tweaks/patches/standardize-stack-sizes.lua:67). It appears across its nuclear recipes
 		-- (Cerys-Moon-of-Fulgora_4.25.1/prototypes/item.lua:306-334,
@@ -269,6 +275,7 @@ return {
 		["fu_lead_plate"] = keep_248k_item_recipe("fu_lead_ingot"),
 		["fu_neodym_ingot"] = keep_248k_item_recipe("fu_neodym_ingot"),
 		["fu_neodym_plate"] = keep_248k_item_recipe("fu_neodym_ingot"),
+		["fu_lead_ore"] = keep_248k_item_recipe("fu_lead_ore"),
 		-- ESI and 248k recipes that read or make a merged isotope stay and use the chain owner after merging.
 		["ei-charged-neutron-container-pt239"] = {
 			when_mod = "exotic-space-industries-razi", when_from = "ei-plutonium-239", when_kind = "items", decision = "keep",

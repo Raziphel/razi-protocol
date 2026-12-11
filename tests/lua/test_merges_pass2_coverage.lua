@@ -9,7 +9,7 @@ local expected = {
 	{from = "fu_gold_ingot", to = "ei-gold-ingot", method = "chain", pending = false},
 	{from = "fu_lead_ingot", to = "ei-lead-ingot", method = "chain", pending = false},
 	{from = "fu_neodym_ingot", to = "ei-neodym-ingot", method = "chain", pending = false},
-	{from = "fu_lead_ore", to = "lead-ore", method = "chain", pending = true},
+	{from = "fu_lead_ore", to = "lead-ore", method = "chain", pending = false},
 	{from = "holmium-powder", to = "foliax-holmium-powder", method = "chain", pending = true},
 	{from = "foliax-alumina", to = "alumina", method = "json", pending = true},
 	{from = "fi_neodym", to = "neodymium", method = "json", pending = true},
