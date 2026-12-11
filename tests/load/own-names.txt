@@ -214,6 +214,8 @@ recipe/nexus-warp-key
 recipe/nyxaris-tech-card
 recipe/razi-beetlejuice-multiplex-cards
 recipe/razi-bio-rare-metal-casting
+recipe/razi-convert-holmium-powder
+recipe/razi-convert-ske-plutonium-238
 recipe/razi-deep-space-multiplex-cards
 recipe/razi-electrobiological-components
 recipe/razi-frontier-castra-composite-rounds
