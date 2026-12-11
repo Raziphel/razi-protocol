@@ -7,6 +7,11 @@ local function check(ok, message)
 		error(message, 2)
 	end
 end
+local icon_rules = require("prototypes.ui.distinct_icons.rules")
+check(icon_rules.same({1, 1, 1}, {1, 1, 1, 1}), "missing alpha defaults to one")
+check(icon_rules.same({r = 1, g = 1, b = 1}, {1, 1, 1, 1}), "named colors without alpha match opaque arrays")
+check(icon_rules.same_icons({icon = "same.png", tint = {1, 0.8705882352941177, 1}}, {icons = {{icon = "same.png", icon_size = 64, scale = 0.5, shift = {0, 0}, tint = {1, 0.8705882352941178, 1}}}}, 64),
+	"single icon defaults match normalized icon layers and tolerant tint")
 
 local function equal(left, right)
 	if type(left) ~= type(right) then
@@ -101,7 +106,11 @@ local function world(with_skewer)
 		item = {
 			["uv-turret"] = icon("__base__/graphics/icons/laser-turret.png"),
 			["uv-turret-mk2"] = icon("__base__/graphics/icons/laser-turret.png"),
-			["uv-turret-aoe"] = icon("__base__/graphics/icons/laser-turret.png", 64),
+			["uv-turret-aoe"] = {icons = {
+				{icon = "__razi-protocol__/graphics/icons/distinct/uv-turret.png", icon_size = 128},
+				{icon = "__razi-protocol__/graphics/icons/distinct/outline-explosion.png", icon_size = 72, scale = 0.25, shift = {8, 8}, tint = {0, 0, 0, 1}},
+				{icon = "__base__/graphics/icons/signal/signal-explosion.png", icon_size = 64, scale = 0.25, shift = {8, 8}},
+			}},
 			["uv-spotlight"] = icon("__base__/graphics/icons/laser-turret.png"),
 			["inhibitor-lamp-mk2"] = icon(
 				"__terrapalus-updated__/graphics/icons/inhibitor-lamp.png", 64),
@@ -133,114 +142,62 @@ local function world(with_skewer)
 end
 
 local modules = require("prototypes.ui.distinct_icons.init")
-local recipes = world()
-modules.data_updates()
-for _, entry in ipairs({
-	{"ske_plutonium_239", "__skewer_shattered_planet_assets__/graphics/icons/plutonium_239.png"},
-	{"ske_uranium_233", "__skewer_shattered_planet_assets__/graphics/icons/uranium_233.png"},
-}) do
-	check(data.raw.item[entry[1]].icon == entry[2] and data.raw.item[entry[1]].icons == nil,
-		"Skewer isotope icons stay unchanged when the mod is absent")
+world()
+local final_icons = require("prototypes.ui.distinct_icons.final_icons")
+local function copy(value)
+	if type(value) ~= "table" then return value end
+	local result = {}
+	for key, nested in pairs(value) do result[key] = copy(nested) end
+	return result
+end
+-- Model the p2-04 source state for every table-owned prototype present in this fixture.
+for _, record in ipairs(final_icons.records) do
+	local prototypes = data.raw[record.type]
+	local prototype = prototypes and prototypes[record.name]
+	if prototype then
+		prototype.icon = nil
+		prototype.icon_size = nil
+		prototype.icons = nil
+		if record.from then
+			prototype.icon = record.from.icon
+			prototype.icon_size = record.from.icon_size
+			prototype.icons = copy(record.from.icons)
+		end
+	end
+end
+modules.data_final_fixes()
+for _, record in ipairs(final_icons.records) do
+	local prototypes = data.raw[record.type]
+	local prototype = prototypes and prototypes[record.name]
+	if prototype then
+		check(prototype.icon == nil and prototype.icon_size == nil and equal(prototype.icons, record.to),
+			"table-owned " .. record.type .. " " .. record.name .. " receives final icons")
+	end
 end
 
-local uv_aoe = data.raw.item["uv-turret-aoe"]
-check(uv_aoe.icon == nil and #uv_aoe.icons == 3, "the UV AOE item has a turret and two badge layers")
-check(uv_aoe.icons[1].icon == "__razi-protocol__/graphics/icons/distinct/uv-turret.png"
-	and uv_aoe.icons[1].icon_size == 128, "the UV turret uses its distinct icon")
-check(uv_aoe.icons[2].icon == "__razi-protocol__/graphics/icons/distinct/outline-explosion.png"
-	and uv_aoe.icons[2].icon_size == 72 and uv_aoe.icons[2].scale == 0.25
-	and equal(uv_aoe.icons[2].shift, {8, 8}) and equal(uv_aoe.icons[2].tint, {0, 0, 0, 1}),
-	"the explosion badge has its black outline and item placement")
-check(uv_aoe.icons[3].icon == "__base__/graphics/icons/signal/signal-explosion.png"
-	and uv_aoe.icons[3].scale == 0.25 and equal(uv_aoe.icons[3].shift, {8, 8}),
-	"the explosion signal is layered above its outline")
-check(data.raw.item["uv-turret-mk2"].icons ~= uv_aoe.icons
-	and data.raw.item["uv-turret-mk2"].icons[1] ~= uv_aoe.icons[1],
-	"each item gets a fresh icon list and layers")
-
-local uv_tech = data.raw.technology["uv-turret-mk2"]
-check(uv_tech.icon == nil and #uv_tech.icons == 2
-	and uv_tech.icons[2].icon == "__base__/graphics/icons/signal/signal_2.png"
-	and uv_tech.icons[2].scale == 0.75 and equal(uv_tech.icons[2].shift, {40, 40}),
-	"the UV technology has an unoutlined number badge")
-check(equal(data.raw["electric-turret"]["uv-spotlight"].icons, data.raw.item["uv-spotlight"].icons),
-	"the spotlight entity uses the item icon")
-check(data.raw.lamp["inhibitor-lamp"].icons[1].icon
-	== "__terrapalus-updated__/graphics/icons/inhibitor-lamp.png",
-	"the inhibitor lamp entity uses the item's lamp icon")
-
-local lamp_damage = data.raw.item["inhibitor-lamp-damage"]
-check(lamp_damage.icons[1].icon == "__terrapalus-updated__/graphics/icons/inhibitor-lamp.png"
-	and equal(lamp_damage.icons[1].tint, {1, 0.8, 0.8, 1}), "the damage lamp keeps its tint")
-check(lamp_damage.icons[2].icon == "__razi-protocol__/graphics/icons/distinct/outline-damage.png"
-	and lamp_damage.icons[3].icon == "__base__/graphics/icons/signal/signal-damage.png",
-	"the damage lamp has the outlined damage badge")
-check(data.raw.item["ei-resonance-data"].icons[1].icon
-	== "__razi-protocol__/graphics/icons/distinct/ei-resonance-data.png"
-	and data.raw.item["ei-resonance-data"].icons[1].icon_size == 128,
-	"resonance data uses the green card")
-
-local foliax = data.raw.recipe["foliax-thruster"]
-check(foliax.icons[2].icon == "__razi-protocol__/graphics/icons/distinct/outline-motor.png"
-	and foliax.icons[2].icon_size == 142 and foliax.icons[2].scale == 0.125
-	and foliax.icons[2].tint == nil, "the Foliax motor badge has a white outline")
-local void_tech = data.raw.technology["void-disk-refining"]
-check(void_tech.icons[2].icon == "__razi-protocol__/graphics/icons/distinct/outline-voidfluid.png"
-	and void_tech.icons[2].icon_size == 282 and void_tech.icons[2].scale == 0.1875
-	and equal(void_tech.icons[2].shift, {40, 40}), "the Void fluid badge uses technology placement")
+local alternatives = require("prototypes.ui.distinct_icons.final_icons_alt")
+data.raw.item["obsidiax-turbine"] = copy(alternatives["item/obsidiax-turbine"])
+require("prototypes.ui.distinct_icons.final_icons").data_final_fixes(alternatives)
+local obsidiax_expected
+for _, record in ipairs(final_icons.records) do
+	if record.type == "item" and record.name == "obsidiax-turbine" then obsidiax_expected = record.to end
+end
+check(equal(data.raw.item["obsidiax-turbine"].icons, obsidiax_expected), "alternative dump icons apply final layers")
 
 local changed_count = #logs
-modules.data_updates()
-check(#logs == changed_count, "running data_updates twice is silent")
+modules.data_final_fixes()
+local found_summary = false
+for _, line in ipairs(logs) do
+	if line:match("^razi%-protocol: final icons applied 0, skipped ") then found_summary = true end
+end
+check(#logs > changed_count and found_summary, "a second table pass logs skipped changed icons and its summary")
 
 modules.data_final_fixes()
-local uv_recycling = recipes["uv-turret-recycling"]
-check(#uv_recycling.icons == 3 and uv_recycling.icons[1].icon == "recycling.png"
-	and uv_recycling.icons[2].icon == "__razi-protocol__/graphics/icons/distinct/uv-turret.png"
-	and uv_recycling.icons[2].scale == 0.2 and equal(uv_recycling.icons[2].shift, {0, 0})
-	and uv_recycling.icons[3].icon == "recycling-top.png",
-	"recycling keeps its outer layers and scales the new item icon")
-local mk2_recycling = recipes["uv-turret-mk2-recycling"]
-check(#mk2_recycling.icons == 4 and mk2_recycling.icons[2].icon
-	== "__razi-protocol__/graphics/icons/distinct/uv-turret.png"
-	and mk2_recycling.icons[2].scale == 0.2 and mk2_recycling.icons[3].icon
-	== "__base__/graphics/icons/signal/signal_2.png" and mk2_recycling.icons[3].scale == 0.2
-	and equal(mk2_recycling.icons[3].shift, {6.4, 6.4})
-	and mk2_recycling.icons[4].icon == "recycling-top.png",
-	"recycling replaces the old UV item layer with both new layers")
-local shifted_macerating = recipes["uv-turret-mk2-macerating"]
-check(equal(shifted_macerating.icons[2].shift, {2, 2})
-	and equal(shifted_macerating.icons[3].shift, {8.4, 8.4}),
-	"macerating supports named shifts and preserves the old layer offset")
-check(recipes["uv-turret-aoe-macerating"].icons[2].icon
-	== "__razi-protocol__/graphics/icons/distinct/uv-turret.png",
-	"macerating recipes get the item icon")
-check(recipes["inhibitor-lamp-mk2-recycling"].icons[3].icon
-	== "__base__/graphics/icons/signal/signal_2.png", "a Krastorio2 recipe already using the new icon is skipped")
-check(recipes["uv-turret-mk3-recycling"].icons[1].icon == "recycling.png",
-	"a recipe without the old item icon is untouched")
-check(recipes["ei-resonance-data-recycling"].icons[1].icon == "recycling.png"
-	and #recipes["ei-resonance-data-recycling"].icons == 1,
-	"a converted item does not change a recipe without its old icon layer")
 
 local final_log_count = #logs
 modules.data_final_fixes()
-check(#logs == final_log_count, "running data_final_fixes twice is silent")
-
-local derived_recipes = world()
-modules.data_updates()
-derived_recipes["uv-turret-recycling"].icons[2] = {
-	icon = "__base__/graphics/icons/laser-turret.png",
-	icon_size = 128,
-	scale = 0.25,
-	shift = {-4, 6},
-	draw_background = false,
-}
-modules.data_final_fixes()
-local derived_icon = derived_recipes["uv-turret-recycling"].icons[2]
-check(derived_icon.scale == 0.25 and equal(derived_icon.shift, {-4, 6}),
-	"a 128px source keeps exact scale and shift when deriving the UV turret icon")
-check(derived_icon.draw_background == false, "derived layers keep draw_background=false")
+check(#logs > final_log_count and logs[#logs]:match("^razi%-protocol: derived icons rebuilt "),
+	"running data_final_fixes twice logs its empty rebuild summary")
 
 -- A later mod's icon choice wins; derived recipes only follow items changed by this module.
 logs = {}
@@ -250,49 +207,117 @@ rawset(_G, "data", {raw = {
 	item = {['uv-turret-mk2'] = icon("__another-mod__/icons/turret.png", 64)},
 	recipe = {['uv-turret-mk2-recycling'] = foreign_recipe},
 }})
-modules.data_updates()
+modules.data_final_fixes()
 check(data.raw.item["uv-turret-mk2"].icon == "__another-mod__/icons/turret.png"
 	and data.raw.item["uv-turret-mk2"].icons == nil, "a changed source icon is left alone")
-check(#logs == 1 and logs[1] == "razi-protocol: distinct icons: skipped item uv-turret-mk2: icon changed",
-	"a changed source icon is logged once")
+local skipped_uv = false
+for _, line in ipairs(logs) do
+	if line == "razi-protocol: final icons skipped item uv-turret-mk2: icon changed" then skipped_uv = true end
+end
+local found_skip_summary = false
+for _, line in ipairs(logs) do
+	if line:match("^razi%-protocol: final icons applied 0, skipped ") then found_skip_summary = true end
+end
+check(skipped_uv and found_skip_summary, "a changed source icon and the table summary are logged")
 modules.data_final_fixes()
 check(foreign_recipe.icons[2].icon == "__base__/graphics/icons/laser-turret.png",
 	"derived recipes ignore an item not changed by this module")
 
-local isotope_recipes = world(true)
-modules.data_updates()
-for _, entry in ipairs({
-	{"ske_plutonium_239", "__skewer_shattered_planet_assets__/graphics/icons/plutonium_239.png"},
-	{"ske_uranium_233", "__skewer_shattered_planet_assets__/graphics/icons/uranium_233.png"},
-}) do
-	local item_prototype = data.raw.item[entry[1]]
-	check(item_prototype.icon == nil and #item_prototype.icons == 3
-		and item_prototype.icons[1].icon == entry[2]
-		and item_prototype.icons[2].icon == "__razi-protocol__/graphics/icons/distinct/outline-isotope.png"
-		and item_prototype.icons[2].icon_size == 72 and item_prototype.icons[2].scale == 0.25
-		and equal(item_prototype.icons[2].shift, {8, 8})
-		and item_prototype.icons[3].icon == "__skewer_shattered_planet_assets__/graphics/icons/isotope_seperation_facility.png",
-		entry[1] .. " uses its source icon and the isotope facility badge")
+world(true)
+for _, record in ipairs(final_icons.records) do
+	local prototypes = data.raw[record.type]
+	local prototype = prototypes and prototypes[record.name]
+	if prototype then
+		prototype.icon, prototype.icon_size, prototype.icons = nil, nil, nil
+		if record.from then
+			prototype.icon, prototype.icon_size = record.from.icon, record.from.icon_size
+			prototype.icons = copy(record.from.icons)
+		end
+	end
 end
 modules.data_final_fixes()
 for _, name in ipairs({"ske_plutonium_239", "ske_uranium_233"}) do
-	for _, suffix in ipairs({"-recycling", "-macerating"}) do
-		local recipe_prototype = isotope_recipes[name .. suffix]
-		check(recipe_prototype.icons[3].icon == "__razi-protocol__/graphics/icons/distinct/outline-isotope.png"
-			and recipe_prototype.icons[4].icon
-			== "__skewer_shattered_planet_assets__/graphics/icons/isotope_seperation_facility.png",
-			name .. suffix .. " inherits the item's isotope badge layers")
+	local proto = data.raw.item[name]
+	local expected
+	for _, record in ipairs(final_icons.records) do
+		if record.type == "item" and record.name == name then expected = record.to end
 	end
+	check(proto.icon == nil and equal(proto.icons, expected), name .. " receives table icons")
 end
+modules.data_final_fixes()
 
 -- Optional mods absent from the load are quiet and leave their prototypes alone.
 logs = {}
 rawset(_G, "mods", {})
 local no_mod_item = icon("__base__/graphics/icons/laser-turret.png")
 rawset(_G, "data", {raw = {item = {['uv-turret'] = no_mod_item}}})
-modules.data_updates()
+modules.data_final_fixes()
 check(data.raw.item["uv-turret"].icon == "__base__/graphics/icons/laser-turret.png"
-	and data.raw.item["uv-turret"].icons == nil and #logs == 0,
-	"missing optional mods are silent")
+	and data.raw.item["uv-turret"].icons == nil,
+	"missing optional mods leave unrelated prototypes alone")
+
+-- Derived recipe families replace the old source layer with all approved layers.
+local derived_table = require("prototypes.ui.distinct_icons.final_icons")
+derived_table.records[#derived_table.records + 1] = {
+	type = "item", name = "test-derived-source", why = "test",
+	from = {icon = "old-source.png", icon_size = 64},
+	to = {{icon = "new-source.png", icon_size = 64}, {icon = "new-mark.png", icon_size = 64, scale = 0.2, shift = {4, -4}}},
+}
+local barrel_record
+for _, record in ipairs(derived_table.records) do
+	if record.type == "fluid" and record.name == "ei-protium" then barrel_record = record end
+end
+check(barrel_record ~= nil, "the table contains the test fluid source")
+local fluid_from = barrel_record.from.icon
+
+local function derived_recipe()
+	return {icons = {{icon = "frame.png", icon_size = 64}, {icon = "old-source.png", icon_size = 64, scale = 0.4, shift = {2, -2}, draw_background = false}, {icon = "process.png", icon_size = 64}}}
+end
+local recycling = derived_recipe()
+local burning = derived_recipe()
+local panglia = derived_recipe()
+local already_copy = {icons = {
+	{icon = "frame.png", icon_size = 64},
+	{icon = "new-source.png", icon_size = 64, scale = 0.4, shift = {2, -2}},
+	{icon = "new-mark.png", icon_size = 64, scale = 0.08, shift = {3.6, -3.6}},
+	{icon = "process.png", icon_size = 64},
+}}
+local icon_only_copy = {icon = "old-source.png", icon_size = 64}
+local test_barrel = {icons = {{icon = fluid_from, icon_size = 64, scale = 0.5}}}
+rawset(_G, "data", {raw = {
+	fluid = { [barrel_record.name] = {icons = copy(barrel_record.to)} },
+	item = {
+		["test-derived-source"] = {icons = {{icon = "new-source.png", icon_size = 64}, {icon = "new-mark.png", icon_size = 64, scale = 0.2, shift = {4, -4}}}},
+		[barrel_record.name .. "-barrel"] = test_barrel,
+	},
+	recipe = {
+		["test-derived-source-recycling"] = recycling,
+		["fu_burn_test-derived-source_recipe"] = burning,
+		["item-test-derived-source-panglia_crushing"] = panglia,
+		["test-derived-source-macerating"] = already_copy,
+		["test-derived-source-arcane-infusion-normal"] = icon_only_copy,
+	},
+}})
+local alt_table = require("prototypes.ui.distinct_icons.final_icons_alt")
+local alt_record = {}
+for _, record in ipairs(derived_table.records) do
+	if record.type == "item" and record.name == "obsidiax-turbine" then alt_record = record end
+end
+local alt_recipe = {icons = {{icon = alt_table["item/obsidiax-turbine"].icon, icon_size = 64}}}
+data.raw.item["obsidiax-turbine"] = {icons = copy(alt_record.to)}
+data.raw.recipe["yeet-item-obsidiax-turbine"] = alt_recipe
+require("prototypes.ui.distinct_icons.derived").data_final_fixes()
+for _, recipe in ipairs({recycling, burning, panglia}) do
+	check(#recipe.icons == 4 and recipe.icons[1].icon == "frame.png"
+		and recipe.icons[2].icon == "new-source.png" and recipe.icons[3].icon == "new-mark.png"
+		and recipe.icons[4].icon == "process.png", "derived icon layers replace source and preserve process layers")
+end
+check(alt_recipe.icons[1].icon == alt_record.to[1].icon, "alternative from layers are recognized")
+check(icon_only_copy.icon == nil and icon_only_copy.icon_size == nil and icon_only_copy.icons[2].icon == "new-mark.png",
+	"single-icon derived prototypes become icon arrays")
+check(#test_barrel.icons == #barrel_record.to and test_barrel.icons[1].icon == barrel_record.to[1].icon
+	and test_barrel.icons[2].icon == barrel_record.to[2].icon,
+	"a table fluid barrel gets the final fluid layers")
+check(logs[#logs]:match("^razi%-protocol: derived icons rebuilt 6, already 1, skipped "), "derived summary counts rebuilt, ready, and skipped copies")
 
 print("ok")

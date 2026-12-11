@@ -9,6 +9,23 @@ local thrusters = require("prototypes.ui.distinct_icons.thrusters")
 local skewer_shattered_planet = require("prototypes.ui.distinct_icons.skewer_shattered_planet")
 local void_processing = require("prototypes.ui.distinct_icons.void_processing")
 local derived = require("prototypes.ui.distinct_icons.derived")
+local final_icons = require("prototypes.ui.distinct_icons.final_icons")
+local final_icons_alt = require("prototypes.ui.distinct_icons.final_icons_alt")
+
+-- The approved table owns these prototypes; discard older per-mod rules for them.
+local owned = {}
+for _, record in ipairs(final_icons.records) do
+	owned[record.type .. "\0" .. record.name] = true
+end
+for _, module in ipairs({terrapalus, exotic_space_industries, thrusters, skewer_shattered_planet, void_processing}) do
+	local kept = {}
+	for _, rule in ipairs(module.rules) do
+		if not owned[rule.type .. "\0" .. rule.name] then
+			kept[#kept + 1] = rule
+		end
+	end
+	module.rules = kept
+end
 
 function M.data_updates()
 	terrapalus.data_updates()
@@ -19,6 +36,7 @@ function M.data_updates()
 end
 
 function M.data_final_fixes()
+	final_icons.data_final_fixes(final_icons_alt)
 	derived.data_final_fixes()
 end
 
