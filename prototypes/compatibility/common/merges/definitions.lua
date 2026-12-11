@@ -10,7 +10,7 @@ local function keep_248k_item_recipe(from)
 	return {when_mod = "248k-Redux", when_from = from, when_kind = "items", decision = "keep"}
 end
 
-return {
+local definitions = {
 	items = {
 		-- 248k-Redux el_ceramic (prototypes/electronic/el_materials.lua:43): stone and steam (el_recipes.lua:1412,
 		-- scripts/krastorio2/data-final-fixes.lua:310) or crushed stone (fi_recipes.lua:1616), for el_ALK. Skewer Vesta
@@ -540,3 +540,19 @@ return {
 		["planetaris-compression"] = "confirm",
 	},
 }
+
+local pass2 = require("prototypes.compatibility.common.merges.definitions_pass2")
+for _, pair in ipairs(pass2.items) do
+	definitions.items[#definitions.items + 1] = pair
+end
+for _, chain in ipairs(pass2.chains) do
+	definitions.chains[#definitions.chains + 1] = chain
+end
+for name, decision in pairs(pass2.recipes) do
+	definitions.recipes[name] = decision
+end
+for name, decision in pairs(pass2.triggers) do
+	definitions.triggers[name] = decision
+end
+
+return definitions
