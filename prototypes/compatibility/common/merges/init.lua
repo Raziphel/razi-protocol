@@ -76,6 +76,7 @@ function merges.active(source)
 						from = members[index].name,
 						to = winner.name,
 						kind = chain.kind,
+						stack = chain.stack,
 						runtime = true,
 						target_mod = winner.mod,
 						chain = chain_signature,
@@ -240,6 +241,56 @@ local function create_holders(chains)
 	return runtime_pairs, holders
 end
 
+local function add_hidden_holmium_pair(chains, runtime_pairs)
+	for _, chain in ipairs(chains) do
+		if chain.definition.kind == "items" and #chain.members == 1 and #chain.definition.members == 2 then
+			local participants = {}
+			for _, member in ipairs(chain.definition.members) do
+				participants[member.name] = member
+			end
+			if participants["foliax-holmium-powder"] and participants["holmium-powder"] then
+				local winner = chain.members[1]
+				for name in pairs(participants) do
+					if name ~= winner.name then
+						local hidden = find_endpoint("items", name)
+						if hidden and hidden.hidden == true then
+							local changed_recipes = 0
+							for _, recipe in pairs(data.raw.recipe or {}) do
+								if recipe.hidden ~= true then
+									local changed = false
+									for _, result in pairs(recipe.results or {}) do
+										if type(result) == "table" and (result.type or "item") == "item"
+											and result.name == name then
+											result.name = winner.name
+											changed = true
+										end
+									end
+									if recipe.main_product == name then
+										recipe.main_product = winner.name
+										changed = true
+									end
+									if changed then
+										changed_recipes = changed_recipes + 1
+									end
+								end
+							end
+							runtime_pairs[#runtime_pairs + 1] = {
+								from = name,
+								to = winner.name,
+								kind = "items",
+								chain = chain.signature,
+							}
+							log("razi-protocol: hidden Holmium powder " .. name .. " -> " .. winner.name
+								.. "; updated " .. changed_recipes .. " recipe outputs")
+						end
+						break
+					end
+				end
+			end
+		end
+	end
+end
+
 local function remove_unlocks(names)
 	local removed = 0
 	for _, technology in pairs(data.raw.technology or {}) do
@@ -390,6 +441,7 @@ function merges.data_final_fixes()
 	for _, pair in ipairs(holder_pairs) do
 		runtime_pairs[#runtime_pairs + 1] = pair
 	end
+	add_hidden_holmium_pair(active_chains, runtime_pairs)
 	table.sort(runtime_pairs, function(a, b)
 		if a.kind ~= b.kind then
 			return a.kind < b.kind

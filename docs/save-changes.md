@@ -43,6 +43,10 @@ while its modifier is still the last value Razi applied.
   machine input can be lost when the save loads.
 - On update, Foliax alumina moves to Muluna alumina when both mods are installed. Foliax recipes remain available and
   use the shared item.
+- On update, holmium powder moves between Foliax and Crushing Industry when the visible owner changes. Foliax scrap
+  recycling yields the visible powder. If both Foliax promethium and Crushing Industry ore crushing are disabled,
+  there is no visible powder item or holder, so saved `holmium-powder` is lost. With Null's stack standardization,
+  disabling Crushing Industry ore crushing also reduces Foliax powder's stack from 200 to 100.
 - On update, 248k fluorite sediment moves to ESI, returns to 248k if ESI is removed, and is lost if both mods are
   removed.
 - On update, Skewer plutonium-238 moves to Cerys, returns to Skewer if Cerys is removed, and is lost if both mods are removed.
