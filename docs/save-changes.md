@@ -45,6 +45,8 @@ while its modifier is still the last value Razi applied.
   use the shared item.
 - On update, 248k carbon fiber moves to Space Age carbon fiber. Its 248k recipe remains available, and recipes that
   use either item use the shared item.
+- On update, ESI rocket control units move to Ribbonia's item, and machines using either ESI rocket control recipe
+  switch to Ribbonia's recipe.
 - On update, holmium powder moves between Foliax and Crushing Industry when the visible owner changes. Foliax scrap
   recycling yields the visible powder. If both Foliax promethium and Crushing Industry ore crushing are disabled,
   there is no visible powder item or holder, so saved `holmium-powder` is lost. With Null's stack standardization,

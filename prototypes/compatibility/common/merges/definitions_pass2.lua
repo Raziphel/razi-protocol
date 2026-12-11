@@ -7,6 +7,14 @@ return {
 			stack = "max" },
 		-- Space Age carbon fiber is the shared item; 248k's route remains available at its measured price.
 		{ from = "fu_carbon_fiber", to = "carbon-fiber", target_mod = "space-age", migration = "merged-dupes-pass2.json" },
+		-- ESI's rocket control unit (computer_prototypes.lua:694) becomes Ribbonia's unit
+		-- (ribbonia prototypes/entity/items.lua:39); both ESI technologies unlock the Ribbonia recipe.
+		{ from = "ei-rocket-control-unit", to = "ribbonia-rocket-control-unit", target_mod = "ribbonia",
+			migration = "merged-dupes-pass2.json", stack = "max",
+			unlocks = {
+				["ei-electricity-age"] = {"ribbonia-rocket-control-unit"},
+				["ei-rocket-control-unit"] = {"ribbonia-rocket-control-unit"},
+			} },
 	},
 	chains = {
 		-- Foliax's powder is hidden by foliax-promethium (prototypes/hide.lua:29-36), while Crushing Industry's
@@ -63,6 +71,31 @@ return {
 		},
 		["gr_pcb"] = {
 			when_mod = "248k-Redux", when_from = "fu_carbon_fiber", when_kind = "items", decision = "keep",
+		},
+		-- ESI's two recipes both become the Ribbonia recipe; no Mad-AI surface condition is added.
+		["ei-rocket-control-unit"] = {
+			when_mod = "exotic-space-industries-razi", when_from = "ei-rocket-control-unit", when_kind = "items",
+			decision = {replace = "ribbonia-rocket-control-unit"},
+		},
+		["ei-rocket-processing-unit"] = {
+			when_mod = "exotic-space-industries-razi", when_from = "ei-rocket-control-unit", when_kind = "items",
+			decision = {replace = "ribbonia-rocket-control-unit"},
+		},
+		["ei-computing-unit"] = {
+			when_mod = "exotic-space-industries-razi", when_from = "ei-rocket-control-unit", when_kind = "items",
+			decision = "keep",
+		},
+		["ei-rocket-parts"] = {
+			when_mod = "exotic-space-industries-razi", when_from = "ei-rocket-control-unit", when_kind = "items",
+			decision = "keep",
+		},
+		["ei-rocket-parts-odd-plating"] = {
+			when_mod = "exotic-space-industries-razi", when_from = "ei-rocket-control-unit", when_kind = "items",
+			decision = "keep",
+		},
+		["ei-induction-matrix-superior-converter"] = {
+			when_mod = "exotic-space-industries-razi", when_from = "ei-rocket-control-unit", when_kind = "items",
+			decision = "keep",
 		},
 	},
 	triggers = {

@@ -10,12 +10,13 @@ local expected = {
 	{from = "fu_lead_ingot", to = "ei-lead-ingot", method = "chain", pending = false},
 	{from = "fu_neodym_ingot", to = "ei-neodym-ingot", method = "chain", pending = false},
 	{from = "fu_lead_ore", to = "lead-ore", method = "chain", pending = false},
-	{from = "holmium-powder", to = "foliax-holmium-powder", method = "chain", pending = true},
-	{from = "foliax-alumina", to = "alumina", method = "json", pending = true},
-	{from = "fi_neodym", to = "neodymium", method = "json", pending = true},
-	{from = "fu_carbon_fiber", to = "carbon-fiber", method = "json", pending = true},
-	{from = "ei-rocket-control-unit", to = "ribbonia-rocket-control-unit", method = "json", pending = true},
+	{from = "holmium-powder", to = "foliax-holmium-powder", method = "chain", pending = false},
+	{from = "foliax-alumina", to = "alumina", method = "json", pending = false},
+	{from = "fu_carbon_fiber", to = "carbon-fiber", method = "json", pending = false},
+	{from = "ei-rocket-control-unit", to = "ribbonia-rocket-control-unit", method = "json", pending = false},
 }
+
+-- N1: fi_neodym remains distinct because the shared neodymium ID opens three profitable loops.
 
 local definitions = require("prototypes.compatibility.common.merges.definitions")
 

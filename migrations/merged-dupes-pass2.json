@@ -1,6 +1,11 @@
 {
   "item": [
     ["foliax-alumina", "alumina"],
-    ["fu_carbon_fiber", "carbon-fiber"]
+    ["fu_carbon_fiber", "carbon-fiber"],
+    ["ei-rocket-control-unit", "ribbonia-rocket-control-unit"]
+  ],
+  "recipe": [
+    ["ei-rocket-control-unit", "ribbonia-rocket-control-unit"],
+    ["ei-rocket-processing-unit", "ribbonia-rocket-control-unit"]
   ]
 }
