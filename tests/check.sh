@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the same local checks as the check job in release.yml.
+# Run the same local checks as the check job in release.yml, plus the Load tooling tests of load.yml.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -14,4 +14,5 @@ export LUA_INIT=@tests/lua/razi_lib_bootstrap.lua
 failed=0
 "$tool" --mutants < /dev/null || failed=1
 tests/run.sh || failed=1
+python3 -I -m unittest discover -s tests/load -p 'test_*.py' < /dev/null || failed=1
 exit "$failed"
