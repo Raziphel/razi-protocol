@@ -27,6 +27,8 @@ cache keyed by its hash downloads nothing when no version changed.
 --optional-mod NAME and --optional-mods FILE add optional mods and their dependencies to the load set; they are not
 marked "extra". The file has one mod name per line; blank lines and lines starting with # are ignored.
 
+--leave-out NAME excludes an optional mod; a required dependency on it fails.
+
 --released-before ISO-8601 leaves out portal releases published after the given date. A release without a publication
 date is left out with a warning. The date and publication times are compared as UTC instants.
 
@@ -271,16 +273,26 @@ def cmd_resolve(args):
                 name = line.strip()
                 if name and not name.startswith("#"):
                     optional.add(name)
+    leave_out = set(args.leave_out or [])
+    unknown_leave_out = leave_out - optional
+    if unknown_leave_out:
+        fail("cannot leave out names that are not in the optional set: %s" % ", ".join(sorted(unknown_leave_out)))
+    optional.difference_update(leave_out)
     asked = {name for name in optional if name not in BUILTIN}
     # A "+" dependency is optional to the game ("optional but recommended"), so one without a release for the game
     # is left out with a warning; a missing mod fails only when something requires it.
     roots, hard_roots, root_required = set(asked), set(), set()
     for prefix, name, _, _ in dependencies_of(info):
-        if prefix not in ("!", "?", "(?)") and name not in BUILTIN and not (args.required_only and prefix == "+"):
-            roots.add(name)
-            hard_roots.add(name)
-            if prefix != "+" and name not in asked:
-                root_required.add(name)
+        if prefix in ("!", "?", "(?)") or name in BUILTIN or (args.required_only and prefix == "+"):
+            continue
+        if name in leave_out:
+            if prefix == "+":
+                continue
+            fail("cannot leave out required dependency %s of %s" % (name, info.get("name", "<root>")))
+        roots.add(name)
+        hard_roots.add(name)
+        if prefix != "+" and name not in asked:
+            root_required.add(name)
 
     def closure(excluded):
         chosen, missing = {}, set()
@@ -302,6 +314,10 @@ def cmd_resolve(args):
                     for prefix, dependency, _, _ in dependencies_of({"dependencies": release["dependencies"]}):
                         if prefix in ("!", "?", "(?)") or dependency in BUILTIN or (args.required_only and prefix == "+"):
                             continue
+                        if dependency in leave_out:
+                            if prefix == "+":
+                                continue
+                            fail("cannot leave out required dependency %s of %s" % (dependency, name))
                         if prefix != "+":
                             required.add(dependency)
                             hard.add(dependency)
@@ -348,6 +364,9 @@ def cmd_resolve(args):
         fail("no release for game %s of: %s" % (args.game, ", ".join(sorted(missing & required))))
     for name in sorted(missing):
         sys.stderr.write("warning: no release for game %s of the recommended %s, left out\n" % (args.game, name))
+    still_resolved = leave_out & chosen.keys()
+    if still_resolved:
+        fail("mods requested with --leave-out remain resolved: %s" % ", ".join(sorted(still_resolved)))
     mods = [{key: value for key, value in chosen[name].items() if key != "dependencies"} for name in sorted(chosen)]
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w") as file:
@@ -519,6 +538,7 @@ def main():
     resolve.add_argument("--extra-mod", action="append")
     resolve.add_argument("--optional-mod", action="append")
     resolve.add_argument("--optional-mods")
+    resolve.add_argument("--leave-out", action="append")
     resolve.add_argument("--required-only", action="store_true")
     resolve.set_defaults(run=cmd_resolve)
     fetch = sub.add_parser("fetch")

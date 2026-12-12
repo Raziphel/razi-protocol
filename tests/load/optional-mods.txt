@@ -1,5 +1,5 @@
-# Optional mods loaded together by the nightly `load-optional` job: the worlds and compatibilities that razi only
-# touches when they are installed.
+# Optional mods loaded together by the nightly `load-optional` job: all `?` and `(?)` dependencies of razi with a
+# release for the game. Mods without a release are listed in NOT_LOADED in tests/load/test_mods.py.
 lignumis
 space-route-overlay
 Flare Stack
@@ -69,3 +69,17 @@ rigor-module
 usnr
 Arachnids_enemy
 Electric_flying_enemies
+chemistry-tab
+factoryplanner
+FNEI
+snouz-big-solar-panel
+snouz_better_substation
+snouz_better_asteroid_collector
+snouz_long_electric_gun_turret
+se-space-trains
+maglev-straightaways
+elevated-pipes
+TwoMoreTurrets
+biological-machines-warp-drive
+pollution-detector
+LargerLamps-2_0
