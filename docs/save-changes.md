@@ -150,8 +150,8 @@ while its modifier is still the last value Razi applied.
   another target.
 - UMR bulk recipes are switched off. A save made with 1000x loses the copied recipes, and UMR heavy production
   plants set to one of them lose their recipe. Set them to the ordinary recipe again.
-- The Muluna space telescope costs 1250 Deep Space cards in place of one of every lab pack. A telescope research
-  started before the update continues after Promethium 882 research, in the Omega lab.
+- The Muluna space telescope costs 1250 Deep Space cards in place of one of every lab pack and needs Promethium 882
+  research. A telescope research in progress before Promethium 882 research loses its progress and leaves the queue.
 
 ## 3.6.0
 
