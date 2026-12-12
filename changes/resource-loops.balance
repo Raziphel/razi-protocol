@@ -1,0 +1,9 @@
+With Closed or Strict recipe loops, several looping recipes get no productivity
+On Closed, Tenebris sulfur takes 400 sulfuric acid, 750 on Strict
+With Closed or Strict recipe loops, Skewer lava cooling takes 500 lava, was 5
+On Closed, Secretas solid fuel liquefaction returns 75 heavy oil, 60 on Strict, was 120
+With Closed or Strict recipe loops, 20 BZ silica give 0.45 matter, was 0.65
+With Closed or Strict recipe loops, 10 zircon give 5 matter, was 6
+With Closed or Strict recipe loops, 10 graphite flakes cost 6 matter, was 5
+With Closed or Strict loops and graphite-to-diamond, Athos returns 5 carbon per diamond
+On Strict, Krastorio 2 glass takes at most +200% productivity

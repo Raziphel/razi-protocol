@@ -19,6 +19,9 @@ while its modifier is still the last value Razi applied.
   are not migrated.
 - In existing saves, Nexus's graphit, platin-ore and platin-plate become PlanetAthos graphite and Corrundum platinum
   ore and plate. Nexus's molten-platin recipe takes 20 platinum ore per 50 molten platinum.
+- On Strict, Nexus's diamond recipe takes 20 graphite and has no productivity.
+- On Strict, Nexus platinum casting allows at most +90% productivity per stage.
+- On Strict, Nexus diamond recycling returns a diamond 25% of the time.
 - Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, nitric acid, and uranium hexafluoride are
   renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed. ESI
   barrel filling is disabled. Existing filled barrels can still be emptied into the shared fluids. ESI uranium
@@ -35,6 +38,9 @@ while its modifier is still the last value Razi applied.
   standalone or unnamed combinator settings, machine conditions, train or platform schedules, blueprints, active Planet
   Express runs, or inventories managed by another mod's scripts. Named logistic groups are updated as a whole, including
   combinators that use them. Production statistics are not transferred.
+- ESI glass casting takes 20 molten glass per glass after the Krastorio 2 merge.
+- ESI landfill takes 50 sand for one landfill after the Krastorio 2 merge.
+- With Crushing Industry coal enabled, ESI and 248k recipes turn 2 coal into 3 crushed coal.
 - On update, 248k gold, lead, and neodymium ingots move to ESI when both mods are installed, return to 248k if ESI is
   removed, and are lost if both mods are removed. The recipes from both mods remain available. 248k ingots already in a
   machine input can be lost when the save loads.

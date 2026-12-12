@@ -1,0 +1,6 @@
+Merged matching items and fluids from different mods
+Removed ESI's ammonia liquefaction recipe
+Ribbonia's recipe replaces both ESI rocket control recipes
+ESI uranium separation consumes 10 uranium hexafluoride per uranium
+With ESI and 248k, stun grenades deal 40 explosion damage per pulse, was 20
+With ESI and 248k, stun grenade recycling returns a grenade 25% of the time

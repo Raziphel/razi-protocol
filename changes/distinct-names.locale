@@ -1,10 +1,3 @@
-Items, fluids, technologies, and enemies that shared names with other mods now have distinct names. Skewer plutonium-239 and uranium-233 are now called clumps and carry the isotope separation badge.
-Secretas tier 4 modules are called 4α.
-ESI late drones are called Hertz logistic drone MK2 and Tesla construction drone MK2 in Russian.
-Linox extra pipeline technologies name their metal.
-Belt capacity technologies of Tellus, Nulla, Vesta and Secretas are marked α, β, γ and δ.
-The ESI Void engine is called Void extractor, and its technology Void extraction.
-The Paracelsin coil and Linox powder bond technologies have their own names.
-The Foliax thruster recipe is called Thruster with perpetual motor.
-The 248k stun grenade technology and recipe name the charged crystal.
-The Foliax loader recipe is called Turbo unstacked loader with perpetual motor.
+Changed names that different mods used for different things
+Russian text keeps the colour and icon tags of English
+Krastorio 2 air purification research and recipe are called Фильтрация воздуха in Russian
