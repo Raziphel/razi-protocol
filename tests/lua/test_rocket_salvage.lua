@@ -130,12 +130,15 @@ end
 -- the three tiers with the full pack: outputs = native x batch, +bonus on the first non-chunk product, time = native (3 s) x
 -- batch x factor
 local TIERS = {
-	{name = "razi-rocket-salvage-precision", results = "incomplete-rocket-part=10..31,rocket-chunk=3@0.1", time = 7.65, count = 550, batches = 3, bonus = 1,
+	{name = "razi-rocket-salvage-precision", badge = "__space-age__/graphics/icons/holmium-plate.png",
+		results = "incomplete-rocket-part=10..31,rocket-chunk=3@0.1", time = 7.65, count = 550, batches = 3, bonus = 1,
 		ingredients = "rocket-chunk=3,holmium-plate=1", prerequisites = "remnant-beacon,planet-discovery-fulgora", order = "a"},
-	{name = "razi-rocket-salvage-cryogenic", results = "incomplete-rocket-part=13..41,rocket-chunk=4@0.1", time = 9, count = 900, batches = 4, bonus = 1,
+	{name = "razi-rocket-salvage-cryogenic", badge = "__space-age__/graphics/icons/ice.png",
+		results = "incomplete-rocket-part=13..41,rocket-chunk=4@0.1", time = 9, count = 900, batches = 4, bonus = 1,
 		ingredients = "rocket-chunk=4,ice=15,processing-unit=2", prerequisites = "razi-rocket-salvage-precision,planet-discovery-aquilo",
 		order = "b"},
-	{name = "razi-rocket-salvage-network", results = "incomplete-rocket-part=20..62,rocket-chunk=6@0.1", time = 12.6, count = 1500, batches = 6, bonus = 2,
+	{name = "razi-rocket-salvage-network", badge = "__Moshine__/graphics/icons/optical-fiber.png",
+		results = "incomplete-rocket-part=20..62,rocket-chunk=6@0.1", time = 12.6, count = 1500, batches = 6, bonus = 2,
 		ingredients = "rocket-chunk=6,razi-network-precision-matrix=1",
 		prerequisites = "razi-rocket-salvage-cryogenic,razi-network-precision-matrix,interplanetary-trade-logistics", order = "c"},
 }
@@ -148,6 +151,8 @@ local native = data_raw.recipe["rocket-chunk-processing"]
 for _, tier in ipairs(TIERS) do
 	local recipe = data_raw.recipe[tier.name .. "-processing"]
 	local tech = data_raw.technology[tier.name]
+	local recipe_icons = recipe and recipe.icons
+	local technology_icons = tech and tech.icons
 	check(recipe and tech, tier.name .. " missing")
 	check(result_list(recipe) == tier.results, tier.name .. " results: " .. result_list(recipe))
 	check(ingredient_list(recipe) == tier.ingredients, tier.name .. " ingredients: " .. ingredient_list(recipe))
@@ -167,8 +172,14 @@ for _, tier in ipairs(TIERS) do
 	check(pack_list(tech.unit) == pack_list(beacon.unit), tier.name .. " packs differ from the beacon: " .. pack_list(tech.unit))
 	check(tech.unit.ingredients ~= beacon.unit.ingredients and recipe.results ~= native.results
 		and recipe.categories ~= native.categories and recipe.ingredients ~= native.ingredients, tier.name .. " shares tables")
-	check(tech.icon == "__razi-rocket-reusability__/graphics/icons/rocket-reusability-research.png" and tech.icon_size == 190,
-		tier.name .. " icon")
+	check(recipe_icons and recipe.icon == nil and recipe.icon_size == nil
+		and recipe_icons[1].icon == "__razi-rocket-reusability__/graphics/icons/rocket-chunk-crushing.png"
+		and recipe_icons[2].icon == tier.badge and recipe_icons[2].scale == 0.28125
+		and recipe_icons[2].shift[1] == 9 and recipe_icons[2].shift[2] == -9, tier.name .. " recipe icon")
+	check(technology_icons and tech.icon == nil and tech.icon_size == nil
+		and technology_icons[1].icon == "__razi-rocket-reusability__/graphics/icons/rocket-reusability-research.png"
+		and technology_icons[2].icon == tier.badge and technology_icons[2].scale == 0.84375
+		and technology_icons[2].shift[1] == 45 and technology_icons[2].shift[2] == -45, tier.name .. " technology icon")
 	check(tech.order == "z[razi-salvage]-" .. tier.order, tier.name .. " order")
 end
 -- the native recipe and the beacon technology are left alone
@@ -224,8 +235,21 @@ check(categories_of(data_raw, "precision") == "crushing,kr-crushing", "without f
 logged = {}
 module = select(2, setup())
 module.data_final_fixes()
-check(#logged == 3 and logged[1]:find("razi-rocket-salvage-precision-processing", 1, true) and logged[1]:find("keeping crushing", 1, true),
-	"each dropped category list is logged once per recipe: " .. table.concat(logged, " | "))
+local category_logs, icon_logs = 0, 0
+for _, message in ipairs(logged) do
+	if message:find("drops the crafting categories", 1, true) then category_logs = category_logs + 1 end
+	if message:find("icon of recipe", 1, true) or message:find("icon of technology", 1, true) then icon_logs = icon_logs + 1 end
+end
+check(#logged == 9 and category_logs == 3 and icon_logs == 6,
+	"category and icon changes are logged once: " .. table.concat(logged, " | "))
+
+data_raw, module = setup({adjust = function(raw)
+	raw.recipe["rocket-chunk-processing"].icon = "__other-mod__/graphics/icons/rocket-chunk.png"
+end})
+module.data_final_fixes()
+local changed_source_recipe = data_raw.recipe["razi-rocket-salvage-precision-processing"]
+check(changed_source_recipe.icon == "__other-mod__/graphics/icons/rocket-chunk.png" and changed_source_recipe.icons == nil,
+	"a changed source recipe icon is left alone")
 
 -- without the mod nothing happens
 local _

@@ -256,12 +256,23 @@ check(data.raw.item["uv-turret"].icon == "__base__/graphics/icons/laser-turret.p
 	and data.raw.item["uv-turret"].icons == nil,
 	"missing optional mods leave unrelated prototypes alone")
 
+local sulfur_recipe = icon("__base__/graphics/icons/fluid/water.png", 64)
+rawset(_G, "data", {raw = {recipe = { ["sulfur-reduction"] = sulfur_recipe }}})
+modules.data_final_fixes()
+check(sulfur_recipe.icon == "__base__/graphics/icons/fluid/water.png" and sulfur_recipe.icons == nil,
+	"a recipe requiring Shchierbin's artwork is left alone without Shchierbin")
+
 -- Derived recipe families replace the old source layer with all approved layers.
 local derived_table = require("prototypes.ui.distinct_icons.final_icons")
 derived_table.records[#derived_table.records + 1] = {
 	type = "item", name = "test-derived-source", why = "test",
 	from = {icon = "old-source.png", icon_size = 64},
 	to = {{icon = "new-source.png", icon_size = 64}, {icon = "new-mark.png", icon_size = 64, scale = 0.2, shift = {4, -4}}},
+}
+derived_table.records[#derived_table.records + 1] = {
+	type = "item", name = "test-derived-no-match", why = "test",
+	from = {icon = "old-no-match.png", icon_size = 64},
+	to = {{icon = "new-no-match.png", icon_size = 64}},
 }
 local barrel_record
 for _, record in ipairs(derived_table.records) do
@@ -276,6 +287,24 @@ end
 local recycling = derived_recipe()
 local burning = derived_recipe()
 local panglia = derived_recipe()
+local composite_record = {
+	type = "item", name = "test-derived-composite", why = "test",
+	from = {icons = {
+		{icon = "old-composite-base.png", icon_size = 64},
+		{icon = "old-composite-mark.png", icon_size = 64, scale = 0.2, shift = {8, 8}},
+	}},
+	to = {
+		{icon = "new-composite-base.png", icon_size = 64},
+		{icon = "new-composite-mark.png", icon_size = 64, scale = 0.2, shift = {8, -8}},
+	},
+}
+derived_table.records[#derived_table.records + 1] = composite_record
+local composite = {icons = {
+	{icon = "frame.png", icon_size = 64},
+	{icon = "old-composite-base.png", icon_size = 64, scale = 0.4},
+	{icon = "old-composite-mark.png", icon_size = 64, scale = 0.08, shift = {3.2, 3.2}},
+	{icon = "process.png", icon_size = 64},
+}}
 local already_copy = {icons = {
 	{icon = "frame.png", icon_size = 64},
 	{icon = "new-source.png", icon_size = 64, scale = 0.4, shift = {2, -2}},
@@ -283,11 +312,58 @@ local already_copy = {icons = {
 	{icon = "process.png", icon_size = 64},
 }}
 local icon_only_copy = {icon = "old-source.png", icon_size = 64}
+local mismatched_icon_copy = {icon = "another-source.png", icon_size = 64}
 local test_barrel = {icons = {{icon = fluid_from, icon_size = 64, scale = 0.5}}}
+local burn_fluid = {icon = fluid_from, icon_size = 64}
+local barrel_recycling = {icon = fluid_from, icon_size = 64}
+local maraxsis_void = {icon = fluid_from, icon_size = 64}
+local function derived_from(path)
+	return {icons = {{icon = path, icon_size = 64}}}
+end
+local function derived_panglia_from(path)
+	return {icons = {
+		{icon = "__tenebris-prime__/graphics/icons/item-glow.png", icon_size = 64},
+		{icon = path, icon_size = 64},
+		{icon = "__panglia_planet__/graphics/icons/crushing_icon.png", icon_size = 64},
+	}}
+end
+local quarry_icon = "__lignumis-assets__/graphics/icons/burner-mining-drill.png"
+local furnace_icon = "__base__/graphics/icons/steel-furnace.png"
+local simulator_icon = "__exotic-space-industries-graphics-1__/graphics/items/small-simulator.png"
+local ears_recipes = {
+	["bioluminescent-ei-burner-quarry-recycling"] = derived_from(quarry_icon),
+	["bioluminescent-ei-burner-quarry-macerating"] = derived_from(quarry_icon),
+	["fu_burn_bioluminescent-ei-burner-quarry_recipe"] = derived_from(quarry_icon),
+	["yeet-item-bioluminescent-ei-burner-quarry"] = derived_from(quarry_icon),
+	["item-bioluminescent-ei-burner-quarry-panglia_crushing"] = derived_panglia_from(quarry_icon),
+	["bioluminescent-ei-heat-steel-furnace-recycling"] = derived_from(furnace_icon),
+	["bioluminescent-ei-heat-steel-furnace-macerating"] = derived_from(furnace_icon),
+	["fu_burn_bioluminescent-ei-heat-steel-furnace_recipe"] = derived_from(furnace_icon),
+	["yeet-item-bioluminescent-ei-heat-steel-furnace"] = derived_from(furnace_icon),
+	["item-bioluminescent-ei-heat-steel-furnace-panglia_crushing"] = derived_panglia_from(furnace_icon),
+	["bioluminescent-ei-resonance-synthesizer-recycling"] = derived_from(simulator_icon),
+	["bioluminescent-ei-resonance-synthesizer-macerating"] = derived_from(simulator_icon),
+	["fu_burn_bioluminescent-ei-resonance-synthesizer_recipe"] = derived_from(simulator_icon),
+	["yeet-item-bioluminescent-ei-resonance-synthesizer"] = derived_from(simulator_icon),
+	["harene-infused-ei-resonance-synthesizer-recycling"] = derived_from(simulator_icon),
+	["item-bioluminescent-ei-resonance-synthesizer-panglia_crushing"] = derived_panglia_from(simulator_icon),
+	["usnr_aperture_control_ei-resonance-synthesizer"] = derived_from(simulator_icon),
+}
+local function final_item_icons(name)
+	for _, record in ipairs(derived_table.records) do
+		if record.type == "item" and record.name == name then return copy(record.to) end
+	end
+	return nil
+end
 rawset(_G, "data", {raw = {
 	fluid = { [barrel_record.name] = {icons = copy(barrel_record.to)} },
 	item = {
 		["test-derived-source"] = {icons = {{icon = "new-source.png", icon_size = 64}, {icon = "new-mark.png", icon_size = 64, scale = 0.2, shift = {4, -4}}}},
+		["test-derived-no-match"] = {icons = {{icon = "new-no-match.png", icon_size = 64}}},
+		["test-derived-composite"] = {icons = copy(composite_record.to)},
+		["ei-burner-quarry"] = {icons = final_item_icons("ei-burner-quarry")},
+		["ei-heat-steel-furnace"] = {icons = final_item_icons("ei-heat-steel-furnace")},
+		["ei-resonance-synthesizer"] = {icons = final_item_icons("ei-resonance-synthesizer")},
 		[barrel_record.name .. "-barrel"] = test_barrel,
 	},
 	recipe = {
@@ -296,8 +372,16 @@ rawset(_G, "data", {raw = {
 		["item-test-derived-source-panglia_crushing"] = panglia,
 		["test-derived-source-macerating"] = already_copy,
 		["test-derived-source-arcane-infusion-normal"] = icon_only_copy,
+		["test-derived-no-match-recycling"] = mismatched_icon_copy,
+		["test-derived-composite-recycling"] = composite,
+		["kr-burn-ei-protium"] = burn_fluid,
+		["ei-protium-barrel-recycling"] = barrel_recycling,
+		["maraxsis-fluid-void-ei-protium"] = maraxsis_void,
 	},
 }})
+for name, recipe in pairs(ears_recipes) do
+	data.raw.recipe[name] = {type = "recipe", name = name, icons = recipe.icons}
+end
 local alt_table = require("prototypes.ui.distinct_icons.final_icons_alt")
 local alt_record = {}
 for _, record in ipairs(derived_table.records) do
@@ -315,9 +399,52 @@ end
 check(alt_recipe.icons[1].icon == alt_record.to[1].icon, "alternative from layers are recognized")
 check(icon_only_copy.icon == nil and icon_only_copy.icon_size == nil and icon_only_copy.icons[2].icon == "new-mark.png",
 	"single-icon derived prototypes become icon arrays")
+check(mismatched_icon_copy.icon == "another-source.png" and mismatched_icon_copy.icons == nil,
+	"a derived icon with a different source stays untouched")
+check(#composite.icons == 4 and composite.icons[1].icon == "frame.png"
+	and composite.icons[2].icon == "new-composite-base.png" and composite.icons[3].icon == "new-composite-mark.png"
+	and composite.icons[4].icon == "process.png",
+	"composite source layers are replaced together without leaving the old badge")
 check(#test_barrel.icons == #barrel_record.to and test_barrel.icons[1].icon == barrel_record.to[1].icon
 	and test_barrel.icons[2].icon == barrel_record.to[2].icon,
 	"a table fluid barrel gets the final fluid layers")
-check(logs[#logs]:match("^razi%-protocol: derived icons rebuilt 6, already 1, skipped "), "derived summary counts rebuilt, ready, and skipped copies")
+for _, recipe in ipairs({burn_fluid, barrel_recycling, maraxsis_void}) do
+	check(recipe.icon == nil and recipe.icons and recipe.icons[1].icon == barrel_record.to[1].icon,
+		"fluid burn, barrel and void recipes receive the fluid's final layers")
+end
+local ears_targets = {
+	["ei-burner-quarry"] = {"bioluminescent-ei-burner-quarry-recycling", "bioluminescent-ei-burner-quarry-macerating",
+		"fu_burn_bioluminescent-ei-burner-quarry_recipe", "yeet-item-bioluminescent-ei-burner-quarry",
+		"item-bioluminescent-ei-burner-quarry-panglia_crushing"},
+	["ei-heat-steel-furnace"] = {"bioluminescent-ei-heat-steel-furnace-recycling", "bioluminescent-ei-heat-steel-furnace-macerating",
+		"fu_burn_bioluminescent-ei-heat-steel-furnace_recipe", "yeet-item-bioluminescent-ei-heat-steel-furnace",
+		"item-bioluminescent-ei-heat-steel-furnace-panglia_crushing"},
+	["ei-resonance-synthesizer"] = {"bioluminescent-ei-resonance-synthesizer-recycling",
+		"bioluminescent-ei-resonance-synthesizer-macerating", "fu_burn_bioluminescent-ei-resonance-synthesizer_recipe",
+		"yeet-item-bioluminescent-ei-resonance-synthesizer", "harene-infused-ei-resonance-synthesizer-recycling",
+		"item-bioluminescent-ei-resonance-synthesizer-panglia_crushing",
+		"usnr_aperture_control_ei-resonance-synthesizer"},
+}
+for target_name, recipe_names in pairs(ears_targets) do
+	local expected = final_item_icons(target_name)
+	for _, recipe_name in ipairs(recipe_names) do
+		local recipe = data.raw.recipe[recipe_name]
+		local all_layers_found = true
+		for _, expected_layer in ipairs(expected) do
+			local found = false
+			for _, layer in ipairs(recipe.icons or {}) do
+				if layer.icon == expected_layer.icon then found = true end
+			end
+			all_layers_found = all_layers_found and found
+		end
+		check(all_layers_found, "E.A.R.S. " .. recipe_name .. " follows its source item's final icon layers")
+		if recipe_name:match("^item%-bioluminescent%-") then
+			check(recipe.icons[1].icon == "__tenebris-prime__/graphics/icons/item-glow.png"
+				and recipe.icons[#recipe.icons].icon == "__panglia_planet__/graphics/icons/crushing_icon.png",
+				"Panglia layers stay around the replaced E.A.R.S. item icon")
+		end
+	end
+end
+check(logs[#logs]:match("^razi%-protocol: derived icons rebuilt 27, already 1, skipped "), "derived summary counts rebuilt, ready, and skipped copies")
 
 print("ok")

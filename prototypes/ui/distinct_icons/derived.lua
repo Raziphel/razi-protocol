@@ -28,12 +28,20 @@ local function from_layers(record)
 	return nil
 end
 
-local function source_layer_index(layers, from, expected_size)
-	for i, layer in ipairs(layers or {}) do
-		for _, old in ipairs(from or {}) do
-			if rules.same_icon_layer(layer, old, expected_size, true) then return i, layer end
+local function source_layer_indices(layers, from, expected_size)
+	local indices, used = {}, {}
+	for _, old in ipairs(from or {}) do
+		for i, layer in ipairs(layers or {}) do
+			if not used[i] and rules.same_icon_layer(layer, old, expected_size, true) then
+				indices[#indices + 1] = i
+				used[i] = true
+				break
+			end
 		end
 	end
+	if #indices == 0 then return nil end
+	table.sort(indices)
+	return indices
 end
 
 local function scaled_layers(source_layers, old_layer)
@@ -71,29 +79,35 @@ local function already_has_to(layers, to, expected_size)
 end
 
 local function replace_source(derived, from_options, to, expected_size)
-	if not derived.icons then
-		if derived.icon then
-			derived.icons = {{icon = derived.icon, icon_size = derived.icon_size}}
-			derived.icon, derived.icon_size = nil, nil
-		else
-			return false, "no icon or icons array"
+	local input_icons = derived.icons
+	if not input_icons then
+		if derived.icon then input_icons = {{icon = derived.icon, icon_size = derived.icon_size}}
+		else return false, "no icon or icons array" end
+	end
+	if already_has_to(input_icons, to, expected_size) then return "already" end
+	local indices, old_layer
+	for _, from in ipairs(from_options) do
+		indices = source_layer_indices(input_icons, from, expected_size)
+		if indices then
+			old_layer = input_icons[indices[1]]
+			break
 		end
 	end
-	if already_has_to(derived.icons, to, expected_size) then return "already" end
-	local index, old_layer
-	for _, from in ipairs(from_options) do
-		index, old_layer = source_layer_index(derived.icons, from, expected_size)
-		if index then break end
-	end
-	if not index then return false, "source layer from/from-alt not found" end
+	if not indices then return false, "source layer from/from-alt not found" end
 	local replacement = scaled_layers(to, old_layer)
-	local icons = {}
-	for i, layer in ipairs(derived.icons) do
-		if i == index then
-			for _, new_layer in ipairs(replacement) do icons[#icons + 1] = new_layer end
-		else icons[#icons + 1] = layer end
+	local removed = {}
+	for _, index in ipairs(indices) do removed[index] = true end
+	local replacement_icons, inserted = {}, false
+	for i, layer in ipairs(input_icons) do
+		if i == indices[1] then
+			for _, new_layer in ipairs(replacement) do replacement_icons[#replacement_icons + 1] = new_layer end
+			inserted = true
+		end
+		if not removed[i] then replacement_icons[#replacement_icons + 1] = layer end
 	end
-	derived.icons = icons
+	if not inserted then return false, "source layer from/from-alt not found" end
+	derived.icons = replacement_icons
+	derived.icon, derived.icon_size = nil, nil
 	return true
 end
 
@@ -102,11 +116,39 @@ local function derived_names(name, proto_type)
 		"kr-crush-" .. name, "item-" .. name .. "-panglia_crushing", "yeet-item-" .. name,
 		"usnr_aperture_control_" .. name, name .. "-arcane-infusion-normal"}
 	if proto_type == "fluid" then
-		names[#names + 1] = name .. "-barrel"
+		for _, suffix in ipairs({
+			"-barrel", "-barrel-recycling", "-barrel-macerating", "-barrel-fluid-recovery", "-flaring",
+		}) do
+			names[#names + 1] = name .. suffix
+		end
 		names[#names + 1] = "empty-" .. name .. "-barrel"
+		names[#names + 1] = "kr-burn-" .. name
+		names[#names + 1] = "maraxsis-fluid-void-" .. name
+		names[#names + 1] = "fu_burn_" .. name .. "-barrel_recipe"
+		names[#names + 1] = "item-" .. name .. "-barrel-panglia_crushing"
+		names[#names + 1] = "yeet-item-" .. name .. "-barrel"
 	end
 	return names
 end
+
+local additional_derived_names = {
+	["item/ei-burner-quarry"] = {
+		"bioluminescent-ei-burner-quarry-recycling", "bioluminescent-ei-burner-quarry-macerating",
+		"fu_burn_bioluminescent-ei-burner-quarry_recipe", "yeet-item-bioluminescent-ei-burner-quarry",
+		"item-bioluminescent-ei-burner-quarry-panglia_crushing",
+	},
+	["item/ei-heat-steel-furnace"] = {
+		"bioluminescent-ei-heat-steel-furnace-recycling", "bioluminescent-ei-heat-steel-furnace-macerating",
+		"fu_burn_bioluminescent-ei-heat-steel-furnace_recipe", "yeet-item-bioluminescent-ei-heat-steel-furnace",
+		"item-bioluminescent-ei-heat-steel-furnace-panglia_crushing",
+	},
+	["item/ei-resonance-synthesizer"] = {
+		"bioluminescent-ei-resonance-synthesizer-recycling", "bioluminescent-ei-resonance-synthesizer-macerating",
+		"fu_burn_bioluminescent-ei-resonance-synthesizer_recipe", "yeet-item-bioluminescent-ei-resonance-synthesizer",
+		"harene-infused-ei-resonance-synthesizer-recycling",
+		"item-bioluminescent-ei-resonance-synthesizer-panglia_crushing",
+	},
+}
 
 local function add_source(sources, seen, proto_type, name, froms, to)
 	local key = proto_type .. "\0" .. name
@@ -139,6 +181,9 @@ end
 
 local function candidate_names(source)
 	local names = derived_names(source.name, source.type)
+	for _, name in ipairs(additional_derived_names[source.type .. "/" .. source.name] or {}) do
+		names[#names + 1] = name
+	end
 	if source.type == "fluid" then
 		-- Factorio barrel recipes are named after the fluid item plus the barrel suffix.
 		names[#names + 1] = "fill-" .. source.name .. "-barrel"
