@@ -406,6 +406,9 @@ require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
 -- Infinite research continues on system cards after its fifth level. The last pass: it copies research, and the repairs
 -- above change research by name.
 require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
+-- The Muluna telescope costs the Deep Space card. Before the gate below, which sends research on that card through
+-- the omega lab of Nexus.
+require("prototypes.balance.planet-muluna.space_telescope_cost").data_final_fixes()
 require("prototypes.industry.cards.deep_space_nexus_gate").data_final_fixes()
 
 -- Foliax belts and its loader slow to the turbo speed before planet_tiers powers the loader by its speed.
