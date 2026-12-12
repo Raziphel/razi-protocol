@@ -11,6 +11,7 @@ on every load. Older saves with a modifier of 1 take the selected value, because
 adjusted for it, and another saved value stays as the player's choice. Later difficulty changes update a save only
 while its modifier is still the last value Razi applied.
 
+- Khaos Bioprocessing Group is incompatible with Razi Protocol. Turn it off before you update. It only moves recipes and items between crafting tabs, so the factory does not change.
 - On update, 248k hydrofluoric acid, cold coolant, and tritium gas use ESI fluids when both mods are installed. Fluids
   in pipes, tanks, fluid wagons, machines, and pump filters move when the save loads. Temperatures above the ESI limit
   are capped. Barrels move when both fluids have a standard barrel item. If ESI is removed while 248k remains, the
