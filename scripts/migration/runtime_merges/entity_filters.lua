@@ -137,19 +137,22 @@ local function process_ghost_filters(entity, context)
 	---@cast prototype LuaEntityPrototype
 	local maximum = entity.get_max_inventory_index()
 	for _, inventory_id in ipairs(common.inventories_through(maximum)) do
-		local size = prototype.get_inventory_size(inventory_id)
-		for index = 1, size or 0 do
-			local current = entity.get_inventory_filter(inventory_id, index)
-			for _, pair in ipairs(context.item_pairs) do
-				local replacement = common.replace_item_filter(current, pair.from, pair.to)
-				if replacement then
-					local accepted = entity.set_inventory_filter(inventory_id, index, replacement)
-					if accepted then
-						common.record_filter(context)
-					else
-						common.record_failure(context, pair.from)
+		local size = prototype.get_inventory_size(inventory_id, entity.quality) or 0
+		-- get_inventory_filter raises for an inventory without filters, and a ghost has no inventory to ask first.
+		if size > 0 and pcall(entity.get_inventory_filter, inventory_id, 1) then
+			for index = 1, size do
+				local current = entity.get_inventory_filter(inventory_id, index)
+				for _, pair in ipairs(context.item_pairs) do
+					local replacement = common.replace_item_filter(current, pair.from, pair.to)
+					if replacement then
+						local accepted = entity.set_inventory_filter(inventory_id, index, replacement)
+						if accepted then
+							common.record_filter(context)
+						else
+							common.record_failure(context, pair.from)
+						end
+						break
 					end
-					break
 				end
 			end
 		end
