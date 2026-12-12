@@ -298,6 +298,17 @@ check(para and para.world=="paracelsin" and not para.enabled,
 script.active_mods={}
 check(weather.for_quest(defs.by_id["muria"])==nil,
   "Weather must not appear if the add-on is missing")
+local esi=require("scripts.journal.esi_guide")
+script.active_mods={ ["exotic-space-industries-razi"]="1.1.8" }
+check(esi.for_quest(defs.by_id["nauvis-electronics"])==true,
+  "ESI branch should appear for Nauvis electronics")
+check(esi.for_quest(defs.by_id["first-signal"])==false,
+  "ESI branch should not appear for other quests")
+check(esi.for_quest(nil)==false,
+  "ESI branch should not appear without a quest")
+script.active_mods={}
+check(esi.for_quest(defs.by_id["nauvis-electronics"])==false,
+  "ESI branch must not appear if the add-on is missing")
 rawset(_G,"script",nil)
 rawset(_G,"settings",nil)
 rawset(_G,"game",{tick=0,connected_players={},forces={player=force}})
