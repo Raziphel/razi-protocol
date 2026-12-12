@@ -244,6 +244,8 @@ dump_data.raw.recipe.fi_refinery_kerosene_coal = recipe("fi_refinery_kerosene_co
 dump_data.raw.recipe.fu_carbon_fiber = recipe("fu_carbon_fiber", {item("fi_crushed_coal")}, {item("fu_carbon_fiber")})
 dump_data.raw.recipe.fu_KFK = recipe("fu_KFK", {item("fu_carbon_fiber")}, {item("fu_KFK")})
 dump_data.raw.recipe.gr_pcb = recipe("gr_pcb", {item("fu_carbon_fiber")}, {item("gr_pcb")})
+dump_data.raw.recipe.el_grenade = recipe("el_grenade", {item("el_energy_crystal_charged"), item("grenade")},
+	{item("el_grenade")})
 dump_data.raw.recipe.fi_rich_powder = recipe("fi_rich_powder", {item("fi_solution"), item("fi_crushed_stone", 16),
 	item("fi_crushed_coal", 10)}, {item("fi_crushed_coal", 7), item("fi_rich_powder", 3), item("fi_empty_solution")})
 dump_data.raw.recipe.ske_graphite = recipe("ske_graphite", {item("coal", 2), item("carbon", 2)}, {item("ske_graphite", 2)})

@@ -85,6 +85,10 @@ return {
 		["gr_pcb"] = {
 			when_mod = "248k-Redux", when_from = "fu_carbon_fiber", when_kind = "items", decision = "keep",
 		},
+		-- Keep 248k's distinct grenade recipe while its capsule joins ESI's item.
+		["el_grenade"] = {
+			when_mod = "248k-Redux", when_from = "el_grenade", when_kind = "items", decision = "keep",
+		},
 		-- ESI's two recipes both become the Ribbonia recipe; no Mad-AI surface condition is added.
 		["ei-rocket-control-unit"] = {
 			when_mod = "exotic-space-industries-razi", when_from = "ei-rocket-control-unit", when_kind = "items",

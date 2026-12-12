@@ -24,20 +24,26 @@ check(chain and #chain.members == 2 and chain.members[2].name == "el_grenade",
 check(chain.members[1].mod == "exotic-space-industries-razi" and chain.members[2].mod == "248k-Redux",
 	"both grenade chain endpoints must name their owning mod")
 check(chain.members[1].holder.type == "capsule", "the absent ESI endpoint must return as a capsule holder")
-check(source.recipes.el_grenade == nil, "the 248k grenade recipe must be renamed by the item merge")
+local grenade_recipe_decision = source.recipes.el_grenade
+check(grenade_recipe_decision and grenade_recipe_decision.when_mod == "248k-Redux"
+	and grenade_recipe_decision.when_from == "el_grenade" and grenade_recipe_decision.when_kind == "items"
+	and grenade_recipe_decision.decision == "keep", "the 248k grenade recipe must remain available after the item merge")
 
 local merges = require("prototypes.compatibility.common.merges.init")
 local saved = {items = definitions.items, fluids = definitions.fluids, chains = definitions.chains,
 	recipes = definitions.recipes, triggers = definitions.triggers}
 definitions.items, definitions.fluids, definitions.chains = {}, {}, {chain}
-definitions.recipes, definitions.triggers = {}, {}
+definitions.recipes, definitions.triggers = {el_grenade = grenade_recipe_decision}, {}
 local function extend(data_object, prototypes)
 	for _, prototype in ipairs(prototypes) do
 		data_object.raw[prototype.type] = data_object.raw[prototype.type] or {}
 		data_object.raw[prototype.type][prototype.name] = prototype
 	end
 end
-log = function() end
+local merge_warnings = {}
+log = function(message)
+	if message:find("warning: merge", 1, true) then merge_warnings[#merge_warnings + 1] = message end
+end
 local function merge_world(esi)
 	local raw = {item = {}, capsule = {}, fluid = { },
 		recipe = {el_grenade = {name = "el_grenade", ingredients = {{type = "item", name = "grenade", amount = 2}},
@@ -55,6 +61,7 @@ local active = merges.active(definitions)
 check(#active == 1 and active[1].from == "el_grenade" and active[1].to == "ei-charged-grenade",
 	"the active chain must merge the 248k capsule into ESI")
 merges.data_final_fixes()
+check(#merge_warnings == 0, "the grenade recipe must pass the merge audit: " .. table.concat(merge_warnings, "; "))
 check(merged.capsule.el_grenade.hidden and #merged["mod-data"]["razi-merges"].data.runtime_pairs == 1,
 	"the source capsule is hidden and the save migration is published")
 check(merged.recipe.el_grenade.results[1].name == "ei-charged-grenade",
