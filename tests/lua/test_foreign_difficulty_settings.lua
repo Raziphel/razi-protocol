@@ -157,6 +157,29 @@ shared["rubia-tech-cost-multiplier"].value=7
 bridge.restore()
 check(shared["rubia-tech-cost-multiplier"].value==7,"restore must keep a later change of another mod")
 
+-- If the engine refuses a restore, report that source setting once and keep
+-- the best-effort restore behavior.
+local restored_value=5
+local refuse_restore=false
+local guarded_record=setmetatable({}, {
+ __index=function(_,key) if key=="value" then return restored_value end end,
+ __newindex=function(_,key,value)
+  if refuse_restore then error("restore refused") end
+  if key=="value" then restored_value=value end
+ end
+})
+local restore_view=startup()
+restore_view["rubia-tech-cost-multiplier"]=guarded_record
+check(bridge.apply(restore_view,{rubia="1"})==1,"the bridge records a setting before restore")
+refuse_restore=true
+local log_count=#logged
+check(bridge.restore()==0,"a refused restore is not counted as restored")
+check(#logged==log_count+1
+ and logged[#logged]:find("rubia-tech-cost-multiplier",1,true),
+ "a refused restore must identify the source setting in the log")
+check(bridge.restore()==0 and #logged==log_count+1,
+ "the failed restore is logged once")
+
 -- The whole stage order with Lua's globals, as the game runs it: data.lua,
 -- the readers in data-updates.lua / data-final-fixes.lua, restore, then the
 -- corrections that need the saved values.

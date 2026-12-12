@@ -17,12 +17,17 @@
 #   --difficulty LIST     values of razi-difficulty-preset to load, default "normal nightmare"
 #   --pool DIR            take the mods from the zips in DIR (newest of each), repeatable; no portal, no account
 #   --optional-mods FILE  include optional mods from this list and their dependencies
+#   --setting KEY=VALUE   set a mod startup setting; repeatable
+#   --extra-own-names FILE also check a second razi-owned name baseline
 #   --ticks N             ticks to run after the new map, default 60
 #   --work DIR            working folder, default .load in the repository
 #   --resolved            <work>/mods.lock was made by the caller (mods.py resolve): do not resolve again
 #   --tree                load the working tree; by default the committed tree as `git archive` packs it, like a release
 #   --no-funit            do not run the FUnit tests (tests/funit); the load check alone
 #   --no-names            do not look for two prototypes with one name (tests/load/names.py)
+#   --no-own-names        do not check razi-owned prototype and setting names against their baseline
+#   --update-own-names    write the current razi-owned names to tests/load/own-names.txt
+#   --force               run the game load again when this tree and mod list already passed
 #   --no-log-scan         do not scan the game logs for warnings and errors (tests/load/log_scan.py)
 #   --ref REF             pack this git ref instead of HEAD; use it with --released-before to resolve its mods
 #   --released-before DATE resolve portal releases no later than this ISO 8601 date
@@ -39,6 +44,10 @@ set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
+original_args=("$@")
+if [ "${GITHUB_ACTIONS:-}" != true ] && [ "${SANDBOX_HEAVY_HELD+x}" != x ] && [ "${SANDBOX_HEAVY:-}" != off ]; then
+  exec python3 -I "$here/heavy_lock.py" "Load" -- "$0" "$@"
+fi
 work="$root/.load"
 game=""
 bin=""
@@ -48,15 +57,20 @@ tree=0
 resolved=0
 funit=1
 check_names=1
+check_own_names=1
+update_own_names=0
 check_log_scan=1
 check_mod=1
 keep_unused=0
+force=0
 ref=""
 released_before=""
 map_out=""
 map_in=""
 pools=()
 optional_mods=()
+settings_args=()
+extra_own_names=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --game) game="$2"; shift 2 ;;
@@ -64,6 +78,8 @@ while [ $# -gt 0 ]; do
     --difficulty) levels="$2"; shift 2 ;;
     --pool) pools+=(--pool "$2"); shift 2 ;;
     --optional-mods) optional_mods=(--optional-mods "$2"); shift 2 ;;
+    --setting) settings_args+=("$2"); shift 2 ;;
+    --extra-own-names) extra_own_names="$2"; shift 2 ;;
     --ticks) ticks="$2"; shift 2 ;;
     --work) work="$2"; shift 2 ;;
     --ref) ref="$2"; shift 2 ;;
@@ -74,13 +90,26 @@ while [ $# -gt 0 ]; do
     --tree) tree=1; shift ;;
     --no-funit) funit=0; shift ;;
     --no-names) check_names=0; shift ;;
+    --no-own-names) check_own_names=0; shift ;;
+    --update-own-names) update_own_names=1; shift ;;
     --no-log-scan) check_log_scan=0; shift ;;
     --no-check-mod) check_mod=0; shift ;;
     --keep-unused) keep_unused=1; shift ;;
+    --force) force=1; shift ;;
     -h|--help) sed -n '2,/^set -uo/p' "$0" | sed '$d' | cut -c3-; exit 0 ;;
     *) echo "error: unknown argument $1" >&2; exit 2 ;;
   esac
 done
+if [ -n "$extra_own_names" ] && [ ! -f "$extra_own_names" ]; then
+  echo "error: extra own-name baseline does not exist: $extra_own_names" >&2
+  exit 2
+fi
+own_name_option_args=(--validate-options)
+[ "$update_own_names" -eq 1 ] && own_name_option_args+=(--write)
+if [ -n "$extra_own_names" ] || [ "${#optional_mods[@]}" -gt 0 ]; then
+  own_name_option_args+=(--optional-mods)
+fi
+python3 -I "$here/own_names.py" "${own_name_option_args[@]}" || exit 2
 if [ -n "$ref" ] && [ "$tree" -eq 1 ]; then
   echo "error: --ref and --tree cannot be used together" >&2
   exit 2
@@ -132,6 +161,33 @@ released_before_arg=()
 if [ "$resolved" -eq 0 ]; then
   py mods.py resolve --info "$info_file" --game "$game" --out "$work/mods.lock" ${extra_mod[@]+"${extra_mod[@]}"} ${released_before_arg[@]+"${released_before_arg[@]}"} ${pools[@]+"${pools[@]}"} ${optional_mods[@]+"${optional_mods[@]}"} || exit 1
 fi
+
+cacheable=1
+if [ -n "$ref" ] || [ -n "$map_in" ] || [ -n "$map_out" ] || [ "$update_own_names" -eq 1 ]; then
+  cacheable=0
+fi
+args_json="$(python3 -I -c 'import json,sys; print(json.dumps([arg for arg in sys.argv[1:] if arg != "--force"], separators=(",", ":")))' -- "${original_args[@]}")"
+if [ "$cacheable" -eq 1 ] && [ "${GITHUB_ACTIONS:-}" != true ] && [ "$force" -eq 0 ] \
+  && [ -f "$work/last-green.json" ] && [ -z "$(git -C "$root" status --porcelain)" ]; then
+  tree_hash="$(git -C "$root" rev-parse 'HEAD^{tree}')" || exit 1
+  lock_hash="$(python3 -I -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$work/mods.lock")" || exit 1
+  if python3 -I - "$work/last-green.json" "$tree_hash" "$lock_hash" "$args_json" <<'PY'
+import json
+import sys
+
+try:
+    saved = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, json.JSONDecodeError):
+    raise SystemExit(1)
+expected = {"tree": sys.argv[2], "lock": sys.argv[3], "args": json.loads(sys.argv[4])}
+raise SystemExit(0 if all(saved.get(key) == value for key, value in expected.items()) else 1)
+PY
+  then
+    echo "same tree and mods as the last green run; --force runs again"
+    exit 0
+  fi
+fi
+
 if [ ${#pools[@]} -eq 0 ]; then
   keep_unused_arg=()
   [ "$keep_unused" -eq 1 ] && keep_unused_arg=(--keep-unused)
@@ -163,12 +219,14 @@ summary=""
 names=$check_names
 map_written=0
 run_level() {
-  local level="$1" dir="$work/run-$1" step started code check_line recipes
+  local level="$1" dir="$work/run-$1" step started code check_line recipe_warning
+  local -a own_names_args=()
   rm -rf "$dir"; mkdir -p "$dir/config" || return 1
   check_mod_arg=()
   [ "$check_mod" -eq 1 ] && check_mod_arg=(--extra "$here/check-mod")
   py mods.py link --lock "$work/mods.lock" --dir "$work/mods-cache" --out "$dir/mods" ${razi[@]+"${razi[@]}"} ${check_mod_arg[@]+"${check_mod_arg[@]}"} > /dev/null || return 1
-  py mod_settings.py write "$dir/mods/mod-settings.dat" --game "$game" "razi-difficulty-preset=$level" || return 1
+  py mod_settings.py write "$dir/mods/mod-settings.dat" --game "$game" "razi-difficulty-preset=$level" \
+    ${settings_args[@]+"${settings_args[@]}"} || return 1
   local readdata="__PATH__system-read-data__"
   [ -d "$(dirname "$bin")/../../data/base" ] && readdata="__PATH__executable__/../../data"
   printf '[path]\nread-data=%s\nwrite-data=%s\n[other]\nenable-new-mods=false\n' "$readdata" "$dir" > "$dir/config.ini"
@@ -224,14 +282,34 @@ run_level() {
     [ -n "$map_in" ] && check_source=ticks
     check_line=$(grep -h "razi-load-check:" "$dir/$check_source.txt" | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1)
     echo "$check_line"
-    recipes=$(printf '%s\n' "$check_line" | sed -n 's/.*recipes \([0-9][0-9]*\) of 65535.*/\1/p')
-    if [ -n "$recipes" ] && [ "$recipes" -ge 50000 ]; then
-      echo "::warning title=recipes ($level)::$recipes recipes, the load check fails from 55000 (engine limit 65535)"
+    if [ "$check_source" = create ]; then
+      while IFS= read -r gate_line; do
+        echo "::notice::$gate_line"
+      done < <(grep -E 'razi-protocol: gate .* unlockers' "$dir/create.log" \
+        | sed 's/^ *[0-9.]* Script @[^ ]* //')
     fi
+    unused_line=$(grep -h "razi-load-check: unused exceptions " "$dir/$check_source.txt" \
+      | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1)
+    if [ -n "$unused_line" ]; then
+      echo "::notice title=unused check-mod exceptions ($level)::$unused_line"
+    fi
+    recipe_warning=$(py recipe_warning.py "$level" "$check_line")
+    [ -z "$recipe_warning" ] || echo "$recipe_warning"
   fi
   if [ "$names" -eq 1 ]; then
     names=0
     run_names "$level" || return 1
+  fi
+  if [ "$level" = normal ] && [ "$check_mod" -eq 1 ] && [ -z "$map_in" ] && [ "$check_own_names" -eq 1 ]; then
+    own_names_args=()
+    [ "$update_own_names" -eq 1 ] && own_names_args=(--write)
+    [ -n "$extra_own_names" ] && own_names_args+=(--extra-baseline "$extra_own_names")
+    py own_names.py --current "$dir/script-output/razi-load-check/own-names.json" \
+      --baseline "$here/own-names.txt" --migrations "$root/migrations" ${own_names_args[@]+"${own_names_args[@]}"} || return 1
+  fi
+  if [ "$level" = normal ] && [ "${GITHUB_ACTIONS:-}" = true ] && [ -z "$map_in" ]; then
+    py idle_fixes.py --log "$dir/create.log" --lock "$work/mods.lock" --fixes "$root/prototypes/fixes" \
+      | tee "$dir/idle-fixes.txt"
   fi
   [ "$funit" -eq 1 ] && { run_funit "$level" || return 1; }
   return 0
@@ -270,7 +348,8 @@ run_funit() {
   local level="$1" dir="$work/run-$1" started code
   rm -rf "$dir/test-mods" "$dir/script-output"
   py mods.py link --lock "$work/mods.lock" --dir "$work/mods-cache" --out "$dir/test-mods" ${razi[@]+"${razi[@]}"} --extra "$root/tests/funit" --with-extra-mods > /dev/null || return 1
-  py mod_settings.py write "$dir/test-mods/mod-settings.dat" --game "$game" "razi-difficulty-preset=$level" || return 1
+  py mod_settings.py write "$dir/test-mods/mod-settings.dat" --game "$game" "razi-difficulty-preset=$level" \
+    ${settings_args[@]+"${settings_args[@]}"} || return 1
   started=$(date +%s)
   limit 1500 "$bin" -c "$dir/config.ini" --mod-directory "$dir/test-mods" --test-scenario zzz-razi-funit/funit-razi < /dev/null > "$dir/test.txt" 2>&1
   code=$?
@@ -295,6 +374,22 @@ for level in $levels; do
   run_level "$level" || failed=1
 done
 
+if [ "$failed" -ne 0 ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  first_error="$(py first_error.py "$work"/run-*)"
+  {
+    echo
+    echo "### First Load error"
+    echo
+    if [ -n "$first_error" ]; then
+      echo '```text'
+      printf '%s\n' "$first_error"
+      echo '```'
+    else
+      echo "No error line was found in the Load logs."
+    fi
+  } >> "$GITHUB_STEP_SUMMARY"
+fi
+
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   {
     echo "### Game load, Factorio $game"
@@ -305,6 +400,19 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     echo
     echo "$(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["mods"]))' "$work/mods.lock") mods besides razi-protocol."
   } >> "$GITHUB_STEP_SUMMARY"
+fi
+if [ "$failed" -eq 0 ] && [ "$cacheable" -eq 1 ] && [ -z "$(git -C "$root" status --porcelain)" ]; then
+  tree_hash="$(git -C "$root" rev-parse 'HEAD^{tree}')" || exit 1
+  lock_hash="$(python3 -I -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$work/mods.lock")" || exit 1
+  python3 -I - "$work/last-green.json" "$tree_hash" "$lock_hash" "$args_json" <<'PY' || exit 1
+import json
+import sys
+
+path, tree_hash, lock_hash, args = sys.argv[1:]
+with open(path, "w", encoding="utf-8") as file:
+    json.dump({"tree": tree_hash, "lock": lock_hash, "args": json.loads(args)}, file, indent=1)
+    file.write("\n")
+PY
 fi
 [ $failed -eq 0 ] && echo "loaded: $levels" || echo "FAILED" >&2
 exit $failed

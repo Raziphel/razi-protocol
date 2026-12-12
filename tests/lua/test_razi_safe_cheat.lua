@@ -36,6 +36,7 @@ local technologies = {
 local force = {name = "player", valid = true, technologies = technologies}
 local messages = {}
 local logged = {}
+local console = {}
 local player = {index = 1, valid = true, admin = false, force = force, cheat_mode = false,
 	print = function(message) messages[#messages + 1] = message end}
 ---@type table<string, any>
@@ -48,6 +49,7 @@ end}
 rawset(_G, "storage", state)
 rawset(_G, "game", world)
 rawset(_G, "log", function(message) logged[#logged + 1] = message end)
+rawset(_G, "rcon", {print = function(message) console[#console + 1] = message end})
 
 local M = require("scripts.commands.safe_cheat")
 local function command(parameter)
@@ -61,6 +63,8 @@ check(not state.razi_cheat_jobs and not player.cheat_mode,
 check(key(messages[#messages]) == "razi-cheat.admin-only", "Non-admin should get a localized refusal")
 M.command({parameter = ""})
 check(key(logged[#logged]) == "razi-cheat.player-only", "The server console should get a log line")
+check(key(console[#console]) == "razi-cheat.player-only",
+	"The server console should get the same RCON reply")
 
 check(rawget(M, "set_research_listener") == nil, "The unused research listener API must be removed")
 

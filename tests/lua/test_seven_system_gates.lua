@@ -3,6 +3,7 @@
 -- Run from the mod root with the library bootstrap:
 --   LUA_INIT=@tests/lua/razi_lib_bootstrap.lua RAZI_LIB_PATH=<RaziLib> lua5.2 tests/lua/test_seven_system_gates.lua
 package.path = "./?.lua;./?/init.lua;" .. package.path
+local TechnologyGraph = require("__razi_lib__/lib/technology_graph")
 
 local function check(ok, message)
 	if not ok then
@@ -46,10 +47,16 @@ local function technology(name, prerequisites, unlocks, packs, trigger)
 		research_trigger = trigger}
 end
 
-local function build(list, recipes)
-	local raw = {technology = {}, item = {}, recipe = recipes or {}}
+local function build(list, recipes, tool_names, item_names)
+	local raw = {technology = {}, item = {}, recipe = recipes or {}, tool = {}}
 	for _, card in ipairs(cards) do
 		raw.item[card] = {type = "item", name = card}
+	end
+	for _, name in ipairs(tool_names or {}) do
+		raw.tool[name] = {type = "tool", name = name}
+	end
+	for _, name in ipairs(item_names or {}) do
+		raw.item[name] = {type = "item", name = name}
 	end
 	for _, pack in ipairs({"agricultural-science-pack", "cryogenic-science-pack"}) do
 		raw.item[pack] = {type = "item", name = pack}
@@ -157,13 +164,82 @@ check(#techs["tungsten-after"].prerequisites == 1, "An ancestor pack research is
 check(not has_cycle(techs), "Pack links stay acyclic")
 
 -- (g) A pack whose research needs the card it is part of is dropped from the card recipe.
-local function recipe(name, ingredients, enabled)
+local function recipe(name, ingredients, enabled, results)
 	local list = {}
 	for _, ingredient in ipairs(ingredients) do
 		list[#list + 1] = {type = "item", name = ingredient, amount = 1}
 	end
-	return {type = "recipe", name = name, ingredients = list, enabled = enabled}
+	return {type = "recipe", name = name, ingredients = list, enabled = enabled, results = results}
 end
+
+-- (g0) Science packs in existing system-card recipes become prerequisites of research paid in that card.
+local card_packs = {
+	"production-science-pack", "utility-science-pack", "military-science-pack", "alternate-science-pack"
+}
+local card_research = {
+	technology("space-science-pack"),
+	technology("production-science-pack", {"cycle-priced"}, {"production-science-pack"}),
+	technology("utility-science-pack", {"production-science-pack"}, {"utility-science-pack"}),
+	technology("military-science-pack", {}, {"military-science-pack"}),
+	technology("alternate-science-pack", {}, {"alternate-science-pack"}),
+	technology("production-pack-user", {}, nil, {"production-science-pack"}),
+	technology("utility-pack-user", {}, nil, {"utility-science-pack"}),
+	technology("military-pack-user", {}, nil, {"military-science-pack"}),
+	technology("wood-processing", {}, {"wood"}),
+	technology("alternate-card-recipe", {}, {"calidus-card-variant"}),
+	technology("solaris-discovery", {}, nil, {"calidus-tech-card"}),
+	technology("nyxaris-discovery", {}, nil, {"calidus-tech-card"}),
+	technology("planet-discovery-vulcanus", {}, nil, {"calidus-tech-card"}),
+	technology("planet-discovery-gleba", {}, nil, {"calidus-tech-card"}),
+	technology("planet-discovery-moshine", {}, nil, {"calidus-tech-card"}),
+	technology("missing-card-priced", {}, nil, {"solaris-tech-card"}),
+	technology("cycle-priced", {}, nil, {"calidus-tech-card"}),
+}
+local card_tools = {
+	"production-science-pack", "utility-science-pack", "military-science-pack", "alternate-science-pack"
+}
+local function make_card_recipes()
+	return {
+		["calidus-tech-card"] = recipe("calidus-tech-card", {
+			"production-science-pack", "utility-science-pack", "military-science-pack", "wood"
+		}),
+		["calidus-card-variant"] = recipe("calidus-card-variant", {"alternate-science-pack"}, false, {
+			{type = "item", name = "calidus-tech-card", amount = 1}
+		}),
+	}
+end
+techs = build(card_research, make_card_recipes(), card_tools, {"wood"})
+for _, name in ipairs({"solaris-discovery", "nyxaris-discovery", "planet-discovery-vulcanus",
+	"planet-discovery-gleba", "planet-discovery-moshine"}) do
+	for _, pack in ipairs(card_packs) do
+		check(TechnologyGraph.reaches(techs, name, pack), name .. " requires " .. pack .. " from the Calidus card recipe")
+	end
+end
+check(not TechnologyGraph.reaches(techs, "solaris-discovery", "wood-processing"),
+	"An item ingredient without research use stays out of the gate")
+for _, pack in ipairs(card_packs) do
+	check(not TechnologyGraph.reaches(techs, "missing-card-priced", pack),
+		"A missing system-card recipe adds no science-pack links")
+end
+check(not TechnologyGraph.reaches(techs, "cycle-priced", "production-science-pack"),
+	"A science-pack link that would make a cycle is skipped")
+check(not has_cycle(techs), "Science-pack links stay acyclic")
+
+-- (g1) Vanilla science packs can be item prototypes, as in the player's Krastorio 2 set.
+local item_packs = {
+	"production-science-pack", "utility-science-pack", "military-science-pack", "alternate-science-pack", "wood"
+}
+techs = build(card_research, make_card_recipes(), nil, item_packs)
+for _, name in ipairs({"solaris-discovery", "nyxaris-discovery", "planet-discovery-vulcanus",
+	"planet-discovery-gleba", "planet-discovery-moshine"}) do
+	for _, pack in ipairs({"production-science-pack", "utility-science-pack", "military-science-pack"}) do
+		check(TechnologyGraph.reaches(techs, name, pack), name .. " requires item science pack " .. pack)
+	end
+end
+check(not TechnologyGraph.reaches(techs, "solaris-discovery", "wood-processing"),
+	"An item ingredient that is not a science pack stays out of the gate")
+
+-- (g) A pack whose research needs the card it is part of is dropped from the card recipe.
 build({
 	technology("space-science-pack"),
 	technology("planet-discovery-castra", {}, {"solaris-tech-card"}, {"calidus-tech-card"}),
@@ -291,5 +367,79 @@ for name, expected_packs in pairs(late_discoveries) do
 	check(#discovery.prerequisites == 1 and contains(discovery.prerequisites, name:gsub("planet%-discovery%-", "") .. "-native"),
 		name .. " keeps its original prerequisite")
 end
+
+-- Multiple visible recipes for a pack are recorded alongside the unchanged alphabetical choice.
+local hidden_source = technology("hidden-pack-source", {}, {"calidus-tech-card"})
+hidden_source.hidden = true
+build({
+	technology("a-pack-source", {}, {"calidus-tech-card"}),
+	technology("b-pack-source", {}, {"calidus-tech-card"}),
+	hidden_source,
+	technology("gate-user", {}, nil, {"calidus-tech-card"})
+})
+local gate_logs = {}
+for _, message in ipairs(logged) do
+	if message:find("razi-protocol: gate ", 1, true) == 1 then
+		gate_logs[#gate_logs + 1] = message
+	end
+end
+check(#gate_logs == 1
+	and gate_logs[1] == "razi-protocol: gate gate-user pack calidus-tech-card unlockers a-pack-source,b-pack-source; chose a-pack-source",
+	"Multiple visible unlockers are logged for a pack-priced technology")
+
+build({
+	technology("only-pack-source", {}, {"calidus-tech-card"}),
+	technology("single-gate-user", {}, nil, {"calidus-tech-card"})
+})
+gate_logs = {}
+for _, message in ipairs(logged) do
+	if message:find("razi-protocol: gate ", 1, true) == 1 then
+		gate_logs[#gate_logs + 1] = message
+	end
+end
+check(#gate_logs == 0, "A single visible unlocker produces no selection log")
+
+build({
+	technology("a-science-source", {}, {"production-science-pack"}),
+	technology("b-science-source", {}, {"production-science-pack"}),
+	technology("card-user", {}, nil, {"calidus-tech-card"})
+}, {
+	["calidus-tech-card"] = recipe("calidus-tech-card", {"production-science-pack"}, false)
+}, {"production-science-pack"})
+gate_logs = {}
+for _, message in ipairs(logged) do
+	if message:find("razi-protocol: gate ", 1, true) == 1 then
+		gate_logs[#gate_logs + 1] = message
+	end
+end
+check(#gate_logs == 1
+	and gate_logs[1] == "razi-protocol: gate card-user pack production-science-pack unlockers a-science-source,b-science-source; chose a-science-source",
+	"Multiple visible unlockers are logged for a pack in a system-card recipe")
+
+local hidden_card_source = technology("a-hidden-source", {}, {"calidus-tech-card"})
+hidden_card_source.hidden = true
+local disabled_card_source = technology("b-disabled-source", {}, {"calidus-tech-card"})
+disabled_card_source.enabled = false
+techs = build({
+	hidden_card_source,
+	disabled_card_source,
+	technology("c-visible-source", {}, {"calidus-tech-card"}),
+	technology("d-visible-source", {}, {"calidus-tech-card"}),
+	technology("gate-user", {}, nil, {"calidus-tech-card"})
+})
+check(contains(techs["gate-user"].prerequisites, "c-visible-source")
+	and not contains(techs["gate-user"].prerequisites, "a-hidden-source")
+	and not contains(techs["gate-user"].prerequisites, "b-disabled-source")
+	and not contains(techs["gate-user"].prerequisites, "d-visible-source"),
+	"the first visible unlocker by name is chosen, skipping hidden and disabled unlockers")
+gate_logs = {}
+for _, message in ipairs(logged) do
+	if message:find("razi-protocol: gate ", 1, true) == 1 then
+		gate_logs[#gate_logs + 1] = message
+	end
+end
+check(#gate_logs == 1
+	and gate_logs[1] == "razi-protocol: gate gate-user pack calidus-tech-card unlockers c-visible-source,d-visible-source; chose c-visible-source",
+	"the sorted visible unlockers are logged once with their first entry")
 
 print("test_seven_system_gates: ok")

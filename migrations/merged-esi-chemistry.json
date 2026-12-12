@@ -1,0 +1,10 @@
+{
+  "fluid": [
+    ["ei-hydrogen-gas", "kr-hydrogen"],
+    ["ei-oxygen-gas", "kr-oxygen"],
+    ["ei-nitrogen-gas", "nitrogen"],
+    ["ei-ammonia-gas", "kr-ammonia"],
+    ["ei-nitric-acid", "nitric-acid"],
+    ["ei-uranium-hexafluorite", "uranium-hexafluoride"]
+  ]
+}

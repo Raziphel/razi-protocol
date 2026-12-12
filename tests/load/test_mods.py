@@ -3,8 +3,11 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 from unittest import TestCase, main
@@ -17,6 +20,68 @@ MODS_PATH = Path(__file__).with_name("mods.py")
 SPEC = importlib.util.spec_from_file_location("load_mods", MODS_PATH)
 mods = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(mods)
+CI_PATH = Path(__file__).with_name("ci.py")
+FIRST_ERROR_PATH = Path(__file__).with_name("first_error.py")
+RECIPE_WARNING_PATH = Path(__file__).with_name("recipe_warning.py")
+
+
+def load_helper(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+LUA_TOKEN = re.compile(
+    r"--\[(=*)\[.*?\]\1\]|--[^\n]*|\[(=*)\[.*?\]\2\]|"
+    r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|'
+    r"[A-Za-z_][A-Za-z0-9_]*|\n|.", re.S
+)
+LUA_BLOCK_OPEN = {"function", "if", "do", "repeat"}
+# These helpers are called only in prototype stages despite being reachable through shared literal requires.
+ALLOWED_DATA_STAGE_REQUIRE_FUNCTIONS = set()
+
+
+def scan_lua_requires(source):
+    tokens = [match.group(0) for match in LUA_TOKEN.finditer(source)]
+    stack, required = [], []
+    line = 1
+    for index, token in enumerate(tokens):
+        if token in LUA_BLOCK_OPEN:
+            stack.append(token)
+        elif token in ("end", "until") and stack:
+            stack.pop()
+        elif token == "require":
+            cursor = index + 1
+            while cursor < len(tokens) and tokens[cursor] in (" ", "\t", "\n", "("):
+                cursor += 1
+            name = tokens[cursor][1:-1] if cursor < len(tokens) and tokens[cursor][:1] in ("'", '"') else None
+            required.append((line, name, "function" in stack))
+        line += token.count("\n")
+    return required
+
+
+def runtime_require_function_hits(root):
+    seen, pending, hits = set(), ["control.lua"], []
+    while pending:
+        relative = pending.pop()
+        if relative in seen:
+            continue
+        seen.add(relative)
+        with open(os.path.join(root, relative), encoding="utf-8", errors="replace") as source_file:
+            source = source_file.read()
+        required = scan_lua_requires(source)
+        for line, name, nested in required:
+            if nested:
+                hits.append((relative, name))
+            if not name or name.startswith("__"):
+                continue
+            stem = name.replace(".", "/")
+            for candidate in (stem + ".lua", stem + "/init.lua"):
+                if os.path.isfile(os.path.join(root, candidate)):
+                    pending.append(candidate)
+                    break
+    return seen, set(hits)
 
 
 class ResolveTests(TestCase):
@@ -26,6 +91,7 @@ class ResolveTests(TestCase):
         self.info = self.root / "info.json"
         self.lock = self.root / "mods.lock"
         self.info.write_text(json.dumps({
+            "name": "razi-protocol",
             "dependencies": [
                 "required-root >= 1.0.0",
                 "+ recommended-root >= 1.0.0",
@@ -42,10 +108,13 @@ class ResolveTests(TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def resolve(self, required_only):
+    def resolve(self, required_only, optional_mod=None, optional_mods=None):
         def portal_response(url):
             parts = urllib.parse.urlparse(url).path.rstrip("/").split("/")
             name = urllib.parse.unquote(parts[-2])
+            dependencies = self.releases.get(name)
+            if dependencies is None:
+                return {"releases": []}
             return {"releases": [{
                 "version": "1.0.0",
                 "file_name": name + "_1.0.0.zip",
@@ -53,7 +122,7 @@ class ResolveTests(TestCase):
                 "download_url": "https://example.invalid/" + name,
                 "info_json": {
                     "factorio_version": "2.1",
-                    "dependencies": self.releases[name],
+                    "dependencies": dependencies,
                 },
             }]}
 
@@ -63,8 +132,8 @@ class ResolveTests(TestCase):
             out=str(self.lock),
             pool=None,
             extra_mod=None,
-            optional_mod=None,
-            optional_mods=None,
+            optional_mod=optional_mod,
+            optional_mods=optional_mods,
             released_before=None,
             required_only=required_only,
         )
@@ -92,26 +161,148 @@ class ResolveTests(TestCase):
             },
         )
 
-    def test_a_nested_recommended_mod_that_conflicts_is_left_out_with_what_only_it_brings(self):
+    def test_a_nested_recommended_mod_conflicting_with_a_root_recommendation_is_an_error(self):
         self.releases["nested-recommended"] = ["! recommended-root", "nested-child"]
         self.releases["nested-child"] = []
-        with contextlib.redirect_stderr(io.StringIO()) as stderr:
-            names = self.resolve(required_only=False)
-        self.assertEqual(names, {"required-root", "required-child", "recommended-root", "recommended-child"})
-        self.assertIn("the recommended nested-recommended is incompatible with recommended-root", stderr.getvalue())
+        with self.assertRaises(SystemExit):
+            self.resolve(required_only=False)
 
     def test_a_conflict_declared_by_the_other_mod_is_seen_too(self):
         self.releases["recommended-root"] = ["recommended-child >= 1.0.0", "! nested-recommended"]
-        with contextlib.redirect_stderr(io.StringIO()):
-            names = self.resolve(required_only=False)
-        self.assertNotIn("nested-recommended", names)
-        self.assertIn("recommended-root", names)
+        with self.assertRaises(SystemExit):
+            self.resolve(required_only=False)
 
-    def test_a_conflict_with_a_required_mod_is_left_to_the_game(self):
+    def test_a_nested_recommended_mod_conflicting_with_a_required_mod_is_an_error(self):
         self.releases["required-root"] = ["required-child >= 1.0.0", "nested-recommended"]
         self.releases["nested-recommended"] = ["! recommended-root"]
-        names = self.resolve(required_only=False)
-        self.assertLessEqual({"nested-recommended", "recommended-root"}, names)
+        with self.assertRaises(SystemExit):
+            self.resolve(required_only=False)
+
+    def test_two_nested_recommendations_conflicting_with_each_other_warn_and_exclude_one(self):
+        self.releases["required-root"] = ["required-child >= 1.0.0", "+ nested-recommended", "+ conflicting-recommended"]
+        self.releases["nested-recommended"] = ["! conflicting-recommended"]
+        self.releases["conflicting-recommended"] = []
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            names = self.resolve(required_only=False)
+        self.assertNotEqual({"nested-recommended", "conflicting-recommended"} & names,
+                            {"nested-recommended", "conflicting-recommended"})
+        self.assertIn("is incompatible with", stderr.getvalue())
+
+    def test_requested_optional_root_keeps_its_conflicting_nested_recommendation_fail_soft(self):
+        self.info.write_text(json.dumps({"dependencies": ["? requested-root"]}))
+        self.releases["requested-root"] = ["+ nested-recommended"]
+        self.releases["nested-recommended"] = ["! requested-root"]
+        optional_file = self.root / "optional-mods.txt"
+        optional_file.write_text("requested-root\n")
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            names = self.resolve(required_only=False, optional_mods=str(optional_file))
+        self.assertIn("requested-root", names)
+        self.assertNotIn("nested-recommended", names)
+        self.assertIn("the recommended nested-recommended is incompatible with requested-root", stderr.getvalue())
+
+    def test_razi_incompatibility_with_a_nested_recommendation_warns_and_excludes_it(self):
+        self.info.write_text(json.dumps({
+            "name": "razi-protocol",
+            "dependencies": ["required-root >= 1.0.0", "! nested-recommended"],
+        }))
+        self.releases["required-root"] = ["required-child >= 1.0.0", "+ nested-recommended"]
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            names = self.resolve(required_only=False)
+        self.assertNotIn("nested-recommended", names)
+        self.assertIn("the recommended nested-recommended is incompatible with razi-protocol", stderr.getvalue())
+
+    def test_requested_optional_root_without_a_release_is_an_error(self):
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            with self.assertRaises(SystemExit):
+                self.resolve(required_only=False, optional_mod=["unreleased-request"])
+        self.assertIn("no release for game 2.1.24 of: unreleased-request", stderr.getvalue())
+
+    def test_requested_optional_file_entry_without_a_release_is_an_error(self):
+        optional_file = self.root / "optional-mods.txt"
+        optional_file.write_text("unreleased-request\n")
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            with self.assertRaises(SystemExit):
+                self.resolve(required_only=False, optional_mods=str(optional_file))
+        self.assertIn("no release for game 2.1.24 of: unreleased-request", stderr.getvalue())
+
+
+class RequestedConflictTests(TestCase):
+    def test_two_requested_conflicting_roots_finish_and_are_left_for_the_game(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            info = root / "info.json"
+            pool = root / "pool"
+            pool.mkdir()
+            lock = root / "mods.lock"
+            info.write_text(json.dumps({"name": "razi-protocol", "dependencies": []}))
+            for name, conflict in (("requested-alpha", "requested-beta"),
+                                   ("requested-beta", "requested-alpha")):
+                with zipfile.ZipFile(pool / (name + "_1.0.0.zip"), "w") as archive:
+                    archive.writestr(name + "_1.0.0/info.json", json.dumps({
+                        "name": name,
+                        "version": "1.0.0",
+                        "dependencies": ["! " + conflict],
+                    }))
+
+            result = subprocess.run(
+                [sys.executable, "-I", str(MODS_PATH), "resolve", "--info", str(info),
+                 "--game", "2.1.24", "--out", str(lock), "--pool", str(pool),
+                 "--optional-mod", "requested-alpha", "--optional-mod", "requested-beta"],
+                text=True, capture_output=True, timeout=5,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            with lock.open() as file:
+                names = {entry["name"] for entry in json.load(file)["mods"]}
+            self.assertEqual(names, {"requested-alpha", "requested-beta"})
+
+
+class RuntimeRequireGuardTests(TestCase):
+    def test_scanner_finds_a_nested_require_in_an_artificial_reachable_module(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "control.lua").write_text('require("scripts.entry")\n')
+            (root / "scripts").mkdir()
+            (root / "scripts/entry.lua").write_text(
+                'require("scripts.top_level")\n'
+                'local function callback() require("scripts.nested") end\n'
+            )
+            (root / "scripts/top_level.lua").write_text("return {}\n")
+            (root / "scripts/nested.lua").write_text("return {}\n")
+            seen, hits = runtime_require_function_hits(root)
+        self.assertEqual(seen, {"control.lua", "scripts/entry.lua", "scripts/top_level.lua", "scripts/nested.lua"})
+        self.assertEqual(hits, {("scripts/entry.lua", "scripts.nested")})
+
+    def test_runtime_reachable_require_calls_are_top_level_or_explicit_data_stage_exceptions(self):
+        root = Path(__file__).resolve().parents[2]
+        seen, hits = runtime_require_function_hits(root)
+        self.assertSetEqual(hits, ALLOWED_DATA_STAGE_REQUIRE_FUNCTIONS)
+
+
+class UpgradeTagTests(TestCase):
+    TAGS = ["v3.6.1", "v3.6.0", "v3.5.0", "v3.4.1", "v3.4.0", "v3.3.2", "v3.3.0"]
+
+    def test_selects_latest_patch_from_each_of_the_three_latest_minors(self):
+        self.assertEqual(mods.latest_minor_tags(self.TAGS), ["v3.6.1", "v3.5.0", "v3.4.1"])
+        self.assertEqual(mods.latest_minor_tags(list(reversed(self.TAGS))), ["v3.6.1", "v3.5.0", "v3.4.1"])
+
+    def test_upgrade_tags_command_adds_both_former_mod_scenarios(self):
+        result = subprocess.run(
+            [sys.executable, "-I", str(MODS_PATH), "upgrade-tags"],
+            input="\n".join(self.TAGS), text=True, capture_output=True, check=True,
+        )
+        self.assertEqual(
+            result.stdout.strip(),
+            'matrix={"from":["v3.6.1","v3.5.0","v3.4.1","former","former-kept"]}',
+        )
+
+    def test_keep_former_and_remove_former_modes_are_mutually_exclusive(self):
+        script = Path(__file__).with_name("upgrade.sh")
+        result = subprocess.run(
+            ["bash", str(script), "--keep-former", "--without-former"],
+            text=True, capture_output=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("choose either", result.stderr)
 
 
 class StripMediaTests(TestCase):
@@ -227,18 +418,56 @@ class FetchTests(TestCase):
 
 
 class FormerRecommendedTests(TestCase):
+    # Current recommendations excluded from the removal notice because they only provide UI, visuals,
+    # or patches to other mods' prototypes rather than save content of their own.
+    NO_SAVED_CONTENT = {
+        "secretas-orbit-patch",
+        "celestial-weather-additions-updated",
+        "science-tab",
+        "Cold_biters_K2_compatibility",
+        "Explosive_biters_K2_compatibility",
+        "Toxic_biters_K2_compatibility",
+        "visible-planets",
+        "kr-air-purifier-helper-updated",
+        "RateCalculator",
+        "what-items-do-i-have",
+        "belt-visualizer",
+        "BottleneckLite",
+        "FilterHelper",
+        "GUI_Unifyer",
+        "Milestones",
+        "ModuleInserterSimplified",
+        "mining-patch-planner",
+        "pump",
+        "PipeVisualizer-2-1-Support",
+        "dqol-resource-monitor",
+        "Mined-Inserters-Dont-Leave-Items",
+        "BarrelFluidIcons",
+        "dynamic_platform_lighting",
+        "QueueToFrontSE",
+        "advanced_target_priorities",
+    }
+
     def test_list_matches_the_removed_mod_notice_watch_list(self):
         root = Path(__file__).resolve().parents[2]
         source = (root / "scripts/migration/removed_mods.lua").read_text()
         watched_table = re.search(r"M\.watched\s*=\s*\{(.*?)\n\}", source, re.DOTALL)
         self.assertIsNotNone(watched_table)
-        expected = set(re.findall(r'"([^"]+)"', watched_table.group(1)))
-        actual = {
+        watched = set(re.findall(r'"([^"]+)"', watched_table.group(1)))
+        former_recommended = {
             line.strip()
             for line in (Path(__file__).with_name("former-recommended.txt")).read_text().splitlines()
             if line.strip() and not line.lstrip().startswith("#")
         }
-        self.assertSetEqual(actual, expected)
+        dependencies = json.loads((root / "info.json").read_text())["dependencies"]
+        current_recommended = {
+            dependency[2:].split(" >=", 1)[0]
+            for dependency in dependencies
+            if dependency.startswith("+ ")
+        }
+        self.assertLessEqual(self.NO_SAVED_CONTENT, current_recommended)
+        expected = former_recommended | (current_recommended - self.NO_SAVED_CONTENT)
+        self.assertSetEqual(expected, watched)
 
 
 class OptionalListTests(TestCase):
@@ -252,6 +481,7 @@ class OptionalListTests(TestCase):
     NOT_LOADED = {
         "pelagos": "no 2.1 release",
         "dea-dia-system": "no 2.1 release",
+        "chemistry-tab": "kept out of the joint optional load because it conflicts with Lignumis' nested recommendation",
     }
 
     def setUp(self):
@@ -274,6 +504,13 @@ class OptionalListTests(TestCase):
         wrong = [name for name in self.listed if name not in self.optional and name not in self.NOT_DECLARED]
         self.assertEqual(wrong, [], "no longer optional in info.json, take them off tests/load/optional-mods.txt")
 
+    def test_conflict_prone_recommendations_are_optional_and_chemistry_is_not_jointly_loaded(self):
+        info = json.loads((self.root / "info.json").read_text())
+        prefixes = {name: prefix for prefix, name, _, _ in mods.dependencies_of(info)}
+        for name in ("chemistry-tab", "LithiumBattery", "CircularColliderLab"):
+            self.assertEqual(prefixes.get(name), "?", name + " remains a soft dependency")
+        self.assertNotIn("chemistry-tab", self.listed)
+
     def test_an_optional_mod_that_the_code_names_is_listed(self):
         named = set()
         for text in self.code():
@@ -284,6 +521,174 @@ class OptionalListTests(TestCase):
 
     def test_the_list_names_each_mod_once(self):
         self.assertEqual(sorted(self.listed), sorted(set(self.listed)))
+
+    def test_real_weather_mods_are_loaded_together_for_smoke_limits(self):
+        expected = {"real-rain", "real-steam", "real-smoke", "real-wind"}
+        self.assertTrue(expected.issubset(self.listed), "load all Real weather mods together to check smoke limits")
+
+
+class OptionalListOnlyTests(TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.file = self.root / "optional-mods.txt"
+        self.file.write_text("alpha-mod\nbeta-mod\n")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def run_list(self, name):
+        return subprocess.run(
+            [sys.executable, "-I", str(MODS_PATH), "optional-list", "--file", str(self.file), "--only", name],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_only_returns_the_requested_listed_mod(self):
+        result = self.run_list("beta-mod")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'matrix=["beta-mod"]\n')
+
+    def test_only_rejects_a_mod_not_in_the_list(self):
+        result = self.run_list("missing-mod")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing-mod", result.stderr)
+
+
+class ModsDiffTests(TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.old = self.root / "old.lock"
+        self.new = self.root / "new.lock"
+        self.old.write_text(json.dumps({"mods": [
+            {"name": "changed-mod", "version": "1.3.2"},
+            {"name": "removed-mod", "version": "2.0.0"},
+        ]}))
+        self.new.write_text(json.dumps({"mods": [
+            {"name": "added-mod", "version": "1.0.0"},
+            {"name": "changed-mod", "version": "1.3.10"},
+        ]}))
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_diff_reports_added_removed_and_changed_mods_sorted_by_name(self):
+        result = subprocess.run(
+            [sys.executable, "-I", str(MODS_PATH), "diff", "--old", str(self.old), "--new", str(self.new)],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [
+            "added added-mod 1.0.0",
+            "updated changed-mod 1.3.2 -> 1.3.10",
+            "removed removed-mod 2.0.0",
+        ])
+
+
+class WorkflowDecisionTests(TestCase):
+    def setUp(self):
+        self.assertTrue(CI_PATH.is_file(), "tests/load/ci.py must hold the workflow decisions")
+        self.ci = load_helper("load_ci", CI_PATH)
+
+    def test_hotfix_requires_a_labeled_pull_request_for_a_main_push(self):
+        pull_requests = [{"labels": [{"name": "released"}, {"name": "hotfix"}]}]
+        self.assertTrue(self.ci.is_hotfix_push("push", "refs/heads/main", pull_requests))
+        self.assertFalse(self.ci.is_hotfix_push("pull_request", "refs/heads/main", pull_requests))
+        self.assertFalse(self.ci.is_hotfix_push("push", "refs/heads/dev", pull_requests))
+        self.assertFalse(self.ci.is_hotfix_push("push", "refs/heads/main", [{"labels": [{"name": "released"}]}]))
+
+    def test_gate_uses_only_a_present_non_skipped_hotfix_job(self):
+        run = {"status": "in_progress", "conclusion": None, "url": "run-url"}
+        jobs = [
+            {"name": "load hotfix", "status": "completed", "conclusion": "success", "html_url": "hotfix-url"},
+            {"name": "load, Factorio 2.1.25 (stable)", "status": "in_progress", "conclusion": None},
+        ]
+        decision = self.ci.gate_decision(run, jobs)
+        self.assertEqual((decision["mode"], decision["state"]), ("hotfix", "success"))
+
+    def test_gate_waits_for_and_propagates_the_hotfix_job_result(self):
+        run = {"status": "in_progress", "conclusion": None, "url": "run-url"}
+        queued = [{"name": "load hotfix", "status": "queued", "conclusion": None}]
+        self.assertEqual(self.ci.gate_decision(run, queued)["state"], "pending")
+        failed = [{"name": "load hotfix", "status": "completed", "conclusion": "failure", "html_url": "hotfix-url"}]
+        self.assertEqual(self.ci.gate_decision(run, failed)["state"], "failure")
+
+    def test_gate_falls_back_to_the_whole_run_if_hotfix_job_is_missing_or_skipped(self):
+        running = {"status": "in_progress", "conclusion": None, "url": "run-url"}
+        self.assertEqual(self.ci.gate_decision(running, [])["mode"], "full")
+        self.assertEqual(self.ci.gate_decision(running, [])["state"], "pending")
+        failed = {"status": "completed", "conclusion": "failure", "url": "run-url"}
+        skipped = [{"name": "load hotfix", "status": "completed", "conclusion": "skipped"}]
+        decision = self.ci.gate_decision(failed, skipped)
+        self.assertEqual((decision["mode"], decision["state"]), ("full", "failure"))
+
+    def test_gate_on_an_earlier_commit_ignores_its_hotfix_job(self):
+        failed = {"status": "completed", "conclusion": "failure", "url": "run-url"}
+        jobs = [{"name": "load hotfix", "status": "completed", "conclusion": "success", "html_url": "hotfix-url"}]
+        decision = self.ci.gate_decision(failed, jobs, full_only=True)
+        self.assertEqual((decision["mode"], decision["state"]), ("full", "failure"))
+
+    def test_release_checks_run_for_non_hotfix_main_pushes(self):
+        should_run = self.ci.should_run_release_checks
+        self.assertFalse(should_run("pull_request", "refs/pull/12/merge", "main", False))
+        self.assertTrue(should_run("push", "refs/heads/main", "", False))
+        self.assertFalse(should_run("push", "refs/heads/main", "", True))
+        self.assertFalse(should_run("pull_request", "refs/pull/12/merge", "dev", False))
+        self.assertFalse(should_run("push", "refs/heads/dev", "", False))
+
+
+class FirstErrorTests(TestCase):
+    def setUp(self):
+        self.assertTrue(FIRST_ERROR_PATH.is_file(), "tests/load/first_error.py must extract Load errors")
+        self.first_error = load_helper("load_first_error", FIRST_ERROR_PATH)
+
+    def test_report_extracts_the_first_error_from_each_failed_job_log(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "job-logs").mkdir()
+            (root / "failed-jobs.tsv").write_text("123\tload, Factorio 2.1.25 (stable)\n")
+            (root / "job-logs/123.log").write_text(
+                "Run tests/load/run.sh\n"
+                "exit code 1\n"
+                "##[error]Error: Failed to load prototype\n"
+            )
+            errors = self.first_error.first_errors([root])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("load, Factorio 2.1.25 (stable)", errors[0])
+        self.assertIn("Error: Failed to load prototype", errors[0])
+
+    def test_run_summary_reads_game_logs_without_treating_exit_code_as_the_error(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "run-normal"
+            root.mkdir()
+            (root / "create.txt").write_text("exit code 1\n")
+            (root / "create.log").write_text("2026-12-03T12:00:00.000Z Error while loading prototype\n")
+            errors = self.first_error.first_errors([root])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Error while loading prototype", errors[0])
+
+
+class RecipeWarningTests(TestCase):
+    def setUp(self):
+        self.assertTrue(RECIPE_WARNING_PATH.is_file(), "tests/load/recipe_warning.py must parse check-mod counts")
+        self.warning = load_helper("load_recipe_warning", RECIPE_WARNING_PATH)
+
+    def test_warns_at_the_recipe_threshold_from_check_mod_output(self):
+        line = "razi-load-check: tile-effect 20 of 255, recipe 50000 of 65535, labs 12"
+        self.assertEqual(
+            self.warning.recipe_warning("normal", line),
+            "::warning title=recipes (normal)::50000 recipes, the load check fails from 55000 (engine limit 65535)",
+        )
+
+    def test_does_not_warn_below_the_recipe_threshold(self):
+        line = "razi-load-check: recipe 49999 of 65535, labs 12"
+        self.assertEqual(self.warning.recipe_warning("nightmare", line), "")
+
+    def test_does_not_parse_the_old_plural_output(self):
+        line = "razi-load-check: recipes 50000 of 65535, labs 12"
+        self.assertEqual(self.warning.recipe_warning("normal", line), "")
 
 
 if __name__ == "__main__":

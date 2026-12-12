@@ -450,6 +450,7 @@ local rule={
   count=80,time=40,bonus_icon="holmium-plate",
   max_bonus_fraction=0.25,time_multiplier=1.12
 }
+
 economic_engine.register_k2so_balanced({rule})
 local bulk=economic.recipe[rule.name]
 check(bulk and product(bulk,"kr-electronic-components")==19,
@@ -661,4 +662,59 @@ local production=assert(source:find(
   'require("prototypes.industry.exchanges.planet_production_exchanges").data_final_fixes()',1,true))
 check(production>integration,
   "K2SO material reconciliation must precede production exchanges")
+
+-- Exchange passes share their technology support module, but edits to the
+-- native graph between passes must rebuild its cached unlocker and ancestor indexes.
+local cache_raw,cache_engine=setup()
+cache_raw["assembling-machine"].standard={crafting_categories={"crafting"}}
+local first_cache_name="razi-fixture-cache-before"
+local second_cache_name="razi-fixture-cache-after"
+for _,name in ipairs({first_cache_name,second_cache_name}) do
+  portfolio.retained[name]=true
+  portfolio.profiles[name]={kind="bulk"}
+end
+local first_cache_rule=clone(rule)
+first_cache_rule.name=first_cache_name
+first_cache_rule.not_after=nil
+local second_cache_rule=clone(rule)
+second_cache_rule.name=second_cache_name
+second_cache_rule.not_after=nil
+local earlier_unlocker=cache_raw.technology.foundry
+earlier_unlocker.prerequisites={"beetlejuice-discovery"}
+earlier_unlocker.effects[#earlier_unlocker.effects+1]={
+  type="unlock-recipe",recipe="kr-electronic-components"
+}
+cache_engine.register_additional({first_cache_rule})
+local first_cache_prerequisites=
+  cache_raw.technology[first_cache_name].prerequisites
+local uses_original=false
+for _,name in ipairs(first_cache_prerequisites) do
+  if name=="kr-electronic-components" then uses_original=true end
+end
+check(uses_original,
+  "First exchange must use the original native recipe unlocker")
+local replacement_unlocker={
+  name="razi-fixture-cache-replacement-unlocker",
+  prerequisites={"beetlejuice-discovery"},
+  effects={},
+  icon="__base__/graphics/technology/automation.png",icon_size=256
+}
+cache_raw.technology[replacement_unlocker.name]=replacement_unlocker
+cache_raw.technology["kr-electronic-components"].effects={}
+replacement_unlocker.effects={{
+  type="unlock-recipe",recipe="kr-electronic-components"
+}}
+replacement_unlocker.prerequisites={"planet-discovery-fulgora"}
+earlier_unlocker.prerequisites={
+  "beetlejuice-discovery","planet-discovery-fulgora"
+}
+cache_engine.register_additional({second_cache_rule})
+local second_cache_prerequisites=
+  cache_raw.technology[second_cache_name].prerequisites
+local uses_replacement=false
+for _,name in ipairs(second_cache_prerequisites) do
+  if name==replacement_unlocker.name then uses_replacement=true end
+end
+check(uses_replacement,
+  "A later exchange pass must use the recipe's new native unlocker")
 print("Cross-planet K2SO industrial exchange, safety and progression passed")

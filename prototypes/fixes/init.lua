@@ -1,8 +1,8 @@
 -- Repairs of mistakes in other mods that the player would otherwise meet: crashes, wrong values, missing data. One file
 -- per repair in prototypes/fixes/<mod>/, each with a data_final_fixes(). A repair changes a
 -- value only while it still has the value the source mod wrote, logs every change with "razi-protocol:" and does
--- nothing when the prototype or the mod is absent. The order below is the order of application; the list runs as the last
--- step of data-final-fixes.lua, after every other pass of this mod.
+-- nothing when the prototype or the mod is absent. The order below is the order of application. data-final-fixes.lua
+-- calls this list after progression and difficulty passes; recipe, loop, and compatibility passes run after it.
 local mod_fixes = {}
 
 local repairs = {
@@ -32,7 +32,10 @@ local repairs = {
 	require("prototypes.fixes.Krastorio2.artillery_range"),
 	require("prototypes.fixes.Krastorio2.rocket_silo_rocket_fuel"),
 	require("prototypes.fixes.apia.nutrients_refresh"),
+	require("prototypes.fixes.apia.biosynthesizer_burnt_slot"),
+	require("prototypes.fixes.Velora.training_computer_input"),
 	require("prototypes.fixes.Big-Monsters.boss_spidertrons"),
+	require("prototypes.fixes.Big-Monsters.clone_names"),
 	require("prototypes.fixes.minimalist-rails.hidden_poles"),
 	require("prototypes.fixes.k2so-cubium-compatibility-fork.galvanization_notes"),
 	require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.upgrade_chain"),
@@ -58,9 +61,10 @@ local repairs = {
 	require("prototypes.fixes.plasma_crafter.crushed_ore_melting"),
 	require("prototypes.fixes.Voidcraft.crushed_prismite_sand"),
 	require("prototypes.fixes.IridescentIndustry.red_only_category"),
+	require("prototypes.fixes.paracelsin-krastorio-compatibility-plus.mechanics_only_category"),
 	require("prototypes.fixes.Krastorio2-spaced-out.aai_industry_unlocks"),
 	require("prototypes.fixes.aai-industry.lignumis_burner_assembler"),
-	require("prototypes.fixes.Nexus.paracelsin_resources"),
+	require("prototypes.fixes.aai-industry.burner_only_science_packs"),
 	require("prototypes.fixes.panglia_planet.flesh_spoil_tooltip"),
 	require("prototypes.fixes.Muria.lead_bolt_unlock"),
 	require("prototypes.fixes.bzzirconium.lava_zircon"),
@@ -68,6 +72,7 @@ local repairs = {
 	require("prototypes.fixes.VehicleWagon2.no_item_spiders"),
 	require("prototypes.fixes.planet-rabbasca.ears_lab_inputs"),
 	require("prototypes.fixes.common.machine_prerequisites"),
+	require("prototypes.fixes.foliax.rigor_scrap_recycling"),
 	require("prototypes.fixes.upgraded-rocket-turrets.mk4_upgrade"),
 	require("prototypes.fixes.Solar-Halo.charged_recipes"),
 	require("prototypes.fixes.common.dead_recipes"),
@@ -78,6 +83,7 @@ local repairs = {
 	require("prototypes.fixes.planet-rabbasca.ears_surface_conditions"),
 	-- After every repair that adds a crafting category to a machine: the E.A.R.S. copies take them too.
 	require("prototypes.fixes.planet-rabbasca.ears_crafting_categories"),
+	require("prototypes.fixes.planet-rabbasca.ears_icon_tint"),
 	-- After dead_recipes: an item whose only recipe it hid has no source.
 	require("prototypes.fixes.common.orphan_items"),
 	-- Last: the repairs above may hide technologies too.

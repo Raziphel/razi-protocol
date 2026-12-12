@@ -28,7 +28,9 @@ local events = {
 	on_gui_closed = 16,
 	on_research_finished = 17,
 	on_player_created = 18,
-	on_string_translated = 19
+	on_string_translated = 19,
+	on_player_changed_force = 20,
+	on_surface_created = 21
 }
 local handlers, nth, filters, registrations = {}, {}, {}, {}
 local lifecycle = {}
@@ -60,6 +62,9 @@ rawset(_G, "storage", {})
 -- No freeplay interface: the Eneas shelter restore has nothing to do.
 rawset(_G, "remote", {interfaces = {}})
 rawset(_G, "log", function(_) end)
+rawset(_G, "prototypes", {mod_data = {
+	["razi-starting-area"] = {data = {starting_area = 2.55}}
+}, get_entity_filtered = function() return {} end})
 
 local function technology(researched, enabled, prototype)
 	return {researched = researched, enabled = enabled,
@@ -92,8 +97,9 @@ local forces = {
 }
 -- One surface whose planet switches the Arachnid nest off: init and configuration changes put that into the surface.
 local surface_writes = 0
-local surface_settings = {autoplace_settings = {entity = {settings = {}}}}
-local surface = {name = "nauvis", planet = {prototype = {map_gen_settings = {autoplace_settings = {entity = {settings = {
+local surface_settings = {starting_area = 1, autoplace_settings = {entity = {settings = {}}}}
+local surface = {name = "nauvis", valid = true, generate_with_lab_tiles = false,
+	planet = {prototype = {map_gen_settings = {autoplace_settings = {entity = {settings = {
 	["arachnid-spawner-unitspawner"] = {frequency = 0, size = 0, richness = 0}}}}}}}}
 setmetatable(surface, {
 	__index = function(_, key) if key == "map_gen_settings" then return surface_settings end end,
@@ -136,7 +142,8 @@ check(registrations[events.on_console_command] == 1 and registrations[events.on_
 check(nth[600] and nth[6], "The transceiver poll and the staged research tick should be registered")
 -- The Journal, Projects and Convergence are wired once each.
 for _, id in ipairs({events.on_gui_click, events.on_gui_text_changed, events.on_gui_selection_state_changed,
-	events.on_gui_closed, events.on_research_finished, events.on_player_created, events.on_string_translated}) do
+		events.on_gui_closed, events.on_research_finished, events.on_player_created,
+		events.on_string_translated, events.on_player_changed_force}) do
 	check(registrations[id] == 1, "Each Journal event should be registered once")
 end
 check(handlers["razi-journal-toggle"], "The Journal hotkey should be wired")
@@ -147,6 +154,8 @@ end
 check(registered_commands["razi-cheat"] and registered_commands["razi-cheat"].help[1] == "razi-cheat.help",
 	"/razi-cheat should be registered with localized help")
 check(lifecycle.init and lifecycle.changed and not lifecycle.load, "Only init and configuration hooks are needed")
+check(registrations[events.on_surface_created] == 1 and handlers[events.on_surface_created],
+	"Surface creation should apply starting-area defaults")
 
 -- The gate opens for a force that owns an active transceiver; researched forces are skipped.
 lifecycle.init()
@@ -158,12 +167,22 @@ check(not counted.done, "A force with the gate already researched should not be 
 
 -- Surfaces that exist get the nests their planet switches off, once (the second call finds nothing to change).
 local arachnid_entry = surface_settings.autoplace_settings.entity.settings["arachnid-spawner-unitspawner"] or {}
-check(surface_writes == 1 and arachnid_entry.frequency == 0, "Init should switch the planet's nests off on an existing surface")
+check(surface_writes == 2 and arachnid_entry.frequency == 0
+	and surface_settings.starting_area == 2.55,
+	"Init should switch the planet's nests off and set the starting area on an existing surface")
 lifecycle.changed({mod_changes = {}})
-check(surface_writes == 1, "A configuration change finds nothing more to switch off")
+check(surface_writes == 2, "A configuration change finds nothing more to switch off")
 surface_settings.autoplace_settings.entity.settings["arachnid-spawner-unitspawner"] = nil
 lifecycle.changed({mod_changes = {}})
-check(surface_writes == 2, "A configuration change puts a missing entry back")
+check(surface_writes == 3, "A configuration change puts a missing entry back")
+
+local created_settings = {starting_area = 1}
+local created_surface = {name = "created", valid = true, generate_with_lab_tiles = false,
+	planet = {}, map_gen_settings = created_settings}
+game.surfaces[2] = created_surface
+handlers[events.on_surface_created]({surface_index = 2})
+check(created_surface.map_gen_settings.starting_area == 2.55,
+	"A newly created planet should get the selected starting area")
 
 -- A build event opens the gate as well.
 forces.enemy.technologies[gate] = technology(false, false)

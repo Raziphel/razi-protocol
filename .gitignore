@@ -3,6 +3,7 @@ secrets.txt
 tools/*
 !tools/portal/
 !tools/story_slots.lua
+!tools/mod-src.py
 !tools/types/
 /.agents
 __pycache__/*

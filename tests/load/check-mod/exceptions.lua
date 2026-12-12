@@ -17,23 +17,40 @@ return {
 	recycling = by_name({
 		{
 			reason = "known on 2026-12-02 (post-release audit, N2): the recycler took another recipe of the item; "
-				.. "to be fixed by prototypes/fixes/common/recycling_sources.lua for every category, ESI at its source",
+				.. "prototypes/fixes/common/recycling_sources.lua rebuilds it from any category since 2026-12-03; the rest is "
+				.. "checked on the optional set (ESI at its source)",
 			names = {
-			"advanced-circuit", "algite-iron-alloy", "atomic-bomb", "basic-gun-turret", "basic-repair-pack", "battery",
-			"bm-radiation-sheilding", "burner-agricultural-tower", "burner-crusher", "desiccation-furnace", "diamond",
-			"ei-advanced-semiconductor", "ei-carbon-structure", "ei-coke", "ei-crushed-iron", "ei-electronic-parts",
-			"ei-fission-tech", "ei-insulated-wire", "ei-magnet", "ei-neutron-container", "ei-rocket-control-unit",
-			"ei-rocket-parts", "ei-sand", "ei-semiconductor", "electric-engine-unit", "electronic-circuit", "explosives",
-			"feron-molybdenum-alloy", "fi_empty_solution", "fi_energy_crystal", "fi_gold", "fi_neodym", "fi_titan",
-			"fu_empty_container", "fu_lead", "fusion-reactor-equipment", "gold-plate", "igrys-glass", "kr-coke", "landfill",
-			"lead-plate", "low-density-structure", "neodymium-powder", "omega-canister", "rail", "rocket-fuel",
-			"ske_algea_clump_rare", "slp-ds-satellite", "space-platform-foundation", "storage-tank", "supercapacitor",
-			"titanium-plate", "turbo-underground-belt", "ufp_void_core", "zirconia",
+			"algite-iron-alloy", "electronic-circuit", "feron-molybdenum-alloy", "fi_gold", "fi_neodym", "fi_titan",
+			"fu_lead", "gold-plate", "kr-coke", "lead-plate", "rocket-fuel", "ske_algea_clump_rare",
+			"titanium-plate", "zirconia",
 			},
 		},
+		{
+			reason = "I2-C-F2: Krastorio 2 builds Magic Glass recycling from Arig's alternative recipe; closed resource loops "
+				.. "reduce its return to a quarter of Igrys' net stone cost",
+			names = { "igrys-glass" },
+		},
+		{
+			reason = "Rabbasca's recipe hijacks explosives-recycling; it remains accepted on open resource loops and is "
+				.. "reduced to a quarter of the vanilla sulfur and coal return on closed loops (07-F4)",
+			names = { "explosives" },
+		},
 	}),
-	-- "<copy>.<field>": a copy that may lack something of its original in that field
-	copies = by_name({}),
+	-- "<copy>.<field>": a known copy difference not fixed by this test step
+	copies = by_name({
+		{
+			reason = "04-F3: xy changes these originals after the Rabbasca copies are made; "
+				.. "speed synchronization was deferred",
+			names = {
+				"harene-infused-kr-advanced-chemical-plant.crafting_speed",
+				"harene-infused-electrochemical-plant.crafting_speed",
+			},
+		},
+		{
+			reason = "01-F1: keep the existing Tenebris speed on this copy; the confirmed save decision does not lower it",
+			names = { "bioluminescent-kr-advanced-chemical-plant.crafting_speed" },
+		},
+	}),
 	-- item names: visible items that no unlockable recipe makes
 	unobtainable = by_name({
 		{
@@ -51,6 +68,11 @@ return {
 			},
 		},
 		{
+			reason = "USNR mounts this gun as built-in weaponry on lex-flying-heavyship; the player does not need the item, and "
+				.. "razi removes the Aperture Control recipe that made it (prototypes/compatibility/usnr/hidden_targets.lua)",
+			names = { "lex-railgun" },
+		},
+		{
 			reason = "given by a script of its mod: nexus-bosses scripts/nb_progress.lua:167 (trophies), moon-eneas "
 				.. "prototypes/scripts/eneas.lua:70 and events.lua:96 (codex), Big-Monsters control.lua:799 (ammo of its "
 				.. "spiders), planet-ferrum scripts/pedestal.lua:178 (an offering enables technology "
@@ -61,6 +83,10 @@ return {
 				"nexus-trophy-rogue-spidertron", "nexus-trophy-storm-guardian", "nexus-trophy-twin-maws",
 				"nexus-trophy-watcher", "notable-codex",
 			},
+		},
+		{
+			reason = "given by Arcanyx by script: Arcanyx_1.1.7/control.lua:426",
+			names = { "s6x-curse-module" },
 		},
 		{
 			reason = "moon-eneas places these entities by script (prototypes/scripts/eneas.lua:16-17); the item only names "

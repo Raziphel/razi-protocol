@@ -72,6 +72,30 @@ check(#calls.prints == 1, "Multiple removed mods produce one chat message")
 check_removal_message(calls.prints[1], "bztin, lignumis")
 check(same_array(calls.logs, {"razi-protocol: removed mods: bztin, lignumis"}), "Multiple removed mods are logged once")
 
+for _, name in ipairs({"LithiumBattery", "chemistry-tab"}) do
+	calls = runtime()
+	removed = removed_mods.on_configuration_changed({mod_changes = {
+		[name] = {old_version = "1.0.0", new_version = nil},
+	}}, false)
+	check(same_array(removed, {name}), "Removing " .. name .. " is reported")
+	check_removal_message(calls.prints[1], name)
+	check(same_array(calls.logs, {"razi-protocol: removed mods: " .. name}), name .. " removal is logged")
+end
+
+calls = runtime()
+removed = removed_mods.on_configuration_changed({mod_changes = {
+	["Cerys-Moon-of-Fulgora"] = {old_version = "4.25.0", new_version = nil},
+}}, false)
+check(same_array(removed, {"Cerys-Moon-of-Fulgora"}), "Removing a current recommended mod with save content is reported")
+check(#calls.prints == 1, "Removing a current recommended mod prints one message")
+check_removal_message(calls.prints[1], "Cerys-Moon-of-Fulgora")
+
+calls = runtime()
+removed = removed_mods.on_configuration_changed({mod_changes = {
+	["Cerys-Moon-of-Fulgora"] = {old_version = nil, new_version = "4.25.0"},
+}}, false)
+check(#removed == 0 and #calls.prints == 0, "A current recommended mod absent from the old save is not reported")
+
 calls = runtime()
 removed = removed_mods.on_configuration_changed({mod_changes = {
 	bztin = {old_version = "2.1.16", new_version = nil},

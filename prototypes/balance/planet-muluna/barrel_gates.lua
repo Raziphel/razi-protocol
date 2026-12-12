@@ -25,6 +25,7 @@
 -- Runs after razi-resource-loops, which hides technologies left with no effects (recrystallization of Corrundum when the
 -- level is strict); hidden technologies are never chosen, because barrels moved there could not be researched.
 local barrel_gates = {}
+local Core = require("__razi_lib__/lib/core")
 
 function barrel_gates.data_final_fixes()
 	if mods["planet-muluna"] == nil then
@@ -78,6 +79,21 @@ function barrel_gates.data_final_fixes()
 		if recipe and recipe_name:find("%-barrel$") then
 			return recipe_fluid(recipe)
 		end
+	end
+
+	-- Keep drains with hidden barrels on their original unlock: Razi leaves them usable after a fluid merge, while
+	-- Muluna moves all barrel recipes together (planet-muluna/data-final-fixes.lua:89-132).
+	local function has_hidden_barrel_input(recipe_name)
+		local recipe = recipes[recipe_name]
+		for _, ingredient in ipairs(recipe and recipe.ingredients or {}) do
+			if ingredient.type == "item" and ingredient.name:match("barrel$") then
+				local item = data.raw.item and data.raw.item[ingredient.name]
+				if item and item.hidden == true then
+					return true
+				end
+			end
+		end
+		return false
 	end
 
 	local function add_to_set(sets, key, value)
@@ -342,47 +358,41 @@ function barrel_gates.data_final_fixes()
 			local fluid_name = effect.type == "unlock-recipe" and barrel_fluid(effect.recipe)
 
 			if fluid_name then
-				local targets = gate_technologies(fluid_name)
-
-				if targets then
-					targets = without_redundant(targets, effect.recipe)
-
-					-- The source technology may itself unlock a producer; keep the effect then.
-					if targets[source_name] then
-						targets[source_name] = nil
-					else
-						table.remove(effects, index)
-					end
-
-					for target_name in pairs(targets) do
-						add_unlock(target_name, effect.recipe)
-					end
-
-					moved[fluid_name] = targets
-				else
+				if has_hidden_barrel_input(effect.recipe) then
 					kept[fluid_name] = source_name
+				else
+					local targets = gate_technologies(fluid_name)
+
+					if targets then
+						targets = without_redundant(targets, effect.recipe)
+
+						-- The source technology may itself unlock a producer; keep the effect then.
+						if targets[source_name] then
+							targets[source_name] = nil
+						else
+							table.remove(effects, index)
+						end
+
+						for target_name in pairs(targets) do
+							add_unlock(target_name, effect.recipe)
+						end
+
+						moved[fluid_name] = targets
+					else
+						kept[fluid_name] = source_name
+					end
 				end
 			end
 		end
 	end
 
-	local function sorted_keys(set)
-		local keys = {}
-		for key in pairs(set) do
-			table.insert(keys, key)
-		end
-		table.sort(keys)
-
-		return keys
-	end
-
-	for _, fluid_name in ipairs(sorted_keys(moved)) do
+	for _, fluid_name in ipairs(Core.sorted_keys(moved)) do
 		log("razi-protocol: barrels of " .. fluid_name .. " unlocked by: "
-			.. table.concat(sorted_keys(moved[fluid_name]), ", "))
+			.. table.concat(Core.sorted_keys(moved[fluid_name]), ", "))
 	end
 
-	log("razi-protocol: barrel gates: moved the barrels of " .. #sorted_keys(moved)
-		.. " fluids, kept " .. #sorted_keys(kept) .. " (" .. table.concat(sorted_keys(kept), ", ") .. ")")
+	log("razi-protocol: barrel gates: moved the barrels of " .. #Core.sorted_keys(moved)
+		.. " fluids, kept " .. #Core.sorted_keys(kept) .. " (" .. table.concat(Core.sorted_keys(kept), ", ") .. ")")
 end
 
 return barrel_gates

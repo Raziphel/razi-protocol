@@ -1,0 +1,10 @@
+{
+  "item": [
+    ["ei-sand", "kr-sand"],
+    ["ei-glass", "kr-glass"],
+    ["ei-ceramic", "ceramic"]
+  ],
+  "recipe": [
+    ["ei-glass", "kr-glass"]
+  ]
+}

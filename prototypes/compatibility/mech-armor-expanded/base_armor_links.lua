@@ -1,4 +1,5 @@
 local M = {}
+local Core = require("__razi_lib__/lib/core")
 
 -- The tiers copy mech-armor in data and define their own grids
 -- (mech-armor-expanded/prototypes/armor.lua:3-12, prototypes/equipment-grid.lua:6,12,18).
@@ -10,15 +11,6 @@ local function note(message)
 	if log then
 		log("razi-protocol: mech-armor-expanded: " .. message)
 	end
-end
-
-local function sorted_names(prototypes)
-	local names = {}
-	for name in pairs(prototypes) do
-		names[#names + 1] = name
-	end
-	table.sort(names)
-	return names
 end
 
 function M.data_final_fixes()
@@ -66,7 +58,7 @@ function M.data_final_fixes()
 	end
 
 	local corpses = raw["character-corpse"] or {}
-	for _, corpse_name in ipairs(sorted_names(corpses)) do
+	for _, corpse_name in ipairs(Core.sorted_keys(corpses)) do
 		local corpse = corpses[corpse_name]
 		local mapping = corpse.armor_picture_mapping
 		local base_index = mapping and mapping["mech-armor"]

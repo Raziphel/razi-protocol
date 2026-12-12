@@ -29,6 +29,7 @@ rawset(_G, "log", function(message)
 end)
 
 local module = require("prototypes.balance.common.infinite_research_cards")
+local SystemLabs = require("prototypes.industry.cards.system_card_laboratories")
 
 -- Names of the continuations.
 local Cards = module
@@ -85,8 +86,11 @@ local function research(name, packs, extra)
 	return result
 end
 
-local function build(list, lab_extra)
+local function build(list, lab_extra, mod_data)
 	local raw = {technology = {}, tool = {}, recipe = {}, lab = {}}
+	if mod_data then
+		raw["mod-data"] = mod_data
+	end
 	local inputs = {}
 	for _, card in ipairs(cards) do
 		raw.tool[card] = {type = "tool", name = card, icon = "__razi-protocol__/graphics/icons/tech-cards/" .. card .. ".png", icon_size = 256}
@@ -204,6 +208,14 @@ check(mixed.localised_name[1] == "?" and mixed.localised_name[2][1] == "technolo
 	"the name is the one of the research it continues")
 check(mixed.localised_description[2][1] == "technology-description.mixed-productivity", "so is the description")
 
+local deep_research = build({research("research-productivity", {"promethium-science-pack"})})
+module.data_final_fixes()
+local deep_productivity = deep_research.technology["razi-cards-research-productivity-6"] or error("research-productivity continues at level 6")
+check(deep_productivity.localised_name[1] == "technology-name.razi-cards-research-productivity",
+	"Deep Space research productivity uses its own level-neutral name")
+check(deep_productivity.unit.ingredients[1][1] == "deep-space-tech-card",
+	"research-productivity continues on the Deep Space card")
+
 local red = techs["razi-cards-red-damage-11"] or error("red-damage-6 continues at level 11")
 check(red.unit.ingredients[1][1] == "calidus-tech-card" and #red.unit.ingredients == 1,
 	"only Calidus packs: the Calidus card, nothing else")
@@ -292,6 +304,24 @@ module.data_final_fixes()
 local open_continuation = open_card.technology["razi-cards-open-effect-6"] or error("open-effect continues at level 6")
 check(#open_continuation.prerequisites == 1 and open_continuation.prerequisites[1] == "open-effect",
 	"a card open from the start adds no prerequisite")
+
+-- A continuation that unlocks a different card is not an earlier unlocker than its source technology.
+local cross_card = build({
+	research("cross-card-source", {"metallurgic-science-pack"}, {
+		effects = {{type = "unlock-recipe", recipe = "vibrant-tech-card"}}
+	}),
+	research("cross-card-target", {"electromagnetic-science-pack"})
+})
+cross_card.technology["planet-discovery-ribbonia"].effects = {}
+module.data_final_fixes()
+local source_continuation = cross_card.technology["razi-cards-cross-card-source-6"]
+local target_continuation = cross_card.technology["razi-cards-cross-card-target-6"]
+check(source_continuation and contains(source_continuation.prerequisites, "planet-discovery-castra"),
+	"the source research continues on the Solaris card")
+check(target_continuation and contains(target_continuation.prerequisites, "cross-card-source")
+	and not contains(target_continuation.prerequisites, "razi-cards-cross-card-source-6"),
+	"the Vibrant card uses the original technology as its unlocker, not its continuation")
+
 local locked = build({research("locked-effect", {"automation-science-pack"})})
 locked.technology["space-science-pack"].effects = {}
 module.data_final_fixes()
@@ -328,5 +358,73 @@ local function equal(a, b)
 	return true
 end
 check(equal(snapshot, off), "with the setting off the data stays as it was")
+
+-- Rabbasca looks up Bunnyhop bonuses by technology name, so the continuation gets an independent copy.
+raw = build({research("bunnyhop-engine-4", {"automation-science-pack"})})
+module.data_final_fixes()
+techs = raw.technology
+check(raw["mod-data"] == nil and techs["razi-cards-bunnyhop-engine-9"],
+	"Bunnyhop Engine continues without Rabbasca mod-data")
+
+local bunnyhop_effect = {range = 5000, weight = 250}
+raw = build({research("bunnyhop-engine-4", {"automation-science-pack"})}, nil, {
+	["rabbasca-bunnyhop-effects"] = {data = { ["bunnyhop-engine-4"] = bunnyhop_effect }}
+})
+logged = {}
+module.data_final_fixes()
+techs = raw.technology
+local bunnyhop_continuation_name = "razi-cards-bunnyhop-engine-9"
+check(techs[bunnyhop_continuation_name] ~= nil, "Bunnyhop continuation is created")
+local bunnyhop_continuation_effect = raw["mod-data"]["rabbasca-bunnyhop-effects"].data[bunnyhop_continuation_name]
+check(bunnyhop_continuation_effect and bunnyhop_continuation_effect.range == 5000
+	and bunnyhop_continuation_effect.weight == 250, "Bunnyhop continuation gets the original range and weight")
+check(bunnyhop_continuation_effect ~= bunnyhop_effect, "Bunnyhop effect data is copied")
+bunnyhop_continuation_effect.range = 9000
+check(bunnyhop_effect.range == 5000, "Changing the continuation's data leaves the original unchanged")
+local bunnyhop_logged = false
+for _, line in ipairs(logged) do
+	if line:find("razi-protocol: razi-cards-bunnyhop-engine-9 gets the bunnyhop effect of bunnyhop-engine-4", 1, true) then
+		bunnyhop_logged = true
+	end
+end
+check(bunnyhop_logged, "The copied Bunnyhop effect is logged")
+
+-- Foliax burner biolabs accept system cards for play, but those cards do not split Foliax's own research.
+local foliax_failures = {}
+local function foliax_check(ok, message)
+	if not ok then foliax_failures[#foliax_failures + 1] = message end
+end
+
+local function foliax_research(with_regular_lab)
+	local fixture = build({research("foliax-bars-productivity",
+		{"foliax-bars-science-pack", "utility-science-pack"})})
+	fixture.recipe["calidus-tech-card"].ingredients[#fixture.recipe["calidus-tech-card"].ingredients + 1] = {
+		type = "item", name = "foliax-bars-science-pack", amount = 1
+	}
+	fixture.lab = {
+		["foliax-burner-biolab"] = {type = "lab", name = "foliax-burner-biolab",
+			inputs = {"calidus-tech-card", "utility-science-pack"}}
+	}
+	if with_regular_lab then
+		fixture.lab["ordinary-lab"] = {type = "lab", name = "ordinary-lab",
+			inputs = {"calidus-tech-card", "utility-science-pack"}}
+	end
+	module.data_final_fixes()
+	return fixture
+end
+
+local foliax_alone = foliax_research(false)
+foliax_check(foliax_alone.technology["razi-cards-foliax-bars-productivity-6"] == nil
+	and foliax_alone.technology["foliax-bars-productivity"].max_level == "infinite",
+	"Foliax research keeps its packs when only its split-neutral lab takes the card and other packs")
+foliax_check(SystemLabs.split_neutral and SystemLabs.split_neutral["foliax-burner-biolab"] == true,
+	"The Foliax burner biolab is marked split-neutral")
+
+local foliax_with_regular = foliax_research(true)
+foliax_check(SystemLabs.split_neutral and SystemLabs.split_neutral["foliax-burner-biolab"] == true,
+	"A Foliax lab remains marked split-neutral when another lab is available")
+foliax_check(foliax_with_regular.technology["razi-cards-foliax-bars-productivity-6"] ~= nil,
+	"A regular lab that takes the card and other packs still allows Foliax research to split")
+check(#foliax_failures == 0, "Foliax split behavior failed:\n" .. table.concat(foliax_failures, "\n"))
 
 print("ok")

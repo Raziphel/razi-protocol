@@ -5,6 +5,7 @@
 -- mod's game.set_game_state call. Unsupported winners are diagnosed, not
 -- monkey-patched or guessed at.
 local M={}
+local command_output=require("scripts.commands.output")
 local supported={
   "space_finish_script",          -- Native Space Age outer-system victory
   "kr-intergalactic-transceiver", -- Krastorio 2 charged transceiver
@@ -43,6 +44,8 @@ local function check(interface)
   ---@diagnostic disable-next-line: param-type-mismatch
   local ok,value=pcall(remote.call,interface,getter)
   if not ok then
+    log_once(interface..":getter",
+      "Cannot read "..interface.." victory state: "..tostring(value))
     return {interface=interface,state="error",error=tostring(value)}
   end
   return {interface=interface,state=value==desired
@@ -161,19 +164,18 @@ function M.command(event)
     player.print({"razi-audit.admin-only"})
     return
   end
-  local output=player or game
-  output.print({"razi-audit.victory-header"})
+  command_output.print(player,{"razi-audit.victory-header"})
   for _,row in ipairs(M.inspect()) do
     if row.error then
-      output.print({"razi-audit.victory-error",row.interface,
+      command_output.print(player,{"razi-audit.victory-error",row.interface,
         {"razi-audit.state-"..row.state},row.error})
     else
-      output.print({"razi-audit.victory-interface",row.interface,
+      command_output.print(player,{"razi-audit.victory-interface",row.interface,
         {"razi-audit.state-"..row.state}})
     end
   end
-  output.print({"razi-audit.victory-recovered",tostring(M.recoveries())})
-  output.print({"razi-audit.victory-unmanaged"})
-  output.print({"razi-audit.victory-note"})
+  command_output.print(player,{"razi-audit.victory-recovered",tostring(M.recoveries())})
+  command_output.print(player,{"razi-audit.victory-unmanaged"})
+  command_output.print(player,{"razi-audit.victory-note"})
 end
 return M

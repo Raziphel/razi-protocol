@@ -1,5 +1,6 @@
 local M = {}
 local Science = require("__razi_lib__/lib/science")
+local Graph = require("__razi_lib__/lib/technology_graph")
 
 -- 248k's stage roots use these family prefixes (248k-Redux/prototypes/248k_techs.lua:933,1888,3148).
 local stages = {
@@ -26,31 +27,6 @@ local stages = {
 
 local function technologies()
 	return data.raw.technology or {}
-end
-
-local function ancestor(start, wanted, seen)
-	if start == wanted then
-		return true
-	end
-
-	local technology = technologies()[start]
-	if not technology then
-		return false
-	end
-
-	seen = seen or {}
-	if seen[start] then
-		return false
-	end
-	seen[start] = true
-
-	for _, prerequisite in ipairs(technology.prerequisites or {}) do
-		if ancestor(prerequisite, wanted, seen) then
-			return true
-		end
-	end
-
-	return false
 end
 
 local function has_stage_prerequisite(technology, prefix)
@@ -112,33 +88,6 @@ local function only_in_lab(ingredients, lab_name)
 	return true
 end
 
-local function add_gate(technology_name, gate_name)
-	local technology = technologies()[technology_name]
-	local gate = technologies()[gate_name]
-	if not (technology and gate) or technology_name == gate_name
-		or ancestor(gate_name, technology_name) or ancestor(technology_name, gate_name) then
-		return false
-	end
-
-	technology.prerequisites = technology.prerequisites or {}
-	technology.prerequisites[#technology.prerequisites + 1] = gate_name
-	return true
-end
-
-local function add_prerequisite(technology_name, prerequisite_name)
-	local technology = technologies()[technology_name]
-	local prerequisite = technologies()[prerequisite_name]
-	if not (technology and prerequisite)
-		or ancestor(technology_name, prerequisite_name)
-		or ancestor(prerequisite_name, technology_name) then
-		return false
-	end
-
-	technology.prerequisites = technology.prerequisites or {}
-	technology.prerequisites[#technology.prerequisites + 1] = prerequisite_name
-	return true
-end
-
 local function note(message)
 	if log then
 		log("razi-protocol: 248k: " .. message)
@@ -185,7 +134,7 @@ local function process_stage(stage)
 			end
 
 			if not has_stage_prerequisite(technology, stage.prefix)
-				and add_gate(name, stage.gate) then
+				and Graph.add_prerequisite(techs, name, stage.gate) then
 				new_gates[#new_gates + 1] = name
 			end
 		end
@@ -202,7 +151,7 @@ function M.data_final_fixes()
 	end
 
 	-- The sixth fission module tier needs compact fusion data (248k-Redux/prototypes/248k_techs.lua:1692,3174).
-	if add_prerequisite("fi_modules_6_tech", "gr_compact_fusion_tech") then
+	if Graph.add_prerequisite(technologies(), "fi_modules_6_tech", "gr_compact_fusion_tech") then
 		note("fi_modules_6_tech follows gr_compact_fusion_tech")
 	end
 

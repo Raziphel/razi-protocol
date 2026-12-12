@@ -16,10 +16,6 @@ local function armoured_biters_installed()
 	return false
 end
 
-if not enemy_autoplace.enabled() or not armoured_biters_installed() then
-	return
-end
-
 local armoured_biter_units = {
 	["small-armoured-biter"] = true,
 	["medium-armoured-biter"] = true,
@@ -32,7 +28,7 @@ local armoured_enemy_entities = nest_names.armoured
 
 local function remove_armoured_units_from_spawner(spawner)
 	if not spawner or not spawner.result_units then
-		return
+		return false
 	end
 
 	local result_units = {}
@@ -42,7 +38,58 @@ local function remove_armoured_units_from_spawner(spawner)
 		end
 	end
 
+	local changed = #result_units ~= #spawner.result_units
 	spawner.result_units = result_units
+	return changed
+end
+
+local function log_change(message)
+	if log then
+		log("razi-protocol: " .. message)
+	end
+end
+
+local function apply_balack_armoured_biters_override()
+	if not mods["biological-machines-planet-balack"] then
+		return
+	end
+
+	local nest_setting = settings
+		and settings.startup
+		and settings.startup["ab-enable-nest"]
+	if not nest_setting then
+		return
+	end
+
+	if nest_setting.value == true then
+		local spawner = enemy_autoplace.entity_exists("unit-spawner", "armoured-biter-spawner")
+		if spawner then
+			local changed = spawner.autoplace ~= nil or spawner.hidden ~= true
+			spawner.autoplace = nil
+			spawner.hidden = true
+			local corpse = data.raw.corpse and data.raw.corpse["armoured-biter-spawner-corpse"]
+			if corpse then
+				changed = changed or corpse.hidden ~= true
+				corpse.hidden = true
+			end
+			if changed then
+				log_change("Balack's ab-enable-nest override disabled the armoured biter nest while enemy routing is off")
+			end
+		end
+	elseif nest_setting.value == false then
+		if remove_armoured_units_from_spawner(enemy_autoplace.entity_exists("unit-spawner", "biter-spawner")) then
+			log_change("Balack's ab-enable-nest override removed armoured biters from the vanilla spawner while enemy routing is off")
+		end
+	end
+end
+
+if not armoured_biters_installed() then
+	return
+end
+
+if not enemy_autoplace.enabled() then
+	apply_balack_armoured_biters_override()
+	return
 end
 
 local function armoured_spawner_exists(entity_name)

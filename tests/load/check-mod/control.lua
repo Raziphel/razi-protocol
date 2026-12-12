@@ -2,6 +2,7 @@
 -- technologies, entities) to
 -- script-output/razi-load-check/names.json when tests/load/run.sh creates the map. tests/load/names.py pairs them with
 -- the names of `--dump-prototype-locale` and fails on two prototypes that show the same name.
+-- Writes razi-owned names to script-output/razi-load-check/own-names.json; tests/load/own_names.py checks them against the baseline.
 
 ---@param map table<string, boolean>
 ---@return string[]
@@ -113,4 +114,48 @@ local function write_names()
 	helpers.write_file("razi-load-check/names.json", helpers.table_to_json(rows))
 end
 
-script.on_init(write_names)
+local function write_own_names()
+	local names = {}
+	local function add_owned(category, collection)
+		for _, prototype in pairs(collection or {}) do
+			local history = prototypes.get_history(prototype.type, prototype.name)
+			if history and history.created == "razi-protocol" then
+				names[#names + 1] = category .. "/" .. prototype.name
+			end
+		end
+	end
+	add_owned("item", prototypes.item)
+	add_owned("fluid", prototypes.fluid)
+	add_owned("recipe", prototypes.recipe)
+	add_owned("technology", prototypes.technology)
+	add_owned("entity", prototypes.entity)
+	add_owned("space-location", prototypes.space_location)
+	add_owned("asteroid-chunk", prototypes.asteroid_chunk)
+	add_owned("custom-input", prototypes.custom_input)
+	add_owned("fuel-category", prototypes.fuel_category)
+	for _, setting in pairs(prototypes.mod_setting or {}) do
+		if setting.mod == "razi-protocol" then
+			names[#names + 1] = "mod-setting/" .. setting.name
+		end
+	end
+	table.sort(names)
+	local merge_data = prototypes.mod_data and prototypes.mod_data["razi-merges"]
+	local raw_holders = type(merge_data and merge_data.data) == "table" and merge_data.data.holders or nil
+	local holders = {}
+	if type(raw_holders) == "table" then
+		for _, name in ipairs(raw_holders) do
+			if prototypes.item and prototypes.item[name] then
+				holders[#holders + 1] = "item/" .. name
+			end
+			if prototypes.fluid and prototypes.fluid[name] then
+				holders[#holders + 1] = "fluid/" .. name
+			end
+		end
+	end
+	helpers.write_file("razi-load-check/own-names.json", helpers.table_to_json({names = names, holders = holders}))
+end
+
+script.on_init(function()
+	write_names()
+	write_own_names()
+end)

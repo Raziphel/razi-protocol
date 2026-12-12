@@ -3,8 +3,8 @@
 ## Branches
 
 - `main` holds the released versions. CI publishes every merge that has a releasable commit to the mod portal.
-- `dev` collects the work for the next release. It goes into `main` in one pull request when the release is ready.
-- New work goes on a branch from `dev`, `feat/<name>` or `fix/<name>`, one feature or fix per branch, and into a pull request into `dev`.
+- `dev` holds work for the next major version. It goes into `main` in one pull request when it is ready.
+- New work goes on a branch, `feat/<name>` or `fix/<name>`, one feature or fix per branch, and into a pull request. Fixes for the released version go to `main`; after each release `main` is merged into `dev`.
 - `main` and `dev` take no direct pushes and no force pushes. CI's release commits are the only exception.
 
 ## Commits and versions
@@ -12,73 +12,25 @@
 See [Releases in the README](README.md#releases):
 
 - commit subjects are conventional commits (`feat:`, `fix:`, `balance:`, `compat:`…), and the subject becomes the changelog line;
-- never edit the version in `info.json` or `changelog.txt`, and never write entries into `changelog.txt`: CI writes both when it releases;
-- text that players see (locale, changelog lines) is `fix:` or `feat:`, not `docs:`: `docs:` makes no release and no changelog line.
+- never edit the version in `info.json` or `changelog.txt`: CI writes both when it releases.
 
 ## Before a pull request
 
 1. Use the real prototype IDs, dependencies and callers of the source mods.
 2. Keep saves working: no renamed settings, quest IDs, technologies or locations without a migration.
-3. A change that a running save notices — `+` dependencies, minimum versions of required mods, pinned or default values of startup settings, removed recipes or crafting categories, map generation — gets a line under Unreleased in `docs/save-changes.md`, and a migration where one is possible.
-4. Change the English locale, translations and tests together with the code.
-5. Describe a new field of `storage` in `tools/types/storage.lua`: the check reads its type from there.
-6. Run the tests: `tests/run.sh`, with RaziLib next to this folder and Lua 5.2 from `lua/setup.sh` of [factorio-mod-tools](https://github.com/GreenTech-Solutions/factorio-mod-tools). For changes to prototypes, the tech tree, the starmap or the UI, also load the game with the full mod set and an existing save.
-
-## Before a release
-
-1. Land big changes, such as new chapters, compatibility modules or reworks of progression or the starmap, in `dev` at least a day before the release pull request. After that, merge fixes only.
-2. Make the release pull request from `dev` to `main` at a commit that passed the `Load` workflow with optional mods (`gh workflow run load.yml --ref dev`) and a load of an existing save with the full mod set. Run both checks on that exact commit. The release job itself waits for `Load` on the merge commit in `main` and does not publish when it fails.
-   Put the text under Unreleased in `docs/save-changes.md` into the release description.
-3. Load a hotfix that goes straight into `main` on an existing save before merging it. A pull request from `main` into `dev` brings the release commits back. That pull request renames Unreleased to the version CI gave.
-
-## Where a file goes
-
-| Folder | What goes there |
-| --- | --- |
-| `prototypes/fixes/<mod>/` | A mistake of another mod: a crash, a wrong value, a typo, missing data. `common/` when it spans several mods. The order is in `prototypes/fixes/init.lua` |
-| `prototypes/compatibility/<mod>/` | Mods working together as they are meant to: homes of enemies, cards in the labs of other mods, gates |
-| `prototypes/balance/<mod>/` | Amounts, prices, productivity. A recipe loop goes under `razi-resource-loops` (`prototypes/balance/resource_loops.lua`) |
-| `prototypes/world/`, `technology/`, `industry/`, `difficulty/`, `ui/` | What this mod adds itself |
-| `scripts/<topic>/` | The control stage, by topic. `scripts/compatibility/<mod>/` for another mod. Handlers register in `scripts/events/` |
-| `scripts/world/` | Changes to existing planet and surface behavior in the control stage |
-| `scripts/difficulty/` | Difficulty settings stored in a save and synchronized when its configuration changes |
-| `lib/` | Read by both the data and the control stage |
-| `settings/` | Settings, one file per group |
-
-`<mod>` is the name from the `info.json` of that mod. `control.lua`, `settings.lua` and the `data*.lua` files hold only the order of calls.
-
-Spaces in a mod name become `_` in the folder name (`prototypes/fixes/flare_stack/` for Flare Stack).
-
-A fix says what is broken and where, with `file:line` of the other mod. If the author did it on purpose, it is a balance decision of this mod: it goes to `balance/`, and its comment says so. A name that replaces a translated one keeps the original as a fallback, so other languages do not fall back to English.
-
-Past about 500 lines a file is split by meaning. Moves and splits go in their own commits, without changes to the logic, and a data dump before and after has to be identical.
+3. Change the English locale, translations and tests together with the code.
+4. Run the tests. For changes to prototypes, the tech tree, the starmap or the UI, also load the game with the full mod set and an existing save.
 
 ## Pull requests
 
 - The title is a conventional commit.
 - The description is a short list of what changes.
-- CI (`check`: Lua 5.2 syntax, luacheck, emmylua_check against the Factorio API, `changelog.txt` format, Lua tests) must be green before merging.
-- `Load` (`.github/workflows/load.yml`) loads the mod with its dependencies in a headless game on Normal and Nightmare when a pull request changes code, data, settings or locale; a pull request from a fork gets no mod download and skips it. It then runs the tests of `tests/funit/`. `tests/load/run.sh` runs the same checks locally and fails on new warnings in the game log; put known lines from other mods in `tests/load/log-allowed.txt` with a reason. The last mod of the load, `tests/load/check-mod/`, fails it from 90 % of an engine limit (tile effects, trivial smokes, collision layers; recipes from 55000) and on the rules of `invariants.lua`: a recycling recipe built from another recipe of the item, an E.A.R.S. or Tenebris copy that lacks a crafting category, lab input or surface condition of its machine, a foundation tile that lets Nuclear Steps trains in, a visible item nothing the player unlocks makes. Accept a case in `tests/load/check-mod/exceptions.lua` with a reason. A nightly run also loads the optional mods of `tests/load/optional-mods.txt` on Normal; once a week, each mod in that file is loaded on its own as well. Add a mod there when razi gets code for it.
-
-`pelagos` and `dea-dia-system` have no 2.1 release; their compatibility is checked only in the pack.
-
-## Story text
-
-Story text is written in `locale/en/story-*.cfg` and tried in the game in writer mode. See [docs/writing-guide.md](docs/writing-guide.md); the list of slots is [docs/story-slots.md](docs/story-slots.md), built by `lua tools/story_slots.lua --write`.
-
-## Writing a test
-
-- A test must be able to fail. Run a new test without the change first and see it fail.
-- A mock refuses what the game refuses. If the game raises on an unknown entity, the mock raises too; a mock that answers anything hides the crash.
-- Check what the game does before writing it into a test: the [API docs](https://lua-api.factorio.com/latest/) or a run in the game.
-- Expected values come from the design, not from the function under test.
-- Never weaken, skip or delete a test to make a fix pass. A failing test may be wrong: check its setup first, and say in the pull request if you change it.
-- What only the running game shows (a real player and GUI, the prototypes as loaded) goes in `tests/funit/`, written for the FUnit mod; `tests/load/run.sh` runs it after the load check (`--no-funit` skips it).
+- CI (`check`: Lua 5.2 syntax, luacheck, emmylua_check against the Factorio API, `changelog.txt` format) must be green before merging.
 
 ## Design rules
 
 1. **Source mods own their content.** Use their real prototype IDs and mechanics; patch them only on purpose, with a comment saying why.
-2. **Progression is meaningful, not circular.** Every required technology stays reachable with the labs, science, routes and prerequisites that exist. An installed world is researched before the gateways of the next star system (`prototypes/technology/gates/regional_research_bridges.lua`, worlds in `prototypes/world/systems/world_roster.lua`): the worlds of Solaris and Nyxaris before Vibrant and Vespera, those of Vibrant and Vespera before Beetlejuice and Umbra, those of Beetlejuice and Umbra before Outer Frontier Mastery. A world whose research would wait for its own gateway is skipped with a line in the log, not woven. With `razi-planetary-interdependence` off nothing is woven. The exceptions, with a reason each, are in `prototypes/world/systems/optional_worlds.lua`: Balack, Skewer Shattered, Rabbasca Underground, Eneas and Nexus stay off the path, and so do the science packs of Rabbasca and those mods; research outside the path may need such packs (the choice of the mod that owns it). Ferrum is woven, and the path may need its robotics pack. Dea Dia is on the path through the Nyxaris card in every mode.
+2. **Progression is meaningful, not circular.** Every required technology stays reachable with the labs, science, routes and prerequisites that exist. Optional worlds do not silently become mandatory.
 3. **Travel routes are gameplay.** The starmap stays legible; danger and asteroid exposure show real route properties.
 4. **The journal is honest.** Its progress tracks real research, discovery and construction.
 5. **Save compatibility comes first.**
@@ -95,13 +47,3 @@ Story text is written in `locale/en/story-*.cfg` and tried in the game in writer
 - Moving a planet without updating its routes.
 - UI rebuilt every tick.
 - Code that is not wired in.
-
-## Mistakes to avoid
-
-- **A version number in names or text.** CI picks the version from the commits when a pull request lands in `main`, and nobody knows it before. No version in a branch name, a commit subject, a pull request, a changelog line or the locale: not `3.0.2`, not "release notes for 3.0.2".
-- **Many commits for one change.** One change is one commit with its test inside. No commits with only a test, no commit that fixes the commit before it, no two commits with the same message. Squash before pushing.
-- **Starting without a look at what is open.** Check the open pull requests and branches first: a bug may be fixed already.
-- **Overriding a player's choice.** A setting that another mod gives the player stays the player's. Do not pin it.
-- **A fix wider than the report.** Fix the reported case. Do not change every location in the pack, or difficulty that nobody asked to change, in passing.
-- **Pushing with red tests.** Run `tests/run.sh` before every push.
-- **A number that does not match its name.** `HOUR_TICKS` is 216000, not 3600. Check every time and amount against its unit.

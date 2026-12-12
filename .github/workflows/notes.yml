@@ -1,0 +1,20 @@
+name: Release notes
+
+# A pull request needs a changes/ fragment or the no-notes label (see changes/README.md), and one into main shows the
+# release notes. The jobs live in factorio-mod-tools.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: notes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  notes:
+    uses: GreenTech-Solutions/factorio-mod-tools/.github/workflows/notes.yml@127951e9615971e8eea0d0a181ac82bc51834ea9 # v1.7.0
