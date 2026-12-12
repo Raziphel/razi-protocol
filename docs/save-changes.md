@@ -150,6 +150,8 @@ while its modifier is still the last value Razi applied.
   another target.
 - UMR bulk recipes are switched off. A save made with 1000x loses the copied recipes, and UMR heavy production
   plants set to one of them lose their recipe. Set them to the ordinary recipe again.
+- Existing beryllium solar panels produce 300 kW, and 248k Solar panel 2.0 produces 120 kW on Normal and High power,
+  when the save loads. Tiny Solar's tiny beryllium panel produces 11.7 kW.
 
 ## 3.6.0
 
