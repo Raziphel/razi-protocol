@@ -74,7 +74,7 @@ local function check_fields(prototype, from, to, subgroup, order)
 	check(prototype.subgroup == subgroup and prototype.order == order,
 		prototype.name .. " should follow its target item's subgroup and order")
 	check(prototype.localised_name[1] == "recipe-name." .. prototype.name
-		and prototype.localised_description[1] == "recipe-description.razi-convert-crushed-coal",
+		and prototype.localised_description[1] == "recipe-description.razi-convert-shared-item",
 		prototype.name .. " should use its localized recipe name and shared description")
 end
 
@@ -115,7 +115,7 @@ for _, filename in ipairs({"locale/en/compat.cfg", "locale/ru/compat.cfg"}) do
 	file:close()
 	assert_locale_key(filename, content, "recipe-name", "razi-convert-ei-crushed-coal")
 	assert_locale_key(filename, content, "recipe-name", "razi-convert-fi-crushed-coal")
-	assert_locale_key(filename, content, "recipe-description", "razi-convert-crushed-coal")
+	assert_locale_key(filename, content, "recipe-description", "razi-convert-shared-item")
 end
 
 local en_file = assert(io.open("locale/en/compat.cfg", "r"), "Cannot read locale/en/compat.cfg")

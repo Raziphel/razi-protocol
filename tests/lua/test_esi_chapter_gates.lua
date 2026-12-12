@@ -53,6 +53,15 @@ local function make_world(options)
 			prerequisites = {},
 			unit = { ingredients = { { "ei-computer-age-tech", 1 }, { "ei-quantum-age-tech", 1 } } },
 		},
+		["ei-rocket-control-unit"] = {
+			prerequisites = {"ei-computer-age"},
+			effects = {},
+			unit = {ingredients = {{"ei-computer-age-tech", 1}}},
+		},
+		["ribbonia-tech-rocket-part"] = {
+			prerequisites = {"plasma-fluid-logistics", "ribbonia-tech-lds", "tiny-solar-panel"},
+		},
+		["speed-module"] = {prerequisites = {}},
 		["ei-steam-only"] = { prerequisites = {}, unit = { ingredients = { { "ei-steam-age-tech", 1 } } } },
 		["ei-x"] = { prerequisites = {}, unit = { ingredients = { { "ei-exotic-age-tech", 1 } } } },
 		["ei-y"] = {
@@ -113,6 +122,10 @@ check(has_prerequisite(techs["ei-gaia"], "planet-discovery-ribbonia"), "Gaia fol
 check(has_prerequisite(techs["ei-gaia"], "planet-discovery-fulgora"), "Gaia follows Fulgora")
 check(has_prerequisite(techs["ei-dark-age"], "electronics"), "dark age follows electronics")
 check(has_prerequisite(techs["ei-dark-age"], "planet-discovery-nauvis"), "dark age follows Nauvis when it exists")
+check(has_prerequisite(techs["ei-rocket-control-unit"], "speed-module"),
+	"the ESI rocket control unit technology follows speed-module")
+check(not has_prerequisite(techs["ribbonia-tech-rocket-part"], "speed-module"),
+	"Ribbonia's rocket technology keeps its existing prerequisites")
 check(not has_prerequisite(techs["ei-computer-age"], "planet-discovery-castra"), "a cyclic chapter gate is skipped")
 check(has_prerequisite(techs["ei-x"], "ei-exotic-age"), "an ESI root receives its age gate")
 check(not has_prerequisite(techs["ei-y"], "ei-exotic-age"), "an ESI child keeps its existing prerequisite")
@@ -135,6 +148,19 @@ local missing_optional = make_world({ no_nauvis = true })
 chapter_gates.data_final_fixes()
 check(not has_prerequisite(missing_optional.technologies["ei-dark-age"], "planet-discovery-nauvis"),
 	"Nauvis is optional when it is not installed")
+
+local changed_rocket_prerequisite = make_world()
+changed_rocket_prerequisite.technologies["ei-rocket-control-unit"].prerequisites = {"ei-computer-age", "rocket-silo"}
+chapter_gates.data_final_fixes()
+check(not has_prerequisite(changed_rocket_prerequisite.technologies["ei-rocket-control-unit"], "speed-module"),
+	"a changed ESI prerequisite list is left untouched")
+local skipped_rocket_change = false
+for _, line in ipairs(changed_rocket_prerequisite.logs) do
+	if line:find("ei-rocket-control-unit prerequisites changed", 1, true) then
+		skipped_rocket_change = true
+	end
+end
+check(skipped_rocket_change, "a changed ESI prerequisite list is reported")
 
 local missing_prerequisite = make_world({ missing_ribbonia = true })
 chapter_gates.data_final_fixes()

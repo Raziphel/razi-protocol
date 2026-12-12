@@ -8,7 +8,8 @@ local RECIPES = {
 	{recipe = "copper-ore-melting", crushed = "crushed-copper-ore", ore = "copper-ore", factor = 1.5},
 	{recipe = "advanced-thruster-oxidizer", crushed = "crushed-iron-ore", ore = "iron-ore", factor = 2},
 	{recipe = "tungsten-plate", crushed = "crushed-tungsten-ore", ore = "tungsten-ore", factor = 2},
-	{recipe = "holmium-solution", crushed = "holmium-powder", ore = "holmium-ore", factor = 1.5},
+	-- The merge pass may already have renamed Crushing Industry's powder to Foliax's visible owner.
+	{recipe = "holmium-solution", crushed = {"holmium-powder", "foliax-holmium-powder"}, ore = "holmium-ore", factor = 1.5},
 }
 
 local ore_recipes = {}
@@ -33,23 +34,30 @@ function ore_recipes.data_final_fixes()
 			local has_ore = false
 			---@type {name?: string, amount?: number}|nil
 			local crushed_ingredient
+			local crushed_names = type(entry.crushed) == "table" and entry.crushed or {entry.crushed}
 			for _, ingredient in ipairs(ingredients) do
 				if type(ingredient) == "table" then
 					if ingredient.name == entry.ore then
 						has_ore = true
-					elseif ingredient.type == "item" and ingredient.name == entry.crushed then
-						crushed_ingredient = crushed_ingredient or ingredient
+					elseif ingredient.type == "item" then
+						for _, name in ipairs(crushed_names) do
+							if ingredient.name == name then
+								crushed_ingredient = crushed_ingredient or ingredient
+								break
+							end
+						end
 					end
 				end
 			end
 
 			local amount = crushed_ingredient and crushed_ingredient.amount
+			local crushed_name = crushed_ingredient and crushed_ingredient.name
 			local replacement_amount = type(amount) == "number" and amount / entry.factor
 			if not has_ore and crushed_ingredient and replacement_amount and replacement_amount >= 1 and replacement_amount % 1 == 0 then
 				crushed_ingredient.name = entry.ore
 				crushed_ingredient.amount = replacement_amount
 				log("razi-protocol: " .. entry.recipe .. " takes " .. replacement_amount .. " " .. entry.ore
-					.. " instead of " .. amount .. " " .. entry.crushed .. ", crushing the ore stays optional")
+					.. " instead of " .. amount .. " " .. crushed_name .. ", crushing the ore stays optional")
 				if entry.recipe == "holmium-solution" then
 					holmium_changed = true
 				end

@@ -5,6 +5,7 @@ local story=require("lib.story")
 local industrial_briefs=require("scripts.journal.planet_briefs")
 local catapults=require("scripts.compatibility.orbital-cannon.catapult_network")
 local weather=require("scripts.journal.weather_guide")
+local esi=require("scripts.journal.esi_guide")
 local projects=require("scripts.journal.projects")
 local guidance=require("scripts.journal.guidance")
 local objectives=require("scripts.journal.objectives")
@@ -407,6 +408,9 @@ local function render_details(parent,player,quest,p,context,size,view)
     tint(wrap(sky,L(forecast.enabled and "weather-active"
       or "weather-inactive"),text_width),
       forecast.enabled and {r=.54,g=.85,b=.75} or {r=.72,g=.74,b=.79})
+  end
+  if esi.for_quest(quest) then
+    section(prose,"esi-heading",{"journal-esi.branch"},text_width,theme)
   end
 
   -- Never let the long Nexus and pin actions overflow narrow readers.

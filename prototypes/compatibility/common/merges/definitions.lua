@@ -6,7 +6,11 @@ local function keep_248k_fluid_recipe(from)
 	return {when_mod = "248k-Redux", when_from = from, when_kind = "fluids", decision = "keep"}
 end
 
-return {
+local function keep_248k_item_recipe(from)
+	return {when_mod = "248k-Redux", when_from = from, when_kind = "items", decision = "keep"}
+end
+
+local definitions = {
 	items = {
 		-- 248k-Redux el_ceramic (prototypes/electronic/el_materials.lua:43): stone and steam (el_recipes.lua:1412,
 		-- scripts/krastorio2/data-final-fixes.lua:310) or crushed stone (fi_recipes.lua:1616), for el_ALK. Skewer Vesta
@@ -29,7 +33,8 @@ return {
 		{ from = "platin-plate", to = "platinum-plate", target_mod = "corrundum", migration = "merged-nexus.json" },
 		-- ESI makes sand from stone and uses it for glass and landfill (prototypes/steam_age/steam_prototypes.lua:409-435,
 		-- :488). K2 owns the target (Krastorio2/prototypes/items/items.lua:64).
-		{ from = "ei-sand", to = "kr-sand", target_mod = "Krastorio2", migration = "merged-esi-materials.json" },
+		{ from = "ei-sand", to = "kr-sand", target_mod = "Krastorio2", migration = "merged-esi-materials.json",
+			stack = "max" },
 		-- ESI makes the same glass from sand or molten glass (prototypes/steam_age/steam_prototypes.lua:424-435,
 		-- prototypes/electricity_age/electricity_prototypes.lua:845-856); its final recipe pass marks item products
 		-- always fresh (scripts/data-final-updates/final-recipe-fixes.lua:159-180). K2 owns the target
@@ -66,6 +71,27 @@ return {
 		{ kind = "items", members = {
 			{name = "ei-fluorite", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
 			{name = "fi_flourite", mod = "248k-Redux", holder = {stack_size = 50, weight = 2000}},
+		} },
+		-- ESI's ingots are 100-stack items with no explicit weight (exotic-space-industries-razi_1.1.4/
+		-- prototypes/electricity_age/electricity_prototypes.lua:108-134). 248k's ingots are 100-stack, 2 kg items
+		-- (248k-Redux_2.1.53/prototypes/fusion/fu_materials.lua:176-213); both mods' recipes keep using the shared item.
+		{ kind = "items", members = {
+			{name = "ei-gold-ingot", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
+			{name = "fu_gold_ingot", mod = "248k-Redux", holder = {stack_size = 100, weight = 2000}},
+		} },
+		{ kind = "items", members = {
+			{name = "ei-lead-ingot", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
+			{name = "fu_lead_ingot", mod = "248k-Redux", holder = {stack_size = 100, weight = 2000}},
+		} },
+		{ kind = "items", members = {
+			{name = "ei-neodym-ingot", mod = "exotic-space-industries-razi", holder = {stack_size = 100}},
+			{name = "fu_neodym_ingot", mod = "248k-Redux", holder = {stack_size = 100, weight = 2000}},
+		} },
+		-- bzlead's lead-ore has a 50 stack and 4.5 kg weight (bzlead item prototype); 248k's fu_lead_ore has
+		-- a 100 stack and 4 kg weight (248k-Redux_2.1.53/prototypes/fusion/fu_lead.lua:12).
+		{ kind = "items", members = {
+			{name = "lead-ore", mod = "bzlead", holder = {stack_size = 50, weight = 4500}},
+			{name = "fu_lead_ore", mod = "248k-Redux", holder = {stack_size = 100, weight = 4000}},
 		} },
 		-- Cerys plutonium-238 uses a 200 stack in the pack because of Null's K2SO Tweaks
 		-- (nulls-k2so-tweaks_2.3.2/k2so-tweaks/patches/standardize-stack-sizes.lua:67). It appears across its nuclear recipes
@@ -244,6 +270,14 @@ return {
 		["fi_thorium232"] = {
 			when_mod = "248k-Redux", when_from = "fi_thorium232", when_kind = "items", decision = "keep",
 		},
+		-- Keep 248k's ingot and plate recipes when their ingot is part of an active ESI chain.
+		["fu_gold_ingot"] = keep_248k_item_recipe("fu_gold_ingot"),
+		["fu_gold_plate"] = keep_248k_item_recipe("fu_gold_ingot"),
+		["fu_lead_ingot"] = keep_248k_item_recipe("fu_lead_ingot"),
+		["fu_lead_plate"] = keep_248k_item_recipe("fu_lead_ingot"),
+		["fu_neodym_ingot"] = keep_248k_item_recipe("fu_neodym_ingot"),
+		["fu_neodym_plate"] = keep_248k_item_recipe("fu_neodym_ingot"),
+		["fu_lead_ore"] = keep_248k_item_recipe("fu_lead_ore"),
 		-- ESI and 248k recipes that read or make a merged isotope stay and use the chain owner after merging.
 		["ei-charged-neutron-container-pt239"] = {
 			when_mod = "exotic-space-industries-razi", when_from = "ei-plutonium-239", when_kind = "items", decision = "keep",
@@ -467,8 +501,6 @@ return {
 		}},
 		["fi_refinery_coal"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = "keep"},
 		["fi_refinery_kerosene_coal"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = "keep"},
-		["fu_carbon_fiber"] = {when_mod = "248k-Redux", when_from = "fi_crushed_coal", decision = "keep"},
-
 		["acidthrower-ammo"] = "keep",
 		["acidworking-science-pack-activation"] = "keep",
 		["aqua-regia"] = "keep",
@@ -506,3 +538,19 @@ return {
 		["planetaris-compression"] = "confirm",
 	},
 }
+
+local pass2 = require("prototypes.compatibility.common.merges.definitions_pass2")
+for _, pair in ipairs(pass2.items) do
+	definitions.items[#definitions.items + 1] = pair
+end
+for _, chain in ipairs(pass2.chains) do
+	definitions.chains[#definitions.chains + 1] = chain
+end
+for name, decision in pairs(pass2.recipes) do
+	definitions.recipes[name] = decision
+end
+for name, decision in pairs(pass2.triggers) do
+	definitions.triggers[name] = decision
+end
+
+return definitions

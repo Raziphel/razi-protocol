@@ -19,6 +19,9 @@ while its modifier is still the last value Razi applied.
   are not migrated.
 - In existing saves, Nexus's graphit, platin-ore and platin-plate become PlanetAthos graphite and Corrundum platinum
   ore and plate. Nexus's molten-platin recipe takes 20 platinum ore per 50 molten platinum.
+- On Strict, Nexus's diamond recipe takes 20 graphite and has no productivity.
+- On Strict, Nexus platinum casting allows at most +90% productivity per stage.
+- On Strict, Nexus diamond recycling returns a diamond 25% of the time.
 - Existing pipes and tanks containing ESI hydrogen, oxygen, nitrogen, ammonia, nitric acid, and uranium hexafluoride are
   renamed to the shared fluids. Machines using ESI's liquid-ammonia recipe stop because that recipe is removed. ESI
   barrel filling is disabled. Existing filled barrels can still be emptied into the shared fluids. ESI uranium
@@ -35,6 +38,25 @@ while its modifier is still the last value Razi applied.
   standalone or unnamed combinator settings, machine conditions, train or platform schedules, blueprints, active Planet
   Express runs, or inventories managed by another mod's scripts. Named logistic groups are updated as a whole, including
   combinators that use them. Production statistics are not transferred.
+- ESI glass casting takes 20 molten glass per glass after the Krastorio 2 merge.
+- ESI landfill takes 50 sand for one landfill after the Krastorio 2 merge.
+- With Crushing Industry coal enabled, ESI and 248k recipes turn 2 coal into 3 crushed coal.
+- On update, 248k gold, lead, and neodymium ingots move to ESI when both mods are installed, return to 248k if ESI is
+  removed, and are lost if both mods are removed. The recipes from both mods remain available. 248k ingots already in a
+  machine input can be lost when the save loads.
+- On update, 248k lead ore moves to bzlead when both mods are installed, returns to 248k if bzlead is removed, and is
+  lost if both mods are removed. The 248k ore item remains unobtainable from recipes, as before. Lead ore already in a
+  machine input can be lost when the save loads.
+- On update, Foliax alumina moves to Muluna alumina when both mods are installed. Foliax recipes remain available and
+  use the shared item.
+- On update, 248k carbon fiber moves to Space Age carbon fiber. Its 248k recipe remains available, and recipes that
+  use either item use the shared item.
+- On update, ESI rocket control units move to Ribbonia's item, and machines using either ESI rocket control recipe
+  switch to Ribbonia's recipe.
+- On update, holmium powder moves between Foliax and Crushing Industry when the visible owner changes. Foliax scrap
+  recycling yields the visible powder. If both Foliax promethium and Crushing Industry ore crushing are disabled,
+  there is no visible powder item or holder, so saved `holmium-powder` is lost. With Null's stack standardization,
+  disabling Crushing Industry ore crushing also reduces Foliax powder's stack from 200 to 100.
 - On update, 248k fluorite sediment moves to ESI, returns to 248k if ESI is removed, and is lost if both mods are
   removed.
 - On update, Skewer plutonium-238 moves to Cerys, returns to Skewer if Cerys is removed, and is lost if both mods are removed.
@@ -128,6 +150,10 @@ while its modifier is still the last value Razi applied.
   another target.
 - UMR bulk recipes are switched off. A save made with 1000x loses the copied recipes, and UMR heavy production
   plants set to one of them lose their recipe. Set them to the ordinary recipe again.
+- Existing beryllium solar panels produce 300 kW, and 248k Solar panel 2.0 produces 120 kW on Normal and High power,
+  when the save loads. Tiny Solar's tiny beryllium panel produces 11.7 kW.
+- The Muluna space telescope costs 1250 Deep Space cards in place of one of every lab pack and needs Promethium 882
+  research. A telescope research in progress before Promethium 882 research loses its progress and leaves the queue.
 
 ## 3.6.0
 

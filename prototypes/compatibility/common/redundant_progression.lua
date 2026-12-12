@@ -164,6 +164,12 @@ function redundant_progression.data_final_fixes()
 		hide_redundant_machine("ao-assembling-machine-4")
 	end
 
+	-- AAI Industry has a cheaper burner assembler earlier in the tree, with burner crafting.
+	if mods["exotic-space-industries-razi"] and raw("recipe", "burner-assembling-machine")
+		and raw("assembling-machine", "ei-burner-assembler") then
+		hide_redundant_machine("ei-burner-assembler")
+	end
+
 	clear_hidden_next_upgrade_targets()
 end
 

@@ -79,9 +79,11 @@ require("prototypes.compatibility.Krastorio2-spaced-out.k2so_planet_integration"
 require("prototypes.fixes.Krastorio2-spaced-out.renamed_research_triggers").data_final_fixes()
 -- One item and fluid per material; the pairs and their sources are in compatibility/common/merges/definitions.lua.
 require("prototypes.compatibility.common.merges.init").data_final_fixes()
+require("prototypes.balance.exotic-space-industries-razi.grenades").data_final_fixes()
 -- K2SO turns Crushing Industry's sand output into kr-sand; retire its second stone-to-sand recipe after the merge pass.
 require("prototypes.fixes.crushing-industry.duplicate_sand").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.lufter").data_final_fixes()
+require("prototypes.balance.exotic-space-industries-razi.advanced_bots").data_final_fixes()
 -- Keep 248k crushed coal's weight when it merges into ESI coal.
 require("prototypes.balance.exotic-space-industries-razi.crushed_coal_weight").data_final_fixes()
 
@@ -304,6 +306,11 @@ require("prototypes.balance.common.promethium_research_data").data_final_fixes()
 require("prototypes.balance.space-age.space_calcite").data_final_fixes()
 require("prototypes.balance.ribbonia.beacon").data_final_fixes()
 require("prototypes.balance.planetaris-arig.solar_power").data_final_fixes()
+-- Beryllium and 248k solar panels produce more than the base panel per tile.
+require("prototypes.balance.common.solar_panel_power").data_final_fixes()
+-- planetaris-tellus assigns the base-game name to its belt-capacity research, which has a distinct route and effect.
+require("prototypes.compatibility.planetaris-tellus.belt_capacity_name").data_final_fixes()
+require("prototypes.compatibility.common.distinct_localised_names").data_final_fixes()
 require("prototypes.balance.foliax.rocket_silo").data_final_fixes()
 
 -- Mech Armor Expanded: its three tiers get grids, inventory and resistances between mech armor and the armor of the
@@ -401,11 +408,15 @@ require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
 -- Infinite research continues on system cards after its fifth level. The last pass: it copies research, and the repairs
 -- above change research by name.
 require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
+-- The Muluna telescope costs the Deep Space card. Before the gate below, which sends research on that card through
+-- the omega lab of Nexus.
+require("prototypes.balance.planet-muluna.space_telescope_cost").data_final_fixes()
 require("prototypes.industry.cards.deep_space_nexus_gate").data_final_fixes()
 
 -- Foliax belts and its loader slow to the turbo speed before planet_tiers powers the loader by its speed.
 require("prototypes.balance.foliax.belts").data_final_fixes()
 require("prototypes.compatibility.aai-loaders.planet_tiers").data_final_fixes()
+require("prototypes.balance.Obsidiax.foliax_loader_merge").data_final_fixes()
 -- The Promethium belt family follows the pinned 120/s tier only at LithiumBattery's own 75/s default.
 require("prototypes.compatibility.common.promethium_belt_speed").data_final_fixes()
 -- After planet_tiers: the iridescent loader runs on power only from there.

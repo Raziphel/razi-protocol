@@ -149,4 +149,66 @@ check(raw["transport-belt"]["belt-1"].next_upgrade == nil, "a belt upgrade place
 check(raw["transport-belt"]["belt-2"].next_upgrade == "missing-belt", "an upgrade to a missing entity was cleared")
 check(#logs == 0, "clearing upgrades logged")
 
+---@param has_aai boolean
+---@return any
+local function esi_fixture(has_aai)
+	logs = {}
+	local fixture_raw = {
+		["assembling-machine"] = {
+			["ei-burner-assembler"] = {type = "assembling-machine", next_upgrade = "assembling-machine-1"},
+			["assembling-machine-1"] = {type = "assembling-machine"},
+		},
+		item = {
+			["ei-burner-assembler"] = {place_result = "ei-burner-assembler"},
+			["assembling-machine-1"] = {place_result = "assembling-machine-1"},
+		},
+		recipe = {
+			["ei-burner-assembler"] = {enabled = false},
+			["ei-burner-quarry"] = {},
+		},
+		technology = {
+			["ei-burner-assembler"] = {effects = {
+				{type = "unlock-recipe", recipe = "ei-burner-assembler"},
+				{type = "unlock-recipe", recipe = "ei-burner-quarry"},
+			}},
+		},
+	}
+	if has_aai then fixture_raw.recipe["burner-assembling-machine"] = {} end
+	rawset(_G, "data", {raw = fixture_raw})
+	rawset(_G, "mods", { ["exotic-space-industries-razi"] = "1", ["aai-industry"] = "1" })
+	rawset(_G, "settings", {startup = { [setting_name] = {value = true} }})
+	return fixture_raw
+end
+
+raw = esi_fixture(true)
+progression.data_final_fixes()
+check(raw.item["ei-burner-assembler"].hidden == true, "ESI burner assembler item stayed visible with AAI")
+check(raw.recipe["ei-burner-assembler"].hidden == true, "ESI burner assembler recipe stayed visible with AAI")
+check(raw["assembling-machine"]["ei-burner-assembler"].hidden == true
+	and raw["assembling-machine"]["ei-burner-assembler"].next_upgrade == nil,
+	"ESI burner assembler entity stayed visible or kept its upgrade with AAI")
+local esi_technology = raw.technology["ei-burner-assembler"]
+local esi_unlocks = {}
+for _, effect in ipairs(esi_technology.effects) do
+	if effect.type == "unlock-recipe" then esi_unlocks[effect.recipe] = true end
+end
+check(esi_technology.hidden ~= true and esi_unlocks["ei-burner-quarry"]
+	and not esi_unlocks["ei-burner-assembler"] and #esi_technology.effects == 1,
+	"ESI burner technology did not keep only the quarry unlock visible")
+
+raw = esi_fixture(false)
+progression.data_final_fixes()
+check(raw.item["ei-burner-assembler"].hidden ~= true, "ESI burner assembler item was hidden without AAI")
+check(raw.recipe["ei-burner-assembler"].hidden ~= true, "ESI burner assembler recipe was hidden without AAI")
+local esi_entity = raw["assembling-machine"]["ei-burner-assembler"]
+check(esi_entity.hidden ~= true and esi_entity.next_upgrade == "assembling-machine-1",
+	"ESI burner assembler entity changed without AAI")
+esi_technology = raw.technology["ei-burner-assembler"]
+esi_unlocks = {}
+for _, effect in ipairs(esi_technology.effects) do
+	if effect.type == "unlock-recipe" then esi_unlocks[effect.recipe] = true end
+end
+check(#esi_technology.effects == 2 and esi_unlocks["ei-burner-assembler"]
+	and esi_unlocks["ei-burner-quarry"], "ESI burner technology lost an unlock without AAI")
+
 print("test_redundant_progression: ok")

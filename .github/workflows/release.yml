@@ -1,8 +1,8 @@
 name: Release
 
 # Check and release through GreenTech-Solutions/factorio-mod-tools: the check (Lua 5.2 syntax, luacheck, emmylua_check
-# against the Factorio API, the changelog.txt format, with the settings in .luacheckrc and .emmyrc.json) and the Lua
-# tests run on every push and pull request; the release (version, changelog.txt, info.json, mod portal, GitHub release) runs on a push to
+# against the Factorio API, the changelog.txt format, with the settings in .luacheckrc and .emmyrc.json, warnings for
+# mutants of the changed lines the tests miss) and the Lua tests run on every push and pull request; the release (version, changelog.txt, info.json, mod portal, GitHub release) runs on a push to
 # main that has releasable commits since the last tag. See "Releases" in README.md.
 # The release also waits for the Load workflow (load.yml) on the same commit, which the same push to main starts: a
 # release whose game load fails is not published. Load is a separate workflow, so `needs` cannot point at it; the
@@ -27,21 +27,32 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Check the mod
-        uses: GreenTech-Solutions/factorio-mod-tools@51d7854c7ba74a7ffe286b9b37047eddec43f8e3 # v1
       - name: Select required RaziLib version
         id: razilib
         run: echo "ref=$(python3 -I tests/load/razi_lib_version.py ref info.json)" >> "$GITHUB_OUTPUT"
-      # Lua 5.2 comes from the toolchain of the check above.
+      # The mutant check runs the Lua tests, so RaziLib comes before it. It moves out of the workspace, where
+      # luacheck and emmylua_check would take it for code of this mod.
       - name: Checkout RaziLib
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Raziphel/RaziLib
           ref: ${{ steps.razilib.outputs.ref }}
           path: .razi-lib
+      - name: Move RaziLib out of the workspace
+        run: mv .razi-lib "$RUNNER_TEMP/razi-lib"
+      # mutants: one mutant on each changed line of a Lua module, run against the tests that load it. A mutant the
+      # tests pass is a warning in the log, not a failure.
+      - name: Check the mod
+        uses: GreenTech-Solutions/factorio-mod-tools@2448591e9d14c23ede4c34284ea1123e49b39cc2 # v1.9.0
+        with:
+          mutants: warn
+        env:
+          LUA_INIT: "@tests/lua/razi_lib_bootstrap.lua"
+          RAZI_LIB_PATH: ${{ runner.temp }}/razi-lib
+      # Lua 5.2 comes from the toolchain of the check above.
       - name: Run the Lua tests
         env:
-          RAZI_LIB_PATH: .razi-lib
+          RAZI_LIB_PATH: ${{ runner.temp }}/razi-lib
         run: tests/run.sh
 
   load-gate:
