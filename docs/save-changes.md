@@ -152,6 +152,8 @@ while its modifier is still the last value Razi applied.
   plants set to one of them lose their recipe. Set them to the ordinary recipe again.
 - Existing beryllium solar panels produce 300 kW, and 248k Solar panel 2.0 produces 120 kW on Normal and High power,
   when the save loads. Tiny Solar's tiny beryllium panel produces 11.7 kW.
+- The Muluna space telescope costs 1250 Deep Space cards in place of one of every lab pack and needs Promethium 882
+  research. A telescope research in progress before Promethium 882 research loses its progress and leaves the queue.
 
 ## 3.6.0
 
