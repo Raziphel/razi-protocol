@@ -1,3 +1,0 @@
-ESI sand, glass, ceramic and crushed coal, and 248k crushed coal now use the matching K2, Vesta and Crushing Industry items. ESI glass casting uses 20 molten glass per item; landfill uses one per 50 sand. With Crushing Industry coal enabled, ESI and 248k crushed coal recipes use two coal to make three crushed coal. With it disabled, 248k coal merges into ESI coal and keeps its one-to-two recipe.
-With Recipe loops set to Closed or Strict, Crushing Industry's coal-crushing recipe takes at most +15% productivity, and the 248k recipe merged into ESI coal takes at most +50%.
-When 248k crushed coal merges into ESI coal, its weight remains 2 kg.

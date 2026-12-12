@@ -1,1 +1,1 @@
-New command /razi-report writes the game and mod versions, changed mod settings and finished chapters to script-output/razi-report.txt for bug reports.
+Added /razi-report to save versions, changed settings and chapters to script-output/razi-report.txt
