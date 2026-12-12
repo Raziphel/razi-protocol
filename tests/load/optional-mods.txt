@@ -60,6 +60,7 @@ assembler-group
 frozeta-nuclear-winter
 upgraded-rocket-turrets
 248k-Redux
+Tiny_Solar
 exotic-space-industries-razi
 omni
 Rocket-Silo-Construction
