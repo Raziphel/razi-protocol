@@ -28,7 +28,9 @@ cache keyed by its hash downloads nothing when no version changed.
 marked "extra". The file has one mod name per line; blank lines and lines starting with # are ignored.
 
 --released-before ISO-8601 leaves out portal releases published after the given date. A release without a publication
-date is left out with a warning. The date and publication times are compared as UTC instants.
+date is left out with a warning. The date and publication times are compared as UTC instants. When the author deleted
+every release up to that date of a required mod, its earliest later release is taken with a warning; a "+" mod is left
+out as before.
 
 --extra-mod NAME adds a mod that the game does not need (the test framework funit) and what it needs besides. The lock
 marks them "extra": link leaves them out unless --with-extra-mods is given, so the load check runs without them.
@@ -208,11 +210,20 @@ class Portal:
         self.minor = ".".join(game.split(".")[:2])
         self.released_before = parse_iso_datetime(released_before) if released_before else None
         self.cache = {}
+        self.later_allowed = set()
 
-    def newest(self, name):
+    @staticmethod
+    def entry(name, release):
+        return None if release is None else {
+            "name": name, "version": release["version"], "file_name": release["file_name"], "sha1": release["sha1"],
+            "download_url": release["download_url"], "dependencies": release.get("info_json", {}).get("dependencies", []),
+        }
+
+    def releases(self, name):
+        """The newest release up to the date, and the oldest one after it."""
         if name not in self.cache:
             data = get_json("%s/api/mods/%s/full" % (PORTAL, urllib.parse.quote(name)))
-            best = None
+            best, oldest_later, oldest_later_key = None, None, None
             for release in (data or {}).get("releases", []):
                 info = release.get("info_json", {})
                 if info.get("factorio_version") != self.minor or not game_accepts(list(dependencies_of(info)), self.game):
@@ -228,14 +239,33 @@ class Portal:
                         sys.stderr.write("warning: %s %s has an invalid released_at, left out\n" % (name, release["version"]))
                         continue
                     if release_date > self.released_before:
+                        key = (release_date, version_key(release["version"]))
+                        if oldest_later_key is None or key < oldest_later_key:
+                            oldest_later, oldest_later_key = release, key
                         continue
                 if best is None or version_key(release["version"]) > version_key(best["version"]):
                     best = release
-            self.cache[name] = None if best is None else {
-                "name": name, "version": best["version"], "file_name": best["file_name"], "sha1": best["sha1"],
-                "download_url": best["download_url"], "dependencies": best.get("info_json", {}).get("dependencies", []),
-            }
+            self.cache[name] = (self.entry(name, best), self.entry(name, oldest_later))
         return self.cache[name]
+
+    def newest(self, name):
+        best, later = self.releases(name)
+        if best is None and name in self.later_allowed:
+            return later
+        return best
+
+    def allow_later(self, name):
+        """For a required mod whose releases up to the date were all deleted: take the oldest later one instead."""
+        best, later = self.releases(name)
+        if best is not None or later is None or name in self.later_allowed:
+            return False
+        self.later_allowed.add(name)
+        return True
+
+    def report_later(self, chosen):
+        for name in sorted(self.later_allowed & set(chosen)):
+            sys.stderr.write("warning: %s has no release up to %s on the portal any more, took the oldest later one, %s\n"
+                             % (name, self.released_before.isoformat(), chosen[name]["version"]))
 
 
 class Pool:
@@ -252,6 +282,16 @@ class Pool:
                 name, version = match.groups()
                 if name not in self.mods or version_key(version) > version_key(self.mods[name]["version"]):
                     self.mods[name] = {"name": name, "version": version, "file_name": os.path.basename(path), "path": os.path.abspath(path)}
+
+    later_allowed = set()
+
+    @staticmethod
+    def allow_later(name):
+        return False
+
+    @staticmethod
+    def report_later(chosen):
+        pass
 
     def newest(self, name):
         mod = self.mods.get(name)
@@ -335,10 +375,16 @@ def cmd_resolve(args):
     excluded = {}
     while True:
         chosen, missing, required, hard, needed = closure(excluded)
+        # every listed allow_later must run: no short-circuit
+        if [name for name in sorted(missing & required) if source.allow_later(name)]:
+            continue
         found = conflict(chosen, required, hard)
         if found is None:
             break
         excluded[found[0]] = found[1]
+        # the excluded mod may have been the one that required a fallback: decide them again for the smaller set
+        source.later_allowed.clear()
+    source.report_later(chosen)
     for name in chosen:
         if name not in needed:
             chosen[name]["extra"] = True
