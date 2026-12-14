@@ -40,6 +40,7 @@ return {
 			when_mod = "foliax", when_from = "aai-foliax-loader", when_kind = "items", decision = "keep",
 		},
 		-- Alumina recipes retain Foliax's routes with Muluna's shared item; scrap recycling also yields Holmium powder.
+		-- Foliax 3.0.18 thruster oxidizer makes pyrite bars, not alumina (foliax changelog 3.0.18), so it needs none.
 		["bauxite-plant-biomass-basic"] = {
 			when_mod = "foliax", when_from = "foliax-alumina", when_kind = "items", decision = "keep",
 		},
@@ -47,9 +48,6 @@ return {
 			when_mod = "foliax", when_from = "foliax-alumina", when_kind = "items", decision = "keep",
 		},
 		["bauxite-plant-biomass-advanced"] = {
-			when_mod = "foliax", when_from = "foliax-alumina", when_kind = "items", decision = "keep",
-		},
-		["foliax-thruster-oxidizer"] = {
 			when_mod = "foliax", when_from = "foliax-alumina", when_kind = "items", decision = "keep",
 		},
 		["foliax-aluminum-bar"] = {
