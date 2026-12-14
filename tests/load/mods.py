@@ -62,11 +62,6 @@ import zipfile
 PORTAL = "https://mods.factorio.com"
 RELEASES = "https://factorio.com/api/latest-releases"
 BUILTIN = {"base", "space-age", "quality", "elevated-rails", "recycler"}
-# Temporary: golden-tiles 1.3.0 closes the cycle bellicos-and-aegis → planet-crucible → nulls-k2so-tweaks → lignumis → golden-tiles → bellicos-and-aegis.
-# Remove this when the golden-tiles author removes its dependency on bellicos-and-aegis.
-SKIPPED_RECOMMENDATIONS = {
-    "golden-tiles": "golden-tiles 1.3.0 closes a dependency cycle through bellicos-and-aegis",
-}
 # a mod name may contain spaces ("Flare Stack"): it ends at the version comparison
 DEPENDENCY = re.compile(r"^\s*(!|\?|\(\?\)|~|\+)?\s*(.+?)\s*(?:(<=|>=|<|>|=)\s*([\d.]+)\s*)?$")
 ZIP_NAME = re.compile(r"^(.+)_(\d+\.\d+\.\d+)\.zip$")
@@ -324,22 +319,11 @@ def cmd_resolve(args):
         fail("cannot leave out names that are not in the optional set: %s" % ", ".join(sorted(unknown_leave_out)))
     optional.difference_update(leave_out)
     asked = {name for name in optional if name not in BUILTIN}
-    skipped_recommendations = set()
-
-    def warn_skipped_recommendation(name):
-        if name not in skipped_recommendations:
-            reason = SKIPPED_RECOMMENDATIONS[name]
-            sys.stderr.write("warning: the recommended %s is skipped: %s\n" % (name, reason))
-            skipped_recommendations.add(name)
-
     # A "+" dependency is optional to the game ("optional but recommended"), so one without a release for the game
     # is left out with a warning; a missing mod fails only when something requires it.
     roots, hard_roots, root_required = set(asked), set(), set()
     for prefix, name, _, _ in dependencies_of(info):
         if prefix in ("!", "?", "(?)") or name in BUILTIN or (args.required_only and prefix == "+"):
-            continue
-        if prefix == "+" and name in SKIPPED_RECOMMENDATIONS:
-            warn_skipped_recommendation(name)
             continue
         if name in leave_out:
             if prefix == "+":
@@ -369,9 +353,6 @@ def cmd_resolve(args):
                     chosen[name] = release
                     for prefix, dependency, _, _ in dependencies_of({"dependencies": release["dependencies"]}):
                         if prefix in ("!", "?", "(?)") or dependency in BUILTIN or (args.required_only and prefix == "+"):
-                            continue
-                        if prefix == "+" and dependency in SKIPPED_RECOMMENDATIONS:
-                            warn_skipped_recommendation(dependency)
                             continue
                         if dependency in leave_out:
                             if prefix == "+":
