@@ -134,9 +134,13 @@ local function run_esi(runner)
 			local prerequisite = prototypes.technology[gate.prerequisite]
 			if not technology then
 				broken[#broken + 1] = gate.technology .. " does not exist"
+			elseif technology.enabled == false then
+				broken[#broken + 1] = gate.technology .. " is disabled"
 			end
 			if not prerequisite and not gate.optional then
 				broken[#broken + 1] = gate.prerequisite .. " does not exist for " .. gate.technology
+			elseif prerequisite and not gate.optional and prerequisite.enabled == false then
+				broken[#broken + 1] = gate.prerequisite .. " is disabled"
 			end
 			if technology and prerequisite and not prerequisite_closure(gate.technology)[gate.prerequisite] then
 				broken[#broken + 1] = gate.technology .. " does not require " .. gate.prerequisite
@@ -177,8 +181,15 @@ local function merged_materials()
 	for _, pair in ipairs(definitions.items or {}) do
 		local from = prototypes.item[pair.from]
 		local to = prototypes.item[pair.to]
-		if script.active_mods[pair.target_mod] and from and from.hidden and to and not to.hidden then
+		if from and from.hidden and to and not to.hidden then
 			add_material(materials, "items", pair.to)
+		end
+	end
+	for _, pair in ipairs(definitions.fluids or {}) do
+		local from = prototypes.fluid[pair.from]
+		local to = prototypes.fluid[pair.to]
+		if from and from.hidden and to and not to.hidden then
+			add_material(materials, "fluids", pair.to)
 		end
 	end
 
@@ -213,7 +224,12 @@ local function available_recipe_index()
 
 	local makers, users = {}, {}
 	for name, recipe in pairs(prototypes.recipe) do
-		if not recipe.hidden and (recipe.enabled ~= false or unlocks[name]) then
+		local subgroup = recipe.subgroup and recipe.subgroup.name
+		local ignored_recipe = name:sub(1, #"razi-convert-") == "razi-convert-"
+			or subgroup == "fill-barrel" or subgroup == "empty-barrel" or recipe.has_category("recycling")
+		-- Barrel recipes exist for any barrelable fluid, recycling recipes are not regular production, and transition
+		-- recipes for merged items do not prove that a visible material is made and consumed.
+		if not ignored_recipe and not recipe.hidden and (recipe.enabled ~= false or unlocks[name]) then
 			for _, product in pairs(recipe.products or {}) do
 				local key = (product.type or "item") .. "/" .. product.name
 				makers[key] = makers[key] or {}

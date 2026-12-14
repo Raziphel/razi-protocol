@@ -379,6 +379,30 @@ check(#enabled_problems == 0 and #enabled_unused == 1
 	and enabled_unused[1] == "script_researched.automation-science-pack",
 	"an unused script-researched exception is reported when the technology is enabled")
 
+local multiple_unlocker_world = script_researched_world()
+local multiple_unlockers = multiple_unlocker_world.technology
+multiple_unlockers.ordinary_unlocker = technology("ordinary_unlocker", {}, {
+	effects = { { type = "unlock-recipe", recipe = "make_script_pack" } },
+})
+setmetatable(multiple_unlockers, {
+	__pairs = function(source)
+		local names = { "automation-science-pack", "ordinary_unlocker", "target" }
+		local index = 0
+		return function()
+			index = index + 1
+			local name = names[index]
+			if name then
+				return name, rawget(source, name)
+			end
+		end, source, nil
+	end,
+})
+used_script_researched = {}
+problems = {}
+invariants.pack_order(multiple_unlocker_world, {}, problems, {}, script_exception, used_script_researched)
+check(#problems == 0 and not used_script_researched["automation-science-pack"],
+	"an enabled alternative unlocker does not consume a script-researched exception")
+
 local script_cycle_world = script_researched_world({ prerequisites = { "target" } })
 used_script_researched = {}
 problems = {}
