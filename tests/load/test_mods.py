@@ -584,6 +584,7 @@ class OptionalListTests(TestCase):
     NOT_LOADED = {
         "pelagos": "no 2.1 release",
         "dea-dia-system": "no 2.1 release",
+        "FNEI": "crashes on a server without players: on_tick reads the player before any player event (FNEI 0.4.7 scripts/events.lua:62, utils/raw_technologies.lua:9)",
     }
 
     def setUp(self):

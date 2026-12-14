@@ -71,7 +71,6 @@ Arachnids_enemy
 Electric_flying_enemies
 chemistry-tab
 factoryplanner
-FNEI
 snouz-big-solar-panel
 snouz_better_substation
 snouz_better_asteroid_collector
