@@ -462,7 +462,8 @@ class ResolveReleasedBeforeTests(TestCase):
             info, lock = Path(temp) / "info.json", Path(temp) / "mods.lock"
             info.write_text(json.dumps({"dependencies": dependencies}))
             args = SimpleNamespace(info=str(info), game="2.1.24", out=str(lock), pool=None, extra_mod=None,
-                                   optional_mod=asked, optional_mods=None, released_before="2026-01-01T00:00:00Z",
+                                   optional_mod=asked, optional_mods=None, leave_out=None,
+                                   released_before="2026-01-01T00:00:00Z",
                                    required_only=False)
             with patch.object(mods, "get_json", side_effect=portal_response), \
                     contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as stderr:
