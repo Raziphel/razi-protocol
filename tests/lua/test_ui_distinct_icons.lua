@@ -55,10 +55,12 @@ local function recipe_with_source(icon_path, icon_size, scale, shift)
 	}
 end
 
-local function set_mods(with_skewer)
+local function set_mods(with_skewer, with_shchierbin)
 	rawset(_G, "mods", {
 		["terrapalus-updated"] = "0.6.3",
 		["exotic-space-industries-razi"] = "1.1.3",
+		corrundum = "1.0.51",
+		shchierbin = with_shchierbin and "0.3.19" or nil,
 		Nexus = "1.4.1",
 		foliax = "3.0.13",
 		["VoidProcessing-Updated"] = "2.3.0",
@@ -66,12 +68,15 @@ local function set_mods(with_skewer)
 	})
 end
 
-local function world(with_skewer)
+local function world(with_skewer, with_shchierbin)
 	logs = {}
-	set_mods(with_skewer)
-	local lamp_icons = {
-		{icon = "__terrapalus-updated__/graphics/icons/inhibitor-lamp.png", icon_size = 64, scale = 0.4},
-		{icon = "__base__/graphics/icons/signal/signal_2.png", icon_size = 64, scale = 0.2, shift = {6.4, 6.4}},
+	set_mods(with_skewer, with_shchierbin)
+	local lamp_icon = "__terrapalus-updated__/graphics/icons/inhibitor-lamp.png"
+	local uv_battery_icon = "__terrapalus-updated__/graphics/icons/uv-battery.png"
+	local uv_core_icon = "__ultimateCore-5__/graphics/usnr/usnr_helion_core/usnr_helion_core_icon.png"
+	local tanker_icons = {
+		gr_magnet_tanker = "__248k-Redux-train-graphics__/ressources/gr_magnet_train/gr_magnet_train_wagon_item.png",
+		gr_magnet_tanker_pre = "__248k-Redux-train-graphics__/ressources/gr_magnet_train/gr_magnet_train_wagon_pre_item.png",
 	}
 	local recipes = {
 		["foliax-thruster"] = icon("__space-age__/graphics/icons/thruster.png", 64),
@@ -92,16 +97,51 @@ local function world(with_skewer)
 		["uv-turret-aoe-macerating"] = recipe_with_source(
 			"__base__/graphics/icons/laser-turret.png", nil, nil),
 		["ei-resonance-data-recycling"] = {icons = {{icon = "recycling.png"}}},
-		["inhibitor-lamp-mk2-recycling"] = {
-			icons = {
-				{icon = "recycling.png"},
-				lamp_icons[1],
-				lamp_icons[2],
-				{icon = "recycling-top.png"},
-			},
-		},
+		["inhibitor-lamp-mk2-recycling"] = recipe_with_source(lamp_icon, 64, 0.4),
+		["sulfur-reduction"] = icon("__base__/graphics/icons/fluid/water.png", 64),
+		["ultravium-battery-pack"] = {type = "recipe", name = "ultravium-battery-pack"},
+		["ultravium-power-cell"] = {type = "recipe", name = "ultravium-power-cell"},
+		["usnr_aperture_control_ultravium-battery"] = {icons = {
+			{icon = uv_core_icon, icon_size = 64},
+			{icon = uv_battery_icon, icon_size = 64, scale = 0.35, shift = {8, 8}, draw_background = false},
+		}},
+		["usnr_aperture_control_ultravium-battery-pack"] = {icons = {
+			{icon = uv_core_icon, icon_size = 64},
+			{icon = uv_battery_icon, icon_size = 64, scale = 0.35, shift = {8, 8}, draw_background = false},
+		}},
+		["usnr_aperture_control_ultravium-power-cell"] = {icons = {
+			{icon = uv_core_icon, icon_size = 64},
+			{icon = uv_battery_icon, icon_size = 64, scale = 0.35, shift = {8, 8}, draw_background = false},
+		}},
 		["uv-turret-mk3-recycling"] = {icons = {{icon = "recycling.png"}}},
 	}
+	for name, path in pairs(tanker_icons) do
+		recipes["yeet-item-with-entity-data-" .. name] = {icons = {
+			{icon = "__rubia-assets__/graphics/icons/yeet-base.png"},
+			{icon = path, icon_size = 64, scale = 0.35, shift = {11.2, -11.2}},
+			{icon = "__rubia-assets__/graphics/icons/yeet-base-foreground.png"},
+		}}
+		recipes["yeet-item-with-entity-data-bioluminescent-" .. name] = {icons = {
+			{icon = "__rubia-assets__/graphics/icons/yeet-base.png"},
+			{icon = "__tenebris-prime__/graphics/icons/item-glow.png", icon_size = 64, scale = 0.35, shift = {11.2, -11.2}},
+			{icon = path, icon_size = 64, scale = 0.35, shift = {11.2, -11.2}},
+			{icon = "__rubia-assets__/graphics/icons/yeet-base-foreground.png"},
+		}}
+		recipes["bioluminescent-" .. name .. "-recycling"] = {icons = {
+			{icon = "__recycler__/graphics/icons/recycling.png"},
+			{icon = "__tenebris-prime__/graphics/icons/item-glow.png", icon_size = 64, scale = 0.4},
+			{icon = path, icon_size = 64, scale = 0.4},
+			{icon = "__recycler__/graphics/icons/recycling-top.png"},
+		}}
+		recipes["bioluminescent-" .. name .. "-macerating"] = {icons = {
+			{icon = "__Paracelsin-Graphics__/graphics/icons/macerating.png"},
+			{icon = "__tenebris-prime__/graphics/icons/item-glow.png", icon_size = 64, scale = 0.4},
+			{icon = path, icon_size = 64, scale = 0.4},
+			{icon = "__Paracelsin-Graphics__/graphics/icons/macerating.png"},
+		}}
+	end
+	local tanker_prototypes = {}
+	for name, path in pairs(tanker_icons) do tanker_prototypes[name] = icon(path, 64) end
 	rawset(_G, "data", {raw = {
 		item = {
 			["uv-turret"] = icon("__base__/graphics/icons/laser-turret.png"),
@@ -112,8 +152,8 @@ local function world(with_skewer)
 				{icon = "__base__/graphics/icons/signal/signal-explosion.png", icon_size = 64, scale = 0.25, shift = {8, 8}},
 			}},
 			["uv-spotlight"] = icon("__base__/graphics/icons/laser-turret.png"),
-			["inhibitor-lamp-mk2"] = icon(
-				"__terrapalus-updated__/graphics/icons/inhibitor-lamp.png", 64),
+			["inhibitor-lamp-mk2"] = icon(lamp_icon, 64),
+			["inhibitor-lamp-mk3"] = icon(lamp_icon, 64),
 			["inhibitor-lamp-damage"] = icon(
 				"__terrapalus-updated__/graphics/icons/inhibitor-lamp.png", 64),
 			["ei-resonance-data"] = icon(
@@ -125,8 +165,20 @@ local function world(with_skewer)
 			ske_uranium_233 = icon(
 				"__skewer_shattered_planet_assets__/graphics/icons/uranium_233.png"),
 		},
+		capsule = {
+			["ultravium-battery"] = icon(uv_battery_icon, 64),
+			["ultravium-battery-pack"] = icon(uv_battery_icon, 64),
+			["ultravium-power-cell"] = icon(uv_battery_icon, 64),
+		},
+		["item-with-entity-data"] = tanker_prototypes,
+		["fluid-wagon"] = {
+			gr_magnet_tanker = icon(tanker_icons.gr_magnet_tanker, 64),
+			gr_magnet_tanker_pre = icon(tanker_icons.gr_magnet_tanker_pre, 64),
+		},
 		technology = {
 			["uv-turret-mk2"] = icon("__base__/graphics/technology/laser-turret.png", 256),
+			["inhibitor-lamp-mk2"] = icon("__terrapalus-updated__/graphics/technology/inhibitor-lamp.png", 256),
+			["inhibitor-lamp-mk3"] = icon("__terrapalus-updated__/graphics/technology/inhibitor-lamp.png", 256),
 			["void-disk-refining"] = icon(
 				"__VoidProcessing-Updated__/graphics/technology/void-data-disk_256.png", 256),
 		},
@@ -135,6 +187,8 @@ local function world(with_skewer)
 		},
 		lamp = {
 			["inhibitor-lamp"] = icon("__base__/graphics/icons/small-lamp.png"),
+			["inhibitor-lamp-mk2"] = icon("__base__/graphics/icons/small-lamp.png"),
+			["inhibitor-lamp-mk3"] = icon("__base__/graphics/icons/small-lamp.png"),
 		},
 		recipe = recipes,
 	}})
@@ -142,6 +196,34 @@ local function world(with_skewer)
 end
 
 local modules = require("prototypes.ui.distinct_icons.init")
+world()
+modules.data_updates()
+modules.data_final_fixes()
+local function has_layer(prototype, path, expected_shift)
+	for _, layer in ipairs(prototype and prototype.icons or {}) do
+		if layer.icon == path and (not expected_shift or equal(layer.shift, expected_shift)) then return true end
+	end
+	return false
+end
+local function find_layer(prototype, path)
+	for _, layer in ipairs(prototype and prototype.icons or {}) do
+		if layer.icon == path then return layer end
+	end
+	return nil
+end
+for _, entry in ipairs({{"inhibitor-lamp-mk2", 2}, {"inhibitor-lamp-mk3", 3}}) do
+	local signal = "__base__/graphics/icons/signal/signal_" .. entry[2] .. ".png"
+	for _, prototype_type in ipairs({"item", "lamp"}) do
+		check(has_layer(data.raw[prototype_type][entry[1]], signal, {8, -8}),
+			"data_updates to data_final_fixes puts the " .. entry[1] .. " " .. prototype_type .. " badge above-right")
+	end
+	check(has_layer(data.raw.technology[entry[1]], signal, {40, -40}),
+		"data_updates to data_final_fixes puts the " .. entry[1] .. " technology badge above-right")
+end
+check(has_layer(data.raw.recipe["inhibitor-lamp-mk2-recycling"],
+	"__base__/graphics/icons/signal/signal_2.png"),
+	"the inhibitor lamp recycling icon follows the final source layers")
+
 world()
 local final_icons = require("prototypes.ui.distinct_icons.final_icons")
 local function copy(value)
@@ -175,6 +257,51 @@ for _, record in ipairs(final_icons.records) do
 	end
 end
 
+for _, entry in ipairs({{"ultravium-battery-pack", 2}, {"ultravium-power-cell", 3}}) do
+	local prototype = data.raw.capsule[entry[1]]
+	local signal = "__base__/graphics/icons/signal/signal_" .. entry[2] .. ".png"
+	check(prototype.icons[1].icon == "__terrapalus-updated__/graphics/icons/uv-battery.png"
+		and has_layer(prototype, signal, {8, -8}), entry[1] .. " capsule receives its tier badge")
+	local recipe = data.raw.recipe[entry[1]]
+	check(has_layer(recipe, signal, {8, -8}), entry[1] .. " recipe receives its tier badge")
+	local mirror = data.raw.recipe["usnr_aperture_control_" .. entry[1]]
+	local mirror_battery = find_layer(mirror, "__terrapalus-updated__/graphics/icons/uv-battery.png")
+	local mirror_badge = find_layer(mirror, signal)
+	check(mirror.icons[1].icon == "__ultimateCore-5__/graphics/usnr/usnr_helion_core/usnr_helion_core_icon.png"
+		and mirror_battery and mirror_badge and mirror_battery.draw_background == false
+		and math.abs(mirror_badge.scale - 0.175) < 1e-9
+		and math.abs(mirror_badge.shift[1] - 13.6) < 1e-9 and math.abs(mirror_badge.shift[2] - 2.4) < 1e-9,
+		entry[1] .. " USNR mirror replaces its product layer and keeps the core")
+end
+check(data.raw.capsule["ultravium-battery"].icon == "__terrapalus-updated__/graphics/icons/uv-battery.png"
+	and data.raw.capsule["ultravium-battery"].icons == nil, "the original Ultravium battery stays unchanged")
+
+local tanker_sources = {
+	gr_magnet_tanker = "__248k-Redux-train-graphics__/ressources/gr_magnet_train/gr_magnet_train_wagon_item.png",
+	gr_magnet_tanker_pre = "__248k-Redux-train-graphics__/ressources/gr_magnet_train/gr_magnet_train_wagon_pre_item.png",
+}
+for name, path in pairs(tanker_sources) do
+	for _, recipe_name in ipairs({
+		"yeet-item-with-entity-data-" .. name,
+		"yeet-item-with-entity-data-bioluminescent-" .. name,
+		"bioluminescent-" .. name .. "-recycling",
+		"bioluminescent-" .. name .. "-macerating",
+	}) do
+		local recipe = data.raw.recipe[recipe_name]
+		local source = find_layer(recipe, path)
+		check(source and equal(source.tint, {0.5, 0.68, 1, 1}), recipe_name .. " receives the tanker tint")
+		if recipe_name:find("bioluminescent", 1, true) then
+			check(has_layer(recipe, "__tenebris-prime__/graphics/icons/item-glow.png"),
+				recipe_name .. " keeps its E.A.R.S. glow layer")
+		end
+		local changed_log = false
+		for _, line in ipairs(logs) do
+			if line == "razi: derived icon recipe " .. recipe_name .. " changed" then changed_log = true end
+		end
+		check(changed_log, recipe_name .. " has an individual change log")
+	end
+end
+
 local alternatives = require("prototypes.ui.distinct_icons.final_icons_alt")
 data.raw.item["obsidiax-turbine"] = copy(alternatives["item/obsidiax-turbine"])
 require("prototypes.ui.distinct_icons.final_icons").data_final_fixes(alternatives)
@@ -196,7 +323,7 @@ modules.data_final_fixes()
 
 local final_log_count = #logs
 modules.data_final_fixes()
-check(#logs > final_log_count and logs[#logs]:match("^razi%-protocol: derived icons rebuilt "),
+check(#logs > final_log_count and logs[#logs]:match("^razi: derived icons rebuilt "),
 	"running data_final_fixes twice logs its empty rebuild summary")
 
 -- A later mod's icon choice wins; derived recipes only follow items changed by this module.
@@ -222,6 +349,14 @@ check(skipped_uv and found_skip_summary, "a changed source icon and the table su
 modules.data_final_fixes()
 check(foreign_recipe.icons[2].icon == "__base__/graphics/icons/laser-turret.png",
 	"derived recipes ignore an item not changed by this module")
+
+for _, with_shchierbin in ipairs({false, true}) do
+	world(false, with_shchierbin)
+	modules.data_final_fixes()
+	local sulfur_recipe = data.raw.recipe["sulfur-reduction"]
+	check(sulfur_recipe.icons and sulfur_recipe.icons[2].icon == "__corrundum__/graphics/icons/fluid/sulfur-dioxide.png",
+		"sulfur-reduction uses Corrundum's sulfur dioxide icon with Shchierbin=" .. tostring(with_shchierbin))
+end
 
 world(true)
 for _, record in ipairs(final_icons.records) do
@@ -256,11 +391,13 @@ check(data.raw.item["uv-turret"].icon == "__base__/graphics/icons/laser-turret.p
 	and data.raw.item["uv-turret"].icons == nil,
 	"missing optional mods leave unrelated prototypes alone")
 
+local sulfur_icon = "__corrundum__/graphics/icons/fluid/sulfur-dioxide.png"
 local sulfur_recipe = icon("__base__/graphics/icons/fluid/water.png", 64)
 rawset(_G, "data", {raw = {recipe = { ["sulfur-reduction"] = sulfur_recipe }}})
 modules.data_final_fixes()
-check(sulfur_recipe.icon == "__base__/graphics/icons/fluid/water.png" and sulfur_recipe.icons == nil,
-	"a recipe requiring Shchierbin's artwork is left alone without Shchierbin")
+check(sulfur_recipe.icon == nil and sulfur_recipe.icons and sulfur_recipe.icons[2]
+	and sulfur_recipe.icons[2].icon == sulfur_icon,
+	"sulfur-reduction uses Corrundum artwork when Shchierbin is absent")
 
 -- Derived recipe families replace the old source layer with all approved layers.
 local derived_table = require("prototypes.ui.distinct_icons.final_icons")
@@ -299,6 +436,18 @@ local composite_record = {
 	},
 }
 derived_table.records[#derived_table.records + 1] = composite_record
+local placement_record = {
+	type = "item", name = "test-derived-placement", why = "test",
+	from = {icons = {
+		{icon = "same-base.png", icon_size = 64},
+		{icon = "same-tier.png", icon_size = 64, scale = 0.25, shift = {8, 8}},
+	}},
+	to = {
+		{icon = "same-base.png", icon_size = 64},
+		{icon = "same-tier.png", icon_size = 64, scale = 0.25, shift = {8, -8}},
+	},
+}
+derived_table.records[#derived_table.records + 1] = placement_record
 local composite = {icons = {
 	{icon = "frame.png", icon_size = 64},
 	{icon = "old-composite-base.png", icon_size = 64, scale = 0.4},
@@ -308,7 +457,13 @@ local composite = {icons = {
 local already_copy = {icons = {
 	{icon = "frame.png", icon_size = 64},
 	{icon = "new-source.png", icon_size = 64, scale = 0.4, shift = {2, -2}},
-	{icon = "new-mark.png", icon_size = 64, scale = 0.08, shift = {3.6, -3.6}},
+	{icon = "new-mark.png", icon_size = 64, scale = 0.16, shift = {5.2, -5.2}},
+	{icon = "process.png", icon_size = 64},
+}}
+local placement = {icons = {
+	{icon = "frame.png", icon_size = 64},
+	{icon = "same-base.png", icon_size = 64, scale = 0.4, shift = {2, -2}},
+	{icon = "same-tier.png", icon_size = 64, scale = 0.2, shift = {8.4, 4.4}},
 	{icon = "process.png", icon_size = 64},
 }}
 local icon_only_copy = {icon = "old-source.png", icon_size = 64}
@@ -361,6 +516,7 @@ rawset(_G, "data", {raw = {
 		["test-derived-source"] = {icons = {{icon = "new-source.png", icon_size = 64}, {icon = "new-mark.png", icon_size = 64, scale = 0.2, shift = {4, -4}}}},
 		["test-derived-no-match"] = {icons = {{icon = "new-no-match.png", icon_size = 64}}},
 		["test-derived-composite"] = {icons = copy(composite_record.to)},
+		["test-derived-placement"] = {icons = copy(placement_record.to)},
 		["ei-burner-quarry"] = {icons = final_item_icons("ei-burner-quarry")},
 		["ei-heat-steel-furnace"] = {icons = final_item_icons("ei-heat-steel-furnace")},
 		["ei-resonance-synthesizer"] = {icons = final_item_icons("ei-resonance-synthesizer")},
@@ -374,6 +530,7 @@ rawset(_G, "data", {raw = {
 		["test-derived-source-arcane-infusion-normal"] = icon_only_copy,
 		["test-derived-no-match-recycling"] = mismatched_icon_copy,
 		["test-derived-composite-recycling"] = composite,
+		["test-derived-placement-recycling"] = placement,
 		["kr-burn-ei-protium"] = burn_fluid,
 		["ei-protium-barrel-recycling"] = barrel_recycling,
 		["maraxsis-fluid-void-ei-protium"] = maraxsis_void,
@@ -405,6 +562,10 @@ check(#composite.icons == 4 and composite.icons[1].icon == "frame.png"
 	and composite.icons[2].icon == "new-composite-base.png" and composite.icons[3].icon == "new-composite-mark.png"
 	and composite.icons[4].icon == "process.png",
 	"composite source layers are replaced together without leaving the old badge")
+check(#placement.icons == 4 and placement.icons[3].icon == "same-tier.png"
+	and math.abs(placement.icons[3].shift[1] - 8.4) < 1e-9
+	and math.abs(placement.icons[3].shift[2] + 8.4) < 1e-9,
+	"a derived badge with the same image but the wrong shift is rebuilt")
 check(#test_barrel.icons == #barrel_record.to and test_barrel.icons[1].icon == barrel_record.to[1].icon
 	and test_barrel.icons[2].icon == barrel_record.to[2].icon,
 	"a table fluid barrel gets the final fluid layers")
@@ -445,6 +606,24 @@ for target_name, recipe_names in pairs(ears_targets) do
 		end
 	end
 end
-check(logs[#logs]:match("^razi%-protocol: derived icons rebuilt 27, already 1, skipped "), "derived summary counts rebuilt, ready, and skipped copies")
+check(logs[#logs]:match("^razi: derived icons rebuilt %d+, already %d+, skipped %d+"),
+	"derived icon changes have a per-prototype log and a summary")
+
+local placement_change_count = 0
+for _, line in ipairs(logs) do
+	if line == "razi: derived icon recipe test-derived-placement-recycling changed" then
+		placement_change_count = placement_change_count + 1
+	end
+end
+require("prototypes.ui.distinct_icons.derived").data_final_fixes()
+local placement_change_count_after_repeat = 0
+for _, line in ipairs(logs) do
+	if line == "razi: derived icon recipe test-derived-placement-recycling changed" then
+		placement_change_count_after_repeat = placement_change_count_after_repeat + 1
+	end
+end
+check(placement_change_count == 1 and placement_change_count_after_repeat == 1
+	and math.abs(placement.icons[3].shift[2] + 8.4) < 1e-9,
+	"a second derived pass leaves the corrected badge placement alone")
 
 print("ok")

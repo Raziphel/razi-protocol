@@ -331,6 +331,21 @@ for _, entry in ipairs({
 	add_item_and_entity(entry.name, "electric-energy-interface", "__base__/graphics/icons/substation.png", to, why)
 end
 
+local uv_battery_icon = "__terrapalus-updated__/graphics/icons/uv-battery.png"
+for _, entry in ipairs({
+	{name = "ultravium-battery-pack", number = 2},
+	{name = "ultravium-power-cell", number = 3},
+}) do
+	local why = "round 4: add the Ultravium tier " .. entry.number .. " badge"
+	local from = {icon = uv_battery_icon, icon_size = 64}
+	local to = {
+		icon_layer(uv_battery_icon, 64),
+		icon_layer(stage_badges[entry.number], 64, 0.25, {8, -8}),
+	}
+	add_record("capsule", entry.name, why, from, to)
+	add_record("recipe", entry.name, why .. " to the recipe", nil, to)
+end
+
 add_record("fluid", "ske_slurry_oxide", "round 3: use the oxide slurry icon",
 	{icon = "__skewer_shattered_planet_assets__/graphics/icons/slurry_metallic.png", icon_size = 64},
 	{icon_layer("__skewer_shattered_planet_assets__/graphics/icons/slurry_oxide.png", 64)})
@@ -460,7 +475,7 @@ end
 
 local water_recipes = {
 	{name = "dilute-acid-neutralization", input = "__corrundum__/graphics/icons/fluid/sulfuric-acid-dilute.png", why = "round 3: water plus diluted sulfuric acid"},
-	{name = "sulfur-reduction", input = "__shchierbin__/graphics/fluid/sulfur-dioxide.png", why = "round 3: water plus sulfur dioxide"},
+	{name = "sulfur-reduction", input = "__corrundum__/graphics/icons/fluid/sulfur-dioxide.png", why = "round 3: water plus sulfur dioxide"},
 	{name = "hydrogen-sulfide-combustion", input = "__castra-prime-assets__/graphics/icons/fluid/hydrogen-sulfide.png", why = "round 3: water plus hydrogen sulfide"},
 	{name = "obsidiax-steam-waste", input = "__cr-commons__/graphics/icons/fluid/dirty-water.png", why = "round 3: water plus Obsidiax steam waste"},
 }
@@ -495,56 +510,47 @@ for _, entry in ipairs({
 	{name = "inhibitor-lamp-mk3", number = 3, item = "__terrapalus-updated__/graphics/icons/inhibitor-lamp.png", technology = "__terrapalus-updated__/graphics/technology/inhibitor-lamp.png"},
 }) do
 	local signal = "__base__/graphics/icons/signal/signal_" .. entry.number .. ".png"
-	local old_item = {icons = {
-		icon_layer(entry.item, 64), icon_layer(signal, 64, 0.25, {8, 8}),
-	}}
+	local item_from = {icon = entry.item, icon_size = 64}
+	local lamp_from = {icon = "__base__/graphics/icons/small-lamp.png", icon_size = 64}
+	local technology_from = {icon = entry.technology, icon_size = 256}
 	local new_item = {icon_layer(entry.item, 64), icon_layer(signal, 64, 0.25, {8, -8})}
-	local old_technology = {icons = {
-		icon_layer(entry.technology, 256), icon_layer(signal, 64, 0.75, {40, 40}),
-	}}
 	local new_technology = {icon_layer(entry.technology, 256), icon_layer(signal, 64, 0.75, {40, -40})}
 	local why = "round 3: move tier " .. entry.number .. " to the upper-right corner"
-	add_record("item", entry.name, why, old_item, new_item)
-	add_record("lamp", entry.name, why, old_item, new_item)
-	add_record("technology", entry.name, why, old_technology, new_technology)
+	add_record("item", entry.name, why, item_from, new_item)
+	add_record("lamp", entry.name, why, lamp_from, new_item)
+	add_record("technology", entry.name, why, technology_from, new_technology)
 end
-
-local required_mods = {
-	["recipe/sulfur-reduction"] = "shchierbin",
-}
 
 function M.data_final_fixes(alternatives)
 	local rules = require("prototypes.ui.distinct_icons.rules")
 	local applied, skipped = 0, 0
 	for _, record in ipairs(M.records) do
-		local required_mod = required_mods[record.type .. "/" .. record.name]
-		if not required_mod or (mods and mods[required_mod]) then
-			local prototypes = data.raw[record.type]
-			local prototype = prototypes and prototypes[record.name]
-			local matches = false
-			if prototype then
-				local current = {icon = prototype.icon, icon_size = prototype.icon_size, icons = prototype.icons}
-				local expected_size = record.type == "technology" and 256 or 64
-				if record.from == nil then
-					matches = prototype.icon == nil and prototype.icons == nil
-				else
-					matches = rules.same_icons(current, record.from, expected_size)
-				end
-				if not matches and alternatives then
-					matches = rules.same_icons(current, alternatives[record.type .. "/" .. record.name], expected_size)
-				end
-			end
-			if matches then
-				local icons = {}
-				for _, layer in ipairs(record.to) do icons[#icons + 1] = rules.copy_layer(layer) end
-				prototype.icons = icons
-				prototype.icon = nil
-				prototype.icon_size = nil
-				applied = applied + 1
+		local prototypes = data.raw[record.type]
+		local prototype = prototypes and prototypes[record.name]
+		local matches = false
+		if prototype then
+			local current = {icon = prototype.icon, icon_size = prototype.icon_size, icons = prototype.icons}
+			local expected_size = record.type == "technology" and 256 or 64
+			if record.from == nil then
+				matches = prototype.icon == nil and prototype.icons == nil
 			else
-				skipped = skipped + 1
-				log("razi-protocol: final icons skipped " .. record.type .. " " .. record.name .. (prototype and ": icon changed" or ": prototype missing"))
+				matches = rules.same_icons(current, record.from, expected_size)
 			end
+			if not matches and alternatives then
+				matches = rules.same_icons(current, alternatives[record.type .. "/" .. record.name], expected_size)
+			end
+		end
+		if matches then
+			local icons = {}
+			for _, layer in ipairs(record.to) do icons[#icons + 1] = rules.copy_layer(layer) end
+			prototype.icons = icons
+			prototype.icon = nil
+			prototype.icon_size = nil
+			applied = applied + 1
+			log("razi: final icon " .. record.type .. " " .. record.name .. " changed")
+		else
+			skipped = skipped + 1
+			log("razi-protocol: final icons skipped " .. record.type .. " " .. record.name .. (prototype and ": icon changed" or ": prototype missing"))
 		end
 	end
 	log("razi-protocol: final icons applied " .. applied .. ", skipped " .. skipped)

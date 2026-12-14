@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the local ESI recolors and Skewer fluid halo for the icon queue."""
+"""Generate the local ESI screen recolors and Skewer fluid halo for the icon queue."""
 
 from __future__ import annotations
 
@@ -23,18 +23,23 @@ ESI_LICENSE = "exotic-space-industries-graphics-1/LICENSE.txt"
 SKEWER_ICON = "skewer_shattered_planet_assets_1.0.7/graphics/icons/fluid_californium_251.png"
 
 
-def shift_saturated_hues(image: Image.Image, offset: float = 0.75) -> Image.Image:
-    """Shift hue by 0.75 only where HSV saturation is greater than 0.25."""
+def shift_blue_screen_hues(image: Image.Image, offset: float = 0.75) -> Image.Image:
+    """Shift only blue/cyan screen pixels, keeping all other source RGBA pixels intact."""
     rgba = image.convert("RGBA")
     hsv = rgba.convert("HSV")
     hue, saturation, value = hsv.split()
     shift = round(offset * 256)
     shifted_hue = hue.point([(channel + shift) % 256 for channel in range(256)])
-    saturated = saturation.point([255 if channel / 255 > 0.25 else 0 for channel in range(256)])
-    recolored = Image.merge("HSV", (Image.composite(shifted_hue, hue, saturated), saturation, value))
-    result = recolored.convert("RGB").convert("RGBA")
-    result.putalpha(rgba.getchannel("A"))
-    return result
+    alpha = rgba.getchannel("A")
+    mask = Image.new("L", rgba.size)
+    mask.putdata([
+        255 if 120 <= h <= 175 and s / 255 > 0.25 and a > 0 else 0
+        for h, s, a in zip(hue.get_flattened_data(), saturation.get_flattened_data(), alpha.get_flattened_data())
+    ])
+    recolored = Image.merge("HSV", (Image.composite(shifted_hue, hue, mask), saturation, value))
+    recolored = recolored.convert("RGB").convert("RGBA")
+    recolored.putalpha(alpha)
+    return Image.composite(recolored, rgba, mask)
 
 
 def write_esi_art(archive_path: Path, root: Path) -> None:
@@ -43,17 +48,23 @@ def write_esi_art(archive_path: Path, root: Path) -> None:
             source = Image.open(BytesIO(archive.read(member)))
             output = root / relative_output
             output.parent.mkdir(parents=True, exist_ok=True)
-            shift_saturated_hues(source).save(output)
+            shift_blue_screen_hues(source).save(output)
 
         license_text = archive.read(ESI_LICENSE).decode("utf-8")
 
+    license_text = license_text.replace("\r\n", "\n").replace("\r", "\n")
     notice = (
         "Modified copies of Exotic Space Industries Graphics 1 artwork by Eliont.\n"
+        "Modified by Razi Protocol on 2026-12-14.\n"
+        "Derived files:\n"
+        "- graphics/icons/distinct/resonance-synthesizer.png\n"
+        "- graphics/entity/distinct/small-simulator.png\n"
+        "- graphics/entity/distinct/small-simulator_animation.png\n"
         "These files and their modifications are distributed under GNU GPL version 3.\n"
         "The upstream license follows.\n\n"
     )
     (root / "graphics/LICENSE-exotic-space-industries.txt").write_text(
-        notice + license_text, encoding="utf-8"
+        notice + license_text, encoding="utf-8", newline="\n"
     )
 
 

@@ -177,7 +177,7 @@ function M.data_final_fixes()
         },
         order = "z[razi-salvage]-"..tier.order
       }
-      local tech_icon_changed = add_icon_badge(tech, TECHNOLOGY_ICON, 190, tier.badge, 0.84375, {45, -45})
+      local tech_icon_changed = add_icon_badge(tech, TECHNOLOGY_ICON, 190, tier.badge, 0.75, {36, -36})
       if recipe_icon_changed then
         log("razi-protocol: icon of recipe " .. recipe.name .. " from its original icon")
       end

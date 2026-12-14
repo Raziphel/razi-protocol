@@ -67,13 +67,20 @@ end
 
 local function already_has_to(layers, to, expected_size)
 	if #to == 0 then return false end
-	for start = 1, #layers - #to + 1 do
-		local matches = true
-		for offset, expected in ipairs(to) do
-			local actual = layers[start + offset - 1]
-			if not rules.same_icon_layer(actual, expected, expected_size, true) then matches = false; break end
+	for start, base in ipairs(layers) do
+		if rules.same_icon_layer(base, to[1], expected_size, true) then
+			local expected_layers = scaled_layers(to, base)
+			if start + #expected_layers - 1 <= #layers then
+				local matches = true
+				for offset, expected in ipairs(expected_layers) do
+					if not rules.same_icon_layer(layers[start + offset - 1], expected, expected_size) then
+						matches = false
+						break
+					end
+				end
+				if matches then return true end
+			end
 		end
-		if matches then return true end
 	end
 	return false
 end
@@ -116,6 +123,7 @@ local function derived_names(name, proto_type)
 		"kr-crush-" .. name, "item-" .. name .. "-panglia_crushing", "yeet-item-" .. name,
 		"usnr_aperture_control_" .. name, name .. "-arcane-infusion-normal"}
 	if proto_type == "fluid" then
+		-- Fluid-derived families follow their source icon across ESI, 248k and other fluid recipes.
 		for _, suffix in ipairs({
 			"-barrel", "-barrel-recycling", "-barrel-macerating", "-barrel-fluid-recovery", "-flaring",
 		}) do
@@ -132,6 +140,16 @@ local function derived_names(name, proto_type)
 end
 
 local additional_derived_names = {
+	["item-with-entity-data/gr_magnet_tanker"] = {
+		"yeet-item-with-entity-data-gr_magnet_tanker",
+		"yeet-item-with-entity-data-bioluminescent-gr_magnet_tanker",
+		"bioluminescent-gr_magnet_tanker-recycling", "bioluminescent-gr_magnet_tanker-macerating",
+	},
+	["item-with-entity-data/gr_magnet_tanker_pre"] = {
+		"yeet-item-with-entity-data-gr_magnet_tanker_pre",
+		"yeet-item-with-entity-data-bioluminescent-gr_magnet_tanker_pre",
+		"bioluminescent-gr_magnet_tanker_pre-recycling", "bioluminescent-gr_magnet_tanker_pre-macerating",
+	},
 	["item/ei-burner-quarry"] = {
 		"bioluminescent-ei-burner-quarry-recycling", "bioluminescent-ei-burner-quarry-macerating",
 		"fu_burn_bioluminescent-ei-burner-quarry_recipe", "yeet-item-bioluminescent-ei-burner-quarry",
@@ -206,7 +224,9 @@ function M.data_final_fixes()
 				if recipe and not seen[recipe] then
 					seen[recipe] = true
 					local result, reason = replace_source(recipe, source.froms, source_layers, source.type == "technology" and 256 or 64)
-					if result == true then applied = applied + 1
+					if result == true then
+						applied = applied + 1
+						log("razi: derived icon recipe " .. name .. " changed")
 					elseif result == "already" then already = already + 1
 					else skipped = skipped + 1; log("razi-protocol: derived icons skipped " .. name .. ": " .. reason) end
 				end
@@ -215,14 +235,16 @@ function M.data_final_fixes()
 				local barrel = data.raw.item and data.raw.item[source.name .. "-barrel"]
 				if barrel then
 					local result, reason = replace_source(barrel, source.froms, source_layers, 64)
-					if result == true then applied = applied + 1
+					if result == true then
+						applied = applied + 1
+						log("razi: derived icon item " .. source.name .. "-barrel changed")
 					elseif result == "already" then already = already + 1
 					else skipped = skipped + 1; log("razi-protocol: derived icons skipped " .. (source.name .. "-barrel") .. ": " .. reason) end
 				end
 			end
 		end
 	end
-	log("razi-protocol: derived icons rebuilt " .. applied .. ", already " .. already .. ", skipped " .. skipped)
+	log("razi: derived icons rebuilt " .. applied .. ", already " .. already .. ", skipped " .. skipped)
 end
 
 return M

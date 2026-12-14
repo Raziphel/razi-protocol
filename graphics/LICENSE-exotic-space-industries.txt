@@ -1,4 +1,9 @@
 Modified copies of Exotic Space Industries Graphics 1 artwork by Eliont.
+Modified by Razi Protocol on 2026-12-14.
+Derived files:
+- graphics/icons/distinct/resonance-synthesizer.png
+- graphics/entity/distinct/small-simulator.png
+- graphics/entity/distinct/small-simulator_animation.png
 These files and their modifications are distributed under GNU GPL version 3.
 The upstream license follows.
 

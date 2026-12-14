@@ -178,8 +178,8 @@ for _, tier in ipairs(TIERS) do
 		and recipe_icons[2].shift[1] == 9 and recipe_icons[2].shift[2] == -9, tier.name .. " recipe icon")
 	check(technology_icons and tech.icon == nil and tech.icon_size == nil
 		and technology_icons[1].icon == "__razi-rocket-reusability__/graphics/icons/rocket-reusability-research.png"
-		and technology_icons[2].icon == tier.badge and technology_icons[2].scale == 0.84375
-		and technology_icons[2].shift[1] == 45 and technology_icons[2].shift[2] == -45, tier.name .. " technology icon")
+		and technology_icons[2].icon == tier.badge and technology_icons[2].scale == 0.75
+		and technology_icons[2].shift[1] == 36 and technology_icons[2].shift[2] == -36, tier.name .. " technology icon")
 	check(tech.order == "z[razi-salvage]-" .. tier.order, tier.name .. " order")
 end
 -- the native recipe and the beacon technology are left alone
