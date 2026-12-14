@@ -134,6 +134,7 @@ class ResolveTests(TestCase):
             extra_mod=None,
             optional_mod=optional_mod,
             optional_mods=optional_mods,
+            leave_out=None,
             released_before=None,
             required_only=required_only,
         )
@@ -461,7 +462,8 @@ class ResolveReleasedBeforeTests(TestCase):
             info, lock = Path(temp) / "info.json", Path(temp) / "mods.lock"
             info.write_text(json.dumps({"dependencies": dependencies}))
             args = SimpleNamespace(info=str(info), game="2.1.24", out=str(lock), pool=None, extra_mod=None,
-                                   optional_mod=asked, optional_mods=None, released_before="2026-01-01T00:00:00Z",
+                                   optional_mod=asked, optional_mods=None, leave_out=None,
+                                   released_before="2026-01-01T00:00:00Z",
                                    required_only=False)
             with patch.object(mods, "get_json", side_effect=portal_response), \
                     contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as stderr:
@@ -578,14 +580,12 @@ class OptionalListTests(TestCase):
     """optional-mods.txt follows info.json and the code of razi."""
 
     # Listed without a dependency in info.json.
-    NOT_DECLARED = {
-        "space-route-overlay": "the overlay orders itself after razi, a dependency would make a circle",
-    }
+    NOT_DECLARED = {}
     # Named in the code, but left out of the list.
     NOT_LOADED = {
         "pelagos": "no 2.1 release",
         "dea-dia-system": "no 2.1 release",
-        "chemistry-tab": "kept out of the joint optional load because it conflicts with Lignumis' nested recommendation",
+        "FNEI": "crashes on a server without players: on_tick reads the player before any player event (FNEI 0.4.7 scripts/events.lua:62, utils/raw_technologies.lua:9)",
     }
 
     def setUp(self):
@@ -608,12 +608,20 @@ class OptionalListTests(TestCase):
         wrong = [name for name in self.listed if name not in self.optional and name not in self.NOT_DECLARED]
         self.assertEqual(wrong, [], "no longer optional in info.json, take them off tests/load/optional-mods.txt")
 
-    def test_conflict_prone_recommendations_are_optional_and_chemistry_is_not_jointly_loaded(self):
+    def test_conflict_prone_recommendations_stay_optional(self):
         info = json.loads((self.root / "info.json").read_text())
         prefixes = {name: prefix for prefix, name, _, _ in mods.dependencies_of(info)}
         for name in ("chemistry-tab", "LithiumBattery", "CircularColliderLab"):
             self.assertEqual(prefixes.get(name), "?", name + " remains a soft dependency")
-        self.assertNotIn("chemistry-tab", self.listed)
+        self.assertEqual(prefixes.get("khaosbioprocessinggroup"), "!")
+
+    def test_every_optional_dependency_is_listed(self):
+        missing = sorted(self.optional - set(self.listed) - set(self.NOT_LOADED))
+        self.assertEqual(
+            missing,
+            [],
+            "add these names to tests/load/optional-mods.txt: " + ", ".join(missing),
+        )
 
     def test_an_optional_mod_that_the_code_names_is_listed(self):
         named = set()
@@ -657,6 +665,130 @@ class OptionalListOnlyTests(TestCase):
         result = self.run_list("missing-mod")
         self.assertEqual(result.returncode, 1)
         self.assertIn("missing-mod", result.stderr)
+
+
+class LeaveOutTests(TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.info = self.root / "info.json"
+        self.info.write_text(json.dumps({"name": "razi-protocol", "dependencies": []}))
+        self.pool = self.root / "pool"
+        self.pool.mkdir()
+        self.optional_file = self.root / "optional-mods.txt"
+        self.lock = self.root / "mods.lock"
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def add_mod(self, name, dependencies=()):
+        path = self.pool / (name + "_1.0.0.zip")
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr(name + "_1.0.0/info.json", json.dumps({
+                "name": name,
+                "version": "1.0.0",
+                "factorio_version": "2.1",
+                "dependencies": list(dependencies),
+            }))
+
+    def run_resolve(self, *options):
+        return subprocess.run(
+            [sys.executable, "-I", str(MODS_PATH), "resolve", "--info", str(self.info),
+             "--game", "2.1.24", "--out", str(self.lock), "--pool", str(self.pool), *options],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+
+    def lock_names(self):
+        with self.lock.open() as file:
+            return {mod["name"] for mod in json.load(file)["mods"]}
+
+    def write_optional_file(self, *names):
+        self.optional_file.write_text("\n".join(names) + "\n")
+
+    def test_leave_out_removes_a_requested_optional_mod(self):
+        self.add_mod("alpha-mod")
+        self.add_mod("beta-mod")
+        self.write_optional_file("alpha-mod", "beta-mod")
+
+        result = self.run_resolve(
+            "--optional-mods", str(self.optional_file), "--leave-out", "beta-mod",
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("alpha-mod", self.lock_names())
+        self.assertNotIn("beta-mod", self.lock_names())
+
+    def test_leave_out_rejects_a_name_not_in_the_optional_set(self):
+        self.write_optional_file("alpha-mod", "beta-mod")
+
+        result = self.run_resolve(
+            "--optional-mods", str(self.optional_file), "--leave-out", "missing-mod",
+        )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing-mod", result.stderr)
+
+    def test_leave_out_skips_a_nested_recommendation(self):
+        self.add_mod("alpha-mod", ["+ beta-mod"])
+        self.add_mod("beta-mod")
+        self.write_optional_file("alpha-mod", "beta-mod")
+
+        result = self.run_resolve(
+            "--optional-mods", str(self.optional_file), "--leave-out", "beta-mod",
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("alpha-mod", self.lock_names())
+        self.assertNotIn("beta-mod", self.lock_names())
+
+    def test_leave_out_rejects_a_required_dependency_with_both_names(self):
+        self.add_mod("alpha-mod", ["beta-mod"])
+        self.add_mod("beta-mod")
+        self.write_optional_file("alpha-mod", "beta-mod")
+
+        result = self.run_resolve(
+            "--optional-mods", str(self.optional_file), "--leave-out", "beta-mod",
+        )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("alpha-mod", result.stderr)
+        self.assertIn("beta-mod", result.stderr)
+
+    def test_skips_a_nested_golden_tiles_recommendation(self):
+        self.add_mod("alpha-mod", ["+ golden-tiles"])
+        self.add_mod("golden-tiles")
+
+        result = self.run_resolve("--optional-mod", "alpha-mod")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("alpha-mod", self.lock_names())
+        self.assertNotIn("golden-tiles", self.lock_names())
+        self.assertIn("warning: the recommended golden-tiles is skipped:", result.stderr)
+
+    def test_skips_a_root_golden_tiles_recommendation(self):
+        self.info.write_text(json.dumps({
+            "name": "razi-protocol",
+            "dependencies": ["+ golden-tiles"],
+        }))
+        self.add_mod("golden-tiles")
+
+        result = self.run_resolve()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("golden-tiles", self.lock_names())
+        self.assertIn("warning: the recommended golden-tiles is skipped:", result.stderr)
+
+    def test_keeps_a_required_golden_tiles_dependency(self):
+        self.add_mod("alpha-mod", ["golden-tiles"])
+        self.add_mod("golden-tiles")
+
+        result = self.run_resolve("--optional-mod", "alpha-mod")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("alpha-mod", self.lock_names())
+        self.assertIn("golden-tiles", self.lock_names())
 
 
 class ModsDiffTests(TestCase):

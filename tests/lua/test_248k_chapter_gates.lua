@@ -11,6 +11,7 @@ local function make_world(options)
 	local tools = {
 		["solaris-tech-card"] = {},
 		["vibrant-tech-card"] = {},
+		["umbra-tech-card"] = {},
 		["deep-space-tech-card"] = {},
 		["fi_ki_science"] = {},
 		["fu_ki_science"] = {},
@@ -167,8 +168,10 @@ check(has_prerequisite(techs["fu_ki_tech"], "planet-discovery-ribbonia"), "fusio
 check(ingredient_count(techs["fu_ki_tech"], "vibrant-tech-card") == 1, "fusion card added")
 check(ingredient_count(techs["fu_x"], "vibrant-tech-card") == 1, "existing fusion card is not duplicated")
 check(has_prerequisite(techs["gr_stage_tech"], "razi-singularity-theory"), "gravitation root follows singularity theory")
-check(ingredient_count(techs["gr_stage_tech"], "deep-space-tech-card") == 1, "gravitation card added")
-check(ingredient_count(techs["gr_red_tech"], "deep-space-tech-card") == 0,
+check(ingredient_count(techs["gr_stage_tech"], "umbra-tech-card") == 1, "gravitation card added for Umbra")
+check(ingredient_count(techs["gr_stage_tech"], "deep-space-tech-card") == 0,
+	"gravitation research does not get the Deep Space card")
+check(ingredient_count(techs["gr_red_tech"], "umbra-tech-card") == 0,
 	"research that only the gravitation lab takes gets no card")
 check(not has_prerequisite(techs["el_unchanged"], "planet-discovery-castra"), "electronic technology stays unchanged")
 check(ingredient_count(techs["el_unchanged"], "solaris-tech-card") == 0, "electronic cost stays unchanged")
@@ -204,11 +207,11 @@ chapter_gates.data_final_fixes()
 check(ingredient_count(techs["fu_ki_tech"], "vibrant-tech-card") == 0, "missing Ribbonia gate leaves fusion cost unchanged")
 check(not has_prerequisite(techs["fu_ki_tech"], "planet-discovery-ribbonia"), "missing Ribbonia gate leaves fusion prerequisites unchanged")
 
-local missing_card_world = make_world({ missing_card = "deep-space-tech-card" })
+local missing_card_world = make_world({ missing_card = "umbra-tech-card" })
 techs = missing_card_world.technology
 chapter_gates.data_final_fixes()
-check(ingredient_count(techs["gr_stage_tech"], "deep-space-tech-card") == 0, "missing Deep Space card leaves gravitation cost unchanged")
-check(not has_prerequisite(techs["gr_stage_tech"], "razi-singularity-theory"), "missing Deep Space card leaves gravitation prerequisites unchanged")
+check(ingredient_count(techs["gr_stage_tech"], "umbra-tech-card") == 0, "missing Umbra card leaves gravitation cost unchanged")
+check(not has_prerequisite(techs["gr_stage_tech"], "razi-singularity-theory"), "missing Umbra card leaves gravitation prerequisites unchanged")
 
 local fallback_world = make_world({ no_thermodynamics_lab = true })
 labs = fallback_world.labs

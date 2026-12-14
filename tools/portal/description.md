@@ -54,7 +54,7 @@ Two settings change the game the most. Planetary interdependence set to Off remo
 
 Recommended mods install and enable together with Razi Protocol, and every release is tested with them. They are interface and quality of life mods, compatibility patches, and a few worlds and enemies that have been in the pack for a long time.
 
-Optional mods do not install by themselves. The long Optional list in the Dependencies tab shows what Razi Protocol supports. I do not recommend installing all of it, so pick by what you want:
+Optional mods do not install by themselves. I do not recommend installing all of them, so pick by what you want:
 
 * For more industry in the chapters, 248k Redux opens fission, fusion and gravitation with the system cards, and Exotic Space Industries: Razi Protocol ties its ages to the cards and adds Gaia as a side trip from Fulgora. The main route works without them.
 * For a different early game, AAI Industry, the BZ ores and Lignumis change the ingredients of early recipes. Add them only to a new game. With Lignumis you start on a wooden moon of Nauvis.
@@ -64,10 +64,10 @@ Optional mods do not install by themselves. The long Optional list in the Depend
 * Rocket-Silo Construction, Robot Attrition, Quality Asteroids Expanded, Aquilo Overhaul and Frozeta: Nuclear Winter make the game harder or longer.
 * AAI Signal Transmission sends circuit signals between planets, and Warp Drive moves a platform for warp cells. Construction Drones and RPG System are here too.
 * For transport there are LTN, SE Space Trains, Heavy Trucks, Aircraft, Vehicle Wagon 2 and the Yuoki trains.
-* Interface mods such as Factory Planner, FNEI, Factory Palette, Stats GUI and Space Route Overlay, which colors the routes by danger level, can be added at any point. Chemistry group does not load next to Khaos Bioprocessing Group, which Lignumis recommends.
+* Interface mods such as Factory Planner, FNEI, Factory Palette, Stats GUI and Space Route Overlay, which colors the routes by danger level, can be added at any point.
 * Translations exist for Russian and Ukrainian.
 
-The guide lists every optional mod, what it adds and which ones are heavy on graphics: [Optional mods](https://github.com/Raziphel/razi-protocol/blob/main/docs/guide.md#optional-mods).
+The guide marks each optional mod as built into the chapters, patched or unchanged by Razi Protocol, and lists which ones are heavy on graphics: [Optional mods](https://github.com/Raziphel/razi-protocol/blob/main/docs/guide.md#optional-mods).
 
 # Performance
 
