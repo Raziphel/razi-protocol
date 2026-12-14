@@ -226,7 +226,7 @@ local function available_recipe_index()
 	for name, recipe in pairs(prototypes.recipe) do
 		local subgroup = recipe.subgroup and recipe.subgroup.name
 		local ignored_recipe = name:sub(1, #"razi-convert-") == "razi-convert-"
-			or subgroup == "fill-barrel" or subgroup == "empty-barrel" or recipe.category == "recycling"
+			or subgroup == "fill-barrel" or subgroup == "empty-barrel" or recipe.has_category("recycling")
 		-- Barrel recipes exist for any barrelable fluid, recycling recipes are not regular production, and transition
 		-- recipes for merged items do not prove that a visible material is made and consumed.
 		if not ignored_recipe and not recipe.hidden and (recipe.enabled ~= false or unlocks[name]) then
