@@ -257,6 +257,39 @@ check(no_items.item["ei-fluorite"] == nil and no_items.item.fi_flourite == nil
 	and #no_data.holders == 0 and #no_data.runtime_pairs == 0,
 	"no fluorite owner creates no holder or migration")
 
+-- 248k's fluorite recipe keeps its item while 248k retires into ESI; with 248k alone it owns the chain, so the
+-- decision must not stay switched on for a recipe that touches no active from (the audit reports that).
+definitions.recipes = {fi_flourite = actual.recipes.fi_flourite}
+-- the audit names an active pair in its warning, so the world needs one that has nothing to do with fluorite
+---@diagnostic disable-next-line: assign-type-mismatch
+definitions.items = {{from = "unrelated-old", to = "unrelated-new"}}
+local fluorite_warnings = {}
+rawset(_G, "log", function(line)
+	if line:find("warning: merge", 1, true) then
+		fluorite_warnings[#fluorite_warnings + 1] = line
+	end
+end)
+for _, esi in ipairs({false, true}) do
+	local raw = fluorite_world(esi, true)
+	raw.item["unrelated-old"] = {name = "unrelated-old", icon = "old.png", icon_size = 64}
+	raw.item["unrelated-new"] = {name = "unrelated-new", icon = "new.png", icon_size = 64}
+	raw.recipe.fi_flourite = {type = "recipe", name = "fi_flourite",
+		ingredients = {{type = "fluid", name = "el_dirty_water", amount = 50}},
+		results = {{type = "fluid", name = "water", amount = 50}, {type = "item", name = "fi_flourite", amount = 1}}}
+	rawset(_G, "mods", esi and {["248k-Redux"] = "2.1.53", ["exotic-space-industries-razi"] = "1.1.4"}
+		or {["248k-Redux"] = "2.1.53"})
+	fluorite_warnings = {}
+	merges.data_final_fixes()
+	check(#fluorite_warnings == 0, "248k's fluorite recipe decision must pass the merge audit "
+		.. (esi and "with ESI" or "without ESI") .. ": " .. tostring(fluorite_warnings[1]))
+	check(not raw.recipe.fi_flourite.hidden, "248k's fluorite recipe stays available")
+	check(raw.recipe.fi_flourite.results[2].name == (esi and "ei-fluorite" or "fi_flourite"),
+		"248k's fluorite recipe makes the owner's item")
+end
+rawset(_G, "log", function() end)
+rawset(_G, "mods", {})
+definitions.recipes = {}
+
 definitions.items = actual.items
 definitions.fluids = actual.fluids
 definitions.chains = actual.chains

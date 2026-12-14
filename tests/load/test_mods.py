@@ -352,10 +352,13 @@ class ReleasedBeforeTests(TestCase):
             release["released_at"] = released_at
         return release
 
-    def newest(self, releases, released_before=None):
+    def newest(self, releases, released_before=None, allow_later=False):
         with patch.object(mods, "get_json", return_value={"releases": releases}), \
                 contextlib.redirect_stderr(io.StringIO()) as stderr:
-            result = mods.Portal("2.1.24", released_before).newest("sample")
+            portal = mods.Portal("2.1.24", released_before)
+            if allow_later:
+                portal.allow_later("sample")
+            result = portal.newest("sample")
         return result, stderr.getvalue()
 
     def test_default_uses_the_newest_release_without_a_date_filter(self):
@@ -393,6 +396,107 @@ class ReleasedBeforeTests(TestCase):
         ], "2026-01-01T00:00:00Z")
         self.assertEqual(result["version"], "1.0.0")
         self.assertIn("sample 2.0.0 has no released_at, left out", warning)
+
+    def test_earliest_later_release_is_taken_when_allowed_and_the_earlier_ones_were_deleted(self):
+        result, warning = self.newest([
+            self.release("3.0.15", "2026-01-08T00:00:00Z"),
+            self.release("3.0.14", "2026-01-04T00:00:00Z"),
+            self.release("3.0.16", "2026-01-10T00:00:00Z"),
+        ], "2026-01-01T00:00:00Z", allow_later=True)
+        self.assertEqual(result["version"], "3.0.14")
+        self.assertEqual(warning, "")
+
+    def test_the_earliest_later_release_is_chosen_by_date_not_by_version(self):
+        result, _ = self.newest([
+            self.release("2.9.9", "2026-01-10T00:00:00Z"),
+            self.release("3.0.14", "2026-01-04T00:00:00Z"),
+        ], "2026-01-01T00:00:00Z", allow_later=True)
+        self.assertEqual(result["version"], "3.0.14")
+
+    def test_later_release_is_not_taken_unless_allowed(self):
+        result, warning = self.newest([self.release("3.0.14", "2026-01-04T00:00:00Z")], "2026-01-01T00:00:00Z")
+        self.assertIsNone(result)
+        self.assertEqual(warning, "")
+
+    def test_later_release_is_not_taken_while_an_earlier_one_exists(self):
+        result, warning = self.newest([
+            self.release("1.0.0", "2025-01-01T00:00:00Z"),
+            self.release("2.0.0", "2026-01-02T00:00:00Z"),
+        ], "2026-01-01T00:00:00Z", allow_later=True)
+        self.assertEqual(result["version"], "1.0.0")
+        self.assertEqual(warning, "")
+
+    def test_later_release_for_another_game_is_not_taken(self):
+        other = self.release("3.0.0", "2026-01-02T00:00:00Z")
+        other["info_json"] = {"factorio_version": "2.0", "dependencies": []}
+        result, _ = self.newest([other], "2026-01-01T00:00:00Z", allow_later=True)
+        self.assertIsNone(result)
+
+    def test_later_release_needing_a_newer_game_is_not_taken(self):
+        newer = self.release("3.0.0", "2026-01-02T00:00:00Z")
+        newer["info_json"] = {"factorio_version": "2.1", "dependencies": ["base >= 2.1.30"]}
+        result, _ = self.newest([newer], "2026-01-01T00:00:00Z", allow_later=True)
+        self.assertIsNone(result)
+
+    def test_later_release_without_released_at_is_not_taken(self):
+        result, _ = self.newest([self.release("3.0.0")], "2026-01-01T00:00:00Z", allow_later=True)
+        self.assertIsNone(result)
+
+
+class ResolveReleasedBeforeTests(TestCase):
+    """A required mod whose releases of the tag's day were deleted falls back; a "+" mod is left out as before."""
+
+    def resolve(self, dependencies, releases, requires=None, asked=None):
+        requires = requires or {}
+
+        def portal_response(url):
+            name = urllib.parse.unquote(urllib.parse.urlparse(url).path.rstrip("/").split("/")[-2])
+            return {"releases": [{
+                "version": version, "released_at": released_at, "file_name": "%s_%s.zip" % (name, version),
+                "sha1": "0" * 40, "download_url": "https://example.invalid/" + name,
+                "info_json": {"factorio_version": "2.1", "dependencies": requires.get(name, [])},
+            } for version, released_at in releases.get(name, [])]}
+
+        with tempfile.TemporaryDirectory() as temp:
+            info, lock = Path(temp) / "info.json", Path(temp) / "mods.lock"
+            info.write_text(json.dumps({"dependencies": dependencies}))
+            args = SimpleNamespace(info=str(info), game="2.1.24", out=str(lock), pool=None, extra_mod=None,
+                                   optional_mod=asked, optional_mods=None, released_before="2026-01-01T00:00:00Z",
+                                   required_only=False)
+            with patch.object(mods, "get_json", side_effect=portal_response), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as stderr:
+                mods.cmd_resolve(args)
+            self.stderr = stderr.getvalue()
+            return {mod["name"]: mod["version"] for mod in json.loads(lock.read_text())["mods"]}
+
+    def test_a_required_mod_takes_its_earliest_later_release(self):
+        self.assertEqual(self.resolve(["deleted"], {"deleted": [("3.0.14", "2026-01-04T00:00:00Z")]}),
+                         {"deleted": "3.0.14"})
+        self.assertIn("deleted has no release up to 2026-01-01T00:00:00+00:00 on the portal any more, took the oldest "
+                      "later one, 3.0.14", self.stderr)
+
+    def test_a_recommended_mod_without_a_release_of_that_day_is_left_out(self):
+        self.assertEqual(self.resolve(["+ later"], {"later": [("1.0.0", "2026-01-04T00:00:00Z")]}), {})
+
+    def test_a_recommended_mod_that_another_mod_requires_falls_back(self):
+        releases = {"later": [("1.0.0", "2026-01-04T00:00:00Z")], "needs-later": [("1.0.0", "2025-01-01T00:00:00Z")]}
+        self.assertEqual(self.resolve(["+ later", "needs-later"], releases, {"needs-later": ["later"]}),
+                         {"later": "1.0.0", "needs-later": "1.0.0"})
+
+    def test_a_mod_first_required_by_a_fallen_back_mod_falls_back_too(self):
+        releases = {"deleted": [("3.0.14", "2026-01-04T00:00:00Z")], "its-lib": [("1.0.0", "2026-01-05T00:00:00Z")]}
+        self.assertEqual(self.resolve(["deleted"], releases, {"deleted": ["its-lib"]}),
+                         {"deleted": "3.0.14", "its-lib": "1.0.0"})
+
+    def test_a_fallback_is_dropped_with_the_excluded_mod_that_required_it(self):
+        # middle recommends add-on, add-on requires lib (no release of that day) and is incompatible with the asked
+        # rival: once add-on is left out, nothing requires lib any more, and the root only recommends it
+        releases = {name: [("1.0.0", "2025-01-01T00:00:00Z")] for name in ("middle", "add-on", "rival")}
+        releases["lib"] = [("1.0.0", "2026-01-04T00:00:00Z")]
+        requires = {"middle": ["+ add-on"], "add-on": ["lib", "! rival"]}
+        self.assertEqual(self.resolve(["middle", "+ lib"], releases, requires, asked=["rival"]),
+                         {"middle": "1.0.0", "rival": "1.0.0"})
+        self.assertNotIn("took the oldest later one", self.stderr)
 
 
 class FetchTests(TestCase):
