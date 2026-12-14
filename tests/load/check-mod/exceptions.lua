@@ -104,4 +104,18 @@ return {
 			},
 		},
 	}),
+	-- technology names: no lab built before them takes all of their packs (K5)
+	labs = by_name({}),
+	-- "technology/pack": no recipe of the pack is available before the technology (K6)
+	pack_order = by_name({}),
+	-- Lignumis disables this technology in data and researches it after the player leaves the moon.
+	-- Sources: prototypes/integrations/vanilla.lua:178, scripts/init.lua:89-93; 24 K6 findings of the optional set.
+	script_researched = by_name({
+		{
+			reason = "Lignumis disables this technology in data (prototypes/integrations/vanilla.lua:178) and researches it "
+				.. "from its script when a character first leaves Lignumis (scripts/init.lua:89-93); accepted for 24 K6 "
+				.. "findings of the optional set",
+			names = { "automation-science-pack" },
+		},
+	}),
 }

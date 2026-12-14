@@ -406,6 +406,216 @@ function M.unobtainable(raw, exceptions, problems, used)
 	end
 end
 
+local function ingredient_name(ingredient)
+	if type(ingredient) == "table" then
+		return ingredient.name or ingredient[1]
+	end
+	return ingredient
+end
+
+local function research_context(raw, script_researched, used_script_researched)
+	local recipes = raw.recipe or {}
+	local technologies = raw.technology or {}
+	local unlockers = {}
+	local recipes_by_product = {}
+
+	for technology_name, technology in pairs(technologies) do
+		for _, effect in ipairs(list(technology.effects)) do
+			if effect.type == "unlock-recipe" and effect.recipe then
+				unlockers[effect.recipe] = unlockers[effect.recipe] or {}
+				unlockers[effect.recipe][#unlockers[effect.recipe] + 1] = technology_name
+			end
+		end
+	end
+
+	for recipe_name, recipe in pairs(recipes) do
+		if not recipe.hidden and not recipe.parameter and not is_recycling(recipe_name, recipe) then
+			for _, result in ipairs(list(recipe.results)) do
+				if type(result) == "table" and (result.type or "item") == "item" and result.name then
+					recipes_by_product[result.name] = recipes_by_product[result.name] or {}
+					recipes_by_product[result.name][#recipes_by_product[result.name] + 1] = recipe_name
+				end
+			end
+		end
+	end
+
+	return {
+		recipes = recipes,
+		technologies = technologies,
+		unlockers = unlockers,
+		recipes_by_product = recipes_by_product,
+		prerequisites = {},
+		script_researched = script_researched,
+		used_script_researched = used_script_researched,
+	}
+end
+
+local function prerequisite_closure(name, technologies, cache)
+	if cache[name] then
+		return cache[name]
+	end
+
+	local seen, queue = {}, {}
+	local technology = technologies[name]
+	for _, prerequisite in ipairs(list(technology and technology.prerequisites)) do
+		local prerequisite_name = ingredient_name(prerequisite)
+		if type(prerequisite_name) == "string" and not seen[prerequisite_name] then
+			seen[prerequisite_name] = true
+			queue[#queue + 1] = prerequisite_name
+		end
+	end
+
+	local index = 1
+	while queue[index] do
+		local current = technologies[queue[index]]
+		index = index + 1
+		for _, prerequisite in ipairs(list(current and current.prerequisites)) do
+			local prerequisite_name = ingredient_name(prerequisite)
+			if type(prerequisite_name) == "string" and not seen[prerequisite_name] then
+				seen[prerequisite_name] = true
+				queue[#queue + 1] = prerequisite_name
+			end
+		end
+	end
+
+	cache[name] = seen
+	return seen
+end
+
+local function recipe_available_before(recipe_name, technology_name, context)
+	local recipe = context.recipes[recipe_name]
+	if not recipe or recipe.hidden or recipe.parameter or is_recycling(recipe_name, recipe) then
+		return false
+	end
+	if recipe.enabled ~= false then
+		return true
+	end
+
+	for _, unlocker_name in ipairs(context.unlockers[recipe_name] or {}) do
+		local unlocker = context.technologies[unlocker_name]
+		if unlocker and not unlocker.hidden and unlocker_name ~= technology_name then
+			local prerequisites = prerequisite_closure(unlocker_name, context.technologies, context.prerequisites)
+			if not prerequisites[technology_name] then
+				if unlocker.enabled ~= false
+					or accepted(context.script_researched, unlocker_name, context.used_script_researched) then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+local function research_has_unit(technology)
+	return type(technology) == "table" and not technology.hidden and technology.enabled ~= false
+		and technology.unit and not technology.research_trigger
+end
+
+local function has_input(inputs, name)
+	for _, input in ipairs(list(inputs)) do
+		if ingredient_name(input) == name then
+			return true
+		end
+	end
+	return false
+end
+
+-- K5. A visible research needs a lab that accepts all its packs and can be built before that research.
+---@param raw table
+---@param exceptions table<string, string>|nil technology names
+---@param problems string[]
+---@param used table<string, boolean>|nil
+function M.labs(raw, exceptions, problems, used, script_researched, used_script_researched)
+	local context = research_context(raw, script_researched, used_script_researched)
+	local items = items_of(raw)
+	local placeable_items = {}
+	for item_name, item in pairs(items) do
+		if not item.hidden and item.place_result then
+			placeable_items[item.place_result] = placeable_items[item.place_result] or {}
+			placeable_items[item.place_result][#placeable_items[item.place_result] + 1] = item_name
+		end
+	end
+
+	for technology_name, technology in pairs(context.technologies) do
+		if research_has_unit(technology) then
+			local packs, pack_names = {}, {}
+			for _, ingredient in ipairs(list(technology.unit.ingredients)) do
+				local name = ingredient_name(ingredient)
+				if name then
+					packs[#packs + 1] = name
+					pack_names[#pack_names + 1] = tostring(name)
+				end
+			end
+
+			local has_lab = false
+			for lab_name, lab in pairs(raw.lab or {}) do
+				if not lab.hidden then
+					local accepts_all = true
+					for _, pack in ipairs(packs) do
+						if not has_input(lab.inputs, pack) then
+							accepts_all = false
+							break
+						end
+					end
+
+					if accepts_all then
+						for _, item_name in ipairs(placeable_items[lab_name] or {}) do
+							for _, recipe_name in ipairs(context.recipes_by_product[item_name] or {}) do
+								if recipe_available_before(recipe_name, technology_name, context) then
+									has_lab = true
+									break
+								end
+							end
+							if has_lab then
+								break
+							end
+						end
+					end
+				end
+				if has_lab then
+					break
+				end
+			end
+
+			if not has_lab and not accepted(exceptions, technology_name, used) then
+				problems[#problems + 1] = technology_name .. ": no lab built before it takes all of "
+					.. table.concat(pack_names, ", ")
+			end
+		end
+	end
+end
+
+-- K6. A research pack must have a recipe unlocked before the research that needs it.
+---@param raw table
+---@param exceptions table<string, string>|nil "<technology>/<pack>"
+---@param problems string[]
+---@param used table<string, boolean>|nil
+function M.pack_order(raw, exceptions, problems, used, script_researched, used_script_researched)
+	local context = research_context(raw, script_researched, used_script_researched)
+
+	for technology_name, technology in pairs(context.technologies) do
+		if research_has_unit(technology) then
+			for _, ingredient in ipairs(list(technology.unit.ingredients)) do
+				local pack = ingredient_name(ingredient)
+				if type(pack) == "string" then
+					local available = false
+					for _, recipe_name in ipairs(context.recipes_by_product[pack] or {}) do
+						if recipe_available_before(recipe_name, technology_name, context) then
+							available = true
+							break
+						end
+					end
+
+					local key = technology_name .. "/" .. pack
+					if not available and not accepted(exceptions, key, used) then
+						problems[#problems + 1] = key .. ": no recipe of the pack before it"
+					end
+				end
+			end
+		end
+	end
+end
+
 ---@param raw table
 ---@param exceptions table
 ---@param active_mods table `mods` of the data stage
@@ -413,18 +623,33 @@ end
 ---@return string[] unused exceptions, qualified by invariant group
 function M.check(raw, exceptions, active_mods)
 	local problems = {}
-	local used = { recycling = {}, copies = {}, unobtainable = {} }
+	local used = { recycling = {}, copies = {}, unobtainable = {}, labs = {}, pack_order = {}, script_researched = {} }
 	exceptions = exceptions or {}
+	active_mods = active_mods or {}
+	local script_researched = {}
+	if active_mods["lignumis"] and not active_mods["space-is-fake"] then
+		script_researched = exceptions.script_researched or {}
+	end
+	local exception_groups = {
+		recycling = exceptions.recycling,
+		copies = exceptions.copies,
+		unobtainable = exceptions.unobtainable,
+		labs = exceptions.labs,
+		pack_order = exceptions.pack_order,
+		script_researched = script_researched,
+	}
 	M.recycling(raw, exceptions.recycling, problems, used.recycling)
 	M.copies(raw, exceptions.copies, problems, used.copies)
 	if active_mods["nuclear-steps"] then
 		M.space_train_tiles(raw, problems)
 	end
 	M.unobtainable(raw, exceptions.unobtainable, problems, used.unobtainable)
+	M.labs(raw, exceptions.labs, problems, used.labs, script_researched, used.script_researched)
+	M.pack_order(raw, exceptions.pack_order, problems, used.pack_order, script_researched, used.script_researched)
 	table.sort(problems)
 	local unused = {}
-	for _, group in ipairs({ "recycling", "copies", "unobtainable" }) do
-		for name in pairs(exceptions[group] or {}) do
+	for _, group in ipairs({ "recycling", "copies", "unobtainable", "labs", "pack_order", "script_researched" }) do
+		for name in pairs(exception_groups[group] or {}) do
 			if not used[group][name] then
 				unused[#unused + 1] = group .. "." .. name
 			end

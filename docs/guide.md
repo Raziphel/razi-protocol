@@ -129,7 +129,7 @@ Mods marked (heavy on graphics) load a lot of sprites. Read [Performance](#perfo
 
 ### Built into the chapters
 
-* **248k Redux:** fission, fusion and gravitation open with the Solaris, Vibrant and Deep Space cards. Its power buildings are capped at the power of their chapter.
+* **248k Redux:** fission, fusion and gravitation open with the Solaris, Vibrant and Umbra cards. Its power buildings are capped at the power of their chapter.
 * **Exotic Space Industries: Razi Protocol:** its ages follow the chapter cards and labs. Gaia is a side trip of Vibrant from Fulgora, and the alien and later age packs need it.
 
 ### New game only: they change early recipes

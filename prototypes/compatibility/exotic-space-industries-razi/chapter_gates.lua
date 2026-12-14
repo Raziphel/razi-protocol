@@ -45,6 +45,9 @@ local chapter_prerequisites = {
 	{ technology = "ei-exotic-age", prerequisite = "razi-singularity-theory" },
 }
 
+-- Read by the overhauls FUnit suite.
+M.chapter_prerequisites = chapter_prerequisites
+
 for _, gate in ipairs(chapter_prerequisites) do
 	age_gates[gate.technology] = true
 end
