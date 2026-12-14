@@ -756,6 +756,40 @@ class LeaveOutTests(TestCase):
         self.assertIn("alpha-mod", result.stderr)
         self.assertIn("beta-mod", result.stderr)
 
+    def test_skips_a_nested_golden_tiles_recommendation(self):
+        self.add_mod("alpha-mod", ["+ golden-tiles"])
+        self.add_mod("golden-tiles")
+
+        result = self.run_resolve("--optional-mod", "alpha-mod")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("alpha-mod", self.lock_names())
+        self.assertNotIn("golden-tiles", self.lock_names())
+        self.assertIn("warning: the recommended golden-tiles is skipped:", result.stderr)
+
+    def test_skips_a_root_golden_tiles_recommendation(self):
+        self.info.write_text(json.dumps({
+            "name": "razi-protocol",
+            "dependencies": ["+ golden-tiles"],
+        }))
+        self.add_mod("golden-tiles")
+
+        result = self.run_resolve()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("golden-tiles", self.lock_names())
+        self.assertIn("warning: the recommended golden-tiles is skipped:", result.stderr)
+
+    def test_keeps_a_required_golden_tiles_dependency(self):
+        self.add_mod("alpha-mod", ["golden-tiles"])
+        self.add_mod("golden-tiles")
+
+        result = self.run_resolve("--optional-mod", "alpha-mod")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("alpha-mod", self.lock_names())
+        self.assertIn("golden-tiles", self.lock_names())
+
 
 class ModsDiffTests(TestCase):
     def setUp(self):
