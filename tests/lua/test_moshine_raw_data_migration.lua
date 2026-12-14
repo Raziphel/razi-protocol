@@ -21,11 +21,16 @@ local function run(active_mods, forces)
 	return logs
 end
 
-local function make_force(researched, raw_enabled, remove_enabled)
+local extractor_effects = {
+	{ type = "unlock-recipe", recipe = "datacell-raw-data" },
+	{ type = "unlock-recipe", recipe = "datacell-remove-raw-data" },
+}
+
+local function make_force(researched, raw_enabled, remove_enabled, effects)
 	return {
 		name = "player",
 		technologies = {
-			["moshine-tech-data-extractor"] = { researched = researched },
+			["moshine-tech-data-extractor"] = { researched = researched, prototype = { effects = effects } },
 		},
 		recipes = {
 			["datacell-raw-data"] = { enabled = raw_enabled },
@@ -34,32 +39,38 @@ local function make_force(researched, raw_enabled, remove_enabled)
 	}
 end
 
-local force = make_force(true, false, false)
+local force = make_force(true, false, false, extractor_effects)
 logs = run({ Moshine = "1.2.14" }, { player = force })
 check(force.recipes["datacell-raw-data"].enabled
 	and force.recipes["datacell-remove-raw-data"].enabled and #logs == 2,
 	"a researched extractor restores both disabled recipes in an existing save")
 
-force = make_force(true, true, false)
+force = make_force(true, true, false, extractor_effects)
 logs = run({ Moshine = "1.2.14" }, { player = force })
 check(force.recipes["datacell-raw-data"].enabled
 	and force.recipes["datacell-remove-raw-data"].enabled and #logs == 1,
 	"only disabled recipes are changed")
 
-force = make_force(false, false, false)
+force = make_force(false, false, false, extractor_effects)
 logs = run({ Moshine = "1.2.14" }, { player = force })
 check(not force.recipes["datacell-raw-data"].enabled
 	and not force.recipes["datacell-remove-raw-data"].enabled and #logs == 0,
 	"an unresearched extractor does not enable the recipes")
 
-force = make_force(true, false, false)
+force = make_force(true, false, false, {})
+logs = run({ Moshine = "1.2.14" }, { player = force })
+check(not force.recipes["datacell-raw-data"].enabled
+	and not force.recipes["datacell-remove-raw-data"].enabled and #logs == 0,
+	"a researched extractor does not enable recipes it no longer unlocks")
+
+force = make_force(true, false, false, extractor_effects)
 force.technologies["moshine-tech-data-extractor"] = nil
 force.recipes["datacell-remove-raw-data"] = nil
 logs = run({ Moshine = "1.2.14" }, { player = force })
 check(not force.recipes["datacell-raw-data"].enabled and #logs == 0,
 	"missing technology or recipe is ignored")
 
-force = make_force(true, false, false)
+force = make_force(true, false, false, extractor_effects)
 logs = run({}, { player = force })
 check(not force.recipes["datacell-raw-data"].enabled
 	and not force.recipes["datacell-remove-raw-data"].enabled and #logs == 0,

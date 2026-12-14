@@ -495,11 +495,19 @@ local function recipe_available_before(recipe_name, technology_name, context)
 		local unlocker = context.technologies[unlocker_name]
 		if unlocker and not unlocker.hidden and unlocker_name ~= technology_name then
 			local prerequisites = prerequisite_closure(unlocker_name, context.technologies, context.prerequisites)
-			if not prerequisites[technology_name] then
-				if unlocker.enabled ~= false
-					or accepted(context.script_researched, unlocker_name, context.used_script_researched) then
-					return true
-				end
+			if not prerequisites[technology_name] and unlocker.enabled ~= false then
+				return true
+			end
+		end
+	end
+
+	for _, unlocker_name in ipairs(context.unlockers[recipe_name] or {}) do
+		local unlocker = context.technologies[unlocker_name]
+		if unlocker and not unlocker.hidden and unlocker_name ~= technology_name then
+			local prerequisites = prerequisite_closure(unlocker_name, context.technologies, context.prerequisites)
+			if not prerequisites[technology_name]
+				and accepted(context.script_researched, unlocker_name, context.used_script_researched) then
+				return true
 			end
 		end
 	end

@@ -160,7 +160,7 @@ Unless Planetary interdependence is Off, you finish these before the gate of the
 * **Fulgora Replicators** (patched, heavy on graphics): self-replicating machines take Fulgora. The Electric enemies leave it, stay on Ribbonia and also live on Corrundum from Hard on. <!-- mods: Fulgora_Replicators -->
 * **Shield Projector** (unchanged, heavy on graphics): energy shields in an arc, a wall that needs only power. <!-- mods: shield-projector -->
 * **Napalm Artillery** (unchanged): napalm artillery shells. <!-- mods: NapalmArtillery -->
-* **Rocket Turrets Upgraded** (patched): MK1 to MK4 rocket turrets, each made on another planet. <!-- mods: upgraded-rocket-turrets -->
+* **Rocket Turrets Upgraded** (patched): MK1 to MK4 rocket turrets. Each tier needs its own surface conditions, and MK4 is made on a space platform. <!-- mods: upgraded-rocket-turrets -->
 * **Two more Turrets** (unchanged): two vanilla-style turrets. <!-- mods: TwoMoreTurrets -->
 * **Focused gun turrets** (unchanged): a gun turret with twice the range and a quarter of the angle. It uses power. <!-- mods: snouz_long_electric_gun_turret -->
 
