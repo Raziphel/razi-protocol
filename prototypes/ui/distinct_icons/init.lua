@@ -17,6 +17,7 @@ local nexus_crusher = require("prototypes.ui.distinct_icons.nexus_crusher")
 local productivity_cube = require("prototypes.ui.distinct_icons.productivity_cube")
 local author_marks = require("prototypes.ui.distinct_icons.author_marks")
 local igrys_enhanced = require("prototypes.ui.distinct_icons.igrys_enhanced")
+local entity_looks = require("prototypes.ui.distinct_icons.entity_looks")
 
 -- The approved table owns these prototypes; discard older per-mod rules for them.
 local owned = {}
@@ -67,6 +68,7 @@ end
 function M.data_final_fixes()
 	final_icons.apply(records_of_type(final_icons.records, false), final_icons_alt)
 	final_icons.apply(records_of_type(queue_icons, false))
+	entity_looks.data_final_fixes()
 	author_marks.data_final_fixes()
 	igrys_enhanced.data_final_fixes()
 	nexus_crusher.data_final_fixes()

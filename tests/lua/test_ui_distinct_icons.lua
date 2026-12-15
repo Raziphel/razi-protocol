@@ -762,4 +762,213 @@ package.loaded[init_module_name] = previous_init
 package.loaded[queue_module_name] = previous_queue
 package.loaded[terrapalus_module_name] = previous_terrapalus
 
+local entity_looks = require("prototypes.ui.distinct_icons.entity_looks")
+local entity_look_cases = {
+	{
+		type = "storage-tank",
+		name = "usnr_duct_cross",
+		directions = {
+			north = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-cross/ufp_duct-cross.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-cross/ufp_duct-cross-shadow.png"},
+			east = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-cross/ufp_duct-cross.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-cross/ufp_duct-cross-shadow.png"},
+			south = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-cross/ufp_duct-cross.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-cross/ufp_duct-cross-shadow.png"},
+			west = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-cross/ufp_duct-cross.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-cross/ufp_duct-cross-shadow.png"},
+		},
+	},
+	{
+		type = "storage-tank",
+		name = "usnr_duct_curve",
+		directions = {
+			north = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-corner/ufp_duct-corner-up-left.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-corner/ufp_duct-corner-up-left-shadow.png"},
+			east = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-corner/ufp_duct-corner-up-right.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-corner/ufp_duct-corner-up-right-shadow.png"},
+			south = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-corner/ufp_duct-corner-down-right.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-corner/ufp_duct-corner-down-right-shadow.png"},
+			west = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-corner/ufp_duct-corner-down-left.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-corner/ufp_duct-corner-down-left-shadow.png"},
+		},
+	},
+	{
+		type = "storage-tank",
+		name = "usnr_duct_small",
+		directions = {
+			north = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-small/ufp_duct-small-straight-vertical.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-small/ufp_duct-small-straight-vertical-shadow.png"},
+			east = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-small/ufp_duct-small-straight-horizontal.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-small/ufp_duct-small-straight-horizontal-shadow.png"},
+			south = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-small/ufp_duct-small-straight-vertical.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-small/ufp_duct-small-straight-vertical-shadow.png"},
+			west = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-small/ufp_duct-small-straight-horizontal.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-small/ufp_duct-small-straight-horizontal-shadow.png"},
+		},
+	},
+	{
+		type = "storage-tank",
+		name = "usnr_duct_t_junction",
+		directions = {
+			north = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-t-junction/ufp_duct-t-junction-up.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-t-junction/ufp_duct-t-junction-up-shadow.png"},
+			east = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-t-junction/ufp_duct-t-junction-right.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-t-junction/ufp_duct-t-junction-right-shadow.png"},
+			south = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-t-junction/ufp_duct-t-junction-down.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-t-junction/ufp_duct-t-junction-down-shadow.png"},
+			west = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-t-junction/ufp_duct-t-junction-left.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-t-junction/ufp_duct-t-junction-left-shadow.png"},
+		},
+	},
+	{
+		type = "pipe-to-ground",
+		name = "usnr_duct_underground",
+		directions = {
+			north = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-ground/ufp_duct-ground-up.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-ground/ufp_duct-ground-up-shadow.png"},
+			east = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-ground/ufp_duct-ground-right.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-ground/ufp_duct-ground-right-shadow.png"},
+			south = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-ground/ufp_duct-ground-down.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-ground/ufp_duct-ground-down-shadow.png"},
+			west = {"__ultimateCore__/graphics/ufp_entity/ufp_duct-ground/ufp_duct-ground-left.png",
+				"__ultimateCore__/graphics/ufp_entity/ufp_duct-ground/ufp_duct-ground-left-shadow.png"},
+		},
+	},
+}
+
+---@param files string[]
+---@return table
+local function test_directional_sprite(files)
+	return {layers = {{filename = files[1]}, {filename = files[2], draw_as_shadow = true}}}
+end
+
+---@param directions table<string, string[]>
+---@return table<string, table>
+local function test_directional_pictures(directions)
+	local pictures = {}
+	for direction, files in pairs(directions) do
+		pictures[direction] = test_directional_sprite(files)
+	end
+	return pictures
+end
+
+rawset(_G, "mods", {
+	usnr = "test",
+	["exotic-space-industries-razi"] = "test",
+	["moon-eneas"] = "test",
+})
+local entity_raw = {item = {}, ["storage-tank"] = {}, ["pipe-to-ground"] = {}, beacon = {}}
+rawset(_G, "data", {raw = entity_raw})
+for _, target in ipairs(entity_look_cases) do
+	local directional = test_directional_pictures(target.directions)
+	local pictures = target.type == "storage-tank" and {picture = directional} or directional
+	entity_raw[target.type][target.name] = {type = target.type, name = target.name, pictures = pictures}
+end
+local warp_animation = {
+	filename = "__exotic-space-industries-graphics-1__/graphics/entities/alien-beacon_animation.png",
+	frame_count = 16,
+}
+entity_raw.beacon["ei-warp-beacon"] = {
+	type = "beacon", name = "ei-warp-beacon", animation = warp_animation,
+}
+local expected_artifact_pictures = {
+	{filename = "__assets-eneas__/graphics/icons/artifact-1.png"},
+	{filename = "__assets-eneas__/graphics/icons/artifact-2.png"},
+	{filename = "__assets-eneas__/graphics/icons/artifact-3.png"},
+	{filename = "__assets-eneas__/graphics/icons/artifact-4.png"},
+	{filename = "__assets-eneas__/graphics/icons/artifact-5.png"},
+	{filename = "__assets-eneas__/graphics/icons/artifact-6.png"},
+}
+entity_raw.item["eneas-artifact"] = {
+	type = "item", name = "eneas-artifact", icons = {{icon = "__assets-eneas__/graphics/icons/artifact-clean.png"}},
+	pictures = expected_artifact_pictures,
+}
+logs = {}
+entity_looks.data_final_fixes()
+for _, target in ipairs(entity_look_cases) do
+	local prototype = entity_raw[target.type][target.name]
+	local directional = target.type == "storage-tank" and prototype.pictures.picture or prototype.pictures
+	for direction in pairs(target.directions) do
+		local layers = directional[direction].layers
+		check(equal(layers[1].tint, {0.62, 0.78, 1.0}),
+			"USNR " .. target.name .. " tints the expected " .. direction .. " layer")
+		check(layers[2].tint == nil, "USNR " .. target.name .. " leaves the " .. direction .. " shadow unchanged")
+	end
+end
+check(equal(warp_animation.tint, {0.5, 0.85, 1.0}), "the warp beacon animation receives the blue tint")
+check(entity_raw.item["eneas-artifact"].pictures == nil,
+	"matching artifact pictures are removed after the clean icon is applied")
+check(#logs == 22, "every changed entity layer and artifact picture list is logged")
+
+local cross = entity_raw["storage-tank"]["usnr_duct_cross"]
+local cross_north_layer = cross.pictures.picture.north.layers[1]
+cross_north_layer.tint = nil
+cross_north_layer.draw_as_shadow = true
+logs = {}
+entity_looks.data_final_fixes()
+check(cross_north_layer.tint == nil, "a matching layer marked as a shadow stays untinted")
+local shadow_skip_logged = false
+for _, line in ipairs(logs) do
+	if line:find("usnr_duct_cross at pictures%.picture%.north%.layers%.1: layer is marked as a shadow") then
+		shadow_skip_logged = true
+	end
+end
+check(shadow_skip_logged, "a layer marked as a shadow is logged")
+cross_north_layer.draw_as_shadow = nil
+entity_looks.data_final_fixes()
+
+for _, direction in pairs({"north", "east", "south", "west"}) do
+	cross.pictures.picture[direction].layers[1].filename = "unexpected-cross-layer.png"
+	cross.pictures.picture[direction].layers[1].tint = nil
+end
+local missing_cross = cross
+entity_raw["storage-tank"]["usnr_duct_cross"] = nil
+logs = {}
+entity_looks.data_final_fixes()
+check(entity_raw["storage-tank"]["usnr_duct_cross"] == nil,
+	"a missing USNR prototype does not stop the entity pass")
+local cross_skip_logged = false
+for _, line in ipairs(logs) do
+	if line:find("storage%-tank usnr_duct_cross: prototype is missing") then cross_skip_logged = true end
+end
+check(cross_skip_logged, "a missing USNR prototype is logged")
+entity_raw["storage-tank"]["usnr_duct_cross"] = missing_cross
+logs = {}
+entity_looks.data_final_fixes()
+local cross_filename_skips = 0
+for _, line in ipairs(logs) do
+	if line:find("storage%-tank usnr_duct_cross at pictures%.picture%.") and line:find("expected filename") then
+		cross_filename_skips = cross_filename_skips + 1
+	end
+end
+check(cross_filename_skips == 4, "every USNR direction with a different filename is logged and skipped")
+for _, direction in pairs({"north", "east", "south", "west"}) do
+	check(cross.pictures.picture[direction].layers[1].tint == nil,
+		"an unexpected USNR " .. direction .. " layer stays untinted")
+end
+
+entity_raw.item["eneas-artifact"].pictures = copy(expected_artifact_pictures)
+entity_raw.item["eneas-artifact"].pictures[6].filename = "__assets-eneas__/graphics/icons/unexpected.png"
+logs = {}
+entity_looks.data_final_fixes()
+check(entity_raw.item["eneas-artifact"].pictures[6].filename == "__assets-eneas__/graphics/icons/unexpected.png",
+	"artifact pictures stay when one filename differs")
+local artifact_skip_logged = false
+for _, line in ipairs(logs) do
+	if line:find("pictures do not match the six expected files") then artifact_skip_logged = true end
+end
+check(artifact_skip_logged, "a mismatched artifact picture list is logged")
+
+entity_raw.item["eneas-artifact"].pictures = copy(expected_artifact_pictures)
+entity_raw.item["eneas-artifact"].icon = "__assets-eneas__/graphics/icons/artifact-1.png"
+logs = {}
+entity_looks.data_final_fixes()
+check(entity_raw.item["eneas-artifact"].pictures ~= nil,
+	"artifact pictures stay when the active icon does not match artifact-clean.png")
+local artifact_icon_skip_logged = false
+for _, line in ipairs(logs) do
+	if line:find("eneas%-artifact: icon does not match artifact%-clean%.png") then artifact_icon_skip_logged = true end
+end
+check(artifact_icon_skip_logged, "an unexpected artifact icon is logged")
+
 print("ok")
