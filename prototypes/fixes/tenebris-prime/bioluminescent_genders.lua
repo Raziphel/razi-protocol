@@ -19,6 +19,7 @@ return {
 	["burner-agricultural-tower"] = "f", -- Твердотопливная сельскохозяйственная башня
 	["burner-crusher"] = "f", -- Твердотопливная дробилка
 	["centrifuge"] = "f", -- Центрифуга
+	["centrifuge-mk2"] = "f", -- Нейтронная центрифуга
 	["cerys-fulgoran-crusher"] = "f", -- Фульгорианская дробилка
 	["condensing-agricultural-tower"] = "f", -- Конденсирующая сельскохозяйственная башня
 	["crapapult"] = "f", -- Мусоро-пульта
