@@ -33,6 +33,9 @@ end
 
 -- A zero override is what switches an enemy off on a planet: an entity missing from the planet's list is placed by
 -- default, and deleting the entry brings it back.
+-- An entity without autoplace is never placed, and the game refuses to load a planet that names it, so its entry is
+-- removed instead: another mod may take the autoplace away after the module claimed the nest (Planet Krios does with
+-- its krios-quarantine-enemy-mods setting).
 function enemy_autoplace.zero_entities_on_planet(planet_name, entity_names)
 	if not enemy_autoplace.enabled() then
 		return
@@ -44,12 +47,47 @@ function enemy_autoplace.zero_entities_on_planet(planet_name, entity_names)
 	end
 
 	for _, entity_name in pairs(entity_names) do
-		if enemy_autoplace.enemy_entity_exists(entity_name) then
+		local entity = enemy_autoplace.enemy_entity_exists(entity_name)
+		if entity and entity.autoplace == nil then
+			if entity_settings[entity_name] ~= nil then
+				entity_settings[entity_name] = nil
+				if log then
+					log("razi-protocol: " .. entity_name .. " has no autoplace, its entry on " .. planet_name .. " is removed")
+				end
+			end
+		elseif entity then
 			entity_settings[entity_name] = {
 				frequency = 0,
 				size = 0,
 				richness = 0
 			}
+		end
+	end
+end
+
+-- The entries of entities that lost their autoplace after they were placed (see zero_entities_on_planet) are removed
+-- from every planet.
+function enemy_autoplace.forget_entities_without_autoplace(entity_names)
+	if not enemy_autoplace.enabled() then
+		return
+	end
+
+	for planet_name, planet in pairs(data.raw.planet or {}) do
+		local map_gen_settings = planet.map_gen_settings
+		local entity_settings = map_gen_settings
+			and map_gen_settings.autoplace_settings
+			and map_gen_settings.autoplace_settings.entity
+			and map_gen_settings.autoplace_settings.entity.settings
+		if entity_settings then
+			for _, entity_name in pairs(entity_names) do
+				local entity = enemy_autoplace.enemy_entity_exists(entity_name)
+				if entity and entity.autoplace == nil and entity_settings[entity_name] ~= nil then
+					entity_settings[entity_name] = nil
+					if log then
+						log("razi-protocol: " .. entity_name .. " has no autoplace, its entry on " .. planet_name .. " is removed")
+					end
+				end
+			end
 		end
 	end
 end
