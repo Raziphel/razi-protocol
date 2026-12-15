@@ -92,9 +92,9 @@ assertok(not parent("beetlejuice-discovery","research-obsidiax")
 techs["research-obsidiax"].unit.ingredients={{"late-ingredient",1}}
 techs["future-ingredient-unlock"]=tech({"beetlejuice-discovery"},{
   {type="unlock-recipe",recipe="late-ingredient-recipe"}})
-data.raw.recipe={
+rawset(data.raw,"recipe",{
   ["late-ingredient-recipe"]={type="recipe",name="late-ingredient-recipe",enabled=false,results={{
-    type="item",name="late-ingredient",amount=1}}}}
+    type="item",name="late-ingredient",amount=1}}}})
 techs["beetlejuice-discovery"].prerequisites={
   "vibrant-discovery","vespera-discovery"}
 techs["umbra-discovery"].prerequisites={

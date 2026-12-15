@@ -252,12 +252,20 @@ check(productivity_record and productivity_record.from and productivity_record.f
 local productivity = {icons = copy(productivity_record.from.icons)}
 data.raw.technology[productivity_record.name] = productivity
 local productivity_source = copy(productivity.icons)
+local productivity_expected = copy(productivity_record.to)
+for _, layer in ipairs(productivity_expected) do
+	if layer.icon == "__core__/graphics/icons/technology/constants/constant-recipe-productivity.png"
+		and layer.scale == 0.5 then
+		layer.scale = 0.72
+		layer.shift = {layer.shift[1] - 14.08, layer.shift[2] - 14.08}
+	end
+end
 modules.data_final_fixes()
 check(equal(productivity.icons, productivity_source),
 	"data_final_fixes skips technologies until the technology pass")
 modules.data_final_fixes_technologies()
-check(equal(productivity.icons, productivity_record.to),
-	"data_final_fixes_technologies applies a final technology with a productivity cube")
+check(equal(productivity.icons, productivity_expected),
+	"data_final_fixes_technologies applies a final technology with an enlarged productivity cube")
 
 local queue_technology_record = find_record(queue_icons, "technology", "igrys-glass-productivity")
 check(queue_technology_record and queue_technology_record.from,
@@ -321,7 +329,19 @@ for _, record in ipairs(final_icons.records) do
 	local prototypes = data.raw[record.type]
 	local prototype = prototypes and prototypes[record.name]
 	if prototype then
-		check(prototype.icon == nil and prototype.icon_size == nil and equal(prototype.icons, record.to),
+		local expected = record.to
+		if record.type == "technology" and record.to then
+			expected = copy(record.to)
+			for _, layer in ipairs(expected) do
+				if layer.icon == "__core__/graphics/icons/technology/constants/constant-recipe-productivity.png"
+					and layer.scale == 0.5 then
+					local shift = layer.shift or {0, 0}
+					layer.scale = 0.72
+					layer.shift = {(shift[1] or shift.x or 0) - 14.08, (shift[2] or shift.y or 0) - 14.08}
+				end
+			end
+		end
+		check(prototype.icon == nil and prototype.icon_size == nil and equal(prototype.icons, expected),
 			"table-owned " .. record.type .. " " .. record.name .. " receives final icons")
 	end
 end
@@ -365,7 +385,7 @@ for name, path in pairs(tanker_sources) do
 		end
 		local changed_log = false
 		for _, line in ipairs(logs) do
-			if line == "razi: derived icon recipe " .. recipe_name .. " changed" then changed_log = true end
+			if line == "razi-protocol: derived icon recipe " .. recipe_name .. " changed" then changed_log = true end
 		end
 		check(changed_log, recipe_name .. " has an individual change log")
 	end
@@ -392,7 +412,7 @@ modules.data_final_fixes()
 
 local final_log_count = #logs
 modules.data_final_fixes()
-check(#logs > final_log_count and logs[#logs]:match("^razi: derived icons rebuilt "),
+check(#logs > final_log_count and logs[#logs]:match("^razi%-protocol: derived icons rebuilt "),
 	"running data_final_fixes twice logs its empty rebuild summary")
 
 -- A later mod's icon choice wins; derived recipes only follow items changed by this module.
@@ -676,19 +696,19 @@ for target_name, recipe_names in pairs(ears_targets) do
 		end
 	end
 end
-check(logs[#logs]:match("^razi: derived icons rebuilt %d+, already %d+, skipped %d+"),
+check(logs[#logs]:match("^razi%-protocol: derived icons rebuilt %d+, already %d+, skipped %d+"),
 	"derived icon changes have a per-prototype log and a summary")
 
 local placement_change_count = 0
 for _, line in ipairs(logs) do
-	if line == "razi: derived icon recipe test-derived-placement-recycling changed" then
+	if line == "razi-protocol: derived icon recipe test-derived-placement-recycling changed" then
 		placement_change_count = placement_change_count + 1
 	end
 end
 require("prototypes.ui.distinct_icons.derived").data_final_fixes()
 local placement_change_count_after_repeat = 0
 for _, line in ipairs(logs) do
-	if line == "razi: derived icon recipe test-derived-placement-recycling changed" then
+	if line == "razi-protocol: derived icon recipe test-derived-placement-recycling changed" then
 		placement_change_count_after_repeat = placement_change_count_after_repeat + 1
 	end
 end
