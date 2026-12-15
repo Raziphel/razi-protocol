@@ -122,9 +122,6 @@ return {
 	["provisional-rocket-silo-PlanetsLib-muluna"] = "f", -- Импровизированная ракетная шахта
 	["provisional-rocket-silo-PlanetsLib-paracelsin"] = "f", -- Импровизированная ракетная шахта
 	["pumpjack"] = "f", -- Насосная станция
-	["robocharger"] = "f", -- Энергодронстанция
-	["robocharger-construction-mode"] = "f", -- Энергодронстанция (Режим строительства)
-	["robocharger-logistic-mode"] = "f", -- Энергодронстанция (Режим логистики)
 	["roboport"] = "f", -- Дронстанция
 	["roboport-construction-mode"] = "f", -- Дронстанция (Режим строительства)
 	["roboport-logistic-mode"] = "f", -- Дронстанция (Режим логистики)
