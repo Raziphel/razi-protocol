@@ -59,12 +59,22 @@ local function set_mods(with_skewer, with_shchierbin)
 	rawset(_G, "mods", {
 		["terrapalus-updated"] = "0.6.3",
 		["exotic-space-industries-razi"] = "1.1.3",
+		base = "2.0.72",
+		["space-age"] = "2.0.72",
+		["space-exploration-graphics"] = "0.6.0",
+		["razi-protocol"] = "3.0.0",
+		Igrys = "1.5.41",
+		linox = "1.0.0",
 		corrundum = "1.0.51",
 		shchierbin = with_shchierbin and "0.3.19" or nil,
 		Nexus = "1.4.1",
+		["Nexus-Graphics"] = "1.4.1",
+		["cr-commons"] = "1.0.0",
+		["248k-Redux-train-graphics"] = "2.1.53",
 		foliax = "3.0.13",
 		["VoidProcessing-Updated"] = "2.3.0",
 		skewer_shattered_planet = with_skewer and "1.0.42" or nil,
+		skewer_shattered_planet_assets = "1.0.42",
 	})
 end
 
@@ -308,6 +318,66 @@ end
 check(mismatch.icon == "__another-mod__/icons/unchanged.png" and mismatch.icons == nil and mismatch_logged,
 	"a record with a mismatched from icon stays unchanged and is logged")
 
+local original_mods, original_logs = mods, logs
+local missing_mod_record = {
+	type = "item", name = "test-missing-icon-mod", why = "test missing target mod",
+	from = {icon = "__base__/graphics/icons/iron-plate.png", icon_size = 64},
+	to = {{icon = "__missing-mod__/graphics/icons/iron-plate.png", icon_size = 64}},
+}
+local missing_mod_prototype = icon("__base__/graphics/icons/iron-plate.png", 64)
+data.raw.item[missing_mod_record.name] = missing_mod_prototype
+rawset(_G, "mods", {base = "test"})
+logs = {}
+final_icons.apply({missing_mod_record})
+check(missing_mod_prototype.icon == "__base__/graphics/icons/iron-plate.png"
+	and missing_mod_prototype.icons == nil,
+	"a target icon from an unloaded mod leaves the prototype unchanged")
+check(logs[1] == "razi-protocol: distinct icon skipped item test-missing-icon-mod: needs mod missing-mod",
+	"a missing target mod is logged with its name")
+
+rawset(_G, "mods", {base = "test", ["missing-mod"] = "1.0.0"})
+logs = {}
+final_icons.apply({missing_mod_record})
+check(equal(missing_mod_prototype.icons, missing_mod_record.to) and missing_mod_prototype.icon == nil,
+	"the same target icon applies when its mod is loaded")
+
+local core_and_razi_record = {
+	type = "item", name = "test-core-and-razi-icons", why = "test core and razi layers",
+	from = {icon = "__base__/graphics/icons/copper-plate.png", icon_size = 64},
+	to = {
+		{icon = "__core__/graphics/icons/signal/signal_1.png", icon_size = 64},
+		{icon = "__razi-protocol__/graphics/icons/distinct/text-1-s6.png", icon_size = 64},
+	},
+}
+local core_and_razi_prototype = icon("__base__/graphics/icons/copper-plate.png", 64)
+data.raw.item[core_and_razi_record.name] = core_and_razi_prototype
+rawset(_G, "mods", {base = "test", ["razi-protocol"] = "test"})
+logs = {}
+final_icons.apply({core_and_razi_record})
+check(equal(core_and_razi_prototype.icons, core_and_razi_record.to),
+	"core and razi-protocol icon layers apply with only base and razi loaded")
+
+local alternative_record = {
+	type = "item", name = "test-alternative-icon-mod", why = "test alternative source mod",
+	from = {icon = "__base__/graphics/icons/steel-plate.png", icon_size = 64},
+	to = {{icon = "__razi-protocol__/graphics/icons/distinct/text-2-s6.png", icon_size = 64}},
+}
+local alternative_prototype = icon("__base__/graphics/icons/steel-plate.png", 64)
+data.raw.item[alternative_record.name] = alternative_prototype
+logs = {}
+final_icons.apply({alternative_record}, {
+	["item/test-alternative-icon-mod"] = {
+		icon = "__missing-alternative-mod__/graphics/icons/steel-plate.png", icon_size = 64,
+	},
+})
+check(alternative_prototype.icon == "__base__/graphics/icons/steel-plate.png"
+	and alternative_prototype.icons == nil,
+	"an unloaded alternative source mod also leaves the prototype unchanged")
+check(logs[1] == "razi-protocol: distinct icon skipped item test-alternative-icon-mod: needs mod missing-alternative-mod",
+	"an unloaded alternative source mod is logged")
+rawset(_G, "mods", original_mods)
+logs = original_logs
+
 -- Model the p2-04 source state for every table-owned prototype present in this fixture.
 for _, record in ipairs(final_icons.records) do
 	local prototypes = data.raw[record.type]
@@ -483,6 +553,7 @@ check(data.raw.item["uv-turret"].icon == "__base__/graphics/icons/laser-turret.p
 
 local sulfur_icon = "__corrundum__/graphics/icons/fluid/sulfur-dioxide.png"
 local sulfur_recipe = icon("__base__/graphics/icons/fluid/water.png", 64)
+rawset(_G, "mods", {base = "test", corrundum = "1.0.51"})
 rawset(_G, "data", {raw = {recipe = { ["sulfur-reduction"] = sulfur_recipe }}})
 modules.data_final_fixes()
 check(sulfur_recipe.icon == nil and sulfur_recipe.icons and sulfur_recipe.icons[2]
@@ -728,6 +799,8 @@ local dummy_queue_records = {
 		to = {{icon = "queue-item-new.png", icon_size = 64}}},
 	{type = "recipe", name = "test-queue-recipe", why = "test", from = {icon = "queue-recipe-old.png", icon_size = 64},
 		to = {{icon = "queue-recipe-new.png", icon_size = 64}}},
+	{type = "item", name = "test-queue-missing-mod", why = "test", from = {icon = "queue-missing-old.png", icon_size = 64},
+		to = {{icon = "__queue-missing-mod__/graphics/icons/item.png", icon_size = 64}}},
 }
 local legacy_queue_rule = {
 	type = "item", name = "test-queue-item", mod = "test-legacy",
@@ -745,7 +818,10 @@ package.loaded[init_module_name] = nil
 local queue_test_modules = require(init_module_name)
 rawset(_G, "mods", { ["test-legacy"] = "1.0.0" })
 rawset(_G, "data", {raw = {
-	item = { ["test-queue-item"] = icon("queue-item-old.png", 64) },
+	item = {
+		["test-queue-item"] = icon("queue-item-old.png", 64),
+		["test-queue-missing-mod"] = icon("queue-missing-old.png", 64),
+	},
 	recipe = { ["test-queue-recipe"] = icon("queue-recipe-old.png", 64) },
 }})
 check(#legacy_queue_module.rules == 0, "queue-owned prototypes discard older module icon rules")
@@ -758,6 +834,16 @@ queue_test_modules.data_final_fixes()
 check(equal(data.raw.item["test-queue-item"].icons, dummy_queue_records[1].to)
 	and equal(data.raw.recipe["test-queue-recipe"].icons, dummy_queue_records[2].to),
 	"data_final_fixes applies queue item and recipe records")
+check(data.raw.item["test-queue-missing-mod"].icon == "queue-missing-old.png"
+	and data.raw.item["test-queue-missing-mod"].icons == nil,
+	"queue records that need an unloaded mod leave their prototype unchanged")
+local queue_missing_mod_logged = false
+for _, line in ipairs(logs) do
+	if line == "razi-protocol: distinct icon skipped item test-queue-missing-mod: needs mod queue-missing-mod" then
+		queue_missing_mod_logged = true
+	end
+end
+check(queue_missing_mod_logged, "queue records log the missing target mod")
 package.loaded[init_module_name] = previous_init
 package.loaded[queue_module_name] = previous_queue
 package.loaded[terrapalus_module_name] = previous_terrapalus

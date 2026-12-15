@@ -521,6 +521,35 @@ for _, entry in ipairs({
 	add_record("technology", entry.name, why, technology_from, new_technology)
 end
 
+---@param record DistinctIconRecord
+---@param alternatives table<string, DistinctIconSource>?
+---@return string?
+local function missing_icon_mod(record, alternatives)
+	---@param path string?
+	---@return string?
+	local function missing_mod(path)
+		local mod_name = path and path:match("^__([^/]+)__/")
+		if mod_name and mod_name ~= "core" and (not mods or mods[mod_name] == nil) then
+			return mod_name
+		end
+	end
+
+	for _, layer in ipairs(record.to) do
+		local mod_name = missing_mod(layer.icon)
+		if mod_name then return mod_name end
+	end
+
+	local alternative = alternatives and alternatives[record.type .. "/" .. record.name]
+	if alternative then
+		local mod_name = missing_mod(alternative.icon)
+		if mod_name then return mod_name end
+		for _, layer in ipairs(alternative.icons or {}) do
+			mod_name = missing_mod(layer.icon)
+			if mod_name then return mod_name end
+		end
+	end
+end
+
 ---@param records DistinctIconRecord[]
 ---@param alternatives table<string, DistinctIconSource>?
 function M.apply(records, alternatives)
@@ -530,7 +559,8 @@ function M.apply(records, alternatives)
 		local prototypes = data.raw[record.type]
 		local prototype = prototypes and prototypes[record.name]
 		local matches = false
-		if prototype then
+		local missing_mod = prototype and missing_icon_mod(record, alternatives)
+		if prototype and not missing_mod then
 			local current = {icon = prototype.icon, icon_size = prototype.icon_size, icons = prototype.icons}
 			local expected_size = record.type == "technology" and 256 or 64
 			if record.from == nil then
@@ -542,7 +572,10 @@ function M.apply(records, alternatives)
 				matches = rules.same_icons(current, alternatives[record.type .. "/" .. record.name], expected_size)
 			end
 		end
-		if matches then
+		if missing_mod then
+			skipped = skipped + 1
+			log("razi-protocol: distinct icon skipped " .. record.type .. " " .. record.name .. ": needs mod " .. missing_mod)
+		elseif matches then
 			local icons = {}
 			for _, layer in ipairs(record.to) do icons[#icons + 1] = rules.copy_layer(layer) end
 			prototype.icons = icons

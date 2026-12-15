@@ -108,6 +108,7 @@ local raw = {
 		},
 	},
 }
+rawset(_G, "mods", {["Solar-Halo"] = "test"})
 rawset(_G, "data", {raw = raw})
 
 local module = require("prototypes.ui.distinct_icons.igrys_enhanced")
@@ -132,5 +133,16 @@ check(equal(recipes["kr-burn-igrys-magic-fluid"].icons, {{icon = "burner.png", i
 check(equal(recipes["recipe-without-magic-fluid"].icons, {{icon = "unchanged.png", icon_size = 64}}),
 	"a recipe without the magic-fluid input stays unchanged")
 check(#logs == 20, "the pass logs each of 19 changes and its summary")
+
+rawset(_G, "mods", {})
+recipes["igrys-halo-no-compute-mod-enhanced"] = {
+	type = "recipe", name = "igrys-halo-no-compute-mod-enhanced",
+	ingredients = {{name = "halo-compute"}, {name = "igrys-magic-fluid"}},
+	results = {{type = "item", name = "test-product", amount = 1}},
+}
+logs = {}
+check(module.data_final_fixes() == 1, "without Solar-Halo only the new recipe receives a layer")
+check(equal(recipes["igrys-halo-no-compute-mod-enhanced"].icons, {copy(product), copy(star)}),
+	"without Solar-Halo the compute layer is omitted while the star is still added")
 
 print("ok: Igrys icons changed 19 recipes")
