@@ -200,7 +200,8 @@ local definitions = {
 		{ from = "ei-nitrogen-gas", to = "nitrogen", target_mod = "Paracelsin",
 			migration = "merged-esi-chemistry.json", barrels = "drain" },
 		{ from = "ei-ammonia-gas", to = "kr-ammonia", target_mod = "Krastorio2",
-			migration = "merged-esi-chemistry.json", barrels = "drain" },
+			migration = "merged-esi-chemistry.json", barrels = "drain",
+			unlocks = { ["ei-ammonia"] = {"kr-ammonia"} } },
 		{ from = "ei-nitric-acid", to = "nitric-acid", target_mod = "Paracelsin",
 			migration = "merged-esi-chemistry.json", barrels = "drain" },
 		-- ESI's fluid and separation recipe are in exotic-space-industries-razi/prototypes/fluids.lua:386 and
@@ -358,7 +359,7 @@ local definitions = {
 
 		["ei-sand"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
 		["ei-hydrogen"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
-		["ei-ammonia"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
+		["ei-ammonia"] = {when_mod = "exotic-space-industries-razi", decision = {replace = "kr-ammonia"}},
 		["ei-advanced-computer-age-tech"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
 		["ei-petroleum-reforming"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},
 		["ei-protium"] = {when_mod = "exotic-space-industries-razi", decision = "keep"},

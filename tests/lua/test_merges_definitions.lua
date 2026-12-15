@@ -115,7 +115,7 @@ local expected_keep = {
 }
 
 local expected_esi_chemistry_keep = {
-	"ei-hydrogen", "ei-ammonia", "ei-advanced-computer-age-tech", "ei-petroleum-reforming", "ei-protium", "ei-silicon",
+	"ei-hydrogen", "ei-advanced-computer-age-tech", "ei-petroleum-reforming", "ei-protium", "ei-silicon",
 	"ei-oxygen-gas", "ei-oxygen-gas-vent", "ei-alien-seed-growing", "ei-bio-nitric-acid", "ei-bio-sludge",
 	"ei-dinitrogen-tetroxide", "ei-eu-magnet", "ei-liquid-oxygen", "ei-molten-steel-oxygen", "ei-monosilicon",
 	"ei-nitric-acid", "ei-nitrogen-gas", "ei-nitrogen-gas-vent", "ei-bio-carbon-structure", "ei-carbon-structure",
@@ -178,6 +178,18 @@ for _, name in ipairs(expected_esi_chemistry_keep) do
 	check(decision(name) == "keep", name .. " should have a keep decision")
 end
 check(decision("ei-liquid-ammonia") == "remove", "ei-liquid-ammonia should be removed")
+local ei_ammonia = decision("ei-ammonia")
+check(type(ei_ammonia) == "table" and ei_ammonia.replace == "kr-ammonia",
+	"ei-ammonia should be replaced by K2's ammonia recipe")
+local ei_ammonia_pair
+for _, pair in ipairs(definitions.fluids) do
+	if pair.from == "ei-ammonia-gas" then
+		ei_ammonia_pair = pair
+	end
+end
+check(ei_ammonia_pair and ei_ammonia_pair.unlocks and ei_ammonia_pair.unlocks["ei-ammonia"]
+	and ei_ammonia_pair.unlocks["ei-ammonia"][1] == "kr-ammonia",
+	"ESI ammonia research should unlock the merged K2 recipe")
 check(definitions.triggers.s1_ammonia_chilled_plate == "confirm", "the ammonia target trigger should be confirmed")
 
 local expected_chemistry_pairs = {

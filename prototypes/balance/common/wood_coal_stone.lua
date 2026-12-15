@@ -9,6 +9,7 @@ local wood_coal_stone = {}
 -- - calciner-wood-carbonization (calciner) and planetaris-compression-wood-coal (Arig): 8 wood for a coal, no
 --   productivity (they gave a coal for 2 and 3 wood, 0.2 matter for 0.35);
 -- - planetaris-lig-carbon-wood-chemistry (Hyarion): 2 carbon -> 1 wood, not 5;
+-- - planetaris-lig-carbon-wood (Hyarion with Lignumis or Wood Industry): 2 carbon -> 5 wood, the same trade, hidden;
 -- - planetaris-coal-to-stone-particle-manipulation (Hyarion): 3 coal -> 3 stone, not 5 (the same matter value);
 -- - burnt-spoilage (base): its carbon is a catalyst of the spoilage (6 spoilage per carbon, and Pelagos makes 40
 --   spoilage from 5 wood), so productivity must not multiply it;
@@ -19,7 +20,7 @@ local wood_coal_stone = {}
 --   8 spoilage for the 5 wood (1.6 a wood: 0.93 of the wood comes back through carbon and matter) and no
 --   productivity.
 local function recipe_named(name)
-	return data.raw.recipe[name]
+	return data and data.raw and data.raw.recipe and data.raw.recipe[name]
 end
 
 local function take(name, item, from, to)
@@ -76,6 +77,17 @@ function wood_coal_stone.data_final_fixes()
 		no_productivity("wood-spoiling")
 	end
 	give("planetaris-lig-carbon-wood-chemistry", "wood", 5, 1)
+	local carbon_wood_name = "planetaris-lig-carbon-wood"
+	local carbon_wood = recipe_named(carbon_wood_name)
+	if carbon_wood then
+		local already_hidden = carbon_wood.hidden == true and carbon_wood.enabled == false
+		require("prototypes.balance.common.hide_recipes").hide({ carbon_wood_name })
+		if already_hidden then
+			log("razi-protocol: " .. carbon_wood_name .. " kept: already hidden")
+		end
+	else
+		log("razi-protocol: " .. carbon_wood_name .. " kept: recipe missing")
+	end
 	give("planetaris-coal-to-stone-particle-manipulation", "stone", 5, 3)
 
 	local spoilage = recipe_named("burnt-spoilage")

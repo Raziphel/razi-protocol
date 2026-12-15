@@ -13,7 +13,7 @@ local function take(item, amount)
 	return { ingredients = { { type = "item", name = item, amount = amount } }, results = {} }
 end
 
-local function fixture(changed)
+local function fixture(changed, include_carbon_wood)
 	local recipes = {
 		["pyrolysis-advanced"] = take("wood", 8),
 		["calciner-wood-carbonization"] = take("wood", 2),
@@ -24,6 +24,12 @@ local function fixture(changed)
 		["planetaris-coal-to-stone-particle-manipulation"] = { ingredients = {}, results = { { type = "item", name = "stone", amount = 5 } } },
 		["burnt-spoilage"] = { ingredients = {}, results = { { type = "item", name = "carbon", amount = 2 }, { type = "item", name = "other", amount = 1 } } },
 	}
+	if include_carbon_wood ~= false then
+		recipes["planetaris-lig-carbon-wood"] = {
+			ingredients = { { type = "item", name = "carbon", amount = 2 } },
+			results = { { type = "item", name = "wood", amount = 5 } },
+		}
+	end
 	if changed then
 		-- the authors changed the numbers: nothing of the fixes is left to do but the productivity of the basic pyrolysis
 		recipes["pyrolysis-advanced"].ingredients[1].amount = 32
@@ -36,7 +42,11 @@ local function fixture(changed)
 		recipes["pyrolysis-basic"].maximum_productivity = 0
 	end
 
-	return recipes
+	return recipes, {
+		["planetaris-metallic-ore-processing"] = {
+			effects = { { type = "unlock-recipe", recipe = "planetaris-lig-carbon-wood" } },
+		},
+	}
 end
 
 local raw = support.install(fixture())
@@ -55,8 +65,13 @@ check(recipes["planetaris-lig-carbon-wood-chemistry"].results[1].amount == 1, "T
 check(recipes["planetaris-coal-to-stone-particle-manipulation"].results[1].amount == 3, "The coal particle gives 3 stone")
 check(recipes["burnt-spoilage"].results[1].ignored_by_productivity == 2 and recipes["burnt-spoilage"].results[2].ignored_by_productivity == nil,
 	"The carbon of burnt spoilage is out of productivity")
+check(recipes["planetaris-lig-carbon-wood"].enabled == false and recipes["planetaris-lig-carbon-wood"].hidden == true
+	and raw.technology["planetaris-metallic-ore-processing"].hidden == true
+		and #raw.technology["planetaris-metallic-ore-processing"].effects == 0,
+	"The carbon wood recipe and its now-empty technology are hidden")
 check(support.logged("pyrolysis-advanced takes 32 wood, not 8") == 1 and support.logged("wood-spoiling gives 8 spoilage, not 40") == 1
-	and support.logged("burnt-spoilage keeps its carbon out of productivity") == 1 and #support.logs == 12,
+	and support.logged("burnt-spoilage keeps its carbon out of productivity") == 1
+	and support.logged("recipe planetaris-lig-carbon-wood hidden") == 1 and #support.logs == 14,
 	"A line for each change")
 check(support.logs[1]:find("^razi%-protocol: "), "Lines start with the mod name")
 
@@ -69,22 +84,27 @@ check(recipes["wood-spoiling"].results[1].ignored_by_productivity == 8 and recip
 	"A mark of the whole amount follows the new amount")
 
 -- Numbers the authors changed are left alone: only the basic pyrolysis had no cap to lose, and it keeps its cap.
-raw = support.install(fixture(true))
+raw = support.install(fixture(true, false))
 local before = support.copy(raw)
 fix.data_final_fixes()
-check(support.same(raw, before) and #support.logs == 0, "Changed numbers are left alone and nothing is logged")
+check(support.same(raw, before) and support.logged("planetaris-lig-carbon-wood kept: recipe missing") == 1
+	and #support.logs == 1, "Changed numbers are left alone and the missing hide target is logged")
 
--- A burnt spoilage the author marked in part, or recipes that are missing: quiet.
+-- A burnt spoilage the author marked in part stays; a missing carbon wood recipe is reported.
 support.install({ ["burnt-spoilage"] = { results = { { type = "item", name = "carbon", amount = 2, ignored_by_productivity = 0 } } } })
 fix.data_final_fixes()
-check(#support.logs == 0, "A marked carbon stays")
+check(support.logged("planetaris-lig-carbon-wood kept: recipe missing") == 1 and #support.logs == 1,
+	"A marked carbon stays and the missing hide target is logged")
 support.install({})
 fix.data_final_fixes()
-check(#support.logs == 0, "No recipes, no change")
+check(support.logged("planetaris-lig-carbon-wood kept: recipe missing") == 1 and #support.logs == 1,
+	"No recipes, and the missing hide target is logged")
 
 -- Through the level.
 support.gate(loops, fixture, function(data_raw)
 	return data_raw.recipe["pyrolysis-advanced"].ingredients[1].amount == 32
+		and data_raw.recipe["planetaris-lig-carbon-wood"].enabled == false
+		and data_raw.recipe["planetaris-lig-carbon-wood"].hidden == true
 end)
 
 print("test_balance_wood_coal_stone: ok")

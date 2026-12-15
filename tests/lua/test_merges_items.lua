@@ -270,7 +270,11 @@ rawset(_G, "data", {raw = {
 		["ei-insulated-pipe"] = {name = "ei-insulated-pipe"},
 		["furnace-product"] = {name = "furnace-product"},
 	},
-	fluid = { ["ei-molten-glass"] = {name = "ei-molten-glass"} },
+	fluid = {
+		["ei-molten-glass"] = {name = "ei-molten-glass"},
+		["ei-ammonia-gas"] = {name = "ei-ammonia-gas"},
+		["kr-ammonia"] = {name = "kr-ammonia"},
+	},
 	recipe = {
 		["steel-gear-wheel"] = recipe("steel-gear-wheel", {item("steel-plate", 2)}, {item("steel-gear-wheel")}),
 		["kr-steel-gear-wheel"] = recipe("kr-steel-gear-wheel", {item("steel-plate")}, {item("kr-steel-gear-wheel")}),
@@ -295,6 +299,11 @@ rawset(_G, "data", {raw = {
 		["ei-ceramic-water"] = recipe("ei-ceramic-water", {item("ei-sand"), fluid("water", 15)}, {item("ei-ceramic")}),
 		["ei-cryodust"] = recipe_with_item("ei-cryodust", "ei-sand"),
 		["ei-molten-glass"] = recipe("ei-molten-glass", {item("ei-sand")}, {fluid("ei-molten-glass", 10)}),
+		["ei-ammonia"] = recipe("ei-ammonia", {fluid("ei-hydrogen-gas", 30), fluid("ei-nitrogen-gas", 20)},
+			{fluid("ei-ammonia-gas", 20)}),
+		["ei-hydrogen"] = recipe("ei-hydrogen", {item("ei-hydrogen-source")}, {fluid("ei-hydrogen-gas", 10)}),
+		["kr-ammonia"] = recipe("kr-ammonia", {fluid("kr-hydrogen", 50), fluid("nitrogen", 50)},
+			{fluid("kr-ammonia", 50)}),
 		["ei-oxygen-difluoride"] = recipe_with_item("ei-oxygen-difluoride", "ei-sand"),
 		["ei-semiconductor"] = recipe_with_item("ei-semiconductor", "ei-sand"),
 		["ei-glass"] = recipe("ei-glass", {item("ei-sand")}, {item("ei-glass")}),
@@ -343,6 +352,9 @@ rawset(_G, "data", {raw = {
 		["steel-processing"] = {effects = {{type = "unlock-recipe", recipe = "steel-gear-wheel"},
 			{type = "unlock-recipe", recipe = "kr-steel-gear-wheel"}}},
 		["ei-glass"] = {effects = {{type = "unlock-recipe", recipe = "ei-glass"}}},
+		["ei-ammonia"] = {effects = {{type = "unlock-recipe", recipe = "ei-ammonia"},
+			{type = "unlock-recipe", recipe = "ei-hydrogen"}}},
+		["kr-advanced-chemistry"] = {effects = {{type = "unlock-recipe", recipe = "kr-ammonia"}}},
 		s1_sandceramicmesh = {research_trigger = {type = "craft-item", item = "kr-sand", count = 50}},
 		["zirconia-processing"] = {research_trigger = {type = "craft-item", item = "kr-sand", count = 50}},
 		["condensing-agricultural-tower"] = {research_trigger = {type = "craft-item", item = "kr-glass", count = 1}},
@@ -369,6 +381,7 @@ local test_recipes = {
 	["ei-oxygen-difluoride"] = decision_record("keep", "exotic-space-industries-razi"),
 	["ei-semiconductor"] = decision_record("keep", "exotic-space-industries-razi"),
 	["ei-glass"] = decision_record({replace = "kr-glass"}, "exotic-space-industries-razi"),
+	["ei-ammonia"] = decision_record({replace = "kr-ammonia"}, "exotic-space-industries-razi"),
 	["ei-landfill-sand"] = decision_record({set = {
 		from = {ingredients = {item("ei-sand", 50)}, results = {{type = "item", name = "landfill", amount = 2,
 			always_fresh = true}}},
@@ -464,6 +477,9 @@ definitions.items = {
 	{from = "fi_crushed_coal", to = "crushed-coal", target_mod = "crushing-industry", migration = "merged-esi-materials.json"},
 } --[[@as any]]
 definitions.fluids = {}
+definitions.fluids[1] = {from = "ei-ammonia-gas", to = "kr-ammonia", target_mod = "Krastorio2",
+	migration = "merged-esi-chemistry.json", barrels = "drain",
+	unlocks = { ["ei-ammonia"] = {"kr-ammonia"} }}
 definitions.recipes = test_recipes
 definitions.triggers = {
 	s1_sandceramicmesh = "confirm",
@@ -490,6 +506,8 @@ check(names(raw.recipe["diesel-engine-unit"].ingredients) == "kr-steel-gear-whee
 	"the optional diesel engine recipe takes K2's steel gear")
 check(names(raw.recipe["ei-glass"].results) == "kr-glass" and raw.recipe["ei-glass"].hidden,
 	"the ESI glass recipe is replaced and its result follows the item merge")
+check(raw.recipe["ei-ammonia"].hidden == true and raw.recipe["ei-ammonia"].enabled == false,
+	"the ESI ammonia recipe is replaced by K2's")
 check(names(raw.recipe["ei-landfill-sand"].ingredients) == "kr-sand"
 	and raw.recipe["ei-landfill-sand"].ingredients[1].amount == 50
 	and raw.recipe["ei-landfill-sand"].results[1].amount == 1
@@ -517,6 +535,10 @@ check(raw.item.ceramic.stack_size == 100, "ceramic takes the larger ESI stack")
 check(raw.recipe["umr_interface_ei-crushed-coal_recipe"] == nil
 	and raw.recipe["umr_interface_crushed-coal_recipe"], "the duplicate UMR recipe is removed")
 check(unlocks(raw.technology["ei-glass"]) == "kr-glass", "ESI glass research unlocks K2 glass only")
+check(unlocks(raw.technology["ei-ammonia"]) == "ei-hydrogen,kr-ammonia",
+	"ESI ammonia research unlocks K2 ammonia and keeps ESI hydrogen")
+check(unlocks(raw.technology["kr-advanced-chemistry"]) == "kr-ammonia",
+	"K2 advanced chemistry keeps unlocking K2 ammonia")
 for _, name in ipairs({"s1_sandceramicmesh", "zirconia-processing", "condensing-agricultural-tower",
 	"planetaris-compression", "ske_gas_giant_platform"}) do
 	check(raw.technology[name].research_trigger ~= nil, name .. " keeps its confirmed target-item trigger")
