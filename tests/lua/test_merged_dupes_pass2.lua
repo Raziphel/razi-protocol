@@ -178,6 +178,10 @@ raw.item["ei-rocket-control-unit"] = item("ei-rocket-control-unit", 100)
 raw.item["ribbonia-rocket-control-unit"] = item("ribbonia-rocket-control-unit", 50)
 raw.item["foliax-holmium-powder"] = item("foliax-holmium-powder", 100)
 raw.item["holmium-powder"] = item("holmium-powder", 200)
+raw.item["foliax-holmium-powder"].icon = "__Foliax__/graphics/icons/holmium-powder.png"
+raw.item["holmium-powder"].icon = "__crushing-industry__/graphics/icons/holmium-powder.png"
+raw.item["foliax-holmium-powder"].icon_size = 64
+raw.item["holmium-powder"].icon_size = 64
 
 for _, name in ipairs({"bauxite-plant-biomass-basic", "bauxite-plant-biomass", "bauxite-plant-biomass-advanced",
 	"foliax-thruster-oxidizer", "foliax-aluminum-bar"}) do

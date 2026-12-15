@@ -198,6 +198,7 @@ end
 local modules = require("prototypes.ui.distinct_icons.init")
 world()
 modules.data_updates()
+modules.data_final_fixes_technologies()
 modules.data_final_fixes()
 local function has_layer(prototype, path, expected_shift)
 	for _, layer in ipairs(prototype and prototype.icons or {}) do
@@ -226,12 +227,79 @@ check(has_layer(data.raw.recipe["inhibitor-lamp-mk2-recycling"],
 
 world()
 local final_icons = require("prototypes.ui.distinct_icons.final_icons")
+local queue_icons = require("prototypes.ui.distinct_icons.queue_icons.init")
 local function copy(value)
 	if type(value) ~= "table" then return value end
 	local result = {}
 	for key, nested in pairs(value) do result[key] = copy(nested) end
 	return result
 end
+
+---@param records DistinctIconRecord[]
+---@param prototype_type string
+---@param name string
+---@return DistinctIconRecord?
+local function find_record(records, prototype_type, name)
+	for _, record in ipairs(records) do
+		if record.type == prototype_type and record.name == name then return record end
+	end
+	return nil
+end
+
+local productivity_record = find_record(final_icons.records, "technology", "linox-technology_adding-pipeline_samarium")
+check(productivity_record and productivity_record.from and productivity_record.from.icons,
+	"the final table has a technology with a productivity cube")
+local productivity = {icons = copy(productivity_record.from.icons)}
+data.raw.technology[productivity_record.name] = productivity
+local productivity_source = copy(productivity.icons)
+modules.data_final_fixes()
+check(equal(productivity.icons, productivity_source),
+	"data_final_fixes skips technologies until the technology pass")
+modules.data_final_fixes_technologies()
+check(equal(productivity.icons, productivity_record.to),
+	"data_final_fixes_technologies applies a final technology with a productivity cube")
+
+local queue_technology_record = find_record(queue_icons, "technology", "igrys-glass-productivity")
+check(queue_technology_record and queue_technology_record.from,
+	"the queue table has the approved Igrys productivity technology")
+local queue_technology = copy(queue_technology_record.from)
+queue_technology.name = queue_technology_record.name
+data.raw.technology[queue_technology_record.name] = queue_technology
+local queue_source = copy(queue_technology)
+modules.data_final_fixes()
+check(equal(queue_technology, queue_source), "data_final_fixes skips queue technologies")
+local tech_pass_ok, tech_pass_error = pcall(modules.data_final_fixes_technologies)
+check(tech_pass_ok, "a missing technology prototype is skipped without error: " .. tostring(tech_pass_error))
+check(queue_technology.icon == nil and queue_technology.icon_size == nil
+	and equal(queue_technology.icons, queue_technology_record.to),
+	"data_final_fixes_technologies applies the queue technology before continuations are made")
+local continuation = {
+	name = "razi-cards-" .. queue_technology_record.name .. "-6",
+	icons = copy(queue_technology.icons),
+}
+data.raw.technology[continuation.name] = continuation
+check(equal(continuation.icons, queue_technology_record.to),
+	"a razi-cards continuation copies the queue technology's updated icon")
+local continuation_icons = copy(continuation.icons)
+modules.data_final_fixes()
+check(equal(continuation.icons, continuation_icons), "the non-technology pass leaves the continuation icon alone")
+
+local mismatch = icon("__another-mod__/icons/unchanged.png", 64)
+data.raw.item["test-distinct-icon-mismatch"] = mismatch
+final_icons.apply({{
+	type = "item", name = "test-distinct-icon-mismatch", why = "test mismatch",
+	from = {icon = "expected.png", icon_size = 64},
+	to = {{icon = "replacement.png", icon_size = 64}},
+}})
+local mismatch_logged = false
+for _, line in ipairs(logs) do
+	if line == "razi-protocol: final icons skipped item test-distinct-icon-mismatch: icon changed" then
+		mismatch_logged = true
+	end
+end
+check(mismatch.icon == "__another-mod__/icons/unchanged.png" and mismatch.icons == nil and mismatch_logged,
+	"a record with a mismatched from icon stays unchanged and is logged")
+
 -- Model the p2-04 source state for every table-owned prototype present in this fixture.
 for _, record in ipairs(final_icons.records) do
 	local prototypes = data.raw[record.type]
@@ -247,6 +315,7 @@ for _, record in ipairs(final_icons.records) do
 		end
 	end
 end
+modules.data_final_fixes_technologies()
 modules.data_final_fixes()
 for _, record in ipairs(final_icons.records) do
 	local prototypes = data.raw[record.type]
@@ -370,6 +439,7 @@ for _, record in ipairs(final_icons.records) do
 		end
 	end
 end
+modules.data_final_fixes_technologies()
 modules.data_final_fixes()
 for _, name in ipairs({"ske_plutonium_239", "ske_uranium_233"}) do
 	local proto = data.raw.item[name]
@@ -625,5 +695,51 @@ end
 check(placement_change_count == 1 and placement_change_count_after_repeat == 1
 	and math.abs(placement.icons[3].shift[2] + 8.4) < 1e-9,
 	"a second derived pass leaves the corrected badge placement alone")
+
+-- Reload init with dummy queue records and an older module rule for the same item.
+local init_module_name = "prototypes.ui.distinct_icons.init"
+local queue_module_name = "prototypes.ui.distinct_icons.queue_icons.init"
+local terrapalus_module_name = "prototypes.ui.distinct_icons.terrapalus"
+local previous_init = package.loaded[init_module_name]
+local previous_queue = package.loaded[queue_module_name]
+local previous_terrapalus = package.loaded[terrapalus_module_name]
+local dummy_queue_records = {
+	{type = "item", name = "test-queue-item", why = "test", from = {icon = "queue-item-old.png", icon_size = 64},
+		to = {{icon = "queue-item-new.png", icon_size = 64}}},
+	{type = "recipe", name = "test-queue-recipe", why = "test", from = {icon = "queue-recipe-old.png", icon_size = 64},
+		to = {{icon = "queue-recipe-new.png", icon_size = 64}}},
+}
+local legacy_queue_rule = {
+	type = "item", name = "test-queue-item", mod = "test-legacy",
+	source = {icon = "queue-item-old.png"},
+	icons = function() return {{icon = "legacy-rule.png", icon_size = 64}} end,
+}
+local legacy_queue_module
+legacy_queue_module = {
+	rules = {legacy_queue_rule},
+	data_updates = function() icon_rules.apply(legacy_queue_module.rules) end,
+}
+package.loaded[queue_module_name] = dummy_queue_records
+package.loaded[terrapalus_module_name] = legacy_queue_module
+package.loaded[init_module_name] = nil
+local queue_test_modules = require(init_module_name)
+rawset(_G, "mods", { ["test-legacy"] = "1.0.0" })
+rawset(_G, "data", {raw = {
+	item = { ["test-queue-item"] = icon("queue-item-old.png", 64) },
+	recipe = { ["test-queue-recipe"] = icon("queue-recipe-old.png", 64) },
+}})
+check(#legacy_queue_module.rules == 0, "queue-owned prototypes discard older module icon rules")
+queue_test_modules.data_updates()
+queue_test_modules.data_final_fixes_technologies()
+check(data.raw.item["test-queue-item"].icon == "queue-item-old.png"
+	and data.raw.recipe["test-queue-recipe"].icon == "queue-recipe-old.png",
+	"the technology-only pass leaves queue item and recipe records untouched")
+queue_test_modules.data_final_fixes()
+check(equal(data.raw.item["test-queue-item"].icons, dummy_queue_records[1].to)
+	and equal(data.raw.recipe["test-queue-recipe"].icons, dummy_queue_records[2].to),
+	"data_final_fixes applies queue item and recipe records")
+package.loaded[init_module_name] = previous_init
+package.loaded[queue_module_name] = previous_queue
+package.loaded[terrapalus_module_name] = previous_terrapalus
 
 print("ok")

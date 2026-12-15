@@ -11,12 +11,16 @@ local void_processing = require("prototypes.ui.distinct_icons.void_processing")
 local derived = require("prototypes.ui.distinct_icons.derived")
 local final_icons = require("prototypes.ui.distinct_icons.final_icons")
 local final_icons_alt = require("prototypes.ui.distinct_icons.final_icons_alt")
+local queue_icons = require("prototypes.ui.distinct_icons.queue_icons.init")
 local grenade_technologies = require("prototypes.ui.distinct_icons.grenade_technologies")
 local nexus_crusher = require("prototypes.ui.distinct_icons.nexus_crusher")
 
 -- The approved table owns these prototypes; discard older per-mod rules for them.
 local owned = {}
 for _, record in ipairs(final_icons.records) do
+	owned[record.type .. "\0" .. record.name] = true
+end
+for _, record in ipairs(queue_icons) do
 	owned[record.type .. "\0" .. record.name] = true
 end
 for _, module in ipairs({terrapalus, exotic_space_industries, thrusters, skewer_shattered_planet, void_processing}) do
@@ -38,8 +42,27 @@ function M.data_updates()
 	grenade_technologies.data_updates()
 end
 
+---@param records DistinctIconRecord[]
+---@param wanted_type boolean
+---@return DistinctIconRecord[]
+local function records_of_type(records, wanted_type)
+	local selected = {}
+	for _, record in ipairs(records) do
+		if (record.type == "technology") == wanted_type then
+			selected[#selected + 1] = record
+		end
+	end
+	return selected
+end
+
+function M.data_final_fixes_technologies()
+	final_icons.apply(records_of_type(final_icons.records, true), final_icons_alt)
+	final_icons.apply(records_of_type(queue_icons, true))
+end
+
 function M.data_final_fixes()
-	final_icons.data_final_fixes(final_icons_alt)
+	final_icons.apply(records_of_type(final_icons.records, false), final_icons_alt)
+	final_icons.apply(records_of_type(queue_icons, false))
 	nexus_crusher.data_final_fixes()
 	derived.data_final_fixes()
 end

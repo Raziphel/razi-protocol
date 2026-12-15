@@ -348,7 +348,12 @@ local function exercise_fi_coal_target(target_name, expected_input_amount, expec
 		icon = "__base__/graphics/icons/coal.png", icon_size = 64, subgroup = "raw-material", order = "b[coal]",
 	}
 	data.raw = {
-		item = {fi_crushed_coal = {}, [target_name] = target}, fluid = {},
+		item = {
+			fi_crushed_coal = {
+				name = "fi_crushed_coal", icon = "__248k-Redux__/graphics/icons/crushed-coal.png", icon_size = 64,
+			},
+			[target_name] = target,
+		}, fluid = {},
 		recipe = {
 			fi_crushed_coal = recipe("fi_crushed_coal", {item("coal")}, {item("fi_crushed_coal", 2)}),
 			fi_refinery_coal = recipe("fi_refinery_coal", {item("fi_crushed_coal")}, {item("fi_rich_powder")}),

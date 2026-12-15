@@ -1,6 +1,7 @@
 local M = {}
 local rules = require("prototypes.ui.distinct_icons.rules")
 local final_icons = require("prototypes.ui.distinct_icons.final_icons")
+local queue_icons = require("prototypes.ui.distinct_icons.queue_icons.init")
 
 local legacy_modules = {
 	"prototypes.ui.distinct_icons.terrapalus",
@@ -186,6 +187,10 @@ local function get_sources()
 		local alternate = alternatives[record.type .. "/" .. record.name]
 		if alternate then froms[#froms + 1] = from_layers({from = alternate}) end
 		add_source(sources, seen, record.type, record.name, froms, record_layers(record))
+	end
+	for _, record in ipairs(queue_icons) do
+		local from = from_layers(record)
+		add_source(sources, seen, record.type, record.name, from and {from} or {}, record_layers(record))
 	end
 	for _, module_name in ipairs(legacy_modules) do
 		local module = require(module_name)

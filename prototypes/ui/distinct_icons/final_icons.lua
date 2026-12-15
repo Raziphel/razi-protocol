@@ -2,7 +2,7 @@
 -- from = icon fields in the p2-04 dump (omitted = the prototype had no own icon), to = approved layers.
 ---@class DistinctIconLayer
 ---@field icon string
----@field icon_size number
+---@field icon_size number?
 ---@field scale number?
 ---@field shift number[]?
 ---@field tint table?
@@ -521,10 +521,12 @@ for _, entry in ipairs({
 	add_record("technology", entry.name, why, technology_from, new_technology)
 end
 
-function M.data_final_fixes(alternatives)
+---@param records DistinctIconRecord[]
+---@param alternatives table<string, DistinctIconSource>?
+function M.apply(records, alternatives)
 	local rules = require("prototypes.ui.distinct_icons.rules")
 	local applied, skipped = 0, 0
-	for _, record in ipairs(M.records) do
+	for _, record in ipairs(records) do
 		local prototypes = data.raw[record.type]
 		local prototype = prototypes and prototypes[record.name]
 		local matches = false
@@ -554,6 +556,11 @@ function M.data_final_fixes(alternatives)
 		end
 	end
 	log("razi-protocol: final icons applied " .. applied .. ", skipped " .. skipped)
+end
+
+---@param alternatives table<string, DistinctIconSource>?
+function M.data_final_fixes(alternatives)
+	M.apply(M.records, alternatives)
 end
 
 return M
