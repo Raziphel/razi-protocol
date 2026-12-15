@@ -82,6 +82,8 @@ require("prototypes.compatibility.common.merges.init").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.grenades").data_final_fixes()
 -- K2SO turns Crushing Industry's sand output into kr-sand; retire its second stone-to-sand recipe after the merge pass.
 require("prototypes.fixes.crushing-industry.duplicate_sand").data_final_fixes()
+-- Muluna's crusher 2 item, recipe and the names copied from them follow the Space crusher 2 name Crushing Industry gives the building; before the Tenebris pass in prototypes.fixes.init.
+require("prototypes.fixes.crushing-industry.crusher_2_name").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.lufter").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.advanced_bots").data_final_fixes()
 -- Keep 248k crushed coal's weight when it merges into ESI coal.
