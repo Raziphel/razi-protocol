@@ -29,16 +29,29 @@ local navigator=require("scripts.journal.navigator")
 local select_quest=navigator.select_quest
 local render_chapters=navigator.render_chapters
 
+---@param reader LuaGuiElement
+---@param size RaziJournalLayout
 local function render_empty_search(reader,size)
   local none=reader.add{type="frame",name="razi_journal_reader_empty",
     style="inside_shallow_frame_with_padding"}
-  none.style.width=size.reader
+  none.style.width=size.reader --[[@as integer]]
   wrap(none,L("nothing-found"),size.reader-40)
 end
 
 -- Dimensions are in Factorio GUI units, after the player's UI scale.
 -- Explicitly budget both columns to prevent the horizontal scroll bars
 -- caused by oversized localized labels and autosizing buttons.
+
+---@class RaziJournalLayout
+---@field width number
+---@field height number
+---@field rail number
+---@field reader number
+---@field body number
+---@field compact boolean
+---@field single_column boolean
+
+---@return RaziJournalLayout
 function M.layout(resolution,scale)
   scale=math.max(0.5,scale or 1)
   local screen_w=math.floor((resolution and resolution.width or 1600)/scale)

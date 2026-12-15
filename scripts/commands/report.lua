@@ -4,6 +4,7 @@ local journal_data = require("scripts.journal.data")
 local chapter_timing = require("scripts.journal.chapter_timing")
 local command_output = require("scripts.commands.output")
 
+---@param values table?
 local function sorted_keys(values)
 	local keys = {}
 	for key in pairs(values or {}) do
@@ -13,6 +14,8 @@ local function sorted_keys(values)
 	return keys
 end
 
+---@param value any
+---@param default_value any
 local function setting_values_equal(value, default_value)
 	if type(value) == "table" and type(default_value) == "table" then
 		return serpent.line(value, { compact = true, sortkeys = true })
@@ -21,6 +24,7 @@ local function setting_values_equal(value, default_value)
 	return value == default_value
 end
 
+---@param value any
 local function format_setting_value(value)
 	if type(value) == "table" then
 		return serpent.line(value, { compact = true, sortkeys = true })
@@ -57,6 +61,7 @@ local function changed_settings()
 	return rows
 end
 
+---@param force LuaForce?
 local function report_text(force)
 	local active_mods = script.active_mods or {}
 	local mod_names = sorted_keys(active_mods)
@@ -94,7 +99,7 @@ function M.command(event)
 		return
 	end
 	local force = player and player.force or game.forces.player
-	helpers.write_file("razi-report.txt", report_text(force), false, event.player_index or 0)
+	helpers.write_file("razi-report.txt", report_text(force --[[@as LuaForce]]), false, event.player_index or 0)
 	command_output.print(player, { "razi-report.saved" })
 end
 

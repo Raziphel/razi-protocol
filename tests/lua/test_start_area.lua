@@ -1,4 +1,4 @@
----@diagnostic disable: need-check-nil, undefined-field, missing-fields
+---@diagnostic disable: need-check-nil, undefined-field, missing-fields, param-type-mismatch
 -- Starting-area map settings for planet surfaces and newly created planets.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 

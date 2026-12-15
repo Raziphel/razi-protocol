@@ -3,6 +3,7 @@
 local M={}
 local storm_failure_logged=false
 local storm_snapshot_tick
+---@type RaziJournalStormSnapshot?
 local storm_snapshot
 local ROOT="razi_journal_systems_reading"
 local FRAME="razi_expedition_journal"
@@ -66,6 +67,19 @@ end
 
 -- Optional, read-only source interface. Never touch the stabilizer control
 -- or source storage; one inexpensive snapshot when the reader is visible.
+---@class RaziJournalStormSnapshot
+---@field available boolean
+---@field instability number
+---@field shield number
+---@field maximum number
+---@field stabilizers number
+---@field timer number
+---@field active boolean
+---@field warning boolean
+
+---@param tick uint?
+---@param snapshot RaziJournalStormSnapshot
+---@return RaziJournalStormSnapshot
 local function remember_storm(tick,snapshot)
   if tick~=nil then
     storm_snapshot_tick=tick
@@ -73,11 +87,16 @@ local function remember_storm(tick,snapshot)
   end
   return snapshot
 end
+---@return RaziJournalStormSnapshot
 function M.storm()
   local tick=game and game.tick
-  if tick~=nil and storm_snapshot_tick==tick then return storm_snapshot end
+  if tick~=nil and storm_snapshot_tick==tick then
+    ---@diagnostic disable-next-line: return-type-mismatch
+    return storm_snapshot
+  end
   local api=remote and remote.interfaces and remote.interfaces["nexus-threat"]
   if not (api and api.get_state) then
+    ---@diagnostic disable-next-line: missing-fields, param-type-mismatch
     return remember_storm(tick,{available=false})
   end
   ---@diagnostic disable-next-line: param-type-mismatch
@@ -89,6 +108,7 @@ function M.storm()
     end
   end
   if not (ok and type(data)=="table") then
+    ---@diagnostic disable-next-line: missing-fields, param-type-mismatch
     return remember_storm(tick,{available=false})
   end
   return remember_storm(tick,{available=true,instability=number(data.instability),

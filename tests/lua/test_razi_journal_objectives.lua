@@ -74,11 +74,15 @@ local craft_text=plans.caption(craft,craft.rows[#craft.rows],widgets.L)
 check(craft_text[1]=="journal-ui.mission-trigger-craft-item"
   and craft_text[2]==10 and craft_text[3]=="[item=iron-gear-wheel]",
   "Craft triggers must show their required count and item icon")
-local mined=trigger_plan({type="mine-entity",entities={"iron-ore"}})
+local mined=trigger_plan({type="mine-entity",entity="iron-ore"})
 local mine_text=plans.caption(mined,mined.rows[#mined.rows],widgets.L)
 check(mine_text[1]=="journal-ui.mission-trigger-mine-entity"
   and mine_text[2]=="[entity=iron-ore]",
   "Mine triggers must name the mined entity")
+local unnamed_mine=trigger_plan({type="mine-entity"})
+local unnamed_mine_text=plans.caption(unnamed_mine,unnamed_mine.rows[#unnamed_mine.rows],widgets.L)
+check(unnamed_mine_text[1]=="journal-ui.mission-step-research",
+  "Mine triggers without an entity must keep the existing goal text")
 local plain=trigger_plan(nil)
 local plain_text=plans.caption(plain,plain.rows[#plain.rows],widgets.L)
 check(plain_text[1]=="journal-ui.mission-step-research"

@@ -19,6 +19,7 @@ local function is_empty(entry)
 	return type(entry) == "table" and next(entry) == nil
 end
 
+---@param value any
 local function copy_value(value)
 	if type(value) ~= "table" then return value end
 	local copy = {}
@@ -28,6 +29,8 @@ local function copy_value(value)
 	return copy
 end
 
+---@param left any
+---@param right any
 local function same_value(left, right)
 	if type(left) ~= "table" or type(right) ~= "table" then
 		return left == right
