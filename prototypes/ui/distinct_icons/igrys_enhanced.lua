@@ -139,8 +139,9 @@ end
 function M.data_final_fixes()
 	local changed = 0
 	for name, recipe in pairs(data.raw.recipe or {}) do
-		if has_magic_fluid(recipe) and not owned_recipes[name] then
-			local add_compute = mods and mods["Solar-Halo"] ~= nil and uses_halo_pair(recipe)
+		if has_magic_fluid(recipe) then
+			local add_compute = not owned_recipes[name] and mods and mods["Solar-Halo"] ~= nil
+				and uses_halo_pair(recipe)
 			local icons = icon_layers(recipe)
 			if not icons then
 				local product = main_product_entry(recipe)

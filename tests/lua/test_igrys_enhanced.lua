@@ -134,6 +134,37 @@ check(equal(recipes["recipe-without-magic-fluid"].icons, {{icon = "unchanged.png
 	"a recipe without the magic-fluid input stays unchanged")
 check(#logs == 20, "the pass logs each of 19 changes and its summary")
 
+local queue_icons = require("prototypes.ui.distinct_icons.queue_icons.init")
+local queued_record
+for _, record in ipairs(queue_icons) do
+	if record.type == "recipe" and record.name == "igrys-foliax-space-science-pack-enhanced" then
+		queued_record = record
+		break
+	end
+end
+if not queued_record then error("the approved queue record for the Foliax science pack exists", 2) end
+local queued_recipe = {
+	type = "recipe", name = queued_record.name,
+	ingredients = {{name = "halo-compute"}, {name = "igrys-magic-fluid"}},
+	icons = copy(queued_record.to),
+}
+recipes[queued_recipe.name] = queued_recipe
+local queued_expected = copy(queued_record.to)
+queued_expected[#queued_expected + 1] = copy(star)
+logs = {}
+check(module.data_final_fixes() == 1, "a queue-owned Igrys recipe receives the star")
+check(equal(queued_recipe.icons, queued_expected),
+	"a queue-owned recipe keeps its record layers and receives the star without compute")
+local queued_icons_after_first_pass = copy(queued_recipe.icons)
+local queued_star_count, queued_compute_count = 0, 0
+for _, layer in ipairs(queued_recipe.icons) do
+	if layer.icon == star.icon then queued_star_count = queued_star_count + 1 end
+	if layer.icon == compute.icon then queued_compute_count = queued_compute_count + 1 end
+end
+check(module.data_final_fixes() == 0 and equal(queued_recipe.icons, queued_icons_after_first_pass)
+	and queued_star_count == 1 and queued_compute_count == 0,
+	"a repeated pass keeps the single star and does not add compute to a queue-owned recipe")
+
 rawset(_G, "mods", {})
 recipes["igrys-halo-no-compute-mod-enhanced"] = {
 	type = "recipe", name = "igrys-halo-no-compute-mod-enhanced",
