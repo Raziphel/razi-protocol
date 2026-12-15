@@ -28,14 +28,9 @@ local function research_trigger_caption(technology)
         trigger.count or 1,item}
     end
   elseif trigger.type=="mine-entity" then
-    local entities={}
-    for _,entity in ipairs(trigger.entities or {}) do
-      local entity_icon=icon("entity",prototype_name(entity))
-      if entity_icon then entities[#entities+1]=entity_icon end
-    end
-    if #entities>0 then
-      return {"journal-ui.mission-trigger-mine-entity",
-        table.concat(entities,", ")}
+    local entity=icon("entity",prototype_name(trigger.entity))
+    if entity then
+      return {"journal-ui.mission-trigger-mine-entity",entity}
     end
   elseif trigger.type=="build-entity" then
     local entity=icon("entity",prototype_name(trigger.entity))
