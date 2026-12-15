@@ -4,6 +4,16 @@ local target_priorities = require("scripts.compatibility.advanced_target_priorit
 local entities = require("scripts.events.entities")
 local damage = require("scripts.events.damage")
 
+---@class RaziEventRegistry
+---@field on_event fun(self: RaziEventRegistry, event_ids: defines.events|uint|string|(defines.events|uint|string)[], handler: function): RaziEventRegistry
+---@field on_nth_tick fun(self: RaziEventRegistry, interval: uint, handler: function): RaziEventRegistry
+---@field on_init fun(self: RaziEventRegistry, handler: function): RaziEventRegistry
+---@field on_load fun(self: RaziEventRegistry, handler: function): RaziEventRegistry
+---@field on_configuration_changed fun(self: RaziEventRegistry, handler: function): RaziEventRegistry
+---@field include fun(self: RaziEventRegistry, module: table): RaziEventRegistry
+---@field install fun(self: RaziEventRegistry, script_api: LuaBootstrap?): RaziEventRegistry
+
+---@type RaziEventRegistry
 local events = Events.new()
 
 -- Handlers of one event run in the order they are registered, so the order of this list matters: the transceiver

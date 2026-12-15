@@ -1,3 +1,4 @@
+---@diagnostic disable: need-check-nil
 -- Late journal milestones must wait for their card science, without pointing
 -- back to research that follows the milestone in the technology tree.
 package.path = "./?.lua;./?/init.lua;" .. package.path

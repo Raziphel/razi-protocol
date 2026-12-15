@@ -41,6 +41,8 @@ function M.sync_all()
   for _,player in pairs(game.connected_players or {}) do M.sync(player) end
 end
 -- full redraws the window: after a force change the quest rows of the old force may not exist in the new one.
+---@param player LuaPlayer?
+---@param full boolean?
 function M.refresh_player_window(player,full)
   if not (player and player.valid) then return end
   local frame=player.gui and player.gui.screen
@@ -82,6 +84,7 @@ local function refresh_force(force)
     end
   end
 end
+---@param force LuaForce
 local function has_live_journal_widget(force)
   for _,player in pairs(game and game.connected_players or {}) do
     if player.force==force then

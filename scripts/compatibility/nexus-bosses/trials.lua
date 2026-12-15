@@ -4,6 +4,8 @@
 local M={}
 local failed_once={}
 
+---@param method string
+---@param err any
 local function log_remote_failure_once(method,err)
   if failed_once[method] then return end
   failed_once[method]=true

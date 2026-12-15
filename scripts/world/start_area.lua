@@ -8,6 +8,8 @@ function M.wanted()
 	return entry and entry.data and entry.data.starting_area or nil
 end
 
+---@param surface LuaSurface?
+---@param value any
 function M.apply_surface(surface,value)
 	if not surface or not surface.valid or surface.planet==nil
 		or surface.generate_with_lab_tiles or type(value)~="number" or value<=0 then
@@ -57,6 +59,7 @@ function M.on_init()
 	end
 end
 
+---@param event EventData.on_surface_created?
 function M.on_surface_created(event)
 	local value=M.wanted()
 	if value==nil or not event then return false end

@@ -31,6 +31,7 @@ local ARCHIVE_ACTIONS={
   ["archive-filter"]=true,["archive-source"]=true,record=true
 }
 
+---@param force LuaForce
 local function refresh_skybridge_views(force)
   for _,teammate in pairs(game.connected_players or {}) do
     if teammate.force==force then
@@ -358,7 +359,7 @@ function M.gui_click(event)
       return
     end
   end
-  if skybridge_changed then refresh_skybridge_views(player.force)
+  if skybridge_changed then refresh_skybridge_views(player.force --[[@as LuaForce]])
   else draw(player) end
 end
 -- Select the first matching visible milestone so the reader follows search.

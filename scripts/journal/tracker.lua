@@ -17,18 +17,24 @@ local technology=quest_state.technology
 local art=require("scripts.journal.quest_art")
 local quest_art=art.quest_art
 
+---@param player LuaPlayer
+---@param quest RaziJournalQuest
+---@param context RaziJournalContext?
 local function objective_snapshot(player,quest,context)
   local tech=technology(player.force,quest,context)
   return objectives.snapshot(quest,tech,
     M.state(player.force,quest,context),{
+      ---@param id string
       available=function(id)
         local required=defs.by_id[id]
         return required and M.available(player.force,required,context) or false
       end,
+      ---@param id string
       visible=function(id)
         local required=defs.by_id[id]
         return required and M.journal_visible(player.force,required,context) or false
       end,
+      ---@param id string
       complete=function(id)
         local required=defs.by_id[id]
         return required and M.complete(player.force,required,context) or false
@@ -98,6 +104,8 @@ end
 
 -- Whether the force researches the technology of the quest now: its own technology, or the research that discovers
 -- its world.
+---@param force LuaForce
+---@param quest RaziJournalQuest
 local function researching(force,quest)
   local current=force and force.current_research
   if not current then return false end
@@ -110,6 +118,7 @@ local function researching(force,quest)
   return false
 end
 
+---@param player LuaPlayer?
 function M.refresh_tracker_research(player)
   if not (player and player.valid and player.gui and player.gui.left) then
     return
@@ -123,7 +132,7 @@ function M.refresh_tracker_research(player)
   local quest=p.pinned and defs.by_id[p.pinned]
   -- The percentage is shown only while the pinned quest's research runs, so the full context (discovery index and the
   -- Nexus Bosses state) is built only then.
-  if not (quest and researching(player.force,quest)) then
+  if not (quest and researching(player.force --[[@as LuaForce]],quest)) then
     text.visible=false
     return
   end

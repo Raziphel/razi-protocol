@@ -13,6 +13,24 @@ M.chapters={
  {id="network",title="journal-chapter.network",intro="journal-chapter-story.network"},
  {id="finale",title="journal-chapter.finale",intro="journal-chapter-story.finale"},
 }
+
+---@class RaziJournalQuest
+---@field id string
+---@field chapter string
+---@field tech string?
+---@field world string?
+---@field boss string?
+---@field convergence string?
+---@field machine string?
+---@field site string?
+---@field optional boolean?
+---@field requires string[]?
+---@field recipe string?
+---@field weather_world string?
+---@field story_only boolean?
+---@field phase string?
+
+---@type RaziJournalQuest[]
 M.quests={
  -- The four Nauvis acts follow existing research, not scripted tasks.
  -- Every ID is stable; absent K2 technologies are safely omitted.
@@ -158,6 +176,7 @@ if script and script.active_mods
     end
   end
 end
+---@type table<string, RaziJournalQuest>
 M.by_id={}
 for _,quest in ipairs(M.quests) do M.by_id[quest.id]=quest end
 local story=require("lib.story")

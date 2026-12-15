@@ -4,15 +4,19 @@
 local data=require("scripts.journal.data")
 local M={}
 
+---@param value string|table|nil
 local function prototype_name(value)
   if type(value)=="string" then return value end
   if type(value)=="table" then return value.name end
 end
 
+---@param kind string
+---@param name string?
 local function icon(kind,name)
   return name and "["..kind.."="..name.."]" or nil
 end
 
+---@param technology LuaTechnology?
 local function research_trigger_caption(technology)
   -- research_trigger lives on the prototype: LuaTechnology has no such key and raises on reading it.
   local trigger=technology and technology.prototype and technology.prototype.research_trigger
@@ -80,6 +84,28 @@ end
 --  visible(id): spoiler-safe prerequisite can be named or linked
 --  quest_for_tech(name): spoiler-safe visible Codex quest ID, if any
 --  current_research, research_progress: optional native Force research state
+
+---@class RaziJournalObjectiveRow
+---@field kind string
+---@field id string?
+---@field name string?
+---@field done boolean
+---@field link string?
+
+---@class RaziJournalObjectivePlan
+---@field rows RaziJournalObjectiveRow[]
+---@field kind string?
+---@field target string?
+---@field requirements integer
+---@field satisfied integer
+---@field next_step RaziJournalObjectiveRow?
+---@field finished boolean
+---@field disabled boolean
+---@field research_percent integer?
+---@field goal_caption LocalisedString?
+---@field has_more boolean
+
+---@return RaziJournalObjectivePlan
 function M.snapshot(quest,technology,status,options)
   options=options or {}
   local rows={}
@@ -154,6 +180,9 @@ function M.snapshot(quest,technology,status,options)
   }
 end
 
+---@param plan RaziJournalObjectivePlan
+---@param step RaziJournalObjectiveRow
+---@param localize fun(key: string, ...: any): LocalisedString
 function M.caption(plan,step,localize)
   if step.kind=="goal" and plan.goal_caption then
     return plan.goal_caption

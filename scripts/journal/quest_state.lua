@@ -104,9 +104,16 @@ function M.discovery_index(force)
   end
   return indexed
 end
+
+---@class RaziJournalContext
+---@field discoveries table<string, LuaTechnology>
+---@field nexus table?
+---@field writer boolean?
+
 -- With a player, the context carries the writer mark: a story-only quest is
 -- shown to a writer even while the story is off. Calls without a player
 -- (totals, chapter timing) never carry it.
+---@return RaziJournalContext
 function M.context(force,player)
   return {discoveries=M.discovery_index(force),nexus=trials.snapshot(force),
     writer=player~=nil and story.writer(player) or nil}

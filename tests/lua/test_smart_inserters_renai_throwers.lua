@@ -1,4 +1,4 @@
----@diagnostic disable: lowercase-global, missing-fields
+---@diagnostic disable: lowercase-global, missing-fields, param-type-mismatch, assign-type-mismatch
 -- Checks that the Smart Inserters panel is hidden on Renai Transportation throwers and their copies.
 -- Run from the mod root with the library bootstrap: tests/run.sh
 package.path = "./?.lua;./?/init.lua;" .. package.path
