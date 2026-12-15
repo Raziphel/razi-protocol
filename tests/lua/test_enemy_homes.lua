@@ -399,6 +399,20 @@ data.raw["unit-spawner"][nest.armoured] = nil
 run_all()
 check(entity_setting("nauvis", nest.armoured) == nil, "no Armoured nest, nothing to switch off")
 
+-- Another mod takes the autoplace away after the module claimed the nest (Planet Krios in its data-final-fixes, which
+-- runs before Razi's): the game refuses to load a planet that names an entity without autoplace, so no planet keeps it.
+setup(all_mods)
+for _, name in ipairs({"compatibility.ArmouredBiters.armoured_biters", "compatibility.Toxic_biters.toxic_biters"}) do
+	require("prototypes." .. name)
+end
+local quarantined = data.raw["unit-spawner"][nest.armoured] --[[@as table]]
+quarantined.autoplace = nil
+require("prototypes.compatibility.common.enemy_homes").data_final_fixes()
+for planet_name in pairs(data.raw.planet) do
+	check(entity_setting(planet_name, nest.armoured) == nil, "armoured nest without autoplace is not named on " .. planet_name)
+end
+check(zeroed("nauvis", nest.toxic), "the nests that keep their autoplace are still switched off on Nauvis")
+
 -- Electric takes the two spawners of Electric flying enemies by name. A spawner of another mod (Fulgora Replicators'
 -- crawler: its autoplace on Fulgora belongs to that mod's script) is neither placed on Ribbonia nor switched off on
 -- Fulgora, whatever its name. The game refuses an entity in a planet's settings that does not exist, so the check
