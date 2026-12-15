@@ -19,8 +19,8 @@ local dependency_names = {}
 for entry in dependency_block:gmatch('"([^"]+)"') do
 	dependency_entries[entry] = true
 	local name = entry:gsub("^%(%?%)%s*", ""):gsub("^[+?!~]+%s*", "")
-	name = name:match("^(%S+)")
-	if name then dependency_names[name] = true end
+	name = name:gsub("%s+>=%s+.*$", "")
+	if name ~= "" then dependency_names[name] = true end
 end
 
 for _, name in ipairs({"dea-dia-system", "pelagos", "Flare Stack"}) do
