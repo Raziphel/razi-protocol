@@ -35,14 +35,29 @@ for _,mode in ipairs({"easy","normal","hard","nightmare","custom"}) do
   package.loaded["prototypes.difficulty.razi_map_preset"]=nil
   local gen=require("prototypes.difficulty.razi_map_preset")
   local group=fixture()
-  rawset(_G,"data",{raw={
+  local raw={
     ["map-gen-presets"]={default=group},
     ["autoplace-control"]={},
     ["map-settings"]={},
+    ["mod-data"]={},
     planet={}
-  }})
+  }
+  rawset(_G,"data",{raw=raw,extend=function(self,prototypes)
+    for _,prototype in ipairs(prototypes) do
+      self.raw[prototype.type]=self.raw[prototype.type] or {}
+      self.raw[prototype.type][prototype.name]=prototype
+    end
+  end})
   check(gen.data_final_fixes(),"first pass failed")
   check(gen.data_final_fixes(),"second pass should be idempotent")
+  local areas={easy=2.55,hard=1.15,nightmare=.90}
+  local recorded=raw["mod-data"]["razi-starting-area"]
+  if enabled and areas[mode] then
+    check(recorded and recorded.data.starting_area==areas[mode],
+      mode.." starting area should be recorded")
+  else
+    check(recorded==nil,mode.." must not create starting-area mod-data")
+  end
   if enabled then
     check(selected(group)=="razi-protocol-"..mode,mode.." not auto-selected")
     check(group.other_mod.default==nil and group.other_mod_profile

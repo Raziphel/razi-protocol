@@ -18,6 +18,7 @@ if [ ! -d "$RAZI_LIB_PATH" ]; then
   echo "error: no RaziLib at $RAZI_LIB_PATH" >&2
   exit 2
 fi
+python3 -I tests/load/razi_lib_version.py newer info.json "$RAZI_LIB_PATH/info.json" || exit 1
 
 passed=0
 failed=0

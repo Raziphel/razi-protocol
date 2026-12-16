@@ -13,6 +13,24 @@ M.chapters={
  {id="network",title="journal-chapter.network",intro="journal-chapter-story.network"},
  {id="finale",title="journal-chapter.finale",intro="journal-chapter-story.finale"},
 }
+
+---@class RaziJournalQuest
+---@field id string
+---@field chapter string
+---@field tech string?
+---@field world string?
+---@field boss string?
+---@field convergence string?
+---@field machine string?
+---@field site string?
+---@field optional boolean?
+---@field requires string[]?
+---@field recipe string?
+---@field weather_world string?
+---@field story_only boolean?
+---@field phase string?
+
+---@type RaziJournalQuest[]
 M.quests={
  -- The four Nauvis acts follow existing research, not scripted tasks.
  -- Every ID is stable; absent K2 technologies are safely omitted.
@@ -35,8 +53,8 @@ M.quests={
  {id="chemical-science",chapter="calidus",tech="chemical-science-pack",phase="chemistry",requires={"oil","nauvis-advanced-electronics"}},
  {id="space-science",chapter="calidus",tech="space-science-pack",phase="departure",requires={"chemical-science"}},
  {id="muluna",chapter="calidus",tech="planet-discovery-muluna",phase="departure",requires={"chemical-science"}},
- {id="solaris-gate",chapter="calidus",tech="solaris-discovery",phase="departure",requires={"space-science"}},
- {id="nyxaris-gate",chapter="calidus",tech="nyxaris-discovery",phase="departure",requires={"space-science"}},
+ {id="solaris-gate",chapter="calidus",tech="solaris-discovery",phase="departure",requires={"space-science","production-science","utility-science","military-science"}},
+ {id="nyxaris-gate",chapter="calidus",tech="nyxaris-discovery",phase="departure",requires={"space-science","production-science","utility-science","military-science"}},
  {id="vulcanus",chapter="solaris",tech="planet-discovery-vulcanus",requires={"solaris-gate"}},
  {id="castra",chapter="solaris",tech="planet-discovery-castra",requires={"vulcanus"}},
  {id="arig",chapter="solaris",tech="planet-discovery-arig",requires={"castra"}},
@@ -47,10 +65,10 @@ M.quests={
  {id="moshine",chapter="nyxaris",tech="planet-discovery-moshine",requires={"nyxaris-gate"}},
  {id="apia",chapter="nyxaris",tech="planet-discovery-apia-carnova",requires={"gleba","moshine"}},
  -- Keep the historical Panglia quest ID for existing completion-time records.
- {id="panglia",chapter="nyxaris",tech="panglia_planet_discovery_panglia",requires={"apia","moshine"}},
+ {id="panglia",chapter="nyxaris",tech="panglia_planet_discovery_panglia",requires={"apia","moshine","metallurgic","battlefield","compression","polishing","bioengineering"}},
  {id="panglia-panglite",chapter="nyxaris",tech="panglia_panglite_multiplication",requires={"panglia"}},
  {id="panglia-timewarp",chapter="nyxaris",tech="panglia_tech_timewarp_data",requires={"panglia"}},
- {id="vibrant-gate",chapter="vibrant",tech="vibrant-discovery",requires={"corrundum","apia"}},
+ {id="vibrant-gate",chapter="vibrant",tech="vibrant-discovery",requires={"corrundum","apia","metallurgic","battlefield","compression","polishing","bioengineering"}},
  {id="fulgora",chapter="vibrant",tech="planet-discovery-fulgora",requires={"vibrant-gate"}},
  {id="panglia-glass",chapter="vibrant",tech="panglia_panglite_glass",requires={"panglia-panglite","fulgora"}},
  {id="panglia-dna-optics",chapter="vibrant",tech="panglia_advanced_optics_nanotech",requires={"panglia-glass"}},
@@ -66,7 +84,7 @@ M.quests={
  {id="ribbonia",chapter="vibrant",tech="planet-discovery-ribbonia",requires={"vibrant-gate"}},
  {id="asteroid-belt",chapter="vibrant",tech="space-discovery-asteroid-belt",requires={"ribbonia"}},
  {id="paracelsin",chapter="vibrant",tech="planet-discovery-paracelsin",requires={"asteroid-belt"}},
- {id="vespera-gate",chapter="vespera",tech="vespera-discovery",requires={"corrundum","apia"}},
+ {id="vespera-gate",chapter="vespera",tech="vespera-discovery",requires={"corrundum","apia","metallurgic","battlefield","compression","polishing","bioengineering"}},
  {id="muria",chapter="vespera",tech="planet-discovery-muria",requires={"vespera-gate"}},
  {id="athos",chapter="vespera",world="athos",requires={"muria"}},
  -- Vespera's two outer choices now branch directly from Rubia.
@@ -77,12 +95,12 @@ M.quests={
  {id="nulla-robotic-science",chapter="vespera",tech="robotic-science-pack",requires={"nulla-electromagnetic"}},
  {id="maraxsis",chapter="vespera",tech="planet-discovery-maraxsis",requires={"rubia"}},
  {id="seadragon",chapter="vespera",tech="maraxsis-project-seadragon",requires={"maraxsis"}},
- {id="beetlejuice-gate",chapter="beetlejuice",tech="beetlejuice-discovery",requires={"paracelsin","maraxsis"}},
+ {id="beetlejuice-gate",chapter="beetlejuice",tech="beetlejuice-discovery",requires={"paracelsin","maraxsis","pathological","refraction","alien"}},
  {id="cubium",chapter="beetlejuice",tech="planet-discovery-cubium",requires={"beetlejuice-gate"}},
  {id="linox",chapter="beetlejuice",tech="linox-technology_planet-discovery-linox",requires={"cubium"}},
  {id="secretas",chapter="beetlejuice",tech="planet-discovery-secretas",requires={"cubium"}},
  {id="frozeta",chapter="beetlejuice",world="frozeta",requires={"secretas"}},
- {id="umbra-gate",chapter="umbra",tech="umbra-discovery",requires={"paracelsin","maraxsis"}},
+ {id="umbra-gate",chapter="umbra",tech="umbra-discovery",requires={"paracelsin","maraxsis","pathological","refraction","alien"}},
  -- Surveying the outer entrance comes before landing on inner worlds.
  {id="umbra-belt",chapter="umbra",tech="razi-umbra-belt-survey",requires={"umbra-gate"}},
  {id="tenebris",chapter="umbra",tech="planet-discovery-tenebris",requires={"umbra-belt"}},
@@ -101,7 +119,7 @@ M.quests={
  {id="signal-network",chapter="network",tech="aai-signal-transmission",requires={"interplanetary-trade"},optional=true},
  {id="precision-matrix",chapter="network",tech="razi-network-precision-matrix",requires={"fulgora","moshine"}},
  {id="extreme-lattice",chapter="network",tech="razi-network-extreme-lattice",requires={"precision-matrix","rubia","tenebris"}},
- {id="outer-mastery",chapter="finale",tech="razi-outer-frontier-mastery",requires={"frozeta","vesta","linox"}},
+ {id="outer-mastery",chapter="finale",tech="razi-outer-frontier-mastery",requires={"frozeta","vesta","linox","golden","gas-manipulation","matter-card"}},
  {id="edge",chapter="finale",tech="stellar-discovery-solar-system-edge",requires={"outer-mastery","stable-singularity"}},
  {id="aegis",chapter="network",tech="discovery-aegis-outer",requires={"solaris-gate","nyxaris-gate"}},
  {id="singularity-theory",chapter="finale",tech="razi-singularity-theory",requires={"outer-mastery"}},
@@ -158,6 +176,7 @@ if script and script.active_mods
     end
   end
 end
+---@type table<string, RaziJournalQuest>
 M.by_id={}
 for _,quest in ipairs(M.quests) do M.by_id[quest.id]=quest end
 local story=require("lib.story")

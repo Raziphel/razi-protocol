@@ -47,6 +47,9 @@ local function setup(active_mods)
 			["hyarion-soil-dark"] = {type = "tile", name = "hyarion-soil-dark"},
 			["sand-1"] = {type = "tile", name = "sand-1"},
 		},
+		corpse = {
+			["armoured-biter-spawner-corpse"] = {type = "corpse", name = "armoured-biter-spawner-corpse"},
+		},
 		planet = {
 			hyarion = {type = "planet", name = "hyarion", map_gen_settings = {
 				autoplace_controls = {}, autoplace_settings = {tile = {settings = {["hyarion-soil-dark"] = {}}}}}},
@@ -94,6 +97,27 @@ setup({["ArmouredBiters-2_1-update"] = "2.0.4"})
 settings.startup["razi-enable-enemy-routing"] = {value = false} -- luacheck: ignore 122
 require("prototypes.compatibility.ArmouredBiters.armoured_biters")
 check(placed_on("hyarion") == nil, "routing off, no nest")
+
+-- With routing off, Balack's two original override branches still apply.
+setup({["ArmouredBiters-2_1-update"] = "2.0.4", ["biological-machines-planet-balack"] = "1.1.4"})
+settings.startup["razi-enable-enemy-routing"] = {value = false} -- luacheck: ignore 122
+settings.startup["ab-enable-nest"] = {value = true}
+require("prototypes.compatibility.ArmouredBiters.armoured_biters")
+local balack_nest = data.raw["unit-spawner"]["armoured-biter-spawner"] --[[@as table]]
+check(balack_nest.autoplace == nil and balack_nest.hidden == true,
+	"routing off with Balack nest enabled, the dedicated nest remains disabled as in Balack")
+check(data.raw.corpse["armoured-biter-spawner-corpse"].hidden == true,
+	"routing off with Balack nest enabled, the dedicated nest corpse stays hidden")
+check(#data.raw["unit-spawner"]["biter-spawner"].result_units == 3,
+	"routing off with Balack nest enabled, vanilla spawner units remain unchanged")
+
+setup({["ArmouredBiters-2_1-update"] = "2.0.4", ["biological-machines-planet-balack"] = "1.1.4"})
+settings.startup["razi-enable-enemy-routing"] = {value = false} -- luacheck: ignore 122
+settings.startup["ab-enable-nest"] = {value = false}
+require("prototypes.compatibility.ArmouredBiters.armoured_biters")
+local vanilla_units = data.raw["unit-spawner"]["biter-spawner"].result_units
+check(#vanilla_units == 2 and vanilla_units[1][1] == "small-biter" and vanilla_units[2][1] == "medium-biter",
+	"routing off with Balack nest disabled, armoured units leave the vanilla spawner")
 
 -- Armoured Biters with the dedicated nest off (no armoured-biter-spawner): the vanilla nest keeps its armoured units.
 setup({["ArmouredBiters-2_1-update"] = "2.0.4"})

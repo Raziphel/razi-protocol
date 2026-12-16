@@ -12,6 +12,10 @@
 -- asteroids circle Vulcanus and Gleba (level 2). Its big and huge asteroids are removed from an orbit below the levels
 -- its routes use (big 6, huge 9), with the same difficulty scale. Orbits of other mods keep what their authors gave
 -- them.
+-- LithiumBattery/prototypes/tweaks.lua:15 puts railgun behind foundation;
+-- prototypes/compatibility/planet-crucible/late_technology_gate.lua:23 puts
+-- foundation behind Crucible.
+-- Remove huge asteroids from that required path until the railgun research.
 local levels = require("lib.difficulty.asteroids")
 local difficulty = require("lib.difficulty.presets")
 
@@ -20,6 +24,25 @@ local huge_asteroid_gate = {}
 huge_asteroid_gate.minimum_level = 9
 -- The route levels from which Razi More Asteroids adds its big and huge asteroids (more_asteroids_integration.lua).
 huge_asteroid_gate.orbit_levels = {big = 6, huge = 9}
+
+local function route_pair(a,b)
+	if type(a)~="string" or type(b)~="string" then return nil end
+	if a>b then a,b=b,a end
+	return a.."|"..b
+end
+
+local crucible_railgun_path={
+	[route_pair("sye-umbra","razi-umbra-belt-outer")]=true,
+	[route_pair("razi-umbra-belt-inner","razi-umbra-belt-outer")]=true,
+	[route_pair("razi-umbra-belt-inner","tenebris")]=true,
+	[route_pair("tenebris","crucible-orbit")]=true,
+	[route_pair("crucible-orbit","crucible")]=true
+}
+
+local function before_railgun_on_crucible_path(route)
+	return mods and mods["LithiumBattery"] ~= nil
+		and crucible_railgun_path[route_pair(route.from,route.to)] == true
+end
 
 -- The size of a Razi More Asteroids asteroid ("big", "huge"), or nil.
 local more_asteroids_size = {}
@@ -40,12 +63,12 @@ end
 
 -- The spawn points with the ones below the minimum level at probability 0, and the number of points left above 0;
 -- nil when no point is below the minimum level.
-local function gated_points(route, definition, mode)
+local function gated_points(route, definition, mode, force_all)
 	local points, dropped, live = {}, 0, 0
 	for _, point in ipairs(definition.spawn_points or {}) do
 		local distance = type(point) == "table" and (point.distance or point[1])
-		if type(distance) == "number"
-			and levels.route_level(route, distance, mode) < huge_asteroid_gate.minimum_level then
+		if force_all or (type(distance) == "number"
+			and levels.route_level(route, distance, mode) < huge_asteroid_gate.minimum_level) then
 			dropped = dropped + 1
 			local zero = {}
 			for key, value in pairs(point) do
@@ -107,11 +130,13 @@ function huge_asteroid_gate.data_final_fixes()
 	for name, route in pairs(data.raw["space-connection"] or {}) do
 		local definitions = route.asteroid_spawn_definitions
 		if type(definitions) == "table" then
+			local force_before_railgun=before_railgun_on_crucible_path(route)
 			local result, changed = {}, false
 			for _, definition in ipairs(definitions) do
 				local kept, live
 				if is_huge(definition) then
-					kept, live = gated_points(route, definition, mode)
+					kept, live = gated_points(route, definition, mode,
+						force_before_railgun)
 				end
 				if kept then
 					changed = true
@@ -125,8 +150,11 @@ function huge_asteroid_gate.data_final_fixes()
 						copy.spawn_points = kept
 						result[#result + 1] = copy
 					end
-					log("razi-protocol: " .. name .. ": " .. definition.asteroid .. " only from route level "
-						.. huge_asteroid_gate.minimum_level .. (live > 0 and "" or ", removed"))
+					local reason=force_before_railgun
+						and " before railgun on Crucible path"
+						or " only from route level " .. huge_asteroid_gate.minimum_level
+					log("razi-protocol: " .. name .. ": " .. definition.asteroid .. reason
+						.. (live > 0 and "" or ", removed"))
 				else
 					result[#result + 1] = definition
 				end

@@ -1,4 +1,5 @@
 local M = {}
+local recipe_matches = require("prototypes.balance.common.recipe_matches")
 
 -- These returned fluids feed 248k's purification and acid recipes
 -- (248k-Redux/prototypes/el_recipes.lua:241-259,1097-1245,1463-1490;
@@ -57,13 +58,31 @@ local function ignore_productivity(fix)
 	end
 end
 
+local function merged_fluid_name(name)
+	local mod_data = data.raw["mod-data"] and data.raw["mod-data"]["razi-merges"]
+	local runtime_pairs = mod_data and mod_data.data and mod_data.data.runtime_pairs
+	if type(runtime_pairs) ~= "table" then
+		return name
+	end
+	for _, pair in ipairs(runtime_pairs) do
+		if pair.kind == "fluids" and pair.from == name and not pair.holder then
+			return pair.to
+		end
+	end
+	return name
+end
+
 function M.data_final_fixes()
 	if not (mods and mods["248k-Redux"]) then
 		return
 	end
 
 	for _, fix in ipairs(products) do
-		ignore_productivity(fix)
+		if fix.name == "fu_lead_fluid_cold" then
+			ignore_productivity({recipe = fix.recipe, name = merged_fluid_name(fix.name), amount = fix.amount})
+		else
+			ignore_productivity(fix)
+		end
 	end
 
 	for _, name in ipairs(capped_recipes) do
@@ -71,6 +90,25 @@ function M.data_final_fixes()
 		if recipe and recipe.maximum_productivity == nil then
 			recipe.maximum_productivity = 0
 			note(name .. " maximum_productivity = 0")
+		end
+	end
+
+	local crushed_coal = (data.raw.recipe or {}).fi_crushed_coal
+	if crushed_coal and crushed_coal.allow_productivity == true and crushed_coal.maximum_productivity == nil then
+		if recipe_matches.matches(crushed_coal, {{type = "item", name = "coal", amount = 1}},
+			{{type = "item", name = "ei-crushed-coal", amount = 2}}) then
+			-- One 6 MJ coal (Krastorio2/prototypes/updates/base/items.lua:41) makes two 2 MJ ESI coal
+			-- (exotic-space-industries-razi/prototypes/quantum_age/quantum_prototypes.lua:298). +50% is energy parity;
+			-- two 248k level-6 productivity modules provide +50% (248k-Redux/prototypes/fission/fi_modules.lua:165-178).
+			-- The recipe shape is in 248k-Redux/prototypes/fi_recipes.lua:578-590.
+			crushed_coal.maximum_productivity = 0.5
+			note("fi_crushed_coal maximum_productivity = 0.5")
+		elseif recipe_matches.matches(crushed_coal, {{type = "item", name = "coal", amount = 2}},
+			{{type = "item", name = "crushed-coal", amount = 3}}) then
+			-- Two coal contain 12 MJ and three crushed coal contain 9.6 MJ; above 25% productivity the recipe returns more fuel.
+			-- 248k-Redux prototypes/fi_recipes.lua:578-590.
+			crushed_coal.maximum_productivity = 0.25
+			note("fi_crushed_coal maximum_productivity = 0.25")
 		end
 	end
 end

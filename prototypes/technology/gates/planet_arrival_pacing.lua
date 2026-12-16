@@ -1,25 +1,17 @@
 -- Final optional-world research pacing. Never create or overwrite native planets or recipes.
 local M = {}
+local Graph = require("__razi_lib__/lib/technology_graph")
 local function tech(name)
   return (data.raw.technology or {})[name]
-end
-local function reaches(start, target, seen)
-  if start == target then return true end
-  seen = seen or {}
-  if seen[start] then return false end
-  seen[start] = true
-  for _, parent in ipairs((tech(start) or {}).prerequisites or {}) do
-    if reaches(parent, target, seen) then return true end
-  end
-  return false
 end
 local function gate(name, parent)
   local t = tech(name)
   if not (t and tech(parent)) or name == parent
-    or reaches(parent, name) then return false end
+    or Graph.reaches(data.raw.technology or {}, parent, name) then return false end
   t.prerequisites = t.prerequisites or {}
   for _, candidate in ipairs(t.prerequisites) do
-    if candidate == parent or reaches(candidate, parent) then return true end
+    if candidate == parent
+      or Graph.reaches(data.raw.technology or {}, candidate, parent) then return true end
   end
   t.prerequisites[#t.prerequisites + 1] = parent
   return true

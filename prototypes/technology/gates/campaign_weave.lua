@@ -5,6 +5,7 @@
 local M = {}
 local interdependence = require("prototypes.industry.exchanges.interdependence_mode")
 local Science = require("__razi_lib__/lib/science")
+local Graph = require("__razi_lib__/lib/technology_graph")
 local rules = {
 {"planet-discovery-castra", {}, {{"metallurgic-science-pack", "planet-discovery-vulcanus"}}},
 {"planet-discovery-arig", {}, {{"battlefield-science-pack", "planet-discovery-castra"}}},
@@ -42,24 +43,11 @@ local function technology(name)
   return data.raw.technology and data.raw.technology[name]
 end
 
-local function depends_on(start, name, visited)
-  if start == name then return true end
-  local t = technology(start)
-  if not t then return false end
-  visited = visited or {}
-  if visited[start] then return false end
-  visited[start] = true
-  for _, parent in ipairs(t.prerequisites or {}) do
-    if depends_on(parent, name, visited) then return true end
-  end
-  return false
-end
-
 local function link(target_name, prerequisite_name)
   local t = technology(target_name)
   if not t or not technology(prerequisite_name) then return false end
-  if depends_on(prerequisite_name, target_name) then return false end
-  if not depends_on(target_name, prerequisite_name) then
+  if Graph.reaches(data.raw.technology or {}, prerequisite_name, target_name) then return false end
+  if not Graph.reaches(data.raw.technology or {}, target_name, prerequisite_name) then
     t.prerequisites = t.prerequisites or {}
     t.prerequisites[#t.prerequisites + 1] = prerequisite_name
   end
@@ -137,8 +125,8 @@ local function recipe_accessible_before(recipe_name,recipe,target,owner)
   if recipe.enabled~=false then return true end
   for _,name in ipairs(unlockers_by_recipe[recipe_name] or {}) do
     local requires_peer=world_discovery(name) and name~=owner
-      and not depends_on(target,name)
-    if not requires_peer and not depends_on(name,target) then return true end
+      and not Graph.reaches(data.raw.technology or {}, target,name)
+    if not requires_peer and not Graph.reaches(data.raw.technology or {}, name,target) then return true end
   end
   return false
 end
@@ -199,8 +187,9 @@ local function safely_deliverable(target,pack,owner)
   if not (destination and material and source_tech and pack_exists(pack))
     then return false end
   if not (destination.unit and destination.unit.ingredients) then return false end
-  if depends_on(pack,target) or depends_on(owner,target)
-    or depends_on(owner,pack) then return false end
+  if Graph.reaches(data.raw.technology or {}, pack,target)
+    or Graph.reaches(data.raw.technology or {}, owner,target)
+    or Graph.reaches(data.raw.technology or {}, owner,pack) then return false end
   if not has_production_recipe_before(pack,target,owner) then return false end
   return has_compatible_lab(destination.unit.ingredients,pack)
 end

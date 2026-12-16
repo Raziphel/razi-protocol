@@ -86,6 +86,8 @@ function seven_systems.data_final_fixes()
 		return
 	end
 
+	-- This pass adds prerequisites only; unlock effects and visibility do not change, so the index stays valid.
+	local unlock_index = TechnologyGraph.unlock_index(technologies)
 	for _, name in ipairs(priced_in_cards) do
 		local technology = technologies[name]
 		local ingredients = technology and technology.unit and technology.unit.ingredients or {}
@@ -93,7 +95,14 @@ function seven_systems.data_final_fixes()
 			local card = ingredient[1] or ingredient.name
 			if system_cards[card] then
 				-- Card recipes are named after the cards.
-				local parent = TechnologyGraph.first_unlock(technologies, card, true)
+				local parent
+				for _, unlocker in ipairs(unlock_index[card] or {}) do
+					local unlocking_technology = technologies[unlocker]
+					if unlocking_technology.enabled ~= false and not unlocking_technology.hidden then
+						parent = unlocker
+						break
+					end
+				end
 				if parent and TechnologyGraph.add_prerequisite(technologies, name, parent) then
 					log("[Razi Protocol/seven-systems] " .. name .. " now requires " .. parent .. ": it unlocks " .. card)
 				end

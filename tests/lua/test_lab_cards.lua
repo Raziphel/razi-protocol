@@ -38,6 +38,10 @@ local function build(options)
 	end
 	raw.lab.lab = {type = "lab", name = "lab", inputs = {"automation-science-pack"}}
 	raw.lab.biolab = {type = "lab", name = "biolab", inputs = {"automation-science-pack"}}
+	if options.circular_collider_lab then
+		raw.lab["circular-collider-lab"] = {type = "lab", name = "circular-collider-lab",
+			inputs = {"automation-science-pack"}}
+	end
 	if options.science_group then
 		raw["item-group"].science = {type = "item-group", name = "science"}
 	end
@@ -87,7 +91,7 @@ local technologies = {
 
 -- All packs present: eight cards with recipes, unlocks and the nested tree.
 local raw = build({packs = full_packs, items = {"wood-science-pack", "steam-science-pack"},
-	technologies = technologies, science_group = true})
+	technologies = technologies, science_group = true, circular_collider_lab = true})
 for _, name in ipairs(card_names) do
 	check(raw.tool[name], name .. " item is missing")
 	check(raw.recipe[name], name .. " recipe is missing")
@@ -147,6 +151,8 @@ check(unlocks("planet-discovery-tenebris", "umbra-tech-card"), "Tenebris discove
 check(unlocks("planet-discovery-cubium", "beetlejuice-tech-card"), "Cubium discovery unlocks Beetlejuice")
 
 -- Labs: every card but Deep Space goes to regular labs, without duplicates.
+check(contains(raw.lab["circular-collider-lab"].inputs, "calidus-tech-card"),
+	"CircularColliderLab takes system tech cards when installed")
 for _, lab in pairs(raw.lab) do
 	for _, name in ipairs(card_names) do
 		if name == "deep-space-tech-card" then

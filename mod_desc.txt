@@ -1,120 +1,40 @@
 # Razi Protocol
 
-Razi Protocol is a progression and starmap overhaul for giant *Factorio: Space Age* + Krastorio 2 Spaced Out planet packs. It is built to turn a huge stack of planets, science packs, enemy mods, and endgame add-ons into one clean multi-system campaign.
+Razi Protocol changes research progression, space routes, crafting, and compatibility for Factorio: Space Age with Krastorio 2 Spaced Out. It organizes supported maps into seven star systems, an Aegis and Bellicos expedition, and a Deep Space endgame. Nexus and nexus-bosses are required.
 
-Instead of leaving every mod on its own disconnected branch, Razi Protocol:
+## Systems and maps
 
-- Rebuilds the galaxy into progression chapters: Calidus, Solaris, Nyxaris, Vibrant, Beetlejuice, and Deep Space, plus the Aegis/Bellicos pulsar expedition.
-- Adds system discovery technologies and system milestone cards.
-- Rehomes many planets so the starmap and tech tree follow one readable route.
-- Integrates optional Eneas support plus Linox, Muria, and Shchierbin into that route instead of leaving them as awkward side content.
-- Replaces Nexus omega-science clutter with a cleaner Deep Space card-driven endgame when optional Nexus is installed.
-- Pushes the Krastorio intergalactic transceiver into a longer singularity-based finale.
-- Routes optional custom enemy factions onto planets that actually fit their theme.
-- Cleans up Science Tab groupings, overloaded crafting tabs, and several late compatibility seams.
+Worlds marked * use an optional or recommended mod.
 
-## Updating from 2.x
+- **Calidus:** Nauvis, Lignumis*, Muluna, Eneas*, Solar Halo*.
+- **Solaris:** Vulcanus, Castra Prime, Arig, Hyarion, Tellus, Corrundum, Igrys.
+- **Nyxaris:** Gleba, Moshine, Apia and Carnova, Panglia, Foliax, Velora, Rabbasca*, Terra Palus*, Pelagos*, Dea Dia*, Nuclear Steps*.
+- **Vibrant:** Fulgora, Cerys*, Ribbonia, Paracelsin, Khemia, Shchierbin*.
+- **Vespera:** Muria, Athos, Aquilo, Nulla, Rubia, Maraxsis, Balack.
+- **Beetlejuice:** Cubium, Linox, Secretas, Frozeta, Ferrum*.
+- **Umbra:** Tenebris, Crucible, Vesta, Carna, Arcanyx, Obsidiax, Abacayba*.
+- **Aegis and Bellicos:** the Aegis edges, the Warden, Bellicos.
+- **Deep Space:** Solar System Edge, Nexus, Shattered Planet, Black Hole, Oort Cloud, Sol, Skewer Shattered Planet*, Omni*.
 
-Your 2.x save keeps working in 3.0. Before updating, type `/razi-prepare-3` in the chat and save. Step by step: [Updating a 2.x save](https://github.com/Raziphel/razi-protocol/blob/main/docs/updating-from-2x.md).
+## System tech cards
 
-## Chapter Flow
-
-### Calidus
-
-The early inner-system foundation. This is where Muluna, optional Cerys, and optional Eneas support sit, and where the campaign starts building toward Calidus Tech Card.
-
-### Aegis and Bellicos
-
-A Calidus stargate opens an early route into Outer Aegis and Lightweight Science. Inner Aegis and its Warden remain intact, while the extreme voyage to the Bellicos pulsar becomes a later post-Vibrant objective whose Pulsar Science contributes to Beetlejuice mastery.
-
-### Solaris
-
-The first major custom-system chapter. It connects Castra Prime, Arig, Hyarion, Tellus, and Corrundum into a single structured progression region.
-
-### Nyxaris
-
-The mid-tier science chapter. Apia Carnova, Moshine, and Panglia feed into this stage, with optional Dea Dia and Pelagos folded in when installed.
-
-### Vibrant
-
-The exotic science chapter. Ribbonia, Paracelsin, Muria, Aquilo, Rubia, Maraxsis, and Shchierbin all live here. Muria and Shchierbin are integrated directly into this route instead of being left on vanilla-style offshoots.
-
-### Beetlejuice
-
-The harsh outer-system chapter. Cubium, Tenebris, Crucible, Vesta, Secretas, Frozeta, and the road to the solar-system edge live here. Linox now also sits in this later chapter as a Cubium-side branch.
-
-### Deep Space
-
-The final chapter. Its required route culminates in the transceiver finale; optional Nexus adds the black-hole chain, Oort Cloud, and Sol, and optional Void Processing adds another late branch.
-
-## System Cards
-
-Razi Protocol uses system cards to keep late research readable.
-
-Instead of requiring giant walls of individual science packs on every late technology, the mod compresses chapter mastery into:
+There are eight cards: one for each of the seven star systems and one for Deep Space.
 
 - Calidus Tech Card
 - Solaris Tech Card
 - Nyxaris Tech Card
 - Vibrant Tech Card
+- Vespera Tech Card
 - Beetlejuice Tech Card
+- Umbra Tech Card
 - Deep Space Tech Card
 
-That preserves the scale of the pack without turning the technology screen into a mess.
+## Other changes
 
-## Planet Integrations
+- Adds system discovery technologies and routes between supported maps.
+- Reworks Nexus progression around Deep Space cards and the Krastorio 2 intergalactic transceiver.
+- Routes optional enemy mods to selected planets and adjusts their autoplace.
+- Adds compatibility fixes for supported mods listed in `info.json`.
+- Adds the Vehicles & Infrastructure crafting tab and groups system cards in Science Tab.
 
-Several supported planets are deliberately placed inside the campaign structure:
-
-- Eneas stays an optional early Calidus branch when installed.
-- Muria becomes part of the Vibrant route ahead of Aquilo.
-- Shchierbin now branches from Paracelsin.
-- Linox is moved into Beetlejuice instead of hanging off Vulcanus or Solaris.
-
-These placements are reflected in both the starmap and the related discovery progression.
-
-## Endgame
-
-Razi Protocol provides its own late-game shape.
-
-When Nexus is installed, its omega sciences are hidden behind a cleaner Deep Space card route. With or without Nexus, the solar-system edge becomes the bridge into the final chapter and the transceiver is moved later into a singularity research chain:
-
-- Intergalactic Singularity Theory
-- Intergalactic Singularity Test Fire
-- Stable Intergalactic Singularity
-- Intergalactic Signal Lock
-
-Optional Void Processing is supported as a Deep Space branch rather than forced as mandatory core progression.
-
-## Enemy Routing
-
-Supported optional enemy mods can be reassigned to planets that fit their identity, with vanilla biter/worm autoplace suppressed where needed so the custom faction actually defines the planet.
-
-The `razi-enemy-habitats` startup setting, which the difficulty level sets, chooses how many planets carry them: none on Easy, then more of them on Normal, Hard and Nightmare. The Electric flying enemies leave Fulgora for Ribbonia and Corrundum when the optional Fulgora Replicators is installed. The `razi-enable-enemy-routing` startup setting can disable this behavior if you want the source mods' original enemy placement instead.
-
-## Crafting and UI Cleanup
-
-Razi Protocol also includes quality-of-life cleanup for large modpacks:
-
-- A `Vehicles & Infrastructure` crafting tab
-- Science Tab grouping for system cards and planet research items
-- Narrow balance cleanup for overlapping unlocks
-- Compatibility fixes for K2SO tweak/enhancement layers and several prototype edge cases
-
-## Dependency Philosophy
-
-Razi Protocol is designed for a large dependency stack and expects a big campaign-style setup. Some content is core to the intended route, while other branches remain optional and are treated that way in `info.json`.
-
-If you want the intended experience, use the dependency list in `info.json` as the source of truth and be careful with additional collision-layer-heavy mods.
-
-## Support
-
-- Discord: https://discord.gg/fTEtu64whV
-- Patreon: https://www.patreon.com/cw/Raziphel
-- Foundry community: https://discord.gg/Dn5p7GZpKu
-
-## Credits
-
-Razi Protocol depends on the wider Factorio modding community. Planet content, enemies, mechanics, art, and audio remain the work of their original authors and contributors.
-
-Please see `Credits.txt` for the full acknowledgement list.
+See the mod portal page and `info.json` for dependencies and compatibility details.

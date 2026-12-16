@@ -11,6 +11,13 @@ end
 run({})
 run({ ["bool-setting"] = {}, ["string-setting"] = {} })
 
+local without_sro_setting = { ["bool-setting"] = { ["other-setting"] = { default_value = false } } }
+run(without_sro_setting)
+check(without_sro_setting["bool-setting"]["SRO-use-as-library-deep"] == nil,
+  "missing Space Route Overlay setting must not be created")
+check(without_sro_setting["bool-setting"]["other-setting"].default_value == false,
+  "missing Space Route Overlay setting must leave other settings alone")
+
 local previous_mods = rawget(_G, "mods")
 rawset(_G, "mods", { ["aai-loaders"] = "0.3.0" })
 local with_aai_loaders = { ["bool-setting"] = { ["kr-loaders"] = { default_value = false } } }
@@ -68,6 +75,7 @@ local raw = {
     ["vehicle-wagon-use-custom-weights"] = { default_value = true },
     ["yir_vanilla_loco_nerf"] = { default_value = true },
     ["omni-signals"] = { default_value = true },
+    ["SRO-use-as-library-deep"] = { default_value = false },
     ["RTZiplineSetting"] = { default_value = true },
     ["override_krastorio_endgame"] = { default_value = true },
     ["el_ki_same_surface"] = { default_value = false },
@@ -80,6 +88,7 @@ local raw = {
   },
   ["string-setting"] = {
     ["s6x-ii-krastorio-overlap-tech"] = { default_value = "ii", allowed_values = { "ii", "kr", "both" } },
+    ["umr_modded_crafting_recipes"] = { default_value = "Disabled", allowed_values = { "Disabled", "10", "100", "1000" } },
     ["si-range-adder"] = {
       default_value = "equal",
       allowed_values = { "inserter", "incremental", "equal", "rebase", "incremental-with-rebase", "inserter-with-rebase" },
@@ -118,6 +127,11 @@ check(override_krastorio_endgame.default_value == true and override_krastorio_en
 local overlap = raw["string-setting"]["s6x-ii-krastorio-overlap-tech"]
 check(overlap.default_value == "kr" and #overlap.allowed_values == 1 and overlap.allowed_values[1] == "kr" and overlap.hidden == true,
   "Krastorio overlap setting not pinned to kr")
+---@type table
+local umr_bulk_recipes = raw["string-setting"]["umr_modded_crafting_recipes"]
+check(umr_bulk_recipes.default_value == "Disabled" and #umr_bulk_recipes.allowed_values == 1
+  and umr_bulk_recipes.allowed_values[1] == "Disabled" and umr_bulk_recipes.hidden == true,
+  "UMR bulk recipes not pinned to Disabled")
 
 -- Smart Inserters starts with vectors available, keeps long inserters and power use, and chases belt items.
 for _, name in ipairs({ "si-disable-inserters-consumption", "si-disable-long-inserters", "si-range-technologies",
@@ -187,6 +201,10 @@ check(zipline.forced_value == nil and zipline.hidden == nil, "RTZiplineSetting m
 local arcanyx_voidcraft = raw["bool-setting"]["s6x-arcanyx-voidcraft"]
 check(arcanyx_voidcraft.forced_value == true and arcanyx_voidcraft.default_value == true and arcanyx_voidcraft.hidden == true,
   "s6x-arcanyx-voidcraft not pinned to true")
+---@type table
+local sro_library = raw["bool-setting"]["SRO-use-as-library-deep"]
+check(sro_library.forced_value == true and sro_library.default_value == true and sro_library.hidden == true,
+  "Space Route Overlay 0.3.13 library mode must be pinned on")
 for _, name in ipairs({ "s6x-no-voidcraft-in-space", "s6x-voidcraft-science" }) do
   ---@type table
   local setting = raw["bool-setting"][name]

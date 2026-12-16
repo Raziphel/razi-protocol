@@ -1,7 +1,6 @@
-# Optional mods loaded together by the nightly `load-optional` job: the worlds and compatibilities that razi only
-# touches when they are installed.
+# Optional mods loaded together by the nightly `load-optional` job: all `?` and `(?)` dependencies of razi with a
+# release for the game. Mods without a release are listed in NOT_LOADED in tests/load/test_mods.py.
 lignumis
-space-route-overlay
 Flare Stack
 bzlead
 bztitanium
@@ -10,7 +9,10 @@ bzzirconium
 bzcarbon
 bzsilicon
 VehicleWagon2
+real-rain
+real-steam
 real-smoke
+real-wind
 yi_railway
 z_yira_yuokirails
 z_yira_UP
@@ -43,6 +45,7 @@ informatron
 mferrari_lib
 minimalist-rails
 razi-protocol-ru
+razi-protocol-uk
 aai-industry
 moon-eneas
 nuclear-steps
@@ -59,3 +62,22 @@ upgraded-rocket-turrets
 exotic-space-industries-razi
 omni
 Rocket-Silo-Construction
+LithiumBattery
+CircularColliderLab
+rigor-module
+usnr
+Arachnids_enemy
+Electric_flying_enemies
+factoryplanner
+snouz-big-solar-panel
+snouz_better_substation
+snouz_better_asteroid_collector
+snouz_long_electric_gun_turret
+se-space-trains
+space-exploration-graphics
+maglev-straightaways
+elevated-pipes
+TwoMoreTurrets
+biological-machines-warp-drive
+pollution-detector
+LargerLamps-2_0

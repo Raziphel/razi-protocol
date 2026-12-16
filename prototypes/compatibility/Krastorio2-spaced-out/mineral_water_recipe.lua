@@ -65,12 +65,14 @@ function M.data_final_fixes()
 				name = recipe_name,
 				categories = { "chemistry" },
 				energy_required = 2,
-				-- Fifty sand per 100 mineral water keeps the matter round trip below break-even even with free water:
-				-- 1.17 matter -> 10 sand (Krastorio2/prototypes/updates/generate-matter-recipes.lua:154-159), so 50 sand
-				-- cost 5.85 matter, and 100 mineral water gives back 5 matter (kr-kr-mineral-water-to-matter).
+				-- Sixty sand per 100 mineral water stays above the 53.6 sand that its 5 matter can return through stone
+				-- crushing: 5 matter -> 14.29 stone (Krastorio2/prototypes/updates/generate-matter-recipes.lua:44-63),
+				-- 3 stone -> 7.5 sand (Krastorio2/prototypes/recipes/crushing.lua:100-110), then +50 % base productivity
+				-- in Crushing Industry's big-crusher (prototypes/entity/entities.lua:252-264). Mineral water yields 5 matter
+				-- per 100 fluid (Krastorio2/prototypes/updates/generate-matter-recipes.lua:154-159).
 				ingredients = {
 					{ type = "fluid", name = "water", amount = 100 },
-					{ type = "item", name = "kr-sand", amount = 50 },
+					{ type = "item", name = "kr-sand", amount = 60 },
 				},
 				results = { { type = "fluid", name = "kr-mineral-water", amount = 100 } },
 				main_product = "kr-mineral-water",

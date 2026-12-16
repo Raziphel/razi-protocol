@@ -24,12 +24,13 @@ rawset(_G, "data", {raw = {beacon = {
 
 balance.data_final_fixes()
 check(ribbonia.distribution_effectivity == 2, "the Ribbonia beacon effectivity is reduced to 2")
-check(infused.distribution_effectivity == 3, "the Harene-infused beacon is untouched")
+check(infused.distribution_effectivity == 2, "the Harene-infused beacon matches the balanced original")
 check(already_balanced.distribution_effectivity == 2, "an already balanced beacon is untouched")
-check(#logs == 1 and logs[1]:find("razi%-protocol:") ~= nil, "the change is logged")
+check(#logs == 2 and logs[1]:find("razi%-protocol:") ~= nil and logs[2]:find("razi%-protocol:") ~= nil,
+	"each change is logged")
 
 balance.data_final_fixes()
-check(#logs == 1, "running the balance twice does not log a second change")
+check(#logs == 2, "running the balance twice does not log another change")
 
 rawset(_G, "data", {raw = {beacon = {}}})
 balance.data_final_fixes()

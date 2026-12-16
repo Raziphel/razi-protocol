@@ -31,6 +31,7 @@ require("prototypes.compatibility.omni.omni").data()
 -- data-updates restores the original results. The K2 kr-silicon recipe is also restored,
 -- and recipes are marked for BZ's recycling rebuild.
 require("prototypes.compatibility.common.bz_vanilla_recipes").data()
+require("prototypes.compatibility.bzcarbon.graphite_recycling").data()
 
 -- Before quality makes the recycling recipes in data-updates.
 require("prototypes.fixes.planetaris-arig.lead_expansion_bolt").data()

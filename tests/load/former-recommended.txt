@@ -3,6 +3,7 @@
 Abacayba_Moon_of_Nauvis
 Aircraft-space-age
 Fulgora_Replicators
+LithiumBattery
 Rocket-Silo-Construction
 Solar-Halo
 VehicleWagon2

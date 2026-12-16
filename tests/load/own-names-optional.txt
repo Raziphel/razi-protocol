@@ -1,0 +1,27 @@
+# Keep in sync with optional-mods.txt; refresh this baseline when its mod set changes.
+mod-setting/bz-tabula-rasa
+recipe/razi-bz-graphite-from-flake
+recipe/razi-graphite-from-coke
+recipe/razi-nuclear-steps-molten-lead
+recipe/razi-zircon-from-sand
+technology/razi-bz-diamond-processing
+technology/razi-cards-abacayba_character_itaverax_bonus-6
+technology/razi-cards-abacayba_dirty_water_sed_productivity-6
+technology/razi-cards-abacayba_itaverax_productivity-6
+technology/razi-cards-abacayba_milk_productivity-6
+technology/razi-cards-abacayba_mining_productivity-6
+technology/razi-cards-abacayba_oozing_white_goo_productivity-6
+technology/razi-cards-abacayba_research_productivity-6
+technology/razi-cards-abacayba_torbernite_productivity-6
+technology/razi-cards-basic-circuit-board-productivity-6
+technology/razi-cards-flying-robot-frame-productivity-6
+technology/razi-cards-halo-solar-6
+technology/razi-cards-halo-speed-6
+technology/razi-cards-landing-pad-unloading-bay-range-6
+technology/razi-cards-planet-crucible-acidworking-science-pack-productivity-6
+technology/razi-cards-planet-crucible-military-mk2-science-pack-productivity-6
+technology/razi-cards-robot-attrition-explosion-safety-6
+technology/razi-cards-tree-seed-productivity-12
+technology/razi-cards-umr_turret_tech_damage-6
+technology/razi-omni-science
+technology/razi-omni-synthesis

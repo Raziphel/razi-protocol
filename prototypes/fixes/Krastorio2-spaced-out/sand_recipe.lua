@@ -65,7 +65,7 @@ function kr_sand.data_final_fixes()
 	end
 
 	if has_fluid_ingredients and sand_recipe_name == "kr-sand" then
-		sand_recipe.localised_description = {"recipe-description.kr-sand"}
+		sand_recipe.localised_description = nil
 	end
 end
 

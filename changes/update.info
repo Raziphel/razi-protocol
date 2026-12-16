@@ -1,0 +1,10 @@
+Update Nexus to 1.4.1 or newer before loading a save
+Empty old ESI barrels of merged fluids to get the fluid back
+Convert leftover crushed coal with its conversion recipe
+With AAI Loaders, Foliax loaders in old saves become Obsidiax turbo loaders
+Set UMR heavy production plants that lost a bulk recipe to an ordinary one
+Saves from 3.4.0 to 3.6.1 take the spoil time modifier of the selected difficulty
+Older saves with spoil time modifier 1 take the selected difficulty's modifier
+Older saves with another spoil time modifier keep it
+A difficulty change replaces the spoil time modifier only while it matches Razi's last value
+In old saves, an unfinished Outer Frontier Mastery may wait until its lab is researched

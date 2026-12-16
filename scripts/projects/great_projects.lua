@@ -9,14 +9,6 @@ local valid_crossings={
   umbra={"razi-umbra-belt-inner","razi-umbra-belt-outer"}
 }
 M.ark_weight=1000000
----@class RaziGreatProjectsRecord
----@field belts table<string, boolean>
----@field pending table<integer, table>
----@field skybridge table
----@field archive_recovered integer?
----@field ark boolean?
----@field ark_name string?
-
 ---@return table<integer, RaziGreatProjectsRecord>?
 local function records()
   return storage and storage.razi_great_projects
@@ -47,8 +39,8 @@ end
 local function conn_ends(link)
   if not link then return nil,nil end
   local from,to=link.from,link.to
-  return type(from)=="table" and from.name or from,
-    type(to)=="table" and to.name or to
+  return type(from)=="string" and from or (from and from.name),
+    type(to)=="string" and to or (to and to.name)
 end
 local function planet_surface(name)
   local world=game and game.planets and game.planets[name]
@@ -127,14 +119,21 @@ local function lanes(force)
   return catapult.snapshot(force)
 end
 function M.skybridge(force)
-  local past=store(force)
-  if past and past.skybridge and past.skybridge.complete then
-    return 3,3,{options={},chosen=past.skybridge,installed=true,
+  local state=store(force)
+  local chosen=state and state.skybridge
+  if chosen and chosen.complete then
+    return 3,3,{options={},chosen=chosen,installed=true,
       missing=false,transport_unverified=true}
   end
+  local signed=chosen and chosen.from and chosen.to
+  local delivered=signed and chosen.delivered
   local snapshot=lanes(force)
   if not (snapshot.installed and snapshot.enabled) then
-    return 0,3,{missing=true}
+    local paired=signed
+    return (paired and 1 or 0)+(signed and 1 or 0)+
+      (delivered and 1 or 0),3,{options={},chosen=chosen,
+      installed=snapshot.installed==true,missing=not signed,
+      transport_unverified=true}
   end
   local names=native_catapults()
   local options={}
@@ -146,15 +145,11 @@ function M.skybridge(force)
     end
   end
   table.sort(options,function(a,b)return a.id<b.id end)
-  local state=store(force)
-  local chosen=state and state.skybridge
-  local paired=#options>0
-  local signed=chosen and chosen.from and chosen.to
-  local delivered=signed and chosen.delivered
+  local paired=#options>0 or signed
   return (paired and 1 or 0)+(signed and 1 or 0)+
     (delivered and 1 or 0),3,{
     options=options,chosen=chosen,installed=#names>0,
-    missing=#names==0,transport_unverified=true
+    missing=not signed and #names==0,transport_unverified=true
   }
 end
 local function current_planet(player)
@@ -168,21 +163,33 @@ function M.sign(player,source,target)
     and source and target and source~=target) then return false end
   if current_planet(player)~=source then return false end
   local state=store(player.force).skybridge
-  if state.complete or state.from then return false end
-  local _,_,status=M.skybridge(player.force)
-  local accepted=false
-  for _,lane in ipairs(status.options or {}) do
-    if lane.source==source and lane.target==target then
-      accepted=true break
+  if state.complete then return false end
+  if state.from or state.to then
+    if state.from~=source or state.to~=target then return false end
+  else
+    local _,_,status=M.skybridge(player.force)
+    local accepted=false
+    for _,lane in ipairs(status.options or {}) do
+      if lane.source==source and lane.target==target then
+        accepted=true break
+      end
     end
+    if not accepted then return false end
   end
-  if not accepted then return false end
   local inv=player.get_main_inventory()
-  if not inv or inv.get_item_count("processing-unit")<20
-    or not inv.can_insert{name="razi-skybridge-consignment",count=1}
-    then return false end
-  inv.remove{name="processing-unit",count=20}
-  inv.insert{name="razi-skybridge-consignment",count=1}
+  if not inv or inv.get_item_count("processing-unit")<20 then return false end
+  local removed=inv.remove{name="processing-unit",count=20} or 0
+  if removed<20 then
+    if removed>0 then
+      inv.insert{name="processing-unit",count=removed}
+    end
+    return false
+  end
+  local inserted=inv.insert{name="razi-skybridge-consignment",count=1} or 0
+  if inserted<1 then
+    inv.insert{name="processing-unit",count=removed}
+    return false
+  end
   state.from=source
   state.to=target
   state.delivered=false
@@ -191,6 +198,7 @@ end
 function M.deliver(player)
   if not (player and player.valid and player.character) then return false end
   local state=store(player.force).skybridge
+  if state.complete then return false end
   if not (state.to and current_planet(player)==state.to) then return false end
   local inv=player.get_main_inventory()
   if not inv or inv.get_item_count("razi-skybridge-consignment")<1 then
@@ -233,15 +241,15 @@ function M.observe(platform)
     -- A second build/tile event on this exact crossing retains the
     -- departure snapshot. Do not issue three engine entity counts only
     -- to throw away the new result.
-    local pending
-    if previous and previous.from==from and previous.to==to then
-      pending=previous
-    else
-      pending={from=from,to=to,
-        count=platform.completed_trips or 0,
-        ark=qualified_ark(platform)}
-    end
     if (last==from or last==to) then
+      local pending
+      if previous and previous.from==from and previous.to==to then
+        pending=previous
+      else
+        pending={from=from,to=to,
+          count=platform.completed_trips or 0,
+          ark=qualified_ark(platform)}
+      end
       state.pending[index]=pending
     end
     return false

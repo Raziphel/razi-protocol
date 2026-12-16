@@ -40,16 +40,17 @@ end
 
 -- Engine limits by prototype type (ids are 8 or 16 bit). The check fails from 90 % of the limit, so a mod update that
 -- adds a few more is caught before players hit the limit; recipes fail earlier, from 55000 (84 %), as before.
--- Measured on 2.1.25 (2026-12-02): collision-layer 256, trivial-smoke 255; tile-effect 32 before 2.1.25 and 255 from
--- it; recipe ids are 16 bit.
+-- Measured on 2.1.25 (2026-12-02): autoplace-control 255, collision-layer 256, trivial-smoke 255; tile-effect 32 before
+-- 2.1.25 and 255 from it; recipe ids are 16 bit.
 local limits = {
 	["tile-effect"] = at_least(mods["base"], {2, 1, 25}) and 255 or 32,
 	["trivial-smoke"] = 255,
+	["autoplace-control"] = 255,
 	["collision-layer"] = 256,
 	recipe = 65535,
 }
 local fail_from = {recipe = 55000}
-local limit_order = {"tile-effect", "trivial-smoke", "collision-layer", "recipe"}
+local limit_order = {"tile-effect", "trivial-smoke", "autoplace-control", "collision-layer", "recipe"}
 local counts = {}
 for _, type_name in ipairs(limit_order) do
 	local total, limit = count(data.raw[type_name]), limits[type_name]
@@ -82,8 +83,12 @@ end
 
 log("razi-load-check: " .. table.concat(counts, ", ") .. ", labs " .. count(data.raw.lab) .. ", routes " .. checked_routes)
 
-for _, problem in ipairs(require("invariants").check(data.raw, require("exceptions"), mods)) do
+local check_problems, unused_exceptions = require("invariants").check(data.raw, require("exceptions"), mods)
+for _, problem in ipairs(check_problems) do
 	problems[#problems + 1] = problem
+end
+if #unused_exceptions > 0 then
+	log("razi-load-check: unused exceptions " .. table.concat(unused_exceptions, ", "))
 end
 
 if mods["Smart_Inserters"] then

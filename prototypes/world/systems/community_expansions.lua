@@ -4,6 +4,7 @@
 local M = {}
 local hazard = require("prototypes.world.asteroids.asteroid_profiles")
 local route_icons = require("prototypes.world.routes.route_icons")
+local Graph = require("__razi_lib__/lib/technology_graph")
 
 -- Native orbital moons and event-driven surfaces must not be reparented.
 -- A side branch never contributes science to required seven-system milestones.
@@ -59,19 +60,6 @@ local function location(name)
     or (data.raw["space-location"] or {})[name]
 end
 
-local function depends_on(current, target, seen)
-  if current == target then return true end
-  local tech = (data.raw.technology or {})[current]
-  if not tech then return false end
-  seen = seen or {}
-  if seen[current] then return false end
-  seen[current] = true
-  for _, name in ipairs(tech.prerequisites or {}) do
-    if depends_on(name,target,seen) then return true end
-  end
-  return false
-end
-
 local function gate_unlock(name, gate)
   if not gate then return end
   local techs = data.raw.technology or {}
@@ -81,8 +69,8 @@ local function gate_unlock(name, gate)
       if effect.type=="unlock-space-location"
         and effect.space_location==name
         and tech_name~=gate
-        and not depends_on(gate,tech_name)
-        and not depends_on(tech_name,gate) then
+        and not Graph.reaches(data.raw.technology or {},gate,tech_name)
+        and not Graph.reaches(data.raw.technology or {},tech_name,gate) then
         tech.prerequisites = tech.prerequisites or {}
         tech.prerequisites[#tech.prerequisites+1] = gate
       end

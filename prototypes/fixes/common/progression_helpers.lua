@@ -212,13 +212,11 @@ end
 helpers.technology = technology
 helpers.recipe = recipe
 helpers.recipe_exists = recipe_exists
-helpers.science_pack_exists = science_pack_exists
 helpers.technology_exists = technology_exists
 helpers.add_prerequisite = add_prerequisite
 helpers.set_order_if_present = set_order_if_present
 helpers.set_hidden_flags = set_hidden_flags
 helpers.remove_prerequisite = remove_prerequisite
-helpers.set_recipe_enabled_state = set_recipe_enabled_state
 helpers.science_ingredients = science_ingredients
 helpers.ingredient_name = ingredient_name
 helpers.recipe_has_ingredient = recipe_has_ingredient
@@ -227,7 +225,6 @@ helpers.technology_has_unlock = technology_has_unlock
 helpers.add_recipe_unlock = add_recipe_unlock
 helpers.remove_recipe_unlock = remove_recipe_unlock
 helpers.technology_has_dependents = technology_has_dependents
-helpers.first_existing_technology = first_existing_technology
 helpers.gate_recipe_to_technology = gate_recipe_to_technology
 
 return helpers

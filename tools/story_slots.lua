@@ -5,12 +5,12 @@
 --
 -- Run it from the repository root. It reads the ids from the scripts that
 -- show the text (quests, chapters, records, projects, welcome, Convergence)
--- and the slot kinds from scripts/story/slots.lua. It never reads a
+-- and the slot kinds from lib/story_slots.lua. It never reads a
 -- locale file: the list holds no text, only where text goes.
 -- tests/lua/test_story_slots.lua fails when docs/story-slots.md is out of date.
 package.path="./?.lua;./?/init.lua;"..package.path
 
-local slots=require("scripts.story.slots")
+local slots=require("lib.story_slots")
 local defs=require("scripts.journal.data")
 ---@type table[]
 local records=require("scripts.story.records")

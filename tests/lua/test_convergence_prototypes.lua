@@ -45,6 +45,7 @@ for _, name in ipairs({
 }) do
 	add_technology(name)
 end
+technologies.radar.icon = "__base__/graphics/technology/radar.png"
 
 for _, name in ipairs({
 	"slp-ds-satellite", "holmium-plate", "tungsten-plate", "processing-unit",
@@ -93,7 +94,30 @@ require("prototypes.technology.endgame.convergence_witness").data_final_fixes()
 local commission = assert(technologies[convergence.commission], "missing first Convergence technology")
 local synchronization = assert(technologies[convergence.authorization], "missing second Convergence technology")
 local ignition = assert(technologies[convergence.ignition], "missing third Convergence technology")
-local witness = assert(technologies["razi-convergence-witness-network"], "missing witness technology")
+local witness_name = "razi-convergence-witness-network"
+local witness = assert(technologies[witness_name], "missing witness technology")
+
+local witness_module = require("prototypes.technology.endgame.convergence_witness")
+local function rebuild_witness(loaded_mods)
+	technologies[witness_name] = nil
+	rawset(_G, "mods", loaded_mods)
+	witness_module.data_final_fixes()
+	return assert(technologies[witness_name], "missing rebuilt witness technology")
+end
+
+local with_se_graphics = rebuild_witness({["space-exploration-graphics"] = "0.7.0"})
+check(with_se_graphics.icon == nil and #with_se_graphics.icons == 2
+	and with_se_graphics.icons[1].icon == "__space-exploration-graphics__/graphics/technology/long-range-star-mapping.png"
+	and with_se_graphics.icons[1].icon_size == 128
+	and with_se_graphics.icons[2].icon == "__base__/graphics/icons/radar.png"
+	and with_se_graphics.icons[2].icon_size == 64 and with_se_graphics.icons[2].scale == 0.75
+	and with_se_graphics.icons[2].shift[1] == 36 and with_se_graphics.icons[2].shift[2] == -36,
+	"witness technology pairs long-range star mapping with a compact radar badge when SE graphics is loaded")
+local without_se_graphics = rebuild_witness({})
+check(without_se_graphics.icon == "__base__/graphics/technology/radar.png"
+	and without_se_graphics.icons == nil and without_se_graphics.icon_size == 256,
+	"witness technology keeps the previous radar icon without SE graphics")
+rawset(_G, "mods", nil)
 
 local function has(values, expected)
 	for _, value in ipairs(values or {}) do

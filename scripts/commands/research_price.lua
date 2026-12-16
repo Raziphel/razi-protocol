@@ -2,6 +2,7 @@
 -- maps (prototypes/difficulty/razi_map_preset.lua), and scripts/difficulty/save_settings.lua restores it only after the
 -- ESI fork reset. The command reads and writes the live value once, on request, and never on load.
 local M = {}
+local command_output = require("scripts.commands.output")
 
 local MIN, MAX = 0.001, 100000
 
@@ -16,13 +17,7 @@ end
 ---@param message LocalisedString
 local function reply(player, message)
 	message = { "razi-research-price.message", message }
-	if player then
-		player.print(message)
-	elseif rcon then
-		rcon.print(message)
-	else
-		log(message)
-	end
+	command_output.print(player, message)
 end
 
 ---@param parameter string|nil

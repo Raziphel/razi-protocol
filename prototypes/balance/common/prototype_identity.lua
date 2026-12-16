@@ -27,11 +27,31 @@ local function polish_accumulators()
 	end
 end
 
+local function polish_long_stack_inserter(entity)
+	if not entity then return end
+
+	local changed = false
+	if entity.rotation_speed then
+		entity.rotation_speed = entity.rotation_speed * 0.95
+		changed = true
+	end
+	if entity.extension_speed then
+		entity.extension_speed = entity.extension_speed * 1.20
+		changed = true
+	end
+	if changed then
+		log("razi-protocol: " .. entity.name .. " long-stack speed adjusted")
+	end
+end
+
 local function polish_inserters()
 	local long_stack = raw("inserter", "long-stack-inserter")
-	if long_stack then
-		long_stack.rotation_speed = long_stack.rotation_speed and long_stack.rotation_speed * 0.95
-		long_stack.extension_speed = long_stack.extension_speed and long_stack.extension_speed * 1.20
+	-- Long Stack Inserter 1.1.1 sets rotation_speed to 0.03 in prototypes/entities.lua.
+	polish_long_stack_inserter(long_stack)
+
+	if mods and mods["long_stack_inserter"] then
+		-- Rabbasca's copy is made during data updates, so apply the same final balance here.
+		polish_long_stack_inserter(raw("inserter", "harene-infused-long-stack-inserter"))
 	end
 
 	local rubia_bulk = raw("inserter", "rubia-long-bulk-inserter")

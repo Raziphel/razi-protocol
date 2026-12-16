@@ -3,6 +3,7 @@
 -- Standalone regression: run with lua5.2 tests/lua/test_quality_asteroids.lua
 package.path="./?.lua;./?/init.lua;"..package.path
 local function ok(condition,message) if not condition then error(message,2) end end
+local lua_object=require("tests.lua.lua_object")
 package.loaded["lib.galactic_catalog"]={
   system=function(name)
     if name=="nauvis" or name=="muluna" then return "calidus" end
@@ -186,8 +187,10 @@ ok(raw.asteroid[adjusted[1].asteroid].created_effect.action_delivery
 ok(conversion.data_final_fixes()==0,"Conversion must be idempotent")
 
 local called,removed=nil,false
-local platform={space_connection={
-  from={name="solar-system-edge"},to={name="nexus"},length=250000},distance=.5}
+local connection=lua_object({name="solar-system-edge-nexus",
+  from=lua_object({name="solar-system-edge"}),
+  to=lua_object({name="nexus"}),length=250000})
+local platform=lua_object({space_connection=connection,distance=.5})
 local surface={platform=platform}
 surface.create_entity=function(options)
   called=options
@@ -201,9 +204,14 @@ rawset(_G,"prototypes",{quality={
 }})
 local runtime=require("scripts.asteroids.quality")
 local info=runtime.route_metadata(platform.space_connection)
+ok(type(platform) == "userdata" and type(connection) == "userdata"
+  and type(connection.from) == "userdata" and type(connection.to) == "userdata",
+  "Runtime LuaObject stubs must be actual userdata")
 ok(info.from=="solar-system-edge" and info.to=="nexus"
   and runtime.route_metadata(platform.space_connection)==info,
   "Asteroid hot path should reuse identical route descriptors")
+ok(runtime.current_level(platform)>1,
+  "current_level must pass userdata route metadata to route_level")
 runtime.on_script_trigger_effect({effect_id="other-mod-script",
   source_entity=source})
 ok(called==nil,"Unrelated scripted events must not be intercepted")

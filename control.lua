@@ -4,6 +4,16 @@ local target_priorities = require("scripts.compatibility.advanced_target_priorit
 local entities = require("scripts.events.entities")
 local damage = require("scripts.events.damage")
 
+---@class RaziEventRegistry
+---@field on_event fun(self: RaziEventRegistry, event_ids: defines.events|uint|string|(defines.events|uint|string)[], handler: function): RaziEventRegistry
+---@field on_nth_tick fun(self: RaziEventRegistry, interval: uint, handler: function): RaziEventRegistry
+---@field on_init fun(self: RaziEventRegistry, handler: function): RaziEventRegistry
+---@field on_load fun(self: RaziEventRegistry, handler: function): RaziEventRegistry
+---@field on_configuration_changed fun(self: RaziEventRegistry, handler: function): RaziEventRegistry
+---@field include fun(self: RaziEventRegistry, module: table): RaziEventRegistry
+---@field install fun(self: RaziEventRegistry, script_api: LuaBootstrap?): RaziEventRegistry
+
+---@type RaziEventRegistry
 local events = Events.new()
 
 -- Handlers of one event run in the order they are registered, so the order of this list matters: the transceiver
@@ -18,8 +28,6 @@ require("scripts.events.journal").register(events)
 require("scripts.events.convergence").register(events)
 require("scripts.events.platforms").register(events)
 require("scripts.events.forces").register(events)
--- Smart_Inserters with Vehicle Wagon 2: no Smart_Inserters panel on the loading ramp.
-require("scripts.compatibility.Smart_Inserters.vehicle_wagon_ramp").register(events)
 
 require("scripts.events.commands").register()
 
@@ -27,6 +35,9 @@ require("scripts.events.commands").register()
 voidcraft_variants.register()
 -- Advanced Target Priorities offers every asteroid of the game, not only the four of Space Age.
 target_priorities.register()
+
+-- Keep the Smart Inserters panel handlers last among event registrations.
+require("scripts.events.smart_inserters").register(events)
 
 events:install()
 

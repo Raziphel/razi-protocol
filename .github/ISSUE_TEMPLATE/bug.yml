@@ -1,0 +1,53 @@
+name: Bug report
+description: Report a problem with Razi Protocol.
+title: ""
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Describe what happened and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the steps that reproduce the problem, if you know them.
+    validations:
+      required: false
+  - type: textarea
+    id: report
+    attributes:
+      label: Razi report
+      description: If this command is available in your game version, run `/razi-report` in the in-game console. It writes `script-output/razi-report.txt`; paste the contents of that file here.
+      render: text
+    validations:
+      required: false
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Difficulty preset
+      options:
+        - easy
+        - normal
+        - hard
+        - nightmare
+        - custom
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Factorio log
+      description: 'Attach `factorio-current.log` if you can. Windows: `%appdata%\Factorio\factorio-current.log`; macOS: `~/Library/Application Support/factorio/factorio-current.log`; Linux: `~/.factorio/factorio-current.log`.'
+    validations:
+      required: false
+  - type: textarea
+    id: save
+    attributes:
+      label: Save file
+      description: If the problem happens in a world, attach the save archive (`.zip`) from your Factorio `saves` folder.
+    validations:
+      required: false

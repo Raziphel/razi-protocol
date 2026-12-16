@@ -9,6 +9,7 @@
 --   Beetlejuice, Umbra      -> Outer Frontier Mastery
 -- A world is left out, with a line in the log, when its research would wait for the gateway it should open.
 local M={}
+local Graph=require("__razi_lib__/lib/technology_graph")
 local interdependence=require("prototypes.industry.exchanges.interdependence_mode")
 local roster=require("prototypes.world.systems.world_roster")
 local optional=require("prototypes.world.systems.optional_worlds")
@@ -78,26 +79,14 @@ end
 local function note(text)
   if log then log("razi-protocol: regional research: "..text) end
 end
-local function ancestor(start,wanted,seen)
-  if start==wanted then return true end
-  local node=tech(start)
-  if not node then return false end
-  seen=seen or {}
-  if seen[start] then return false end
-  seen[start]=true
-  for _,parent in ipairs(node.prerequisites or {}) do
-    if ancestor(parent,wanted,seen) then return true end
-  end
-  return false
-end
 local function active(name)
   local t=tech(name)
   return t and t.hidden~=true and t.enabled~=false
 end
 function M.safe_link(target,parent)
   if target==parent or not active(target) or not active(parent)
-    or ancestor(parent,target) then return false end
-  if not ancestor(target,parent) then
+    or Graph.reaches(data.raw.technology or {},parent,target) then return false end
+  if not Graph.reaches(data.raw.technology or {},target,parent) then
     local t=tech(target)
     t.prerequisites=t.prerequisites or {}
     t.prerequisites[#t.prerequisites+1]=parent
@@ -183,7 +172,7 @@ local function science_after_gateway(candidate,phase,products,unlockers)
   for _,ingredient in ipairs((tech(candidate).unit or {}).ingredients or {}) do
     local pack=ingredient.name or ingredient[1]
     for _,gateway in ipairs(phase.gates) do
-      if tech(pack) and ancestor(pack,gateway) then return true end
+      if tech(pack) and Graph.reaches(data.raw.technology or {},pack,gateway) then return true end
     end
     local makers=products[pack]
     if makers then
@@ -196,7 +185,7 @@ local function science_after_gateway(candidate,phase,products,unlockers)
         for _,unlocker in ipairs(unlockers[recipe_name] or {}) do
           local future=false
           for _,gateway in ipairs(phase.gates) do
-            if ancestor(unlocker,gateway) then future=true;break end
+            if Graph.reaches(data.raw.technology or {},unlocker,gateway) then future=true;break end
           end
           if not future then obtainable=true;break end
         end
@@ -350,7 +339,7 @@ local function weave_phase(phase,model,sources,producers,unlockers)
         if not active(gateway) then
           safe=false;why=gateway.." is not in the game";break
         end
-        if ancestor(candidate,gateway) then
+        if Graph.reaches(data.raw.technology or {},candidate,gateway) then
           safe=false;why="its research needs "..gateway;break
         end
       end

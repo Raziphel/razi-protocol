@@ -39,3 +39,7 @@ require("prototypes.compatibility.exotic-space-industries-razi.gaia_orbit").data
 require("prototypes.world.systems.bellicos").data_updates()
 -- Run before Smart_Inserters' data-final-fixes, which doubles speed and merges the long-handed group.
 require("prototypes.compatibility.Smart_Inserters.smart_inserters").data_updates()
+
+-- Distinct icons for items, entities and technologies that share one icon by their authors' choice. Before the
+-- data-final-fixes of USNR, Rabbasca's E.A.R.S. and other mods copy item icons.
+require("prototypes.ui.distinct_icons.init").data_updates()

@@ -13,15 +13,20 @@ end
 
 local function world(dyson)
 	local technology = {
-		["halo-discovery-solar"] = {prerequisites = {"space-science-pack"}},
+		["halo-discovery-solar"] = {prerequisites = {"space-science-pack"},
+			effects = {{type = "unlock-space-location", space_location = "halo-solar-orbit"}}},
+		["halo-discovery-station"] = {prerequisites = {"foundation"},
+			effects = {{type = "unlock-space-location", space_location = "halo-solar-station"}}},
 		["halo-compute"] = {prerequisites = {"halo-discovery-solar"}},
 		["halo-sim"] = {prerequisites = {"halo-compute"}, effects = {{type = "unlock-recipe", recipe = "halo-automation-science-pack"}}},
 		["halo-sim-cryogenic-science-pack"] = {prerequisites = {"halo-sim"},
 			effects = {{type = "unlock-recipe", recipe = "halo-cryogenic-science-pack"}}},
 		["halo-simple"] = {prerequisites = {"halo-sim", "halo-compute"}},
 		["solaris-discovery"] = {prerequisites = {}},
+		foundation = {prerequisites = {"planet-crucible-science-pack"}},
 	}
 	if dyson then
+		technology["planet-discovery-sunorbit"] = {effects = {{type = "unlock-space-location", space_location = "slp-solar-system-sun"}}}
 		technology["slp-solar-system-sun2"] = {effects = {{type = "unlock-space-location", space_location = "slp-solar-system-sun2"}}}
 	end
 	rawset(_G, "data", {
@@ -88,6 +93,15 @@ check(lane and lane.from == "slp-solar-system-sun2" and lane.to == "halo-solar-o
 	"the route starts at the inner Dyson orbit")
 check(lane.asteroid_spawn_definitions[1].asteroid == "halo-flare", "the flares stay on the route")
 check(raw.technology["halo-discovery-solar"].prerequisites[1] == "slp-solar-system-sun2", "discovery after the inner orbit")
+package.loaded["lib.difficulty.asteroids"] = nil
+package.loaded["lib.galactic_catalog"] = nil
+local levels = require("lib.difficulty.asteroids")
+check(levels.location_level("halo-solar-orbit") == 5,
+	"Solar Halo orbit should inherit its Gleba/Cerys discovery gate")
+check(levels.location_level("halo-solar-station") == 9,
+	"Solar station should inherit its Crucible foundation gate")
+local low, high = levels.route_range({from = "slp-solar-system-sun2", to = "halo-solar-orbit", length = 10000})
+check(low == 5 and high == 5, "Solar Halo route hint should retain the inner orbit gate")
 check(raw.technology["halo-sim"].hidden and raw.technology["halo-sim-cryogenic-science-pack"].hidden, "simulation hidden")
 check(raw.recipe["halo-cryogenic-science-pack"].hidden, "simulated pack recipe hidden")
 check(not raw.technology["halo-compute"].hidden, "the computers stay")

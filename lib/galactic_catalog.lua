@@ -38,7 +38,8 @@ local dyson_worlds
 local function source_dyson_locations()
  if dyson_worlds~=nil then return dyson_worlds end
  dyson_worlds={}
- local available=prototypes and prototypes.technology
+ local available=(data and data.raw and data.raw.technology)
+   or (prototypes and prototypes.technology)
  if not available and game then
    ---@diagnostic disable-next-line: undefined-field
    available=game.technology_prototypes

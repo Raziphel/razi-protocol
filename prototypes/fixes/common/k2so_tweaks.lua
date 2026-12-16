@@ -214,9 +214,23 @@ local function resync_paracelsin_common_gases()
 
 	for common, k2 in pairs({["nitrogen"] = "kr-nitrogen", ["nitric-acid"] = "kr-nitric-acid"}) do
 		local common_fluid, k2_fluid = fluid_exists(common), fluid_exists(k2)
-		if common_fluid and common_fluid.hidden and used[common] and k2_fluid and not used[k2] then
-			common_fluid.hidden = nil
-			k2_fluid.hidden = true
+		if common_fluid and used[common] and k2_fluid and not used[k2] then
+			local changed = false
+			if common_fluid.hidden then
+				common_fluid.hidden = nil
+				changed = true
+			end
+			if common_fluid.hidden_in_factoriopedia ~= false then
+				common_fluid.hidden_in_factoriopedia = false
+				changed = true
+			end
+			if not k2_fluid.hidden then
+				k2_fluid.hidden = true
+				changed = true
+			end
+			if changed then
+				log("razi-protocol: showed common fluid " .. common .. " in Factoriopedia and hid " .. k2)
+			end
 		end
 	end
 end

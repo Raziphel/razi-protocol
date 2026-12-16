@@ -4,6 +4,7 @@
 local gates = {}
 local Science = require("__razi_lib__/lib/science")
 local Technology = require("__razi_lib__/lib/technology")
+local Graph = require("__razi_lib__/lib/technology_graph")
 
 local function tech(name)
 	return data.raw.technology and data.raw.technology[name]
@@ -11,19 +12,6 @@ end
 
 local function exists(name)
 	return Technology.exists(name)
-end
-
-local function reaches(start, target, visited)
-	if start == target then return true end
-	local node = tech(start)
-	if not node then return false end
-	visited = visited or {}
-	if visited[start] then return false end
-	visited[start] = true
-	for _, parent in ipairs(node.prerequisites or {}) do
-		if reaches(parent, target, visited) then return true end
-	end
-	return false
 end
 
 -- Keep these gate checks local instead of relying on util.lua globals.
@@ -36,7 +24,8 @@ local function add_existing_prerequisites(name, candidates)
 	for _, parent in ipairs(target.prerequisites) do seen[parent] = true end
 	for _, parent in ipairs(candidates) do
 		if not seen[parent] and exists(parent)
-			and parent ~= name and not reaches(parent, name) then
+			and parent ~= name
+			and not Graph.reaches(data.raw.technology or {}, parent, name) then
 			target.prerequisites[#target.prerequisites + 1] = parent
 			seen[parent] = true
 		end
@@ -60,7 +49,8 @@ local function replace_requirements(name, prerequisites, science_packs, count)
 	local filtered, seen = {}, {}
 	for _, prerequisite in ipairs(prerequisites) do
 		if exists(prerequisite) and prerequisite ~= name
-			and not seen[prerequisite] and not reaches(prerequisite, name) then
+			and not seen[prerequisite]
+			and not Graph.reaches(data.raw.technology or {}, prerequisite, name) then
 			filtered[#filtered + 1] = prerequisite
 			seen[prerequisite] = true
 		end
@@ -122,7 +112,7 @@ local function rehome_athos_discovery()
 				end
 			end
 			if not seen["planet-discovery-muria"] and
-				not reaches("planet-discovery-muria", name) then
+				not Graph.reaches(data.raw.technology or {}, "planet-discovery-muria", name) then
 				retained[#retained + 1] = "planet-discovery-muria"
 			end
 			source.prerequisites = retained

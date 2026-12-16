@@ -3,7 +3,7 @@
 -- The state, the delivery of cargo and the transmission sequence live here; the
 -- panel that shows them is scripts/convergence/panel.lua, which adds M.render.
 local M=require("scripts.convergence.api")
-local defs=require("prototypes.technology.endgame.convergence")
+local defs=require("lib.convergence_manifest")
 local dyson_runtime=require("scripts.dyson.runtime")
 local galactic_catalog=require("lib.galactic_catalog")
 local deep_expedition=require("scripts.convergence.deep_space_expedition")

@@ -62,6 +62,9 @@ local function next_action(force,id,status)
     return L("project-next-voyage-launch")
   elseif id=="skybridge" then
     if done==3 then return L("project-next-skybridge-done") end
+    if detail and detail.chosen and detail.chosen.from then
+      return L("project-next-skybridge-deliver")
+    end
     if detail and detail.missing then
       return L("project-next-skybridge-missing")
     end
@@ -79,10 +82,7 @@ local function next_action(force,id,status)
     if not detail or not detail.options or #detail.options==0 then
       return L("project-next-skybridge-build")
     end
-    if not detail.chosen or not detail.chosen.from then
-      return L("project-next-skybridge-sign")
-    end
-    return L("project-next-skybridge-deliver")
+    return L("project-next-skybridge-sign")
   elseif id=="beltbreaker" then
     if done==2 then return L("project-next-beltbreaker-done") end
     return L(detail and detail.vibrant
@@ -126,7 +126,7 @@ local function next_action(force,id,status)
     if done==1 then return L("project-next-transceiver-done") end
     if detail and detail.researched then
       return L("project-next-transceiver-activate"),
-        quest_by_technology["kr-intergalactic-transceiver"]
+        quest_by_technology["razi-intergalactic-transceiver-signal"]
     end
     local missing=unmet(detail)
     if #missing>0 then
@@ -136,7 +136,7 @@ local function next_action(force,id,status)
     if detail and detail.enabled==false then
       return L("project-next-disabled")
     end
-    return L("project-next-transceiver-research"),
+    return L("project-next-transceiver-build"),
       quest_by_technology["razi-intergalactic-transceiver-signal"]
   end
   if detail==true then return L("project-next-convergence-done") end

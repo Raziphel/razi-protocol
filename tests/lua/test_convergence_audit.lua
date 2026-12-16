@@ -40,4 +40,12 @@ check(#missing_research.errors==1,
  "Missing Convergence research must be reported")
 check(storage.razi_convergence==nil,
  "Multiple audits must remain read-only")
+force.technologies[defs.ignition]={name=defs.ignition,researched=true,enabled=true}
+local console,logged={},{}
+rawset(_G,"game",{forces={player=force}})
+rawset(_G,"rcon",{print=function(message) console[#console+1]=message end})
+rawset(_G,"log",function(message) logged[#logged+1]=message end)
+audit.command({})
+check(#console==2 and #logged==#console,
+ "A server-console audit must send every line to RCON and the log")
 print("Convergence audit: native shipments, research blockers and read-only save safety passed")

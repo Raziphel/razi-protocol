@@ -1,5 +1,6 @@
 local M = {}
 local helpers = require("prototypes.fixes.common.progression_helpers")
+local Graph = require("__razi_lib__/lib/technology_graph")
 
 -- Offer coke as a mined-graphite replacement; bzcarbon/prototypes/graphite.lua:29-44 and Krastorio2/prototypes/recipes/smelting.lua:4-16.
 local function log_change(message)
@@ -49,24 +50,6 @@ local function same_list(left, right)
 		end
 	end
 	return true
-end
-
-local function depends_on(technologies, technology_name, target_name, visited)
-	if technology_name == target_name then
-		return true
-	end
-	if visited[technology_name] then
-		return false
-	end
-	visited[technology_name] = true
-
-	local technology = technologies[technology_name]
-	for _, prerequisite in ipairs(technology and technology.prerequisites or {}) do
-		if depends_on(technologies, prerequisite, target_name, visited) then
-			return true
-		end
-	end
-	return false
 end
 
 local function has_coke_research_trigger(trigger)
@@ -133,7 +116,7 @@ function M.data_final_fixes()
 		log_change("removed unit from graphite-processing")
 	end
 	-- bzcarbon makes steel-processing depend on graphite-processing; guard before reversing that edge (bzcarbon/carbon-recipe-updates.lua:4).
-	if depends_on(technologies, "steel-processing", "graphite-processing", {}) then
+	if Graph.reaches(technologies, "steel-processing", "graphite-processing") then
 		log_change("kept graphite-processing prerequisites because steel-processing depends on graphite-processing")
 	elseif not same_list(technology.prerequisites, { "steel-processing" }) then
 		technology.prerequisites = { "steel-processing" }

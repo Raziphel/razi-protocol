@@ -1,4 +1,4 @@
----@diagnostic disable: undefined-field, need-check-nil, param-type-mismatch
+---@diagnostic disable: undefined-field, need-check-nil, param-type-mismatch, unnecessary-assert
 -- Journal quests that opened with technologies the installed packs do not
 -- define now point at the technology that unlocks the quest's key recipe,
 -- or at the world discovery for a planet.

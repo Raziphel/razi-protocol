@@ -65,16 +65,38 @@ check(#problems == 0, "an accepted item is skipped")
 -- K3: copies keep the lists of their originals and may add their own.
 raw = {
 	["assembling-machine"] = {
-		plant = { name = "plant", crafting_categories = { "a", "b" },
+		plant = { name = "plant", crafting_categories = { "a", "b" }, crafting_speed = 2,
 			surface_conditions = { { property = "pressure", min = 10 } } },
 		["harene-infused-plant"] = { name = "harene-infused-plant", crafting_categories = { "a", "own" },
+			crafting_speed = 2,
 			surface_conditions = { { property = "pressure", min = 10 }, { property = "harene", min = 1 } } },
 		["bioluminescent-plant"] = { name = "bioluminescent-plant", crafting_categories = { "a", "b" },
+			crafting_speed = 3,
 			surface_conditions = { { property = "pressure", min = 3000 } } },
+		extra = { name = "extra", crafting_categories = { "a", "b" } },
+		["harene-infused-extra"] = { name = "harene-infused-extra", crafting_categories = { "a", "b", "own" } },
+		speed = { name = "speed", crafting_speed = 1 },
+		["harene-infused-speed"] = { name = "harene-infused-speed", crafting_speed = 2 },
+		umr_crafting_entity = { name = "umr_crafting_entity", effect_receiver = { base_effect = { productivity = 0.5 } } },
+		["bioluminescent-umr_crafting_entity"] = {
+			name = "bioluminescent-umr_crafting_entity", effect_receiver = { base_effect = { productivity = 1 } },
+		},
 	},
 	lab = {
 		lab = { name = "lab", inputs = { "red" }, surface_conditions = { { property = "gravity", min = 1 } } },
 		["harene-infused-lab"] = { name = "harene-infused-lab", inputs = { "red" } },
+	},
+	beacon = {
+		["ribbonia-beacon"] = { name = "ribbonia-beacon", distribution_effectivity = 2 },
+		["harene-infused-ribbonia-beacon"] = {
+			name = "harene-infused-ribbonia-beacon", distribution_effectivity = 3,
+		},
+	},
+	["rocket-silo"] = {
+		silo = { name = "silo", crafting_speed = 1 },
+		["bioluminescent-silo"] = { name = "bioluminescent-silo", crafting_speed = 2 },
+		oversped = { name = "oversped", crafting_speed = 1 },
+		["bioluminescent-oversped"] = { name = "bioluminescent-oversped", crafting_speed = 3 },
 	},
 	recipe = {
 		plant = recipe("plant", {}, { "plant" }),
@@ -85,13 +107,31 @@ raw = {
 problems = {}
 invariants.copies(raw, {}, problems)
 table.sort(problems)
-check(#problems == 2, "two copies lack something: " .. table.concat(problems, " | "))
-check(problems[1] == "assembling-machine harene-infused-plant has another crafting_categories than plant: lacks b",
+check(#problems == 7, "copy differences are found: " .. table.concat(problems, " | "))
+check(contains(problems,
+	"assembling-machine harene-infused-plant has another crafting_categories than plant: lacks b"),
 	"a missing category is named")
-check(problems[2] == "lab harene-infused-lab has another surface_conditions than lab: lacks gravity 1..-",
+check(contains(problems, "harene-infused-extra has another crafting_categories than extra: adds own"),
+	"an extra category is named")
+check(contains(problems, "harene-infused-speed has another crafting_speed than speed"),
+	"a changed Razi-scaled speed is found")
+check(contains(problems,
+	"harene-infused-ribbonia-beacon has another distribution_effectivity than ribbonia-beacon"),
+	"a changed beacon effectivity is found")
+check(contains(problems,
+	"bioluminescent-umr_crafting_entity has another effect_receiver.base_effect than umr_crafting_entity"),
+	"a changed base effect is found")
+check(contains(problems, "bioluminescent-oversped has another crafting_speed than oversped"),
+	"an invalid bioluminescent speed multiplier is found")
+check(contains(problems, "lab harene-infused-lab has another surface_conditions than lab: lacks gravity 1..-"),
 	"a lost surface condition is named")
 problems = {}
 invariants.copies(raw, { ["harene-infused-plant.crafting_categories"] = "accepted",
+	["harene-infused-extra.crafting_categories"] = "accepted",
+	["harene-infused-speed.crafting_speed"] = "accepted",
+	["harene-infused-ribbonia-beacon.distribution_effectivity"] = "accepted",
+	["bioluminescent-umr_crafting_entity.effect_receiver.base_effect"] = "accepted",
+	["bioluminescent-oversped.crafting_speed"] = "accepted",
 	["harene-infused-lab.surface_conditions"] = "accepted" }, problems)
 check(#problems == 0, "accepted copies are skipped")
 
@@ -154,5 +194,296 @@ check(contains(problems, "item locked is visible") and contains(problems, "item 
 problems = {}
 invariants.unobtainable(raw, { locked = "accepted", trophy = "accepted" }, problems)
 check(#problems == 0, "accepted items are skipped")
+
+local function technology(name, packs, extra)
+	local prototype = { name = name, unit = { ingredients = {} }, effects = {} }
+	for _, pack in ipairs(packs) do
+		prototype.unit.ingredients[#prototype.unit.ingredients + 1] = { name = pack, amount = 1 }
+	end
+	for key, value in pairs(extra or {}) do
+		prototype[key] = value
+	end
+	return prototype
+end
+
+-- K5: the lab takes all research packs and a player can craft its item before the research.
+local lab_raw = {
+	lab = { lab = { name = "lab", inputs = { "a", "b" } } },
+	item = { lab_item = item("lab_item", { place_result = "lab" }) },
+	recipe = { lab_item = recipe("lab_item", {}, { "lab_item" }) },
+	technology = { research = technology("research", { "a", "b" }) },
+}
+problems = {}
+invariants.labs(lab_raw, {}, problems)
+check(#problems == 0, "a visible lab made before the research takes all of its packs")
+
+lab_raw.technology.wrong_packs = technology("wrong_packs", { "a", "c" })
+problems = {}
+invariants.labs(lab_raw, {}, problems)
+check(#problems == 1 and problems[1] == "wrong_packs: no lab built before it takes all of a, c",
+	"a lab missing one research pack is found")
+
+local hidden_lab_raw = {
+	lab = { lab = { name = "lab", hidden = true, inputs = { "a" } } },
+	item = { lab_item = item("lab_item", { place_result = "lab" }) },
+	recipe = { lab_item = recipe("lab_item", {}, { "lab_item" }) },
+	technology = { research = technology("research", { "a" }) },
+}
+problems = {}
+invariants.labs(hidden_lab_raw, {}, problems)
+check(#problems == 1 and contains(problems, "research: no lab built before it takes all of a"),
+	"a hidden lab is not a research option")
+
+local unplaceable_lab_raw = {
+	lab = { lab = { name = "lab", inputs = { "a" } } },
+	recipe = { lab_item = recipe("lab_item", {}, { "lab_item" }) },
+	technology = { research = technology("research", { "a" }) },
+}
+problems = {}
+invariants.labs(unplaceable_lab_raw, {}, problems)
+check(#problems == 1 and contains(problems, "research: no lab built before it takes all of a"),
+	"a lab without a placeable item is not a research option")
+
+local self_locked_lab_raw = {
+	lab = { lab = { name = "lab", inputs = { "a" } } },
+	item = { lab_item = item("lab_item", { place_result = "lab" }) },
+	recipe = { lab_item = recipe("lab_item", {}, { "lab_item" }, { enabled = false }) },
+	technology = { research = technology("research", { "a" }, {
+		effects = { { type = "unlock-recipe", recipe = "lab_item" } },
+	}) },
+}
+problems = {}
+invariants.labs(self_locked_lab_raw, {}, problems)
+check(#problems == 1 and contains(problems, "research: no lab built before it takes all of a"),
+	"a lab item unlocked by the research itself is too late")
+
+local skipped_labs_raw = {
+	technology = {
+		hidden = technology("hidden", { "a" }, { hidden = true }),
+		triggered = technology("triggered", { "b" }, { research_trigger = { type = "mine-entity" } }),
+	},
+}
+problems = {}
+invariants.labs(skipped_labs_raw, {}, problems)
+check(#problems == 0, "hidden and research-trigger technologies are not checked")
+
+local used_lab_exception = {}
+problems = {}
+invariants.labs(unplaceable_lab_raw, { research = "placed by script" }, problems, used_lab_exception)
+check(#problems == 0 and used_lab_exception.research, "a lab exception is accepted and marked used")
+
+-- K6: an earlier technology or an initially enabled recipe can provide each research pack.
+local pack_order_raw = {
+	recipe = {
+		make_p = recipe("make_p", {}, { "p" }, { enabled = false }),
+		make_self = recipe("make_self", {}, { "self-pack" }, { enabled = false }),
+		make_late = recipe("make_late", {}, { "late-pack" }, { enabled = false }),
+		make_start = recipe("make_start", {}, { "start-pack" }),
+		make_trigger = recipe("make_trigger", {}, { "trigger-pack" }, { enabled = false }),
+		make_recycling = recipe("make_recycling", {}, { "recycled-pack" }, { category = "recycling" }),
+		make_multi_p = recipe("make_multi_p", {}, { "multi-p" }, { enabled = false }),
+	},
+	technology = {
+		t0 = technology("t0", {}, { effects = { { type = "unlock-recipe", recipe = "make_p" } } }),
+		t1 = technology("t1", { "p" }, { prerequisites = { "t0" } }),
+		self = technology("self", { "self-pack" }, {
+			effects = { { type = "unlock-recipe", recipe = "make_self" } },
+		}),
+		late = technology("late", { "late-pack" }),
+		late_child = technology("late_child", {}, {
+			prerequisites = { "late" },
+			effects = { { type = "unlock-recipe", recipe = "make_late" } },
+		}),
+		start = technology("start", { "start-pack" }),
+		trigger_source = {
+			name = "trigger_source", research_trigger = { type = "mine-entity" },
+			effects = { { type = "unlock-recipe", recipe = "make_trigger" } },
+		},
+		trigger_target = technology("trigger_target", { "trigger-pack" }),
+		recycling = technology("recycling", { "recycled-pack" }),
+		multi = technology("multi", { "multi-p", "multi-q" }),
+		skipped_trigger = technology("skipped_trigger", { "ignored-pack" }, {
+			research_trigger = { type = "mine-entity" },
+		}),
+	},
+}
+problems = {}
+invariants.pack_order(pack_order_raw, {}, problems)
+check(#problems == 5, "K6 finds self, descendant, recycling-only and missing packs: " .. table.concat(problems, " | "))
+check(contains(problems, "self/self-pack: no recipe of the pack before it"), "a recipe unlocked by its own research is late")
+check(contains(problems, "late/late-pack: no recipe of the pack before it"),
+	"a recipe unlocked by a descendant research is late")
+check(contains(problems, "recycling/recycled-pack: no recipe of the pack before it"),
+	"a recycling recipe does not provide a research pack")
+check(contains(problems, "multi/multi-q: no recipe of the pack before it"), "each pack is checked separately")
+check(not contains(problems, "t1/p:") and not contains(problems, "start/start-pack:")
+	and not contains(problems, "trigger_target/trigger-pack:"),
+	"earlier, initially enabled and research-trigger unlockers are allowed")
+check(not contains(problems, "skipped_trigger/ignored-pack:"), "research-trigger technologies are not checked")
+
+local used_pack_exception = {}
+problems = {}
+invariants.pack_order(pack_order_raw, { ["multi/multi-p"] = "provided by a script" }, problems, used_pack_exception)
+check(#problems == 4 and not contains(problems, "multi/multi-p:") and used_pack_exception["multi/multi-p"],
+	"a pack exception does not hide a finding for another pack")
+
+-- Lignumis disables automation-science-pack in data and researches it from a script after leaving the moon.
+local function script_researched_world(options)
+	options = options or {}
+	local unlocker = technology("automation-science-pack", {}, {
+		enabled = options.enabled,
+		prerequisites = options.prerequisites or {},
+		effects = { { type = "unlock-recipe", recipe = "make_script_pack" } },
+	})
+	if options.enabled == nil then
+		unlocker.enabled = false
+	end
+	return {
+		item = { lab_item = item("lab_item", { place_result = "test_lab" }) },
+		lab = { test_lab = { inputs = { "script-pack" } } },
+		recipe = {
+			make_script_pack = recipe("make_script_pack", {}, { "script-pack" }, { enabled = false }),
+			lab_item = recipe("lab_item", {}, { "lab_item" }),
+		},
+		technology = {
+			["automation-science-pack"] = unlocker,
+			target = technology("target", { "script-pack" }),
+		},
+	}
+end
+
+local script_exception = {
+	["automation-science-pack"] = "Lignumis researches it by script",
+}
+local script_pack_world = script_researched_world()
+problems = {}
+invariants.pack_order(script_pack_world, {}, problems)
+check(contains(problems, "target/script-pack: no recipe of the pack before it"),
+	"a disabled unlocker is not accepted without a script-researched exception")
+
+local used_script_researched = {}
+problems = {}
+invariants.pack_order(script_pack_world, {}, problems, {}, script_exception, used_script_researched)
+check(#problems == 0 and used_script_researched["automation-science-pack"],
+	"a disabled script-researched unlocker makes a pack available and is marked used")
+
+local enabled_script_world = script_researched_world({ enabled = true })
+used_script_researched = {}
+problems = {}
+invariants.pack_order(enabled_script_world, {}, problems, {}, script_exception, used_script_researched)
+check(#problems == 0 and not used_script_researched["automation-science-pack"],
+	"an enabled unlocker does not consume the script-researched exception")
+local enabled_problems, enabled_unused = invariants.check(enabled_script_world,
+	{ script_researched = script_exception }, { lignumis = "2.13.3" })
+check(#enabled_problems == 0 and #enabled_unused == 1
+	and enabled_unused[1] == "script_researched.automation-science-pack",
+	"an unused script-researched exception is reported when the technology is enabled")
+
+local multiple_unlocker_world = script_researched_world()
+local multiple_unlockers = multiple_unlocker_world.technology
+multiple_unlockers.ordinary_unlocker = technology("ordinary_unlocker", {}, {
+	effects = { { type = "unlock-recipe", recipe = "make_script_pack" } },
+})
+setmetatable(multiple_unlockers, {
+	__pairs = function(source)
+		local names = { "automation-science-pack", "ordinary_unlocker", "target" }
+		local index = 0
+		return function()
+			index = index + 1
+			local name = names[index]
+			if name then
+				return name, rawget(source, name)
+			end
+		end, source, nil
+	end,
+})
+used_script_researched = {}
+problems = {}
+invariants.pack_order(multiple_unlocker_world, {}, problems, {}, script_exception, used_script_researched)
+check(#problems == 0 and not used_script_researched["automation-science-pack"],
+	"an enabled alternative unlocker does not consume a script-researched exception")
+
+local script_cycle_world = script_researched_world({ prerequisites = { "target" } })
+used_script_researched = {}
+problems = {}
+invariants.pack_order(script_cycle_world, {}, problems, {}, script_exception, used_script_researched)
+check(contains(problems, "target/script-pack: no recipe of the pack before it")
+	and not used_script_researched["automation-science-pack"],
+	"a disabled exception unlocker in the target's prerequisite closure is still too late")
+
+local active_problems, active_unused = invariants.check(script_pack_world,
+	{ script_researched = script_exception }, { lignumis = "2.13.3" })
+check(#active_problems == 0 and #active_unused == 0,
+	"the script-researched exception applies with Lignumis and is marked used")
+
+local no_lignumis_problems, no_lignumis_unused = invariants.check(script_pack_world,
+	{ script_researched = script_exception }, {})
+check(contains(no_lignumis_problems, "target/script-pack: no recipe of the pack before it")
+	and #no_lignumis_unused == 0,
+	"the exception is inactive and not unused without Lignumis")
+
+local space_is_fake_problems, space_is_fake_unused = invariants.check(script_pack_world,
+	{ script_researched = script_exception }, { lignumis = "2.13.3", ["space-is-fake"] = "1.0.0" })
+check(contains(space_is_fake_problems, "target/script-pack: no recipe of the pack before it")
+	and #space_is_fake_unused == 0,
+	"the exception is inactive and not unused with Space Is Fake")
+
+local script_lab_raw = {
+	item = { lab_item = item("lab_item", { place_result = "test_lab" }) },
+	lab = { test_lab = { inputs = { "a" } } },
+	recipe = { lab_item = recipe("lab_item", {}, { "lab_item" }, { enabled = false }) },
+	technology = {
+		["automation-science-pack"] = technology("automation-science-pack", {}, {
+			enabled = false,
+			effects = { { type = "unlock-recipe", recipe = "lab_item" } },
+		}),
+		research = technology("research", { "a" }),
+	},
+}
+problems = {}
+invariants.labs(script_lab_raw, {}, problems)
+check(contains(problems, "research: no lab built before it takes all of a"),
+	"a lab unlocked by a disabled technology is too late without the exception")
+used_script_researched = {}
+problems = {}
+invariants.labs(script_lab_raw, {}, problems, {}, script_exception, used_script_researched)
+check(#problems == 0 and used_script_researched["automation-science-pack"],
+	"K5 accepts a lab unlocked by a disabled script-researched technology")
+
+-- Accepted check-mod findings are used; stale entries are returned for a notice, never as a problem.
+local exception_raw = {
+	item = {
+		circuit = item("circuit"), plate = item("plate"), cable = item("cable"), wafer = item("wafer"),
+		lost = item("lost"),
+	},
+	recipe = {
+		circuit = recipe("circuit", { "plate", "cable" }, { "circuit" }),
+		["circuit-from-wafer"] = recipe("circuit-from-wafer", { "wafer" }, { "circuit" }),
+		["circuit-recycling"] = recipe("circuit-recycling", { "circuit" }, { "wafer" }, { category = "recycling" }),
+		plate = recipe("plate", {}, { "plate" }),
+		cable = recipe("cable", {}, { "cable" }),
+		wafer = recipe("wafer", {}, { "wafer" }),
+	},
+	["assembling-machine"] = {
+		plant = { name = "plant", crafting_categories = { "a", "b" } },
+		["harene-infused-plant"] = { name = "harene-infused-plant", crafting_categories = { "a" } },
+	},
+}
+local exception_problems, unused = invariants.check(exception_raw, {
+	recycling = { circuit = "accepted", obsolete = "stale" },
+	copies = {
+		["harene-infused-plant.crafting_categories"] = "accepted",
+		["harene-infused-gone.crafting_categories"] = "stale",
+	},
+	unobtainable = { lost = "accepted", obsolete = "stale" },
+	labs = { x = "stale" },
+	pack_order = { y = "stale", ["z/p"] = "stale" },
+}, {})
+check(#exception_problems == 0, "accepted exceptions do not fail check-mod")
+check(type(unused) == "table" and #unused == 6, "unused exceptions are returned")
+check(contains(unused, "recycling.obsolete") and contains(unused, "copies.harene-infused-gone.crafting_categories")
+	and contains(unused, "unobtainable.obsolete") and contains(unused, "labs.x")
+	and contains(unused, "pack_order.y") and contains(unused, "pack_order.z/p"),
+	"unused exceptions identify their group and name")
 
 print("test_load_check_invariants: ok")

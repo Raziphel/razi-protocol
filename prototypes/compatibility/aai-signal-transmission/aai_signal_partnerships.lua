@@ -3,6 +3,7 @@
 -- circuit behavior; Razi never copies its code or changes its prototypes.
 local M={}
 local mode=require("prototypes.industry.exchanges.interdependence_mode")
+local Graph=require("__razi_lib__/lib/technology_graph")
 
 -- Use the native source technology if present. AAI forks historically
 -- rename the research; candidates are deliberately narrow.
@@ -39,18 +40,6 @@ function M.source_technology(technology)
   table.sort(matches)
   return matches[1]
 end
-local function reaches(technologies,start,target,visited)
-  if start==target then return true end
-  local t=technologies[start]
-  if not t then return false end
-  visited=visited or {}
-  if visited[start] then return false end
-  visited[start]=true
-  for _,parent in ipairs(t.prerequisites or {}) do
-    if reaches(technologies,parent,target,visited) then return true end
-  end
-  return false
-end
 M.targets={
   "razi-network-precision-matrix",
   "razi-network-panglia-optic-bond"
@@ -71,12 +60,12 @@ function M.data_final_fixes()
   for _,future in ipairs({
     "beetlejuice-discovery","umbra-discovery","razi-outer-frontier-mastery"
   }) do
-    if reaches(technologies,source,future) then return end
+    if Graph.reaches(technologies,source,future) then return end
   end
   for _,name in ipairs(M.targets) do
     local target=technologies[name]
-    if active(target) and not reaches(technologies,source,name)
-      and not reaches(technologies,name,source) then
+    if active(target) and not Graph.reaches(technologies,source,name)
+      and not Graph.reaches(technologies,name,source) then
       -- This is Razi-owned optional advanced research, never native AAI
       -- research, planet discovery, launch, the existing freight fleet,
       -- or a first-arrival science pack.

@@ -239,10 +239,24 @@ local again=0
 for _ in pairs(roads) do again=again+1 end
 check(count==again,"Idempotency produced duplicate routes")
 settings.startup["razi-curated-space-routes"].value=false -- luacheck: ignore 122 (the fixture switches the setting off)
+spaces["calidus-bellicos-stargate-calidus"]={name="calidus-bellicos-stargate-calidus"}
 roads["rogue-disabled"]=route("rogue-disabled","nauvis","castra",1000)
 roads["rogue-stellar-disabled"]=route("rogue-stellar-disabled",
   "sun-orbit","vulcanus",1000)
 check(manager.data_final_fixes()==1 and roads["rogue-disabled"]~=nil
   and roads["rogue-stellar-disabled"]==nil,
   "Disabling general authority must still remove the unwanted sun route")
+local solar_approach=roads["razi-curated-sye-solaris-calidus-bellicos-stargate-calidus"]
+check(solar_approach and solar_approach.length==112000
+  and solar_approach.asteroid_spawn_definitions[1].asteroid=="sample-aegis_approach",
+  "The Solaris approach to Aegis should still exist with curated routes disabled")
+check(roads["razi-curated-sye-nyxaris-calidus-bellicos-stargate-calidus"]==nil,
+  "An Aegis approach should wait until both endpoints exist")
+spaces["sye-nyxaris"]={name="sye-nyxaris"}
+manager.data_final_fixes()
+local nyxaris_approach=roads["razi-curated-sye-nyxaris-calidus-bellicos-stargate-calidus"]
+check(nyxaris_approach and nyxaris_approach.length==118000,
+  "The Nyxaris approach should be added when its endpoint exists")
+check(roads["razi-curated-nauvis-sye-calidus"]==nil,
+  "Disabling route authority must not create unrelated curated routes")
 print("Razi-only route authority, native lifelines and safety fixtures passed")

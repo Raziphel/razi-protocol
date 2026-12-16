@@ -25,6 +25,42 @@ function productivity_caps.data_final_fixes()
 		end
 	end
 
+	-- Krastorio 2 sand: cap only the audited stone-crushing recipe (Krastorio2/prototypes/recipes/crushing.lua:100-110).
+	local sand = data.raw.recipe["kr-sand"]
+	local sand_ingredients = sand and sand.ingredients
+	local sand_results = sand and sand.results
+	if sand and sand_ingredients and sand_results and sand.maximum_productivity == nil
+		and sand.allow_productivity == true and #sand_ingredients == 1 and #sand_results == 1
+		and (sand_ingredients[1].type or "item") == "item" and sand_ingredients[1].name == "stone"
+		and sand_ingredients[1].amount == 3
+		and (sand_results[1].type or "item") == "item" and sand_results[1].name == "kr-sand"
+		and sand_results[1].amount == nil and sand_results[1].amount_min == 7 and sand_results[1].amount_max == 8
+		and sand_results[1].extra_count_fraction == nil then
+		sand.maximum_productivity = 0.5
+		log("razi-protocol: kr-sand takes at most +50 % productivity")
+	end
+
+	-- Krastorio2_2.1.4/prototypes/recipes/smelting.lua:69 makes 8 glass from 16 sand. Recycling returns 0.5 sand per glass.
+	-- So +300% productivity is break-even; the +200% cap leaves room for quality cycling without making the loop profitable.
+	local glass = data.raw.recipe["kr-glass"]
+	local glass_ingredients = glass and glass.ingredients
+	local glass_results = glass and glass.results
+	local glass_ingredient = glass_ingredients and glass_ingredients[1]
+	local glass_result = glass_results and glass_results[1]
+	if glass and glass.allow_productivity == true and glass.maximum_productivity == nil
+		and type(glass_ingredients) == "table" and type(glass_results) == "table"
+		and #glass_ingredients == 1 and #glass_results == 1
+		and type(glass_ingredient) == "table" and glass_ingredient.type == "item"
+		and glass_ingredient.name == "kr-sand" and glass_ingredient.amount == 16
+		and type(glass_result) == "table" and glass_result.type == "item"
+		and glass_result.name == "kr-glass" and glass_result.amount == 8
+		and glass_result.amount_min == nil and glass_result.amount_max == nil
+		and glass_result.extra_count_fraction == nil and glass_result.independent_probability == nil
+		and glass_result.shared_probability == nil and glass_result.ignored_by_productivity == nil then
+		glass.maximum_productivity = 2
+		log("razi-protocol: kr-glass takes at most +200 % productivity")
+	end
+
 	-- Krastorio 2: 10 uranium ore (8 matter) -> 1 U-235 + 1 U-238 (the U-238 alone is 4.71 matter) with +300 % from
 	-- nuclear-isotope-extraction-productivity gives 2.3 times the matter. 10 U-238 sell for 20 matter, not 47.1.
 	local recipe = data.raw.recipe["kr-uranium-238-to-matter"]

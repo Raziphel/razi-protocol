@@ -2,7 +2,10 @@
 """Mod and game versions for the load check (tests/load/run.sh). Standard library only.
 
   mods.py versions                          game versions of the stable and experimental headless builds, as a CI matrix
-  mods.py optional-list --file FILE         optional mod names as a JSON matrix
+  mods.py optional-list --file FILE [--only NAME]
+                                                optional mod names as a JSON matrix
+  mods.py diff --old LOCK --new LOCK           changes between two resolved mod lists
+  mods.py upgrade-tags                      latest release tag from each of the three latest minor versions, as a matrix
   mods.py resolve --info info.json --game 2.1.24 --out mods.lock [--pool DIR ...] [--extra-mod NAME ...]
                   [--released-before ISO-8601]
                   [--required-only]
@@ -24,8 +27,12 @@ cache keyed by its hash downloads nothing when no version changed.
 --optional-mod NAME and --optional-mods FILE add optional mods and their dependencies to the load set; they are not
 marked "extra". The file has one mod name per line; blank lines and lines starting with # are ignored.
 
+--leave-out NAME excludes an optional mod; a required dependency on it fails.
+
 --released-before ISO-8601 leaves out portal releases published after the given date. A release without a publication
-date is left out with a warning. The date and publication times are compared as UTC instants.
+date is left out with a warning. The date and publication times are compared as UTC instants. When the author deleted
+every release up to that date of a required mod, its earliest later release is taken with a warning; a "+" mod is left
+out as before.
 
 --extra-mod NAME adds a mod that the game does not need (the test framework funit) and what it needs besides. The lock
 marks them "extra": link leaves them out unless --with-extra-mods is given, so the load check runs without them.
@@ -64,6 +71,22 @@ MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".dds", ".ogg", ".wav
 
 def version_key(text):
     return tuple(int(part) for part in text.split("."))
+
+
+def latest_minor_tags(tags, minor_count=3):
+    latest = {}
+    for tag in tags:
+        match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", tag.strip())
+        if not match:
+            continue
+        version = tuple(int(part) for part in match.groups())
+        minor = version[:2]
+        if minor not in latest or version > latest[minor][0]:
+            latest[minor] = (version, tag.strip())
+    ordered = sorted(latest.values(), reverse=True)
+    if len(ordered) < minor_count:
+        fail("expected at least %d minor versions of release tags, found %d" % (minor_count, len(ordered)))
+    return [tag for _, tag in ordered[:minor_count]]
 
 
 def parse_iso_datetime(value):
@@ -136,7 +159,36 @@ def cmd_versions(args):
 def cmd_optional_list(args):
     with open(args.file) as file:
         names = [line.strip() for line in file if line.strip() and not line.lstrip().startswith("#")]
+    if args.only:
+        if args.only not in names:
+            fail("optional mod is not in %s: %s" % (args.file, args.only))
+        names = [args.only]
     print("matrix=" + json.dumps(names, separators=(",", ":")))
+    return 0
+
+
+def cmd_diff(args):
+    old = {entry["name"]: entry["version"] for entry in read_lock(args.old)["mods"]}
+    new = {entry["name"]: entry["version"] for entry in read_lock(args.new)["mods"]}
+    changes = []
+    for name in sorted(old.keys() | new.keys()):
+        if name not in old:
+            changes.append((name, "added %s %s" % (name, new[name])))
+        elif name not in new:
+            changes.append((name, "removed %s %s" % (name, old[name])))
+        elif old[name] != new[name]:
+            changes.append((name, "updated %s %s -> %s" % (name, old[name], new[name])))
+    if changes:
+        print("\n".join(line for _, line in sorted(changes)))
+    else:
+        print("no changes")
+    return 0
+
+
+def cmd_upgrade_tags(args):
+    tags = sys.stdin.read().splitlines()
+    selected = latest_minor_tags(tags)
+    print("matrix=" + json.dumps({"from": selected + ["former", "former-kept"]}, separators=(",", ":")))
     return 0
 
 
@@ -160,11 +212,20 @@ class Portal:
         self.minor = ".".join(game.split(".")[:2])
         self.released_before = parse_iso_datetime(released_before) if released_before else None
         self.cache = {}
+        self.later_allowed = set()
 
-    def newest(self, name):
+    @staticmethod
+    def entry(name, release):
+        return None if release is None else {
+            "name": name, "version": release["version"], "file_name": release["file_name"], "sha1": release["sha1"],
+            "download_url": release["download_url"], "dependencies": release.get("info_json", {}).get("dependencies", []),
+        }
+
+    def releases(self, name):
+        """The newest release up to the date, and the oldest one after it."""
         if name not in self.cache:
             data = get_json("%s/api/mods/%s/full" % (PORTAL, urllib.parse.quote(name)))
-            best = None
+            best, oldest_later, oldest_later_key = None, None, None
             for release in (data or {}).get("releases", []):
                 info = release.get("info_json", {})
                 if info.get("factorio_version") != self.minor or not game_accepts(list(dependencies_of(info)), self.game):
@@ -180,14 +241,33 @@ class Portal:
                         sys.stderr.write("warning: %s %s has an invalid released_at, left out\n" % (name, release["version"]))
                         continue
                     if release_date > self.released_before:
+                        key = (release_date, version_key(release["version"]))
+                        if oldest_later_key is None or key < oldest_later_key:
+                            oldest_later, oldest_later_key = release, key
                         continue
                 if best is None or version_key(release["version"]) > version_key(best["version"]):
                     best = release
-            self.cache[name] = None if best is None else {
-                "name": name, "version": best["version"], "file_name": best["file_name"], "sha1": best["sha1"],
-                "download_url": best["download_url"], "dependencies": best.get("info_json", {}).get("dependencies", []),
-            }
+            self.cache[name] = (self.entry(name, best), self.entry(name, oldest_later))
         return self.cache[name]
+
+    def newest(self, name):
+        best, later = self.releases(name)
+        if best is None and name in self.later_allowed:
+            return later
+        return best
+
+    def allow_later(self, name):
+        """For a required mod whose releases up to the date were all deleted: take the oldest later one instead."""
+        best, later = self.releases(name)
+        if best is not None or later is None or name in self.later_allowed:
+            return False
+        self.later_allowed.add(name)
+        return True
+
+    def report_later(self, chosen):
+        for name in sorted(self.later_allowed & set(chosen)):
+            sys.stderr.write("warning: %s has no release up to %s on the portal any more, took the oldest later one, %s\n"
+                             % (name, self.released_before.isoformat(), chosen[name]["version"]))
 
 
 class Pool:
@@ -204,6 +284,16 @@ class Pool:
                 name, version = match.groups()
                 if name not in self.mods or version_key(version) > version_key(self.mods[name]["version"]):
                     self.mods[name] = {"name": name, "version": version, "file_name": os.path.basename(path), "path": os.path.abspath(path)}
+
+    later_allowed = set()
+
+    @staticmethod
+    def allow_later(name):
+        return False
+
+    @staticmethod
+    def report_later(chosen):
+        pass
 
     def newest(self, name):
         mod = self.mods.get(name)
@@ -223,18 +313,32 @@ def cmd_resolve(args):
                 name = line.strip()
                 if name and not name.startswith("#"):
                     optional.add(name)
+    leave_out = set(args.leave_out or [])
+    unknown_leave_out = leave_out - optional
+    if unknown_leave_out:
+        fail("cannot leave out names that are not in the optional set: %s" % ", ".join(sorted(unknown_leave_out)))
+    optional.difference_update(leave_out)
     asked = {name for name in optional if name not in BUILTIN}
     # A "+" dependency is optional to the game ("optional but recommended"), so one without a release for the game
     # is left out with a warning; a missing mod fails only when something requires it.
-    roots, root_required = set(asked), set(asked)
+    roots, hard_roots, root_required = set(asked), set(), set()
     for prefix, name, _, _ in dependencies_of(info):
-        if prefix not in ("!", "?", "(?)") and name not in BUILTIN and not (args.required_only and prefix == "+"):
-            roots.add(name)
-            if prefix != "+":
-                root_required.add(name)
+        if prefix in ("!", "?", "(?)") or name in BUILTIN or (args.required_only and prefix == "+"):
+            continue
+        if name in leave_out:
+            if prefix == "+":
+                continue
+            fail("cannot leave out required dependency %s of %s" % (name, info.get("name", "<root>")))
+        roots.add(name)
+        hard_roots.add(name)
+        if prefix != "+" and name not in asked:
+            root_required.add(name)
 
     def closure(excluded):
-        chosen, missing, required = {}, set(), set(root_required)
+        chosen, missing = {}, set()
+        # Being explicitly asked requires a release, but does not make a mod hard by itself.
+        required = set(root_required) | set(asked)
+        hard = set(hard_roots) | set(root_required)
 
         def walk(wave):
             while wave:
@@ -250,8 +354,13 @@ def cmd_resolve(args):
                     for prefix, dependency, _, _ in dependencies_of({"dependencies": release["dependencies"]}):
                         if prefix in ("!", "?", "(?)") or dependency in BUILTIN or (args.required_only and prefix == "+"):
                             continue
+                        if dependency in leave_out:
+                            if prefix == "+":
+                                continue
+                            fail("cannot leave out required dependency %s of %s" % (dependency, name))
                         if prefix != "+":
                             required.add(dependency)
+                            hard.add(dependency)
                         elif dependency in excluded:
                             continue
                         if dependency not in chosen and dependency not in missing:
@@ -261,28 +370,37 @@ def cmd_resolve(args):
         needed = set(chosen)
         extra = {name for name in args.extra_mod or [] if name not in chosen}
         required.update(extra)
+        hard.update(extra)
         walk(extra)
-        return chosen, missing, required, needed
+        return chosen, missing, required, hard, needed
 
-    def conflict(chosen, required):
+    def conflict(chosen, required, hard):
         """A recommended mod of another mod that cannot be loaded with the rest, and the mod it conflicts with."""
         pairs = [(name, other) for name in sorted(chosen)
                  for prefix, other, _, _ in dependencies_of({"dependencies": chosen[name]["dependencies"]})
                  if prefix == "!" and other in chosen]
         pairs += [(name, info["name"]) for prefix, name, _, _ in dependencies_of(info) if prefix == "!" and name in chosen]
         for declaring, other in pairs:
+            if declaring in hard or other in hard:
+                fail("incompatible mods in required closure: %s and %s" % (declaring, other))
             for name, against in ((declaring, other), (other, declaring)):
-                if name in chosen and name not in roots and name not in required:
+                if name in chosen and name not in roots and name not in asked and name not in required:
                     return name, against
         return None
 
     excluded = {}
     while True:
-        chosen, missing, required, needed = closure(excluded)
-        found = conflict(chosen, required)
+        chosen, missing, required, hard, needed = closure(excluded)
+        # every listed allow_later must run: no short-circuit
+        if [name for name in sorted(missing & required) if source.allow_later(name)]:
+            continue
+        found = conflict(chosen, required, hard)
         if found is None:
             break
         excluded[found[0]] = found[1]
+        # the excluded mod may have been the one that required a fallback: decide them again for the smaller set
+        source.later_allowed.clear()
+    source.report_later(chosen)
     for name in chosen:
         if name not in needed:
             chosen[name]["extra"] = True
@@ -292,6 +410,9 @@ def cmd_resolve(args):
         fail("no release for game %s of: %s" % (args.game, ", ".join(sorted(missing & required))))
     for name in sorted(missing):
         sys.stderr.write("warning: no release for game %s of the recommended %s, left out\n" % (args.game, name))
+    still_resolved = leave_out & chosen.keys()
+    if still_resolved:
+        fail("mods requested with --leave-out remain resolved: %s" % ", ".join(sorted(still_resolved)))
     mods = [{key: value for key, value in chosen[name].items() if key != "dependencies"} for name in sorted(chosen)]
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w") as file:
@@ -446,7 +567,14 @@ def main():
     sub.add_parser("versions").set_defaults(run=cmd_versions)
     optional_list = sub.add_parser("optional-list")
     optional_list.add_argument("--file", required=True)
+    optional_list.add_argument("--only")
     optional_list.set_defaults(run=cmd_optional_list)
+    diff = sub.add_parser("diff")
+    diff.add_argument("--old", required=True)
+    diff.add_argument("--new", required=True)
+    diff.set_defaults(run=cmd_diff)
+    upgrade_tags = sub.add_parser("upgrade-tags")
+    upgrade_tags.set_defaults(run=cmd_upgrade_tags)
     resolve = sub.add_parser("resolve")
     resolve.add_argument("--info", required=True)
     resolve.add_argument("--game", required=True)
@@ -456,6 +584,7 @@ def main():
     resolve.add_argument("--extra-mod", action="append")
     resolve.add_argument("--optional-mod", action="append")
     resolve.add_argument("--optional-mods")
+    resolve.add_argument("--leave-out", action="append")
     resolve.add_argument("--required-only", action="store_true")
     resolve.set_defaults(run=cmd_resolve)
     fetch = sub.add_parser("fetch")

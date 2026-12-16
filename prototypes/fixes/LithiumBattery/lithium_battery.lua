@@ -1,4 +1,5 @@
 local lithium_battery = {}
+local Core = require("__razi_lib__/lib/core")
 
 -- Belts without a machine. Razi hides the assembling machine 4 of Lithium Battery (prototypes/compatibility/common/redundant_progression.lua, setting
 --    razi-hide-redundant-assembler-tiers), but the four promethium belt recipes of Lithium Battery (promethium-transport-belt,
@@ -14,15 +15,6 @@ local lithium_battery = {}
 -- Remove this module when Razi leaves the assembling machine 4 of Lithium Battery alone and when Lithium Battery checks
 -- that the Vesta items exist.
 
-local function sorted_keys(map)
-	local keys = {}
-	for key in pairs(map or {}) do
-		keys[#keys + 1] = key
-	end
-	table.sort(keys)
-	return keys
-end
-
 local BELT_CATEGORY = "ao-hea-am4-only"
 local SUBSTITUTE = "kr-advanced-assembling-machine"
 
@@ -35,7 +27,7 @@ local function keep_belts_craftable()
 		return
 	end
 
-	for _, name in ipairs(sorted_keys(data.raw["assembling-machine"])) do
+	for _, name in ipairs(Core.sorted_keys(data.raw["assembling-machine"])) do
 		local machine = data.raw["assembling-machine"][name]
 		local categories = type(machine) == "table" and machine.crafting_categories
 		if type(categories) == "table" and not machine.hidden and name:sub(-#SUBSTITUTE) == SUBSTITUTE then

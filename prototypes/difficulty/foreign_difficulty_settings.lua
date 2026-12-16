@@ -93,8 +93,12 @@ function M.restore()
  local count=0
  for name,entry in pairs(original) do
   if entry.record.value==entry.chosen then
-   local ok=pcall(function() entry.record.value=entry.value end)
+   local ok,err=pcall(function() entry.record.value=entry.value end)
    if ok then count=count+1 end
+   if not ok and type(log)=="function" then
+    log("razi-protocol: the setting "..name..
+     " could not be restored after the data stage: "..tostring(err))
+   end
   end
   original[name]=nil
  end

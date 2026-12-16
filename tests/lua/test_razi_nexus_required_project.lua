@@ -49,4 +49,16 @@ state.defeated[force.name]=nil
 check(bridge.snapshot(force).count==0,"Different force cannot inherit victories")
 state.defeated[force.name]="broken"
 check(bridge.snapshot(force)==nil,"Malformed source records must fail closed")
+
+local logged={}
+rawset(_G,"log",function(message) logged[#logged+1]=message end)
+remote.call=function() error("source call failed") end
+check(bridge.snapshot(force)==nil and bridge.snapshot(force)==nil,
+ "failed source snapshots remain unavailable")
+check(not bridge.open_codex({valid=true,index=77},"watcher")
+ and not bridge.open_codex({valid=true,index=77},"watcher"),
+ "failed source codex calls remain unavailable")
+check(#logged==2 and logged[1]:find("get_state",1,true)
+ and logged[2]:find("open_codex",1,true),
+ "each failed Nexus remote method must be logged once")
 print("Ninefold Signal: all nine genuine boss flags, Codex, failure guards passed")

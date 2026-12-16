@@ -2,6 +2,7 @@
 -- Do not copy its planet, terrain, enemies, recipes, events or machines.
 -- Source versions may evolve; every step is guarded by actual prototypes.
 local M={}
+local Graph=require("__razi_lib__/lib/technology_graph")
 local MOD="Abacayba_Moon_of_Nauvis"
 local MOON_RADIUS=9.5
 local MOON_TURN=0.85
@@ -43,19 +44,6 @@ local function move()
   return name
 end
 
-local function reaches(techs,start,target,seen)
-  if start==target then return true end
-  local tech=techs[start]
-  if not tech then return false end
-  seen=seen or {}
-  if seen[start] then return false end
-  seen[start]=true
-  for _,dependency in ipairs(tech.prerequisites or {}) do
-    if reaches(techs,dependency,target,seen) then return true end
-  end
-  return false
-end
-
 -- Add Vesta's existing discovery to the actual native Abacayba unlock,
 -- leaving all native effects, science prices and unlocked recipes intact.
 -- Retire only the two obsolete *direct* landing gates from earlier versions.
@@ -84,7 +72,7 @@ function M.gate()
       end
       if technology_name~="planet-discovery-vesta"
         and not seen["planet-discovery-vesta"] then
-        if reaches(technologies,"planet-discovery-vesta",technology_name) then
+        if Graph.reaches(technologies,"planet-discovery-vesta",technology_name) then
           if type(log)=="function" then
             log("[Razi Protocol/Abacayba] Cannot anchor "..technology_name..
               " behind Vesta: native research prerequisite cycle")

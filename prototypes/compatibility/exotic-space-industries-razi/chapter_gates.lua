@@ -45,6 +45,9 @@ local chapter_prerequisites = {
 	{ technology = "ei-exotic-age", prerequisite = "razi-singularity-theory" },
 }
 
+-- Read by the overhauls FUnit suite.
+M.chapter_prerequisites = chapter_prerequisites
+
 for _, gate in ipairs(chapter_prerequisites) do
 	age_gates[gate.technology] = true
 end
@@ -118,6 +121,32 @@ local function add_chapter_prerequisites(technologies, names)
 	end
 end
 
+local function add_rocket_control_speed_module(technologies)
+	local technology = technologies["ei-rocket-control-unit"]
+	if not technology then
+		return
+	end
+	local prerequisites = technology.prerequisites or {}
+	for _, prerequisite in ipairs(prerequisites) do
+		if prerequisite == "speed-module" then
+			return
+		end
+	end
+	if not technologies["speed-module"] then
+		note("ei-rocket-control-unit has no speed-module technology; prerequisite skipped")
+		return
+	end
+	-- ESI defines this technology with only ei-computer-age
+	-- (exotic-space-industries-razi/prototypes/computer_age/computer_prototypes.lua:2427).
+	if #prerequisites ~= 1 or prerequisites[1] ~= "ei-computer-age" then
+		note("ei-rocket-control-unit prerequisites changed; speed-module prerequisite skipped")
+		return
+	end
+	if Graph.add_prerequisite(technologies, "ei-rocket-control-unit", "speed-module") then
+		note("ei-rocket-control-unit now requires speed-module")
+	end
+end
+
 local function add_chapter_cards(technologies, names)
 	local counts = {}
 	local missing = {}
@@ -177,6 +206,7 @@ function M.data_final_fixes()
 	local technologies = data.raw.technology or {}
 	local names = technology_names(technologies)
 	add_chapter_prerequisites(technologies, names)
+	add_rocket_control_speed_module(technologies)
 	local counts = add_chapter_cards(technologies, names)
 	local roots = add_root_gates(technologies, names)
 	local card_counts = {}

@@ -42,6 +42,7 @@ local function fixture()
   ["map-gen-presets"]={default={
     default={default=true,order="a"},
     ["death-world"]={order="d"}}},
+  ["mod-data"]={},
   ["autoplace-control"]=controls,
   ["map-settings"]={["map-settings"]={
     enemy_evolution={enabled=true,time_factor=.000004,
@@ -81,7 +82,13 @@ local function make(mode,enabled,manual)
    ["razi-default-new-game-map"]={value=enabled}}
  for name,value in pairs(manual or {}) do startup[name]={value=value} end
  rawset(_G,"settings",{startup=startup})
- rawset(_G,"data",{raw=fixture()})
+ local raw=fixture()
+ rawset(_G,"data",{raw=raw,extend=function(self,prototypes)
+   for _,prototype in ipairs(prototypes) do
+     self.raw[prototype.type]=self.raw[prototype.type] or {}
+     self.raw[prototype.type][prototype.name]=prototype
+   end
+ end})
  package.loaded["prototypes.difficulty.razi_map_preset"]=nil
  package.loaded["lib.difficulty.presets"]=nil
  return require("prototypes.difficulty.razi_map_preset")
@@ -114,6 +121,8 @@ for _,enabled in ipairs({true,false}) do
  check(data.raw.planet.prosephina.map_gen_settings
    .autoplace_controls["rich-soil"].frequency==20,
    "Normal cut a frequency above the cap")
+ check(data.raw["mod-data"]["razi-starting-area"]==nil,
+   "Normal must not create starting-area mod-data")
  -- Only the preset list differs.
  before["map-gen-presets"]=nil
  local after=deepcopy(data.raw); after["map-gen-presets"]=nil
@@ -125,11 +134,15 @@ local specs={
  {"hard",.82,.85,.75,.82,1.35,1.18,.000009,1.25,.9,1.18,.82},
  {"nightmare",.68,.75,.60,.65,1.70,1.28,.000015,1.75,.82,1.32,.65}
 }
+local start_areas={easy=2.55,hard=1.15,nightmare=.90}
 for _,spec in ipairs(specs) do
  local mode,frequency,size,richness,oil,enemies,enemy_size,time,research,
    ageing,diffusion,spoil=table.unpack(spec)
  local mod=make(mode,true)
  check(mod.data_final_fixes(),mode.." map presets failed")
+ local start_area=data.raw["mod-data"]["razi-starting-area"]
+ check(start_area and start_area.data.starting_area==start_areas[mode],
+   mode.." starting area was not recorded")
  local group=data.raw["map-gen-presets"].default
  local selected=group["razi-protocol-"..mode]
  check(selected and selected.default==true and selected.basic_settings==nil

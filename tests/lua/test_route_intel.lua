@@ -10,6 +10,19 @@ package.loaded["prototypes.world.routes.route_reconcile"] = {
     ["sye-vibrant"]="vibrant"
   }
 }
+local systems={
+  vulcanus="solaris",arig="solaris",hyarion="solaris",
+  ["sye-solaris"]="solaris",["sye-nyxaris"]="nyxaris",
+  ["sye-vibrant"]="vibrant",Gaia="vibrant",fulgora="vibrant",
+  ["calidus-bellicos-stargate-calidus"]="aegis",
+  ["oort-cloud"]="deep-space",sol="deep-space",
+  ["black-hole-approach"]="deep-space",["black-hole"]="deep-space",
+  ["shattered-planet"]="deep-space",
+  skewer_shattered_planet="deep-space",skewer_lost_beyond="deep-space"
+}
+package.loaded["lib.galactic_catalog"]={
+  system=function(name) return systems[name] or "unassigned" end
+}
 local hz=require("prototypes.world.routes.route_hazards")
 local intel=require("prototypes.world.routes.route_intel")
 local function def(name, probability)
@@ -45,6 +58,18 @@ check(hz.kind(routes.huge)=="belt-crossing","Belt class lost")
 check(hz.kind(routes.medium)=="interstellar","Interstellar class lost")
 check(hz.kind(routes.local_line)=="local",
   "An intra-system route stays local even when it is drawn as a line")
+check(hz.kind({from="sye-solaris",to="calidus-bellicos-stargate-calidus"})=="interstellar",
+  "The Aegis approach should use the catalog's system ownership")
+for _,route in ipairs({
+  {from="oort-cloud",to="sol"},
+  {from="black-hole-approach",to="black-hole"},
+  {from="shattered-planet",to="skewer_shattered_planet"}
+}) do
+  check(hz.kind(route)=="deep-space",
+    "A route inside the Deep Space catalog should keep its deep-space class")
+end
+check(hz.kind({from="Gaia",to="fulgora"})=="local",
+  "Gaia and Fulgora share a system despite the crossing route profile")
 check(intel.annotate(routes.external),"External route should be annotated")
 local regional={from="vulcanus",to="arig",length=19500,shape="arc"}
 check(intel.annotate(regional),"Known regional route should be annotated")

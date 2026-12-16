@@ -39,7 +39,7 @@ rawset(_G, "data", {raw = {
 }})
 
 copies.hide_unmade_items()
-local raw = data.raw
+raw = data.raw
 check(raw.item["bioluminescent-inserter"].hidden == nil, "A copy a visible recipe makes keeps its item visible")
 for _, name in ipairs({"bioluminescent-foundry", "bioluminescent-foundry-mk2"}) do
 	check(raw.item[name].hidden == true and raw.item[name].hidden_in_factoriopedia == true,
@@ -52,5 +52,18 @@ check(raw["assembling-machine"]["bioluminescent-foundry"] ~= nil, "The entity it
 local before = #logs
 copies.hide_unmade_items()
 check(#logs == before, "A second run changes nothing")
+
+rawset(_G, "data", {raw = {
+	recipe = {['make-biolu-miner'] = {results = {
+		{type = "item", name = "bioluminescent-miner", amount = 1},
+		{type = "item", name = "bioluminescent-miner", amount = 1},
+	}}},
+	item = {['bioluminescent-miner'] = {place_result = "bioluminescent-miner"}},
+	['assembling-machine'] = {['bioluminescent-miner'] = {bioluminescent = true}},
+}})
+copies.hide_unmade_items()
+local raw = data.raw
+check(raw.item["bioluminescent-miner"].hidden == nil,
+	"a visible recipe with repeated results still makes the copy's item")
 
 print("bioluminescent hidden items: ok")

@@ -2,7 +2,7 @@
 -- finale asks for, drawn into the Journal. Adds M.render to the public table of
 -- scripts/convergence/convergence.lua.
 local M=require("scripts.convergence.api")
-local defs=require("prototypes.technology.endgame.convergence")
+local defs=require("lib.convergence_manifest")
 local nexus_trials=require("scripts.compatibility.nexus-bosses.trials")
 local story=require("lib.story")
 local function L(key,...)
@@ -379,9 +379,9 @@ function M.render(parent,player,options)
    local owned=inventory and inventory.valid
     and inventory.get_item_count(part[1]) or 0
    if owned>0 and credited<part[2] then cargo_available=true end
-   local row=card.add{type="label",caption={
+  local row=card.add{type="label",caption={
     "", "[item="..part[1].."] ",tostring(credited),"/",tostring(part[2]),
-    "  (",tostring(owned)," carried)"
+    "  ",L("convergence-part-carried",tostring(owned))
    }}
    row.style.single_line=false
    row.style.maximal_width=width

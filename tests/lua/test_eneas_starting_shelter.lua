@@ -3,6 +3,8 @@
 -- Run from the mod root with the library bootstrap: tests/run.sh
 package.path = "./?.lua;./?/init.lua;" .. package.path
 local function check(ok, why) if not ok then error(why, 2) end end
+local logged={}
+rawset(_G,"log",function(message) logged[#logged+1]=message end)
 
 local shelter = require("scripts.compatibility.moon-eneas.starting_shelter")
 
@@ -35,5 +37,22 @@ check(created["kr-shelter"] == nil, "Without Eneas the starting items are left a
 world({ ["moon-eneas"] = "1.0.10" }, false, { ["iron-plate"] = 8 })
 shelter.restore()
 check(created["kr-shelter"] == nil, "Without the shelter item nothing is added")
+
+world({ ["moon-eneas"] = "1.0.10" }, true, { ["iron-plate"] = 8 })
+remote.call=function() error("freeplay read failed") end
+shelter.restore()
+shelter.restore()
+check(#logged==1 and logged[1]:find("get_created_items",1,true),
+ "a failed freeplay read must be logged once")
+
+world({ ["moon-eneas"] = "1.0.10" }, true, { ["iron-plate"] = 8 })
+remote.call=function(_,name)
+ if name=="get_created_items" then return created end
+ error("freeplay write failed")
+end
+shelter.restore()
+shelter.restore()
+check(#logged==2 and logged[2]:find("set_created_items",1,true),
+ "a failed freeplay write must be logged once")
 
 print("test_eneas_starting_shelter: ok")

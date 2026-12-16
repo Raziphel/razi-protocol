@@ -93,4 +93,20 @@ check(bridge.apply({["assembling-machine"]={}},startup,active).machine==0,"no fa
 startup["bm-cube-speed"].value="x"
 check(bridge.apply({["assembling-machine"]={["bm-bio-cube"]={crafting_speed=2,
  crafting_categories={"bm-bio-cube"}}}},startup,active).machine==0,"a wrong type is not coerced")
+
+-- A manual Razi throughput setting owns speed, while Balack's difficulty still owns pollution.
+startup["bm-cube-speed"].value=2
+startup["razi-factory-throughput"]={value="boosted"}
+mode("nightmare")
+local manual_raw={ ["assembling-machine"]={ ["bm-bio-cube"]={
+ crafting_speed=2,crafting_categories={"bm-bio-cube"},
+ energy_source={emissions_per_minute={pollution=9000}},
+}}}
+local manual=bridge.apply(manual_raw,startup,active)
+check(manual.machine==0 and manual.pollution==1,
+ "a manual factory-throughput setting skips Balack speed but keeps its pollution scaling")
+check(manual_raw["assembling-machine"]["bm-bio-cube"].crafting_speed==2,
+ "a manual factory-throughput setting must not scale Balack speed")
+near(manual_raw["assembling-machine"]["bm-bio-cube"].energy_source.emissions_per_minute.pollution,
+ 25000,"Nightmare: pollution still follows Balack")
 print("PASS test_biological_machines_difficulty")

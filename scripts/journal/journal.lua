@@ -11,14 +11,8 @@ local story=require("lib.story")
 -- The Archive records and the record notices, loaded here for the story.
 story.attach(require("scripts.story.records"),
   require("scripts.story.dispatch"))
-local themes=require("scripts.journal.themes")
 local widgets=require("scripts.journal.widgets")
-M.chapter_theme=themes.get
-M.chapter_icon=themes.icon
-
 M.FRAME=widgets.FRAME
-M.TOP=widgets.TOP
-M.TRACKER=widgets.TRACKER
 
 -- The parts, each after the parts it uses.
 require("scripts.journal.preferences")

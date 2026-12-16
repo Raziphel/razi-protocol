@@ -24,7 +24,7 @@ PlanetsLib:update({
 })
 
 require("util")
-local asteroid_util = require("__space-age__.prototypes.planet.asteroid-spawn-definitions")
+local profiles = require("prototypes.world.asteroids.asteroid_profiles")
 
 deleteRoutesBetween("nauvis", "eneas")
 
@@ -35,6 +35,6 @@ data:extend({
 		from = "nauvis",
 		to = "eneas",
 		length = 8000,
-		asteroid_spawn_definitions = asteroid_util.spawn_definitions(asteroid_util.nauvis_fulgora)
+		asteroid_spawn_definitions = profiles.create("starter")
 	},
 })

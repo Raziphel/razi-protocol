@@ -354,7 +354,8 @@ local regular_lab_names = {
 	"kr-singularity-lab",
 	"thermodynamics-lab",
 	"pressure-lab",
-	"omega-lab"
+	"omega-lab",
+	"circular-collider-lab"
 }
 
 local function add_system_cards_to_regular_labs()

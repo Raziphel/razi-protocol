@@ -148,6 +148,55 @@ check(logs[1]:find("^razi%-protocol: "), "The line does not start with the mod n
 copies.data_final_fixes()
 check(logged("takes the crafting categories") == 1, "The repeated run touched the copy again")
 
+-- Only the confirmed beneficial K2 inserter fields and train equipment grids pass to visible Tenebris copies.
+raw = tenebris_world()
+raw.inserter = {
+	["kr-superior-inserter"] = {stack_size_bonus = 4, max_belt_stack_size = 103},
+	["bioluminescent-kr-superior-inserter"] = {bioluminescent = true, stack_size_bonus = 2,
+		max_belt_stack_size = 1},
+	["kr-superior-long-inserter"] = {stack_size_bonus = 4, max_belt_stack_size = 103},
+	["bioluminescent-kr-superior-long-inserter"] = {bioluminescent = true},
+}
+raw.locomotive = {
+	locomotive = {equipment_grid = "kr-locomotive-grid", weight = 10000},
+	["bioluminescent-locomotive"] = {bioluminescent = true, weight = 2000},
+}
+raw["cargo-wagon"] = {
+	["cargo-wagon"] = {equipment_grid = "kr-wagons-grid", weight = 2000},
+	["bioluminescent-cargo-wagon"] = {bioluminescent = true, weight = 1000},
+}
+raw["fluid-wagon"] = {
+	["fluid-wagon"] = {equipment_grid = "kr-wagons-grid", weight = 2000},
+	["bioluminescent-fluid-wagon"] = {bioluminescent = true, weight = 1000},
+}
+raw.recipe = {
+	["bioluminescent-kr-superior-inserter"] = infusion(),
+	["bioluminescent-kr-superior-long-inserter"] = infusion(),
+	["bioluminescent-locomotive"] = infusion(),
+	["bioluminescent-cargo-wagon"] = infusion(),
+	["bioluminescent-fluid-wagon"] = infusion(),
+}
+copies.data_final_fixes()
+check(raw.inserter["bioluminescent-kr-superior-inserter"].stack_size_bonus == 4
+	and raw.inserter["bioluminescent-kr-superior-inserter"].max_belt_stack_size == 103,
+	"The superior inserter copy takes the base's stack bonuses")
+check(raw.inserter["bioluminescent-kr-superior-long-inserter"].stack_size_bonus == 4
+	and raw.inserter["bioluminescent-kr-superior-long-inserter"].max_belt_stack_size == 103,
+	"The superior long inserter copy takes the base's stack bonuses")
+check(raw.locomotive["bioluminescent-locomotive"].equipment_grid == "kr-locomotive-grid"
+	and raw["cargo-wagon"]["bioluminescent-cargo-wagon"].equipment_grid == "kr-wagons-grid"
+	and raw["fluid-wagon"]["bioluminescent-fluid-wagon"].equipment_grid == "kr-wagons-grid",
+	"The Tenebris train copies take the base equipment grids")
+check(raw.locomotive["bioluminescent-locomotive"].weight == 2000
+	and raw["cargo-wagon"]["bioluminescent-cargo-wagon"].weight == 1000,
+	"The copy's other balance fields stay as designed")
+check(logged("bioluminescent-kr-superior-inserter takes stack_size_bonus") == 1
+	and logged("bioluminescent-locomotive takes equipment_grid") == 1,
+	"Each beneficial field change is logged")
+local beneficial_log_count = #logs
+copies.data_final_fixes()
+check(#logs == beneficial_log_count, "A repeated run changes no already synchronized field")
+
 -- fluid boxes and mirroring
 raw = tenebris_world()
 local port = {production_type = "input", pipe_connections = {{flow_direction = "input", position = {0, -1}}}}
@@ -378,6 +427,54 @@ check(recipes["bioluminescent-express-transport-belt"].hidden == nil,
 check(recipes["bioluminescent-cargo-wagon"].hidden == nil, "A fluid ingredient counted as lost")
 check(logged("its ingredient gone is hidden and no recipe makes it") == 1, "Expected one line for the lost ingredient")
 
+-- A recipe hidden earlier in this pass does not make a hidden ingredient obtainable.
+raw = tenebris_world()
+raw["assembling-machine"] = {
+	upstream = {surface_conditions = {{property = "pressure", min = 800000}}},
+	["bioluminescent-upstream"] = {bioluminescent = true},
+	downstream = {},
+	["bioluminescent-downstream"] = {bioluminescent = true},
+}
+raw.item = {upstream_product = {hidden = true}}
+raw.recipe = {
+	["bioluminescent-upstream"] = {
+		categories = {"bioinfusion"}, results = {{type = "item", name = "upstream_product", amount = 1}}
+	},
+	["bioluminescent-downstream"] = {
+		categories = {"bioinfusion"}, ingredients = {{type = "item", name = "upstream_product", amount = 1}}
+	},
+}
+
+local native_pairs = pairs
+local function ordered(entries, names)
+	local index = 0
+	return function()
+		index = index + 1
+		local name = names[index]
+		if name ~= nil then
+			return name, entries[name]
+		end
+	end
+end
+rawset(_G, "pairs", function(entries)
+	if entries == raw then
+		return ordered(entries, {"assembling-machine", "planet", "surface-property", "recipe", "technology", "item"})
+	elseif entries == raw["assembling-machine"] then
+		return ordered(entries, {"bioluminescent-upstream", "bioluminescent-downstream", "upstream", "downstream"})
+	end
+	return native_pairs(entries)
+end)
+local ok, message = pcall(copies.data_final_fixes)
+rawset(_G, "pairs", native_pairs)
+if not ok then
+	error(message, 2)
+end
+check(raw.recipe["bioluminescent-upstream"].hidden == true
+	and raw.recipe["bioluminescent-downstream"].hidden == true,
+	"a hidden producer earlier in the same pass does not keep the downstream copy visible")
+check(logged("its ingredient upstream_product is hidden and no recipe makes it") == 1,
+	"the downstream recipe reports the ingredient made only by the now-hidden recipe")
+
 -- no Tenebris, no copies, no tables
 raw = fresh()
 raw["assembling-machine"] = {
@@ -417,6 +514,7 @@ raw["straight-rail"] = {
 	["free-rail"] = {name = "free-rail"},
 	["free-rail-minimal"] = {name = "free-rail-minimal", surface_conditions = {{property = "gravity", min = 0.1}}},
 }
+rawset(_G, "mods", { ["minimalist-rails"] = "2.0.9" })
 variants.data_final_fixes()
 ---@type any
 local recycler = raw["assembling-machine"]["recycler__rigor-module"].surface_conditions
