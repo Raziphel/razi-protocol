@@ -299,9 +299,10 @@ check(queue_technology.icon == nil and queue_technology.icon_size == nil
 local order_file = assert(io.open("data-final-fixes.lua", "r"), "Cannot read data-final-fixes.lua")
 local order_source = order_file:read("*a")
 order_file:close()
-local icon_pass_position = order_source:find(
+local executable_order_source = order_source:gsub("%-%-[^\n]*", "")
+local icon_pass_position = executable_order_source:find(
 	'require("prototypes.ui.distinct_icons.init").data_final_fixes_technologies()', 1, true)
-local cards_pass_position = order_source:find(
+local cards_pass_position = executable_order_source:find(
 	'require("prototypes.balance.common.infinite_research_cards").data_final_fixes()', 1, true)
 check(icon_pass_position and cards_pass_position and icon_pass_position < cards_pass_position,
 	"data-final-fixes applies technology icons before creating infinite research continuations")
@@ -328,8 +329,10 @@ require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
 local continuation = data.raw.technology["razi-cards-" .. queue_technology_record.name .. "-6"]
 check(continuation and #continuation.icons == #queue_technology_record.to + 1,
 	"infinite_research_cards creates the continuation for the queued technology")
+local continuation_source_icons = copy(queue_technology.icons)
 for index, layer in ipairs(queue_technology_record.to) do
-	check(equal(continuation.icons[index], layer), "the continuation preserves approved technology icon layer " .. index)
+	check(equal(continuation.icons[index], layer) and equal(continuation.icons[index], continuation_source_icons[index]),
+		"the continuation uses the final technology icon layer " .. index)
 end
 local continuation_icons = copy(continuation.icons)
 modules.data_final_fixes()

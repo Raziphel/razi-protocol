@@ -39,7 +39,10 @@ local source_with_icon = {
 	name = "fi_crushed_coal", icon = "__248k-Redux__/graphics/icons/crushed-coal.png", icon_size = 64,
 }
 local target_with_large_icon = {
-	name = "large-icon-target", icon = "large-target.png", icon_size = 256,
+	name = "large-icon-target", icons = {
+		{icon = "large-target.png", icon_size = 256, scale = 0.25},
+		{icon = "large-target-overlay.png", icon_size = 128, scale = 0.5, shift = {8, -4}},
+	},
 }
 local source_for_large_icon = {
 	name = "large-icon-source", icon = "large-source.png", icon_size = 64,
@@ -127,6 +130,10 @@ check(math.abs(large_icon_recipe.icons[2].icon_size * large_icon_recipe.icons[2]
 		- fi_recipe.icons[2].icon_size * fi_recipe.icons[2].scale) < 1e-9
 	and math.abs(large_icon_recipe.icons[2].icon_size * large_icon_recipe.icons[2].scale - 22) < 1e-9,
 	"a 256-pixel product has the same visible D-layout size as a 64-pixel product")
+check(large_icon_recipe.icons[3].icon == "large-target-overlay.png"
+	and large_icon_recipe.icons[3].icon_size == 128
+	and has_layout(large_icon_recipe.icons[3], 0.171875, {6.75, 2.625}),
+	"a product's second layer keeps its size and scales its own shift from the first layer")
 for _, prototype in ipairs({ei_recipe, fi_recipe}) do
 	for _, layer in ipairs(prototype.icons) do
 		check(layer.icon ~= "__base__/graphics/icons/arrows/right-arrow.png",

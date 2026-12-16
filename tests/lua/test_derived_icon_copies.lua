@@ -181,7 +181,7 @@ local raw = {
 			tint = {r = 1, g = 1, b = 1, a = 1}}}},
 	},
 	technology = {
-		["uv-turret"] = {icons = {{icon = "old-uv-turret.png", icon_size = 256}}},
+		["test-source-uv-turret"] = {icons = {{icon = "old-uv-turret.png", icon_size = 64}}},
 	},
 	recipe = {
 		["usnr_aperture_control_test-copper-plate"] = {icons = {
@@ -209,7 +209,7 @@ rawset(_G, "data", {raw = raw})
 
 local antimatter_fluid_before = copy(raw.fluid.antimatter)
 local burn_before = copy(raw.recipe["kr-burn-antimatter"].icons)
-local uv_technology_before = copy(raw.technology["uv-turret"].icons)
+local uv_technology_before = copy(raw.technology["test-source-uv-turret"].icons)
 local group_member_before = copy(raw.module["overclocked-test-group-source"].icons)
 local module = require("prototypes.ui.distinct_icons.derived")
 local changed = module.data_final_fixes()
@@ -248,7 +248,8 @@ check(raw.item["bm-mech-armor-mk2"].icon == mech_armor_icon, "the unlisted bm pr
 check(raw.item["rabbasca-warp-cell-indicator-1"].icon == "old-warp.png", "Rabbasca indicators are skipped")
 check(equal(raw.fluid.antimatter, antimatter_fluid_before)
 	and equal(raw.recipe["kr-burn-antimatter"].icons, burn_before), "a recipe source does not update a fluid or its copy recipe")
-check(equal(raw.technology["uv-turret"].icons, uv_technology_before), "an item source does not update a technology")
+check(equal(raw.technology["test-source-uv-turret"].icons, uv_technology_before),
+	"an item source does not update a technology with the same name and source layers")
 check(equal(raw.module["overclocked-test-group-source"].icons, group_member_before),
 	"a source that belongs to the same group is left alone")
 check(raw.recipe["fu_burn_bioluminescent-test-source-fuel_recipe"].icons[1].icon == "new-fuel.png",
