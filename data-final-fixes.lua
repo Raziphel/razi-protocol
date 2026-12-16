@@ -88,6 +88,8 @@ require("prototypes.balance.exotic-space-industries-razi.lufter").data_final_fix
 require("prototypes.balance.exotic-space-industries-razi.advanced_bots").data_final_fixes()
 -- Keep 248k crushed coal's weight when it merges into ESI coal.
 require("prototypes.balance.exotic-space-industries-razi.crushed_coal_weight").data_final_fixes()
+require("prototypes.balance.rubia.compat_pipe").data_final_fixes()
+require("prototypes.balance.exotic-space-industries-razi.gold_crushing_duplicate").data_final_fixes()
 
 -- Set the campaign gates after the earlier compatibility passes: each system's discovery follows the
 -- previous tier and costs its cards.
@@ -133,7 +135,9 @@ require("prototypes.compatibility.248k-Redux.chapter_gates").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.machine_prerequisites").data_final_fixes()
 require("prototypes.compatibility.Krastorio2-spaced-out.fusion_gate").data_final_fixes()
 require("prototypes.compatibility.248k-Redux.lab_inputs").data_final_fixes()
+require("prototypes.compatibility.248k-Redux.magnet_tanker_tint").data_final_fixes()
 require("prototypes.compatibility.exotic-space-industries-razi.chapter_gates").data_final_fixes()
+require("prototypes.compatibility.exotic-space-industries-razi.resonance_synthesizer_visuals").data_final_fixes()
 require("prototypes.compatibility.mech-armor-expanded.chapter_gates").data_final_fixes()
 require("prototypes.compatibility.mech-armor-expanded.base_armor_links").data_final_fixes()
 require("prototypes.compatibility.orbital-cannon.orbital_catapult").data_final_fixes()
@@ -409,6 +413,7 @@ require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
 
 -- Infinite research continues on system cards after its fifth level. The last pass: it copies research, and the repairs
 -- above change research by name.
+require("prototypes.ui.distinct_icons.init").data_final_fixes_technologies()
 require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
 -- The Muluna telescope costs the Deep Space card. Before the gate below, which sends research on that card through
 -- the omega lab of Nexus.

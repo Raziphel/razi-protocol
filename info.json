@@ -202,6 +202,7 @@
     "(?) Flare Stack",
     "(?) pelagos",
     "(?) rigor-module >= 2.0.1",
+    "(?) space-exploration-graphics",
     "(?) usnr",
     "? z_yira_american >= 1.4.0",
     "? z_yira_UP >= 1.4.0",

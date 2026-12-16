@@ -43,6 +43,10 @@ while its modifier is still the last value Razi applied.
   combinators that use them. Production statistics are not transferred.
 - ESI glass casting takes 20 molten glass per glass after the Krastorio 2 merge.
 - ESI landfill takes 50 sand for one landfill after the Krastorio 2 merge.
+- On update, machines using Hyarion's carbon wood, Rubia's pipe, or ESI's ammonia recipe stop. Razi leaves them
+  unchanged. Reassign each machine to an available recipe.
+- ESI's duplicate gold crushing recipe is hidden. Machines using it stop on update. Razi does not reassign them. Set
+  `ei-crushed-gold` in those machines.
 - With Crushing Industry coal enabled, ESI and 248k recipes turn 2 coal into 3 crushed coal.
 - On update, 248k gold, lead, and neodymium ingots move to ESI when both mods are installed, return to 248k if ESI is
   removed, and are lost if both mods are removed. The recipes from both mods remain available. 248k ingots already in a

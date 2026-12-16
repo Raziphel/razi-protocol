@@ -203,6 +203,20 @@ check(#mixed.icons == 2 and mixed.icons[2].icon:find("vibrant-tech-card", 1, tru
 check(mixed.icons[2].scale * mixed.icons[2].icon_size == 48 and mixed.icons[2].shift[1] == 35 and mixed.icons[2].shift[2] == 35,
 	"the card is 48 of the 128 GUI units of a technology icon, inside its lower right corner")
 check(techs["mixed-productivity"].icons[2] == nil, "the icon of the research itself is not changed")
+
+---@type any
+local cube_research = build({research("productivity-cube", {"automation-science-pack"}, {
+	icons = {
+		{icon = "__base__/graphics/technology/productivity.png", icon_size = 256},
+		{icon = "__core__/graphics/icons/technology/constants/constant-recipe-productivity.png",
+			icon_size = 128, scale = 0.72, shift = {35.92, 35.92}},
+	},
+})})
+module.data_final_fixes()
+local cube_label = cube_research.technology["razi-cards-productivity-cube-6"].icons[3]
+check(cube_label.shift[1] == -35 and cube_label.shift[2] == 35,
+	"a system card moves to the lower left when the source technology has a lower-right cube")
+
 check(mixed.localised_name[1] == "?" and mixed.localised_name[2][1] == "technology-name.mixed-productivity"
 	and mixed.localised_name[3][1] == "technology-name.mixed-productivity",
 	"the name is the one of the research it continues")

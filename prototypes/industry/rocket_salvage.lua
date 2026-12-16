@@ -74,9 +74,27 @@ local function boosted_outputs(native, batches, small_bonus)
   return bonus_given and outputs or nil
 end
 
+local RECIPE_ICON = "__razi-rocket-reusability__/graphics/icons/rocket-chunk-crushing.png"
+local TECHNOLOGY_ICON = "__razi-rocket-reusability__/graphics/icons/rocket-reusability-research.png"
+
+local function add_icon_badge(prototype, icon, icon_size, badge, scale, shift)
+  if prototype.icons ~= nil or prototype.icon ~= icon or (prototype.icon_size or 64) ~= icon_size then
+    return false
+  end
+
+  prototype.icons = {
+    {icon = icon, icon_size = icon_size},
+    {icon = badge, icon_size = 64, scale = scale, shift = shift},
+  }
+  prototype.icon = nil
+  prototype.icon_size = nil
+  return true
+end
+
 local tiers = {
   {
     name = "razi-rocket-salvage-precision",
+    badge = "__space-age__/graphics/icons/holmium-plate.png",
     prerequisites = {"remnant-beacon", "planet-discovery-fulgora"},
     ingredients = {
       {type="item", name="rocket-chunk", amount=3},
@@ -86,6 +104,7 @@ local tiers = {
   },
   {
     name = "razi-rocket-salvage-cryogenic",
+    badge = "__space-age__/graphics/icons/ice.png",
     prerequisites = {"razi-rocket-salvage-precision", "planet-discovery-aquilo"},
     ingredients = {
       {type="item", name="rocket-chunk", amount=4},
@@ -96,6 +115,7 @@ local tiers = {
   },
   {
     name = "razi-rocket-salvage-network",
+    badge = "__Moshine__/graphics/icons/optical-fiber.png",
     prerequisites = {
       "razi-rocket-salvage-cryogenic",
       "razi-network-precision-matrix", "interplanetary-trade-logistics"
@@ -142,10 +162,11 @@ function M.data_final_fixes()
       recipe.allow_productivity = false
       recipe.auto_recycle = false
       recipe.order = "z[razi-salvage]-"..tier.order
+      local recipe_icon_changed = add_icon_badge(recipe, RECIPE_ICON, 64, tier.badge, 0.28125, {9, -9})
       local tech = {
         type = "technology",
         name = tier.name,
-        icon = "__razi-rocket-reusability__/graphics/icons/rocket-reusability-research.png",
+        icon = TECHNOLOGY_ICON,
         icon_size = 190,
         prerequisites = table.deepcopy(tier.prerequisites),
         effects = {{type="unlock-recipe",recipe=recipe.name}},
@@ -156,6 +177,13 @@ function M.data_final_fixes()
         },
         order = "z[razi-salvage]-"..tier.order
       }
+      local tech_icon_changed = add_icon_badge(tech, TECHNOLOGY_ICON, 190, tier.badge, 0.75, {36, -36})
+      if recipe_icon_changed then
+        log("razi-protocol: icon of recipe " .. recipe.name .. " from its original icon")
+      end
+      if tech_icon_changed then
+        log("razi-protocol: icon of technology " .. tech.name .. " from its original icon")
+      end
       data:extend({recipe,tech})
     end
   end

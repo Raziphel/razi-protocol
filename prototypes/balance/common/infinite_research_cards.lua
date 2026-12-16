@@ -132,6 +132,23 @@ local function lab_takes(names)
 	return false
 end
 
+---@param technology table
+---@return boolean
+local function has_lower_right_constant(technology)
+	for _, layer in ipairs(technology.icons or {}) do
+		local icon = layer.icon
+		local shift = layer.shift or {0, 0}
+		if type(icon) == "string" and icon:match("constant%-[^/]+%.png$")
+			and (shift[1] or shift.x or 0) > 0 and (shift[2] or shift.y or 0) > 0 then
+			return true
+		end
+	end
+	return false
+end
+
+---@param technology table
+---@param card string
+---@return table
 local function icons_with_label(technology, card)
 	local source = science(card)
 	local icons
@@ -145,6 +162,7 @@ local function icons_with_label(technology, card)
 	local width = first.scale and (first.icon_size or 64) * first.scale or technology_icon_units
 	local label_size = width * label_part
 	local label_shift = width * shift_part
+	local label_shift_x = has_lower_right_constant(technology) and -label_shift or label_shift
 	for _, layer in ipairs(source.icons or {{icon = source.icon, icon_size = source.icon_size}}) do
 		local size = layer.icon_size or source.icon_size or 64
 		local scale = label_size / size * (layer.scale or 1)
@@ -153,7 +171,7 @@ local function icons_with_label(technology, card)
 			icon = layer.icon,
 			icon_size = size,
 			scale = scale,
-			shift = {label_shift + shift[1] * scale, label_shift + shift[2] * scale},
+			shift = {label_shift_x + shift[1] * scale, label_shift + shift[2] * scale},
 			tint = layer.tint,
 			floating = true
 		}

@@ -35,8 +35,15 @@ local target_with_icons = {
 	},
 	subgroup = "intermediate-product", order = "c[coal]",
 }
+local source_with_icon = {
+	name = "fi_crushed_coal", icon = "__248k-Redux__/graphics/icons/crushed-coal.png", icon_size = 64,
+}
 rawset(_G, "data", {
-	raw = {item = { [target_with_icon.name] = target_with_icon, [target_with_icons.name] = target_with_icons }, recipe = {}},
+	raw = {item = {
+		[target_with_icon.name] = target_with_icon,
+		[target_with_icons.name] = target_with_icons,
+		[source_with_icon.name] = source_with_icon,
+	}, recipe = {}},
 	extend = extend,
 })
 
@@ -81,19 +88,38 @@ end
 check_fields(ei_recipe, "ei-crushed-coal", "crushed-coal", "raw-material", "b[coal]-z[razi-convert]")
 check_fields(fi_recipe, "fi_crushed_coal", "ei-crushed-coal", "intermediate-product",
 	"c[coal]-z[razi-convert]")
-check(ei_recipe.icons and #ei_recipe.icons == 2 and ei_recipe.icons[1].icon == target_with_icon.icon,
-	"a target with icon should provide the base transition icon")
-check(fi_recipe.icons and #fi_recipe.icons == 3 and fi_recipe.icons[1].icon == target_with_icons.icons[1].icon
-	and fi_recipe.icons[2].icon == target_with_icons.icons[2].icon,
-	"a target with icons should preserve every target icon layer")
-for _, prototype in ipairs({ei_recipe, fi_recipe}) do
-	local arrow = prototype.icons[#prototype.icons]
-	check(arrow.icon == "__base__/graphics/icons/arrows/right-arrow.png" and arrow.icon_size == 64
-		and arrow.scale == 0.25 and arrow.shift[1] == -8 and arrow.shift[2] == -8,
-		prototype.name .. " should overlay the transition arrow")
+check(ei_recipe.icons and #ei_recipe.icons == 3
+	and ei_recipe.icons[1].icon == target_with_icons.icons[1].icon
+	and ei_recipe.icons[2].icon == target_with_icons.icons[2].icon
+	and ei_recipe.icons[3].icon == target_with_icon.icon,
+	"a conversion icon should place every old-item layer before every target-item layer")
+check(fi_recipe.icons and #fi_recipe.icons == 3 and fi_recipe.icons[1].icon == source_with_icon.icon
+	and fi_recipe.icons[2].icon == target_with_icons.icons[1].icon
+	and fi_recipe.icons[3].icon == target_with_icons.icons[2].icon,
+	"a conversion icon should preserve both composite item layers")
+---@param layer data.IconData
+---@param scale number
+---@param shift number[]
+---@return boolean
+local function has_layout(layer, scale, shift)
+	return math.abs(layer.scale - scale) < 1e-9 and layer.shift[1] == shift[1] and layer.shift[2] == shift[2]
 end
-check(target_with_icons.icons[1].icon == fi_recipe.icons[1].icon,
-	"transition icon construction should not modify the target item")
+check(has_layout(ei_recipe.icons[1], 0.28125, {-6, -6})
+	and has_layout(ei_recipe.icons[2], 0.28125, {-6, -6})
+	and has_layout(ei_recipe.icons[3], 0.34375, {4, 4})
+	and has_layout(fi_recipe.icons[1], 0.28125, {-6, -6})
+	and has_layout(fi_recipe.icons[2], 0.34375, {4, 4})
+	and has_layout(fi_recipe.icons[3], 0.34375, {4, 4}),
+	"conversion icons should use the approved D layout for both item blocks")
+for _, prototype in ipairs({ei_recipe, fi_recipe}) do
+	for _, layer in ipairs(prototype.icons) do
+		check(layer.icon ~= "__base__/graphics/icons/arrows/right-arrow.png",
+			prototype.name .. " should not overlay an arrow")
+	end
+end
+check(target_with_icons.icons[1].icon == fi_recipe.icons[2].icon
+	and source_with_icon.icon == "__248k-Redux__/graphics/icons/crushed-coal.png",
+	"transition icon construction should not modify either source item")
 check(logs[1]:find("added transition recipe razi-convert-ei-crushed-coal", 1, true)
 	and logs[2]:find("added transition recipe razi-convert-fi-crushed-coal", 1, true),
 	"adding each transition recipe should be logged")
@@ -158,7 +184,9 @@ added = {}
 rawset(_G, "data", {
 	raw = {
 		item = {
-			["integrated-old"] = {name = "integrated-old"},
+			["integrated-old"] = {
+				name = "integrated-old", icon = "__test__/integrated-old.png", icon_size = 64,
+			},
 			["integrated-new"] = {
 				name = "integrated-new", icon = "__base__/graphics/icons/coal.png", icon_size = 64,
 				subgroup = "raw-material", order = "b[coal]",

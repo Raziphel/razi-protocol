@@ -35,6 +35,12 @@ local STORY_REPLACED_KEYS={
   ["razi-ops.convergence-transmission-resonance"]=true,
   ["razi-ops.convergence-transmission-alignment"]=true
 }
+-- Russian-only disambiguation for foreign prototypes; English names continue to come from their source mods.
+local RUSSIAN_ONLY_KEYS={
+  ["fluid-name.ske_slurry_metallic"]=true,
+  ["fluid-name.ske_slurry_oxide"]=true,
+  ["recipe-name.emotional-cracking"]=true
+}
 
 local function check(ok,message)
   if not ok then error(message,2) end
@@ -174,7 +180,7 @@ for _,path in ipairs({
 end
 
 for key,entry in pairs(russian) do
-  if not english[key] and not is_russian_only(entry) then extra[#extra+1]=key end
+  if not english[key] and not is_russian_only(entry) and not RUSSIAN_ONLY_KEYS[key] then extra[#extra+1]=key end
 end
 for key,entry in pairs(english) do
   local translation=russian[key]
