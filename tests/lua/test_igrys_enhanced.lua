@@ -108,6 +108,16 @@ recipes["recipe-without-magic-fluid"] = {
 	type = "recipe", name = "recipe-without-magic-fluid",
 	ingredients = {{name = "water"}}, icons = {{icon = "unchanged.png", icon_size = 64}},
 }
+recipes["other-mod-halo-enhanced"] = {
+	type = "recipe", name = "other-mod-halo-enhanced",
+	ingredients = {{name = "halo-compute"}, {name = "igrys-magic-fluid"}},
+	icons = {{icon = "other-mod-product.png", icon_size = 64}},
+}
+recipes["igrys-test-enhanced"] = {
+	type = "recipe", name = "igrys-test-enhanced",
+	ingredients = {{name = "halo-compute"}, {name = "water"}},
+	icons = {{icon = "igrys-test-product.png", icon_size = 64}},
+}
 
 local raw = {
 	recipe = recipes,
@@ -147,6 +157,10 @@ check(equal(recipes["other-mod-halo-pair"].icons, {{icon = "other-product.png", 
 	"the exact Halo input pair outside the enhanced name family gets no marks")
 check(equal(recipes["recipe-without-magic-fluid"].icons, {{icon = "unchanged.png", icon_size = 64}}),
 	"a recipe without the magic-fluid input stays unchanged")
+check(equal(recipes["other-mod-halo-enhanced"].icons, {{icon = "other-mod-product.png", icon_size = 64}}),
+	"an enhanced recipe without the Igrys prefix gets no star or compute mark")
+check(equal(recipes["igrys-test-enhanced"].icons, {{icon = "igrys-test-product.png", icon_size = 64}}),
+	"an Igrys enhanced recipe without magic fluid gets no star or compute mark")
 check(#logs == 19, "the pass logs each of 18 changes and its summary")
 
 local queue_icons = require("prototypes.ui.distinct_icons.queue_icons.init")
