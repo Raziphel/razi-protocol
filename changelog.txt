@@ -1,4 +1,146 @@
 ---------------------------------------------------------------------------------------------------
+Version: 3.7.0
+Date: 2026-12-16
+  Info:
+    - Update Nexus to 1.4.1 or newer before loading a save
+    - Empty old ESI barrels of merged fluids to get the fluid back
+    - Convert leftover crushed coal with its conversion recipe
+    - With AAI Loaders, Foliax loaders in old saves become Obsidiax turbo loaders
+    - Set UMR heavy production plants that lost a bulk recipe to an ordinary one
+    - Saves from 3.4.0 to 3.6.1 take the spoil time modifier of the selected difficulty
+    - Older saves with spoil time modifier 1 take the selected difficulty's modifier
+    - Older saves with another spoil time modifier keep it
+    - A difficulty change replaces the spoil time modifier only while it matches Razi's last value
+    - In old saves, an unfinished Outer Frontier Mastery may wait until its lab is researched
+  Features:
+    - Look-alike items, fluids, recipes, machines and technologies from different mods have distinct icons
+    - ESI resonance synthesizer has green screens
+    - 248k magnet tanker wagons are blue
+    - Inhibitor lamp tiers show their number in the upper-right corner
+    - Ultravium battery packs and power cells show their tier
+    - Convergence witness network has a star map icon with a radar badge
+    - Rocket salvage technology badges fit inside the icon frame
+    - USNR containment ducts are tinted blue in the world
+    - Warp beacons are tinted blue in the world
+    - Eneas artifacts on belts look like their icon
+    - The journal names what to craft, mine or build for research triggers
+    - The journal shows the key it is bound to
+    - The journal shows a message when no quests match the search
+    - The tracker title opens the pinned quest
+    - With ESI, the journal says its research branch is optional
+    - The /razi-report command writes save versions, changed settings and chapters to script-output/razi-report.txt
+    - Razi warns in the chat after a save loads with a supported mod removed
+  Balancing:
+    - E.A.R.S. electrochemical plants no longer make organic recipes
+    - E.A.R.S. Ribbonia beacons and long stack inserters match their originals
+    - Hertz logistic drone MK2 carries 8 items, was 5
+    - Tesla construction drone MK2 carries 6 items, was 3
+    - Hertz and Tesla drones MK2 fly faster
+    - Tesla construction drone MK2 battery holds 100 MJ, was 50 MJ
+    - With AAI Industry, the ESI Burner assembler cannot be crafted
+    - Placed ESI Burner assemblers keep working
+    - On Closed and Strict, Hyarion's 5-wood carbon recipe is hidden
+    - Rubia's copy of the pipe recipe is hidden when pipes cost the same
+    - ESI ammonia is made by the Krastorio 2 recipe
+    - ESI's duplicate gold crushing recipe is hidden
+    - Merged matching items and fluids from different mods
+    - Removed ESI's ammonia liquefaction recipe
+    - Ribbonia's recipe replaces both ESI rocket control recipes
+    - ESI uranium separation consumes 10 uranium hexafluoride per uranium
+    - With ESI and 248k, stun grenades deal 40 explosion damage per pulse, was 20
+    - With ESI and 248k, stun grenade recycling returns a grenade 25% of the time
+    - Mineral water from sand takes 60 sand per 100 water, was 50
+    - With Aquilo Overhaul at its default belt speed of 75/s, Promethium belts run at 120/s
+    - With Closed or Strict recipe loops, several looping recipes get no productivity
+    - On Closed, Tenebris sulfur takes 400 sulfuric acid, 750 on Strict
+    - With Closed or Strict recipe loops, Skewer lava cooling takes 500 lava, was 5
+    - On Closed, Secretas solid fuel liquefaction returns 75 heavy oil, 60 on Strict, was 120
+    - With Closed or Strict recipe loops, 20 BZ silica give 0.45 matter, was 0.65
+    - With Closed or Strict recipe loops, 10 zircon give 5 matter, was 6
+    - With Closed or Strict recipe loops, 10 graphite flakes cost 6 matter, was 5
+    - With Closed or Strict loops and graphite-to-diamond, Athos returns 5 carbon per diamond
+    - On Strict, Krastorio 2 glass takes at most +200% productivity
+    - Beryllium solar panel produces 300 kW, was 250 kW
+    - 248k Solar panel 2.0 produces 120 kW, was 80 kW (100 kW on High)
+    - Muluna space telescope costs one Deep Space card per unit
+    - Disabled UMR bulk recipes
+  Bugfixes:
+    - 248k gravitation research takes the Umbra card instead of the Deep Space card
+    - With Crushing Industry, Muluna's Space crusher 2 item and recipes match the building name
+    - Only Igrys enhanced recipes show the Igrys star
+    - Crushing recipes for the UV turret and resonance data use their distinct icons
+    - High-resolution product icons in merged-item conversion recipes scale to normal size
+    - The E.A.R.S. Ferrum fabricator makes only fabricator recipes, like its original
+    - The E.A.R.S. K2 advanced chemical plant no longer filters fluids with Maraxsis
+    - The E.A.R.S. recycler with rigor modules cannot be built on Ribbonia, like the recycler
+    - The E.A.R.S. fluid recycler can be built on Ribbonia, like the fluid recycler
+    - Fixed loading with mods that remove Armoured, Toxic or Arachnid nests from the map
+    - 248k burning, USNR etching and Flare Stack flaring recipes show item and fluid names
+    - Journal searches keep their empty state after a full redraw
+    - Translated quest names stay searchable after a player rejoins
+    - The journal asks to build and charge the transceiver
+    - Arig accepts Krastorio 2 glass for compression research
+    - Balack keeps the default Armoured Biters spawns off with enemy routing disabled
+    - Raw fish for Corrundum stacks to 100
+    - Foliax scrap recycling works with Rigor Module
+    - Minimalist Rails variants keep the Nuclear Steps limit on Cerys
+    - Nuclear Steps keeps its molten lead recipe with Muria
+    - With XY K2SO and without Frozeta, gold science waits for Secretas
+    - Manual factory throughput applies to Balack bio fabricators
+    - Apia's biosynthesizer keeps the empty bottle of a burnt protein shake
+    - Bunnyhop Engine research past level 8 raises jump range and weight again
+    - E.A.R.S. copies keep the icon tint of their machine
+    - Igrys enriched science pack recipes stay unlocked after a mod update with Ferrum
+    - With Paracelsin, mechanics-only Krastorio 2 parts can be hand crafted again
+    - Velora's training computer takes its astronomical data pipe again
+    - Aperture Control no longer makes infinity glyphs, transfer zones, lex railguns or saucer laser ammo
+    - Removed duplicate Aperture Control recipes of merged materials
+    - Crushing Industry stone-to-sand machines in old saves switch to the Krastorio 2 recipe
+    - Moshine raw data cells can be made again with BZ Silicon installed
+    - Recyclers no longer return the ingredients of an alternative recipe
+    - With BZ Zirconium, recyclers no longer stall on zircon or stone of mixed quality
+    - Krastorio 2 glass recycling returns sand
+    - Graphite recycles into carbon with BZ Carbon even without BZ Titanium and BZ Zirconium
+    - Research with system cards needs a lab that takes them
+    - Research with system cards needs the research of their science packs
+    - The transceiver signal needs the research of the transceiver parts
+    - Gate quests list the science packs of their system cards
+    - Solaris and Nyxaris gates wait for production, utility and military science
+    - Foliax burner biolabs take the system cards of the biolab
+    - Circular Collider Lab takes system cards
+    - Skybridge reissues a signed consignment when paying frees an inventory slot
+    - Signed Skybridge progress stays visible without Orbital Catapult
+    - Teammates see Skybridge updates after a consignment is signed, reissued or delivered
+    - Dyson Sphere and Solar Halo research sets the danger of their solar routes
+    - Dyson Sphere and Solar Halo research sets asteroid quality on their solar routes
+    - With curated routes off, Solaris and Nyxaris connect to Aegis
+    - With Aquilo Overhaul, the main path from Umbra to Crucible has no huge asteroids
+    - Fewer medium asteroids fly between Nauvis and Eneas
+    - Space Route Overlay 0.3.13 colours Razi Protocol routes by danger level
+    - Route styles of other mods in Space Route Overlay stay as those mods set them
+    - Nauvis keeps your resource settings when Razi restores the resource
+    - Fixed enemy starting distances on new worlds on Easy, Hard and Nightmare
+    - Razi server console commands answer through RCON and the log
+  Locale:
+    - Changed names that different mods used for different things
+    - Russian text keeps the colour and icon tags of English
+    - Krastorio 2 air purification research and recipe are called Фильтрация воздуха in Russian
+    - Bioluminescent Robocharger takes the masculine form in Russian, to match Робозарядник МК1
+    - Nexus fusion reactor MK2 is named after the cold fusion reactor it upgrades
+    - Russian names of Hertz and Tesla drones MK2 use Cyrillic МК
+    - Russian names of Rabbasca's E.A.R.S. machines show the machine they are built from
+  Mods recommended:
+    - Space Route Overlay (new)
+  Mods optional:
+    - Aquilo Overhaul (was recommended)
+    - Circular Collider Lab (Aquilo Overhaul add-on) (new)
+    - Razi Protocol - Ukrainian Translation (new)
+  Mods incompatible:
+    - QuingKhaos' Bioprocessing Group (new)
+  Mods removed:
+    - Heavy Gun Turret - Krastorio 2 compatibility (was required)
+    - MFerrari lib (was optional)
+---------------------------------------------------------------------------------------------------
 Version: 3.6.1
 Date: 2026-12-02
   Bugfixes:
