@@ -20,6 +20,12 @@ contributing.md export-ignore
 AGENTS.md export-ignore
 release-notes.txt export-ignore
 changes/ export-ignore
+# the mod portal refuses a zip with scripts, wherever they are
+*.py export-ignore
+*.sh export-ignore
+*.bat export-ignore
+*.ps1 export-ignore
+*.exe export-ignore
 # tests and development documents of 3.0
 tests export-ignore
 docs export-ignore
