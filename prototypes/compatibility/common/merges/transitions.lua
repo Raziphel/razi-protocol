@@ -60,7 +60,7 @@ local function placed_layers(prototype, scale, offset)
 	if not first then return icons end
 	local first_size = first.icon_size or prototype.icon_size or 64
 	local first_scale = first.scale or 32 / first_size
-	local ratio = scale / first_scale
+	local ratio = scale * 64 / (first_scale * first_size)
 	for _, layer in ipairs(icons) do
 		local size = layer.icon_size or prototype.icon_size or first_size
 		local layer_scale = layer.scale or 32 / size

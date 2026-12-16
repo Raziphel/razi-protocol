@@ -2,6 +2,12 @@ local M = {}
 local rules = require("prototypes.ui.distinct_icons.rules")
 local final_icons = require("prototypes.ui.distinct_icons.final_icons")
 local queue_icons = require("prototypes.ui.distinct_icons.queue_icons.init")
+local legacy_modules = {
+	"prototypes.ui.distinct_icons.terrapalus",
+	"prototypes.ui.distinct_icons.exotic_space_industries",
+	"prototypes.ui.distinct_icons.thrusters",
+	"prototypes.ui.distinct_icons.skewer_shattered_planet",
+}
 
 local item_prototype_types = {
 	item = true,
@@ -118,6 +124,15 @@ local function get_sources()
 		if is_item_source_type(record.type) then
 			local from = from_layers(record)
 			add_source(sources, seen, record, from and {from} or {})
+		end
+	end
+	for _, module_name in ipairs(legacy_modules) do
+		local module = require(module_name)
+		for _, record in ipairs(module.rules) do
+			if is_item_source_type(record.type) then
+				local from = from_layers(record)
+				add_source(sources, seen, record, from and {from} or {})
+			end
 		end
 	end
 	table.sort(sources, source_before)
@@ -269,7 +284,7 @@ local function scaled_layers(source_layers, old_layer)
 		local sx, sy = shifts(source.shift)
 		layer.scale = scale * ratio
 		layer.shift = {sx * ratio + ox, sy * ratio + oy}
-		if old_layer.tint ~= nil then
+		if old_layer.tint ~= nil and layer.tint == nil then
 			layer.tint = rules.copy_layer({tint = old_layer.tint}).tint
 		end
 		if old_layer.draw_background ~= nil then layer.draw_background = old_layer.draw_background end

@@ -38,11 +38,19 @@ local target_with_icons = {
 local source_with_icon = {
 	name = "fi_crushed_coal", icon = "__248k-Redux__/graphics/icons/crushed-coal.png", icon_size = 64,
 }
+local target_with_large_icon = {
+	name = "large-icon-target", icon = "large-target.png", icon_size = 256,
+}
+local source_for_large_icon = {
+	name = "large-icon-source", icon = "large-source.png", icon_size = 64,
+}
 rawset(_G, "data", {
 	raw = {item = {
 		[target_with_icon.name] = target_with_icon,
 		[target_with_icons.name] = target_with_icons,
 		[source_with_icon.name] = source_with_icon,
+		[target_with_large_icon.name] = target_with_large_icon,
+		[source_for_large_icon.name] = source_for_large_icon,
 	}, recipe = {}},
 	extend = extend,
 })
@@ -50,6 +58,7 @@ rawset(_G, "data", {
 transitions.data_final_fixes({
 	{kind = "items", from = "ei-crushed-coal", to = "crushed-coal", runtime = true},
 	{kind = "items", from = "fi_crushed_coal", to = "ei-crushed-coal", runtime = true},
+	{kind = "items", from = "large-icon-source", to = "large-icon-target", runtime = true},
 })
 
 local function recipe(name)
@@ -58,7 +67,9 @@ end
 
 local ei_recipe = recipe("razi-convert-ei-crushed-coal")
 local fi_recipe = recipe("razi-convert-fi-crushed-coal")
-check(ei_recipe and fi_recipe and #added == 2, "each active runtime coal pair should add one transition recipe")
+local large_icon_recipe = recipe("razi-convert-large-icon-source")
+check(ei_recipe and fi_recipe and large_icon_recipe and #added == 3,
+	"each active runtime item pair should add one transition recipe")
 
 local function check_fields(prototype, from, to, subgroup, order)
 	check(prototype.type == "recipe", "transition recipe should have type recipe")
@@ -88,6 +99,7 @@ end
 check_fields(ei_recipe, "ei-crushed-coal", "crushed-coal", "raw-material", "b[coal]-z[razi-convert]")
 check_fields(fi_recipe, "fi_crushed_coal", "ei-crushed-coal", "intermediate-product",
 	"c[coal]-z[razi-convert]")
+check_fields(large_icon_recipe, "large-icon-source", "large-icon-target", nil, "-z[razi-convert]")
 check(ei_recipe.icons and #ei_recipe.icons == 3
 	and ei_recipe.icons[1].icon == target_with_icons.icons[1].icon
 	and ei_recipe.icons[2].icon == target_with_icons.icons[2].icon
@@ -111,6 +123,10 @@ check(has_layout(ei_recipe.icons[1], 0.28125, {-6, -6})
 	and has_layout(fi_recipe.icons[2], 0.34375, {4, 4})
 	and has_layout(fi_recipe.icons[3], 0.34375, {4, 4}),
 	"conversion icons should use the approved D layout for both item blocks")
+check(math.abs(large_icon_recipe.icons[2].icon_size * large_icon_recipe.icons[2].scale
+		- fi_recipe.icons[2].icon_size * fi_recipe.icons[2].scale) < 1e-9
+	and math.abs(large_icon_recipe.icons[2].icon_size * large_icon_recipe.icons[2].scale - 22) < 1e-9,
+	"a 256-pixel product has the same visible D-layout size as a 64-pixel product")
 for _, prototype in ipairs({ei_recipe, fi_recipe}) do
 	for _, layer in ipairs(prototype.icons) do
 		check(layer.icon ~= "__base__/graphics/icons/arrows/right-arrow.png",
@@ -121,7 +137,8 @@ check(target_with_icons.icons[1].icon == fi_recipe.icons[2].icon
 	and source_with_icon.icon == "__248k-Redux__/graphics/icons/crushed-coal.png",
 	"transition icon construction should not modify either source item")
 check(logs[1]:find("added transition recipe razi-convert-ei-crushed-coal", 1, true)
-	and logs[2]:find("added transition recipe razi-convert-fi-crushed-coal", 1, true),
+	and logs[2]:find("added transition recipe razi-convert-fi-crushed-coal", 1, true)
+	and logs[3]:find("added transition recipe razi-convert-large-icon-source", 1, true),
 	"adding each transition recipe should be logged")
 
 local function assert_locale_key(filename, content, section_name, key)

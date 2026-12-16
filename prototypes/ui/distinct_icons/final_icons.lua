@@ -22,6 +22,7 @@
 ---@field to DistinctIconLayer[]
 
 local M = {}
+local apply = require("prototypes.ui.distinct_icons.final_icons_apply")
 
 ---@type DistinctIconRecord[]
 M.records = {
@@ -278,44 +279,22 @@ M.records = {
 
 }
 
-local function add_record(proto_type, name, why, from, to)
-	local record = {type = proto_type, name = name, why = why, to = to}
-	if from then record.from = from end
-	M.records[#M.records + 1] = record
-end
-
-local function icon_layer(path, size, scale, shift, tint)
-	local layer = {icon = path, icon_size = size}
-	if scale then layer.scale = scale end
-	if shift then layer.shift = shift end
-	if tint then layer.tint = tint end
-	return layer
-end
-
-local function add_item_and_entity(name, entity_type, from_path, to, why, item_size)
-	local from = {icon = from_path, icon_size = item_size or 64}
-	add_record("item", name, why, from, to)
-	add_record(entity_type, name, why, from, to)
-end
+local add_record = function(...) apply.add_record(M.records, ...) end
+local icon_layer = apply.icon_layer
+local add_item_and_entity = function(...) apply.add_item_and_entity(M.records, ...) end
 
 -- Round 3: put each ingredient or tier mark in an open corner.
-local stage_badges = {
-	[2] = "__base__/graphics/icons/signal/signal_2.png",
-	[3] = "__base__/graphics/icons/signal/signal_3.png",
-}
-
+local stage_badges = apply.stage_badges
 add_item_and_entity("ei-burner-quarry", "mining-drill",
 	"__lignumis-assets__/graphics/icons/burner-mining-drill.png",
 	{icon_layer("__lignumis-assets__/graphics/icons/burner-mining-drill.png", 64),
 		icon_layer(stage_badges[2], 64, 0.25, {8, -8})},
 	"round 3: move the quarry stone badge to the upper-right corner")
-
 add_item_and_entity("ei-heat-steel-furnace", "assembling-machine",
 	"__base__/graphics/icons/steel-furnace.png",
 	{icon_layer("__base__/graphics/icons/steel-furnace.png", 64),
 		icon_layer("__base__/graphics/icons/heat-pipe.png", 64, 0.28125, {9, -9})},
 	"round 3: add the heat-pipe badge in the upper-right corner")
-
 for _, entry in ipairs({
 	{name = "armor-charging-station", badge = nil},
 	{name = "armor-charging-station-mk2", badge = 2},
@@ -345,11 +324,9 @@ for _, entry in ipairs({
 	add_record("capsule", entry.name, why, from, to)
 	add_record("recipe", entry.name, why .. " to the recipe", nil, to)
 end
-
 add_record("fluid", "ske_slurry_oxide", "round 3: use the oxide slurry icon",
 	{icon = "__skewer_shattered_planet_assets__/graphics/icons/slurry_metallic.png", icon_size = 64},
 	{icon_layer("__skewer_shattered_planet_assets__/graphics/icons/slurry_oxide.png", 64)})
-
 add_record("recipe", "emotional-cracking", "round 3: use liquid hope as the cracking result",
 	{icon = "__cubium__/graphics/icons/fluid/emotional-tar.png", icon_size = 64},
 	{icon_layer("__cubium__/graphics/icons/fluid/liquid-hope.png", 64)})
@@ -370,7 +347,6 @@ for _, entry in ipairs({
 	add_record("recipe", entry.name, "round 3: tint the aperture product layer from its item", from,
 		{icon_layer(core, 64), product})
 end
-
 add_record("fluid", "ske_californium_251", "round 3: use the californium-251 icon with a pink halo",
 	{icon = "__skewer_shattered_planet_assets__/graphics/icons/fluid_californium_250.png", icon_size = 64},
 	{
@@ -402,7 +378,6 @@ add_item_and_entity("ei-resonance-synthesizer", "assembling-machine",
 	"__exotic-space-industries-graphics-1__/graphics/items/small-simulator.png",
 	{icon_layer("__razi-protocol__/graphics/icons/distinct/resonance-synthesizer.png", 64)},
 	"round 3: recolor the synthesizer screens green")
-
 local plate_recipes = {
 	{
 		name = "ei-copper-ingot-pure-smelting", plate = "__Krastorio2Assets__/icons/items/copper-plate.png",
@@ -472,7 +447,6 @@ for _, entry in ipairs(plate_recipes) do
 	if entry.badge then layers[#layers + 1] = icon_layer("__base__/graphics/icons/signal/signal_" .. entry.badge .. ".png", 64, 0.25, {8, -8}) end
 	add_record("recipe", entry.name, entry.why, nil, layers)
 end
-
 local water_recipes = {
 	{name = "dilute-acid-neutralization", input = "__corrundum__/graphics/icons/fluid/sulfuric-acid-dilute.png", why = "round 3: water plus diluted sulfuric acid"},
 	{name = "sulfur-reduction", input = "__corrundum__/graphics/icons/fluid/sulfur-dioxide.png", why = "round 3: water plus sulfur dioxide"},
@@ -492,7 +466,6 @@ for _, entry in ipairs(water_recipes) do
 		icon_layer(entry.input, 64, 0.234375, {-7, -7}),
 	})
 end
-
 for _, entry in ipairs({
 	{"gr_magnet_tanker", "__248k-Redux-train-graphics__/ressources/gr_magnet_train/gr_magnet_train_wagon_item.png"},
 	{"gr_magnet_tanker_pre", "__248k-Redux-train-graphics__/ressources/gr_magnet_train/gr_magnet_train_wagon_pre_item.png"},
@@ -504,7 +477,6 @@ for _, entry in ipairs({
 	add_record("item-with-entity-data", entry[1], "round 3: tint the tanker blue and remove the fluid drop", from, to)
 	add_record("fluid-wagon", entry[1], "round 3: tint the tanker blue and remove the fluid drop", from, to)
 end
-
 for _, entry in ipairs({
 	{name = "inhibitor-lamp-mk2", number = 2, item = "__terrapalus-updated__/graphics/icons/inhibitor-lamp.png", technology = "__terrapalus-updated__/graphics/technology/inhibitor-lamp.png"},
 	{name = "inhibitor-lamp-mk3", number = 3, item = "__terrapalus-updated__/graphics/icons/inhibitor-lamp.png", technology = "__terrapalus-updated__/graphics/technology/inhibitor-lamp.png"},
@@ -520,80 +492,9 @@ for _, entry in ipairs({
 	add_record("lamp", entry.name, why, lamp_from, new_item)
 	add_record("technology", entry.name, why, technology_from, new_technology)
 end
-
----@param record DistinctIconRecord
----@param alternatives table<string, DistinctIconSource>?
----@return string?
-local function missing_icon_mod(record, alternatives)
-	---@param path string?
-	---@return string?
-	local function missing_mod(path)
-		local mod_name = path and path:match("^__([^/]+)__/")
-		if mod_name and mod_name ~= "core" and (not mods or mods[mod_name] == nil) then
-			return mod_name
-		end
-	end
-
-	for _, layer in ipairs(record.to) do
-		local mod_name = missing_mod(layer.icon)
-		if mod_name then return mod_name end
-	end
-
-	local alternative = alternatives and alternatives[record.type .. "/" .. record.name]
-	if alternative then
-		local mod_name = missing_mod(alternative.icon)
-		if mod_name then return mod_name end
-		for _, layer in ipairs(alternative.icons or {}) do
-			mod_name = missing_mod(layer.icon)
-			if mod_name then return mod_name end
-		end
-	end
-end
-
----@param records DistinctIconRecord[]
----@param alternatives table<string, DistinctIconSource>?
-function M.apply(records, alternatives)
-	local rules = require("prototypes.ui.distinct_icons.rules")
-	local applied, skipped = 0, 0
-	for _, record in ipairs(records) do
-		local prototypes = data.raw[record.type]
-		local prototype = prototypes and prototypes[record.name]
-		local matches = false
-		local missing_mod = prototype and missing_icon_mod(record, alternatives)
-		if prototype and not missing_mod then
-			local current = {icon = prototype.icon, icon_size = prototype.icon_size, icons = prototype.icons}
-			local expected_size = record.type == "technology" and 256 or 64
-			if record.from == nil then
-				matches = prototype.icon == nil and prototype.icons == nil
-			else
-				matches = rules.same_icons(current, record.from, expected_size)
-			end
-			if not matches and alternatives then
-				matches = rules.same_icons(current, alternatives[record.type .. "/" .. record.name], expected_size)
-			end
-		end
-		if missing_mod then
-			skipped = skipped + 1
-			log("razi-protocol: distinct icon skipped " .. record.type .. " " .. record.name .. ": needs mod " .. missing_mod)
-		elseif matches then
-			local icons = {}
-			for _, layer in ipairs(record.to) do icons[#icons + 1] = rules.copy_layer(layer) end
-			prototype.icons = icons
-			prototype.icon = nil
-			prototype.icon_size = nil
-			applied = applied + 1
-			log("razi: final icon " .. record.type .. " " .. record.name .. " changed")
-		else
-			skipped = skipped + 1
-			log("razi-protocol: final icons skipped " .. record.type .. " " .. record.name .. (prototype and ": icon changed" or ": prototype missing"))
-		end
-	end
-	log("razi-protocol: final icons applied " .. applied .. ", skipped " .. skipped)
-end
-
+M.apply = apply.apply
 ---@param alternatives table<string, DistinctIconSource>?
 function M.data_final_fixes(alternatives)
 	M.apply(M.records, alternatives)
 end
-
 return M

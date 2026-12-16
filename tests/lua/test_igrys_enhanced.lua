@@ -94,6 +94,16 @@ recipes["kr-burn-igrys-magic-fluid"] = {
 	ingredients = {{name = "igrys-magic-fluid"}},
 	icons = {{icon = "burner.png", icon_size = 64}},
 }
+recipes["igrys-magic-fluid-barrel"] = {
+	type = "recipe", name = "igrys-magic-fluid-barrel",
+	ingredients = {{name = "igrys-magic-fluid"}},
+	icons = {{icon = "barrel.png", icon_size = 64}},
+}
+recipes["other-mod-halo-pair"] = {
+	type = "recipe", name = "other-mod-halo-pair",
+	ingredients = {{name = "halo-compute"}, {name = "igrys-magic-fluid"}},
+	icons = {{icon = "other-product.png", icon_size = 64}},
+}
 recipes["recipe-without-magic-fluid"] = {
 	type = "recipe", name = "recipe-without-magic-fluid",
 	ingredients = {{name = "water"}}, icons = {{icon = "unchanged.png", icon_size = 64}},
@@ -112,7 +122,8 @@ rawset(_G, "mods", {["Solar-Halo"] = "test"})
 rawset(_G, "data", {raw = raw})
 
 local module = require("prototypes.ui.distinct_icons.igrys_enhanced")
-check(module.data_final_fixes() == 19, "the pass changes 15 halo pairs, one halo recipe without the pair, and three other consumers")
+local changed = module.data_final_fixes()
+check(changed == 18, "the pass changes only enhanced recipes with the magic-fluid input: " .. changed)
 
 for _, name in ipairs(halo_names) do
 	local expected = {copy(product), copy(star)}
@@ -128,11 +139,15 @@ check(equal(recipes["igrys-space-science-pack-cooling-enhanced"].icons, {
 	{icon = "fluoroketone-cold.png", icon_size = 64, scale = 0.26, shift = {8, 8}},
 	copy(star),
 }), "the existing cooling mini stays in place before the star")
-check(equal(recipes["kr-burn-igrys-magic-fluid"].icons, {{icon = "burner.png", icon_size = 64}, copy(star)}),
-	"selection follows the magic-fluid input for a recipe outside the enhanced name family")
+check(equal(recipes["kr-burn-igrys-magic-fluid"].icons, {{icon = "burner.png", icon_size = 64}}),
+	"a fluid-burning recipe outside the enhanced name family gets no star")
+check(equal(recipes["igrys-magic-fluid-barrel"].icons, {{icon = "barrel.png", icon_size = 64}}),
+	"the magic-fluid barrel outside the enhanced name family gets no star")
+check(equal(recipes["other-mod-halo-pair"].icons, {{icon = "other-product.png", icon_size = 64}}),
+	"the exact Halo input pair outside the enhanced name family gets no marks")
 check(equal(recipes["recipe-without-magic-fluid"].icons, {{icon = "unchanged.png", icon_size = 64}}),
 	"a recipe without the magic-fluid input stays unchanged")
-check(#logs == 20, "the pass logs each of 19 changes and its summary")
+check(#logs == 19, "the pass logs each of 18 changes and its summary")
 
 local queue_icons = require("prototypes.ui.distinct_icons.queue_icons.init")
 local queued_record
@@ -176,4 +191,4 @@ check(module.data_final_fixes() == 1, "without Solar-Halo only the new recipe re
 check(equal(recipes["igrys-halo-no-compute-mod-enhanced"].icons, {copy(product), copy(star)}),
 	"without Solar-Halo the compute layer is omitted while the star is still added")
 
-print("ok: Igrys icons changed 19 recipes")
+print("ok: Igrys icons changed 18 recipes")

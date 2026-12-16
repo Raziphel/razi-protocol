@@ -39,6 +39,14 @@ rawset(_G, "log", capture_log)
 
 local final_icons = require("prototypes.ui.distinct_icons.final_icons")
 local queue_icons = require("prototypes.ui.distinct_icons.queue_icons.init")
+local function find_rule(module_name, prototype_type, name)
+	for _, rule in ipairs(require(module_name).rules) do
+		if rule.type == prototype_type and rule.name == name then return rule end
+	end
+	error("Missing fixture rule " .. module_name .. " " .. prototype_type .. " " .. name)
+end
+local uv_turret_rule = find_rule("prototypes.ui.distinct_icons.terrapalus", "item", "uv-turret")
+local resonance_data_rule = find_rule("prototypes.ui.distinct_icons.exotic_space_industries", "item", "ei-resonance-data")
 local iron_to = {{icon = "new-iron.png", icon_size = 64},
 	{icon = "iron-mark.png", icon_size = 64, scale = 0.2, shift = {4, -4}}}
 local gear_to = {{icon = "new-gear.png", icon_size = 64}}
@@ -50,6 +58,8 @@ local uv_to = {{icon = "new-uv-turret.png", icon_size = 64}}
 local group_a_to = {{icon = "new-group-a.png", icon_size = 64}}
 local group_b_to = {{icon = "new-group-b.png", icon_size = 64}}
 local fuel_to = {{icon = "new-fuel.png", icon_size = 64}}
+local tinted_to = {{icon = "new-tinted.png", icon_size = 64, tint = {0.2, 0.4, 0.8, 1}}}
+local tint_fallback_to = {{icon = "new-tint-fallback.png", icon_size = 64}}
 
 final_icons.records[#final_icons.records + 1] = {
 	type = "item", name = "test-source-iron", why = "fixture", group = 801,
@@ -69,7 +79,8 @@ final_icons.records[#final_icons.records + 1] = {
 	type = "item", name = "test-copper-plate", why = "fixture", from = {icon = "old-copper.png", icon_size = 64}, to = copper_to,
 }
 final_icons.records[#final_icons.records + 1] = {
-	type = "item", name = "uv-turret", why = "fixture", from = {icon = "old-uv-turret.png", icon_size = 64}, to = uv_to,
+	type = "item", name = "test-source-uv-turret", why = "fixture",
+	from = {icon = "old-uv-turret.png", icon_size = 64}, to = uv_to,
 }
 final_icons.records[#final_icons.records + 1] = {
 	type = "item", name = "test-group-source", why = "fixture", group = 803,
@@ -86,6 +97,15 @@ final_icons.records[#final_icons.records + 1] = {
 final_icons.records[#final_icons.records + 1] = {
 	type = "item", name = "test-source-fuel", why = "fixture",
 	from = {icon = "old-fuel.png", icon_size = 64}, to = fuel_to,
+}
+final_icons.records[#final_icons.records + 1] = {
+	type = "item", name = "test-tinted-source", why = "fixture",
+	from = {icon = "old-tinted.png", icon_size = 64}, to = tinted_to,
+}
+final_icons.records[#final_icons.records + 1] = {
+	type = "item", name = "test-tint-fallback-source", why = "fixture",
+	from = {icons = {{icon = "old-tint-fallback.png", icon_size = 64, tint = {0.8, 0.9, 1, 1}}}},
+	to = tint_fallback_to,
 }
 
 local maraxsis_slipstack = "__space-age__/graphics/icons/slipstack.png"
@@ -125,7 +145,11 @@ local raw = {
 		["bm-mech-armor-mk2"] = {icon = mech_armor_icon, icon_size = mech_armor_icon_size},
 		["rabbasca-warp-cell-indicator-1"] = {icon = "old-warp.png", icon_size = 64},
 		["test-copper-plate"] = {icons = copy(copper_to)},
-		["uv-turret"] = {icons = copy(uv_to)},
+		["test-source-uv-turret"] = {icons = copy(uv_to)},
+		["uv-turret"] = {icons = uv_turret_rule.icons()},
+		["ei-resonance-data"] = {icons = resonance_data_rule.icons()},
+		["test-tinted-source"] = {icons = copy(tinted_to)},
+		["test-tint-fallback-source"] = {icons = copy(tint_fallback_to)},
 		["test-group-source"] = {icons = copy(group_a_to)},
 		["overclocked-test-group-source"] = {icons = copy(group_b_to)},
 		["test-source-fuel"] = {icons = copy(fuel_to)},
@@ -169,6 +193,16 @@ local raw = {
 		["fu_burn_bioluminescent-test-source-fuel_recipe"] = {icons = {{icon = "old-fuel.png", icon_size = 64}}},
 		["item-bioluminescent-test-source-fuel-panglia_crushing"] = {icons = {{icon = "old-fuel.png", icon_size = 64}}},
 		["fu_burn_bm-test-source-fuel_recipe"] = {icons = {{icon = "old-fuel.png", icon_size = 64}}},
+		["kr-crush-uv-turret"] = {icons = {{icon = "__base__/graphics/icons/laser-turret.png", icon_size = 64}}},
+		["kr-crush-ei-resonance-data"] = {icons = {{
+			icon = "__exotic-space-industries-graphics-1__/graphics/items/simulation-data.png", icon_size = 128,
+		}}},
+		["bioluminescent-test-tinted-source"] = {icons = {{
+			icon = "old-tinted.png", icon_size = 64, tint = {1, 1, 1, 1},
+		}}},
+		["bioluminescent-test-tint-fallback-source"] = {icons = {{
+			icon = "old-tint-fallback.png", icon_size = 64, tint = {0.8, 0.9, 1, 1},
+		}}},
 	},
 }
 rawset(_G, "data", {raw = raw})
@@ -178,7 +212,8 @@ local burn_before = copy(raw.recipe["kr-burn-antimatter"].icons)
 local uv_technology_before = copy(raw.technology["uv-turret"].icons)
 local group_member_before = copy(raw.module["overclocked-test-group-source"].icons)
 local module = require("prototypes.ui.distinct_icons.derived")
-check(module.data_final_fixes() == 8, "the pass changes eight eligible copies")
+local changed = module.data_final_fixes()
+check(changed == 12, "the pass changes its eligible copies and legacy-module sources: " .. changed)
 
 local iron_copy = raw.item["bioluminescent-test-source-iron"]
 check(iron_copy.icons[1].icon == "new-iron.png" and iron_copy.icons[2].icon == "iron-mark.png"
@@ -192,6 +227,14 @@ check(beacon_copy.icons[1].icon == "new-gear.png" and beacon_copy.icons[2].icon 
 local overclocked = raw.module["overclocked-test-source-module"]
 check(overclocked.icons[1].icon == "new-module.png" and overclocked.icons[2].icon == "module-glow.png",
 	"an overclocked module follows its source item")
+check(raw.recipe["kr-crush-uv-turret"].icons[1].icon == uv_turret_rule.icons()[1].icon,
+	"a Krastorio crushing recipe follows the Terrapalus UV turret icon")
+check(raw.recipe["kr-crush-ei-resonance-data"].icons[1].icon == resonance_data_rule.icons()[1].icon,
+	"a Krastorio crushing recipe follows the ESI resonance data icon")
+check(equal(raw.recipe["bioluminescent-test-tinted-source"].icons[1].tint, tinted_to[1].tint),
+	"a target-layer tint takes priority over a white tint on the copied source layer")
+check(equal(raw.recipe["bioluminescent-test-tint-fallback-source"].icons[1].tint, {0.8, 0.9, 1, 1}),
+	"a copied source tint fills a target layer that has no tint")
 
 local usnr = raw.recipe["usnr_aperture_control_test-copper-plate"]
 check(usnr.icons[1].icon == "new-copper.png" and usnr.icons[2].icon == "copper-mark.png"
@@ -224,4 +267,4 @@ end
 check(skipped_bm and skipped_rabbasca and skipped_bm_recipe,
 	"unlisted name and layer matches are logged as skipped candidates")
 
-print("ok: derived icons changed 8 prototypes")
+print("ok: derived icons changed 12 prototypes")
