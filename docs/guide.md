@@ -207,7 +207,6 @@ Unless Planetary interdependence is Off, you finish these before the gate of the
 These can come and go any time.
 
 * **Factory Planner** (unchanged): plans production lines in advance. <!-- mods: factoryplanner -->
-* **Space Route Overlay** (patched): draws the routes on the star map in the colors of their danger levels. <!-- mods: space-route-overlay -->
 * **FNEI** (unchanged): recipes and uses of every item. <!-- mods: FNEI -->
 * **Factory Palette** (unchanged): search for items, recipes, entities and keybinds. <!-- mods: factory-palette -->
 * **Stats GUI** (unchanged): evolution, playtime and other statistics next to FPS/UPS. <!-- mods: StatsGui -->

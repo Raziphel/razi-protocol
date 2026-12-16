@@ -45,6 +45,7 @@ M.watched = {
 	"shchierbin",
 	"shield-projector",
 	"skewer_shattered_planet",
+	"space-route-overlay",
 	"sun_heat_and_cooling",
 	"terrapalus-updated",
 	"upgraded-rocket-turrets",
