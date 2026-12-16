@@ -189,6 +189,29 @@ class ResolveTests(TestCase):
                             {"nested-recommended", "conflicting-recommended"})
         self.assertIn("is incompatible with", stderr.getvalue())
 
+    def test_a_recommendation_the_root_declares_incompatible_is_left_out(self):
+        self.info.write_text(json.dumps({"name": "razi-protocol", "dependencies": [
+            "+ recommended-root", "? requested-root", "! forbidden-recommended"]}))
+        self.releases["requested-root"] = ["+ forbidden-recommended"]
+        self.releases["forbidden-recommended"] = ["! recommended-root"]
+        optional_file = self.root / "optional-mods.txt"
+        optional_file.write_text("requested-root\n")
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            names = self.resolve(required_only=False, optional_mods=str(optional_file))
+        self.assertEqual(names, {"recommended-root", "recommended-child", "requested-root"})
+        self.assertIn("the recommended forbidden-recommended is incompatible with razi-protocol", stderr.getvalue())
+
+    def test_a_required_mod_the_root_declares_incompatible_is_still_an_error(self):
+        self.info.write_text(json.dumps({"name": "razi-protocol", "dependencies": [
+            "+ recommended-root", "? requested-root", "! forbidden-recommended"]}))
+        self.releases["requested-root"] = ["forbidden-recommended"]
+        self.releases["forbidden-recommended"] = []
+        optional_file = self.root / "optional-mods.txt"
+        optional_file.write_text("requested-root\n")
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                self.resolve(required_only=False, optional_mods=str(optional_file))
+
     def test_requested_optional_root_keeps_its_conflicting_nested_recommendation_fail_soft(self):
         self.info.write_text(json.dumps({"dependencies": ["? requested-root"]}))
         self.releases["requested-root"] = ["+ nested-recommended"]

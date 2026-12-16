@@ -376,10 +376,11 @@ def cmd_resolve(args):
 
     def conflict(chosen, required, hard):
         """A recommended mod of another mod that cannot be loaded with the rest, and the mod it conflicts with."""
-        pairs = [(name, other) for name in sorted(chosen)
-                 for prefix, other, _, _ in dependencies_of({"dependencies": chosen[name]["dependencies"]})
-                 if prefix == "!" and other in chosen]
-        pairs += [(name, info["name"]) for prefix, name, _, _ in dependencies_of(info) if prefix == "!" and name in chosen]
+        # Mods the root declares incompatible come first: leaving one out may also settle its other conflicts.
+        pairs = [(name, info["name"]) for prefix, name, _, _ in dependencies_of(info) if prefix == "!" and name in chosen]
+        pairs += [(name, other) for name in sorted(chosen)
+                  for prefix, other, _, _ in dependencies_of({"dependencies": chosen[name]["dependencies"]})
+                  if prefix == "!" and other in chosen]
         for declaring, other in pairs:
             if declaring in hard or other in hard:
                 fail("incompatible mods in required closure: %s and %s" % (declaring, other))
