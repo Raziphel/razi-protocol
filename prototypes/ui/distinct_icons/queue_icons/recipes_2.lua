@@ -338,7 +338,7 @@ local records = {
 	{type = "recipe", name = "ei-crushed-coal", why = "queues 14.12 №1004",
 		to = {{icon = "__crushing-industry__/graphics/icons/crushed-coal.png", icon_size = 64}, {icon = "__exotic-space-industries-graphics-1__/graphics/items/crusher.png", icon_size = 64, scale = 0.28125, shift = {9.0, -9.0}}}},
 	{type = "recipe", name = "fi_crushed_coal", why = "queues 14.12 №1004",
-		to = {{icon = "__crushing-industry__/graphics/icons/crushed-coal.png", icon_size = 64}, {icon = "__248k-Redux-graphics__/ressources/fusion/fi_crusher/fi_crusher_entity_icon.png", icon_size = 64, scale = 0.28125, shift = {9.0, -9.0}}}},
+		to = {{icon = "__crushing-industry__/graphics/icons/crushed-coal.png", icon_size = 64}, {icon = "__248k-Redux-graphics__/ressources/fission/fi_crusher/fi_crusher_entity_icon.png", icon_size = 64, scale = 0.28125, shift = {9.0, -9.0}}}},
 	{type = "recipe", name = "ei-nitric-acid", why = "queues 14.12 №1006",
 		to = {{icon = "__exotic-space-industries-graphics-1__/graphics/fluids/dinitrogen-tetroxide-water-solution.png", icon_size = 64, scale = 0.28125, shift = {-6.0, -6.0}}, {icon = "__Paracelsin-Graphics__/graphics/icons/nitric-acid.png", icon_size = 64, scale = 0.34375, shift = {4.0, 4.0}}}},
 	{type = "recipe", name = "pump-nitrogen", why = "queues 14.12 №1007",
