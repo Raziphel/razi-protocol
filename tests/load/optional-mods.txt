@@ -76,6 +76,7 @@ snouz_better_substation
 snouz_better_asteroid_collector
 snouz_long_electric_gun_turret
 se-space-trains
+space-exploration-graphics
 maglev-straightaways
 elevated-pipes
 TwoMoreTurrets
