@@ -16,14 +16,17 @@ local stages = {
 	},
 	{
 		prefix = "gr_",
-		card = "deep-space-tech-card",
+		card = "umbra-tech-card",
 		gate = "razi-singularity-theory",
 		-- gr_red_tech … gr_white_tech take only the gravitation packs, which only gr_lab accepts
-		-- (248k-Redux/prototypes/248k_techs.lua:3560-3780, prototypes/gravitation/gr_lab.lua:52-60); a card would leave
-		-- no lab that takes all their packs. The gate still holds them back.
+		-- (248k-Redux/prototypes/248k_techs.lua:3560-3780, prototypes/gravitation/gr_lab.lua:52-60); an Umbra card would
+		-- leave no lab that takes all their packs. The gate still holds them back.
 		own_lab = "gr_lab",
 	},
 }
+
+-- Read by the overhauls FUnit suite.
+M.stages = stages
 
 local function technologies()
 	return data.raw.technology or {}

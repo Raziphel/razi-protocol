@@ -134,6 +134,7 @@ class ResolveTests(TestCase):
             extra_mod=None,
             optional_mod=optional_mod,
             optional_mods=optional_mods,
+            leave_out=None,
             released_before=None,
             required_only=required_only,
         )
@@ -352,10 +353,13 @@ class ReleasedBeforeTests(TestCase):
             release["released_at"] = released_at
         return release
 
-    def newest(self, releases, released_before=None):
+    def newest(self, releases, released_before=None, allow_later=False):
         with patch.object(mods, "get_json", return_value={"releases": releases}), \
                 contextlib.redirect_stderr(io.StringIO()) as stderr:
-            result = mods.Portal("2.1.24", released_before).newest("sample")
+            portal = mods.Portal("2.1.24", released_before)
+            if allow_later:
+                portal.allow_later("sample")
+            result = portal.newest("sample")
         return result, stderr.getvalue()
 
     def test_default_uses_the_newest_release_without_a_date_filter(self):
@@ -393,6 +397,108 @@ class ReleasedBeforeTests(TestCase):
         ], "2026-01-01T00:00:00Z")
         self.assertEqual(result["version"], "1.0.0")
         self.assertIn("sample 2.0.0 has no released_at, left out", warning)
+
+    def test_earliest_later_release_is_taken_when_allowed_and_the_earlier_ones_were_deleted(self):
+        result, warning = self.newest([
+            self.release("3.0.15", "2026-01-08T00:00:00Z"),
+            self.release("3.0.14", "2026-01-04T00:00:00Z"),
+            self.release("3.0.16", "2026-01-10T00:00:00Z"),
+        ], "2026-01-01T00:00:00Z", allow_later=True)
+        self.assertEqual(result["version"], "3.0.14")
+        self.assertEqual(warning, "")
+
+    def test_the_earliest_later_release_is_chosen_by_date_not_by_version(self):
+        result, _ = self.newest([
+            self.release("2.9.9", "2026-01-10T00:00:00Z"),
+            self.release("3.0.14", "2026-01-04T00:00:00Z"),
+        ], "2026-01-01T00:00:00Z", allow_later=True)
+        self.assertEqual(result["version"], "3.0.14")
+
+    def test_later_release_is_not_taken_unless_allowed(self):
+        result, warning = self.newest([self.release("3.0.14", "2026-01-04T00:00:00Z")], "2026-01-01T00:00:00Z")
+        self.assertIsNone(result)
+        self.assertEqual(warning, "")
+
+    def test_later_release_is_not_taken_while_an_earlier_one_exists(self):
+        result, warning = self.newest([
+            self.release("1.0.0", "2025-01-01T00:00:00Z"),
+            self.release("2.0.0", "2026-01-02T00:00:00Z"),
+        ], "2026-01-01T00:00:00Z", allow_later=True)
+        self.assertEqual(result["version"], "1.0.0")
+        self.assertEqual(warning, "")
+
+    def test_later_release_for_another_game_is_not_taken(self):
+        other = self.release("3.0.0", "2026-01-02T00:00:00Z")
+        other["info_json"] = {"factorio_version": "2.0", "dependencies": []}
+        result, _ = self.newest([other], "2026-01-01T00:00:00Z", allow_later=True)
+        self.assertIsNone(result)
+
+    def test_later_release_needing_a_newer_game_is_not_taken(self):
+        newer = self.release("3.0.0", "2026-01-02T00:00:00Z")
+        newer["info_json"] = {"factorio_version": "2.1", "dependencies": ["base >= 2.1.30"]}
+        result, _ = self.newest([newer], "2026-01-01T00:00:00Z", allow_later=True)
+        self.assertIsNone(result)
+
+    def test_later_release_without_released_at_is_not_taken(self):
+        result, _ = self.newest([self.release("3.0.0")], "2026-01-01T00:00:00Z", allow_later=True)
+        self.assertIsNone(result)
+
+
+class ResolveReleasedBeforeTests(TestCase):
+    """A required mod whose releases of the tag's day were deleted falls back; a "+" mod is left out as before."""
+
+    def resolve(self, dependencies, releases, requires=None, asked=None):
+        requires = requires or {}
+
+        def portal_response(url):
+            name = urllib.parse.unquote(urllib.parse.urlparse(url).path.rstrip("/").split("/")[-2])
+            return {"releases": [{
+                "version": version, "released_at": released_at, "file_name": "%s_%s.zip" % (name, version),
+                "sha1": "0" * 40, "download_url": "https://example.invalid/" + name,
+                "info_json": {"factorio_version": "2.1", "dependencies": requires.get(name, [])},
+            } for version, released_at in releases.get(name, [])]}
+
+        with tempfile.TemporaryDirectory() as temp:
+            info, lock = Path(temp) / "info.json", Path(temp) / "mods.lock"
+            info.write_text(json.dumps({"dependencies": dependencies}))
+            args = SimpleNamespace(info=str(info), game="2.1.24", out=str(lock), pool=None, extra_mod=None,
+                                   optional_mod=asked, optional_mods=None, leave_out=None,
+                                   released_before="2026-01-01T00:00:00Z",
+                                   required_only=False)
+            with patch.object(mods, "get_json", side_effect=portal_response), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as stderr:
+                mods.cmd_resolve(args)
+            self.stderr = stderr.getvalue()
+            return {mod["name"]: mod["version"] for mod in json.loads(lock.read_text())["mods"]}
+
+    def test_a_required_mod_takes_its_earliest_later_release(self):
+        self.assertEqual(self.resolve(["deleted"], {"deleted": [("3.0.14", "2026-01-04T00:00:00Z")]}),
+                         {"deleted": "3.0.14"})
+        self.assertIn("deleted has no release up to 2026-01-01T00:00:00+00:00 on the portal any more, took the oldest "
+                      "later one, 3.0.14", self.stderr)
+
+    def test_a_recommended_mod_without_a_release_of_that_day_is_left_out(self):
+        self.assertEqual(self.resolve(["+ later"], {"later": [("1.0.0", "2026-01-04T00:00:00Z")]}), {})
+
+    def test_a_recommended_mod_that_another_mod_requires_falls_back(self):
+        releases = {"later": [("1.0.0", "2026-01-04T00:00:00Z")], "needs-later": [("1.0.0", "2025-01-01T00:00:00Z")]}
+        self.assertEqual(self.resolve(["+ later", "needs-later"], releases, {"needs-later": ["later"]}),
+                         {"later": "1.0.0", "needs-later": "1.0.0"})
+
+    def test_a_mod_first_required_by_a_fallen_back_mod_falls_back_too(self):
+        releases = {"deleted": [("3.0.14", "2026-01-04T00:00:00Z")], "its-lib": [("1.0.0", "2026-01-05T00:00:00Z")]}
+        self.assertEqual(self.resolve(["deleted"], releases, {"deleted": ["its-lib"]}),
+                         {"deleted": "3.0.14", "its-lib": "1.0.0"})
+
+    def test_a_fallback_is_dropped_with_the_excluded_mod_that_required_it(self):
+        # middle recommends add-on, add-on requires lib (no release of that day) and is incompatible with the asked
+        # rival: once add-on is left out, nothing requires lib any more, and the root only recommends it
+        releases = {name: [("1.0.0", "2025-01-01T00:00:00Z")] for name in ("middle", "add-on", "rival")}
+        releases["lib"] = [("1.0.0", "2026-01-04T00:00:00Z")]
+        requires = {"middle": ["+ add-on"], "add-on": ["lib", "! rival"]}
+        self.assertEqual(self.resolve(["middle", "+ lib"], releases, requires, asked=["rival"]),
+                         {"middle": "1.0.0", "rival": "1.0.0"})
+        self.assertNotIn("took the oldest later one", self.stderr)
 
 
 class FetchTests(TestCase):
@@ -474,14 +580,12 @@ class OptionalListTests(TestCase):
     """optional-mods.txt follows info.json and the code of razi."""
 
     # Listed without a dependency in info.json.
-    NOT_DECLARED = {
-        "space-route-overlay": "the overlay orders itself after razi, a dependency would make a circle",
-    }
+    NOT_DECLARED = {}
     # Named in the code, but left out of the list.
     NOT_LOADED = {
         "pelagos": "no 2.1 release",
         "dea-dia-system": "no 2.1 release",
-        "chemistry-tab": "kept out of the joint optional load because it conflicts with Lignumis' nested recommendation",
+        "FNEI": "crashes on a server without players: on_tick reads the player before any player event (FNEI 0.4.7 scripts/events.lua:62, utils/raw_technologies.lua:9)",
     }
 
     def setUp(self):
@@ -504,12 +608,20 @@ class OptionalListTests(TestCase):
         wrong = [name for name in self.listed if name not in self.optional and name not in self.NOT_DECLARED]
         self.assertEqual(wrong, [], "no longer optional in info.json, take them off tests/load/optional-mods.txt")
 
-    def test_conflict_prone_recommendations_are_optional_and_chemistry_is_not_jointly_loaded(self):
+    def test_conflict_prone_recommendations_stay_optional(self):
         info = json.loads((self.root / "info.json").read_text())
         prefixes = {name: prefix for prefix, name, _, _ in mods.dependencies_of(info)}
         for name in ("chemistry-tab", "LithiumBattery", "CircularColliderLab"):
             self.assertEqual(prefixes.get(name), "?", name + " remains a soft dependency")
-        self.assertNotIn("chemistry-tab", self.listed)
+        self.assertEqual(prefixes.get("khaosbioprocessinggroup"), "!")
+
+    def test_every_optional_dependency_is_listed(self):
+        missing = sorted(self.optional - set(self.listed) - set(self.NOT_LOADED))
+        self.assertEqual(
+            missing,
+            [],
+            "add these names to tests/load/optional-mods.txt: " + ", ".join(missing),
+        )
 
     def test_an_optional_mod_that_the_code_names_is_listed(self):
         named = set()
@@ -553,6 +665,96 @@ class OptionalListOnlyTests(TestCase):
         result = self.run_list("missing-mod")
         self.assertEqual(result.returncode, 1)
         self.assertIn("missing-mod", result.stderr)
+
+
+class LeaveOutTests(TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.info = self.root / "info.json"
+        self.info.write_text(json.dumps({"name": "razi-protocol", "dependencies": []}))
+        self.pool = self.root / "pool"
+        self.pool.mkdir()
+        self.optional_file = self.root / "optional-mods.txt"
+        self.lock = self.root / "mods.lock"
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def add_mod(self, name, dependencies=()):
+        path = self.pool / (name + "_1.0.0.zip")
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr(name + "_1.0.0/info.json", json.dumps({
+                "name": name,
+                "version": "1.0.0",
+                "factorio_version": "2.1",
+                "dependencies": list(dependencies),
+            }))
+
+    def run_resolve(self, *options):
+        return subprocess.run(
+            [sys.executable, "-I", str(MODS_PATH), "resolve", "--info", str(self.info),
+             "--game", "2.1.24", "--out", str(self.lock), "--pool", str(self.pool), *options],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+
+    def lock_names(self):
+        with self.lock.open() as file:
+            return {mod["name"] for mod in json.load(file)["mods"]}
+
+    def write_optional_file(self, *names):
+        self.optional_file.write_text("\n".join(names) + "\n")
+
+    def test_leave_out_removes_a_requested_optional_mod(self):
+        self.add_mod("alpha-mod")
+        self.add_mod("beta-mod")
+        self.write_optional_file("alpha-mod", "beta-mod")
+
+        result = self.run_resolve(
+            "--optional-mods", str(self.optional_file), "--leave-out", "beta-mod",
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("alpha-mod", self.lock_names())
+        self.assertNotIn("beta-mod", self.lock_names())
+
+    def test_leave_out_rejects_a_name_not_in_the_optional_set(self):
+        self.write_optional_file("alpha-mod", "beta-mod")
+
+        result = self.run_resolve(
+            "--optional-mods", str(self.optional_file), "--leave-out", "missing-mod",
+        )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing-mod", result.stderr)
+
+    def test_leave_out_skips_a_nested_recommendation(self):
+        self.add_mod("alpha-mod", ["+ beta-mod"])
+        self.add_mod("beta-mod")
+        self.write_optional_file("alpha-mod", "beta-mod")
+
+        result = self.run_resolve(
+            "--optional-mods", str(self.optional_file), "--leave-out", "beta-mod",
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("alpha-mod", self.lock_names())
+        self.assertNotIn("beta-mod", self.lock_names())
+
+    def test_leave_out_rejects_a_required_dependency_with_both_names(self):
+        self.add_mod("alpha-mod", ["beta-mod"])
+        self.add_mod("beta-mod")
+        self.write_optional_file("alpha-mod", "beta-mod")
+
+        result = self.run_resolve(
+            "--optional-mods", str(self.optional_file), "--leave-out", "beta-mod",
+        )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("alpha-mod", result.stderr)
+        self.assertIn("beta-mod", result.stderr)
 
 
 class ModsDiffTests(TestCase):

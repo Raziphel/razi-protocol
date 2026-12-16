@@ -28,6 +28,10 @@ local repairs = {
 	require("prototypes.fixes.tenebris-prime.bioluminescent_copies"),
 	require("prototypes.fixes.tenebris-prime.bioluminescent_names"),
 	require("prototypes.fixes.tenebris-prime.vehicle_wagon_copy"),
+	-- After the Tenebris names above: generated recipes take the final names of their items and fluids.
+	require("prototypes.fixes.248k-Redux.burn_recipe_names"),
+	require("prototypes.fixes.usnr.aperture_recipe_names"),
+	require("prototypes.fixes.flare_stack.flaring_names"),
 	require("prototypes.fixes.Krastorio2.construction_roboport"),
 	require("prototypes.fixes.Krastorio2.artillery_range"),
 	require("prototypes.fixes.Krastorio2.rocket_silo_rocket_fuel"),
@@ -75,6 +79,7 @@ local repairs = {
 	require("prototypes.fixes.foliax.rigor_scrap_recycling"),
 	require("prototypes.fixes.upgraded-rocket-turrets.mk4_upgrade"),
 	require("prototypes.fixes.Solar-Halo.charged_recipes"),
+	require("prototypes.fixes.Moshine.raw_data_unlocks"),
 	require("prototypes.fixes.common.dead_recipes"),
 	require("prototypes.fixes.planet-ferrum.fabricator_modules"),
 	require("prototypes.fixes.biological-machines-planet-balack.beacon_modules"),

@@ -105,8 +105,7 @@ local function has_keep(name, mod, from, kind)
 end
 
 for _, name in ipairs({"bauxite-plant-biomass-basic", "bauxite-plant-biomass", "bauxite-plant-biomass-advanced",
-	"foliax-thruster-oxidizer", "foliax-aluminum-bar", "scrap-recycling-basic", "scrap-recycling-advanced",
-	"scrap-recycling-final"}) do
+	"foliax-aluminum-bar", "scrap-recycling-basic", "scrap-recycling-advanced", "scrap-recycling-final"}) do
 	check(has_keep(name, "foliax", "foliax-alumina", "items"), name .. " must keep the Foliax alumina recipe")
 end
 local holmium_recipe_mods = {
@@ -184,9 +183,13 @@ raw.item["foliax-holmium-powder"].icon_size = 64
 raw.item["holmium-powder"].icon_size = 64
 
 for _, name in ipairs({"bauxite-plant-biomass-basic", "bauxite-plant-biomass", "bauxite-plant-biomass-advanced",
-	"foliax-thruster-oxidizer", "foliax-aluminum-bar"}) do
+	"foliax-aluminum-bar"}) do
 	raw.recipe[name] = recipe(name, {}, {entry("foliax-alumina")})
 end
+-- Foliax 3.0.18 changed the thruster oxidizer byproduct from alumina to pyrite bars: the recipe no longer touches
+-- the merge, and a decision left for it would be reported by the audit below.
+raw.recipe["foliax-thruster-oxidizer"] = recipe("foliax-thruster-oxidizer", {entry("oxide-asteroid-chunk")},
+	{{type = "fluid", name = "thruster-oxidizer", amount = 350}, entry("foliax-pyrite-bar", 2)})
 for _, name in ipairs({"scrap-recycling-basic", "scrap-recycling-advanced", "scrap-recycling-final"}) do
 	raw.recipe[name] = recipe(name, {}, {entry("foliax-alumina"), entry("holmium-powder")})
 end
@@ -227,7 +230,7 @@ raw.technology["ribbonia-tech-rocket-part"] = {
 }
 
 rawset(_G, "mods", {
-	foliax = "3.0.13", ["planet-muluna"] = "1.0", ["crushing-industry"] = "0.6.11",
+	foliax = "3.0.19", ["planet-muluna"] = "1.0", ["crushing-industry"] = "0.6.11",
 	IridescentIndustry = "0.4", Voidcraft = "0.8", ["248k-Redux"] = "2.1.53",
 	["exotic-space-industries-razi"] = "1.1.4",
 })
@@ -244,10 +247,13 @@ rawset(_G, "data", data_object)
 require("prototypes.compatibility.common.merges.init").data_final_fixes()
 
 for _, name in ipairs({"bauxite-plant-biomass-basic", "bauxite-plant-biomass", "bauxite-plant-biomass-advanced",
-	"foliax-thruster-oxidizer", "foliax-aluminum-bar"}) do
+	"foliax-aluminum-bar"}) do
 	check(not raw.recipe[name].hidden and raw.recipe[name].results[1].name == "alumina",
 		name .. " must stay available and produce Muluna alumina")
 end
+check(not raw.recipe["foliax-thruster-oxidizer"].hidden
+	and raw.recipe["foliax-thruster-oxidizer"].results[2].name == "foliax-pyrite-bar",
+	"the Foliax thruster oxidizer recipe is left as Foliax makes it")
 for _, name in ipairs({"scrap-recycling-basic", "scrap-recycling-advanced", "scrap-recycling-final"}) do
 	check(raw.recipe[name].results[1].name == "alumina" and raw.recipe[name].results[2].name == "foliax-holmium-powder",
 		name .. " must keep both merged products")

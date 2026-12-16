@@ -11,6 +11,9 @@ on every load. Older saves with a modifier of 1 take the selected value, because
 adjusted for it, and another saved value stays as the player's choice. Later difficulty changes update a save only
 while its modifier is still the last value Razi applied.
 
+- Khaos Bioprocessing Group is incompatible with Razi Protocol. Turn it off before you update. It only moves recipes and items between crafting tabs, so the factory does not change.
+- With Moshine and BZ Silicon, a save that researched the data extractor gets the raw data cell recipes on update.
+- 248k gravitation research takes the Umbra card instead of the Deep Space card. Research that is done stays done.
 - On update, 248k hydrofluoric acid, cold coolant, and tritium gas use ESI fluids when both mods are installed. Fluids
   in pipes, tanks, fluid wagons, machines, and pump filters move when the save loads. Temperatures above the ESI limit
   are capped. Barrels move when both fluids have a standard barrel item. If ESI is removed while 248k remains, the
@@ -154,6 +157,10 @@ while its modifier is still the last value Razi applied.
   another target.
 - UMR bulk recipes are switched off. A save made with 1000x loses the copied recipes, and UMR heavy production
   plants set to one of them lose their recipe. Set them to the ordinary recipe again.
+- Existing beryllium solar panels produce 300 kW, and 248k Solar panel 2.0 produces 120 kW on Normal and High power,
+  when the save loads. Tiny Solar's tiny beryllium panel produces 11.7 kW.
+- The Muluna space telescope costs 1250 Deep Space cards in place of one of every lab pack and needs Promethium 882
+  research. A telescope research in progress before Promethium 882 research loses its progress and leaves the queue.
 
 ## 3.6.0
 

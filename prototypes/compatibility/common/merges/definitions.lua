@@ -215,8 +215,11 @@ local definitions = {
 		["el_ceramic"] = {when_mod = "248k-Redux", decision = "keep"},
 		["el_ceramic_1"] = {when_mod = "248k-Redux", decision = "keep"},
 		["fi_ceramic"] = {when_mod = "248k-Redux", decision = "keep"},
-		-- Keep 248k's native fluorite and strong-acid recipes; its acid also returns el_acidic_water.
-		["fi_flourite"] = {when_mod = "248k-Redux", decision = "keep"},
+		-- Keep 248k's native fluorite and strong-acid recipes; its acid also returns el_acidic_water. Both apply only
+		-- while 248k's fluorite retires into ESI's: 248k alone owns the chain and its recipe needs no decision.
+		["fi_flourite"] = {
+			when_mod = "248k-Redux", when_from = "fi_flourite", when_kind = "items", decision = "keep",
+		},
 		["fi_strong_acid"] = {
 			when_mod = "248k-Redux", when_from = "fi_flourite", when_kind = "items", decision = "keep",
 		},

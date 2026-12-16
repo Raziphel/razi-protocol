@@ -82,6 +82,8 @@ require("prototypes.compatibility.common.merges.init").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.grenades").data_final_fixes()
 -- K2SO turns Crushing Industry's sand output into kr-sand; retire its second stone-to-sand recipe after the merge pass.
 require("prototypes.fixes.crushing-industry.duplicate_sand").data_final_fixes()
+-- Muluna's crusher 2 item, recipe and the names copied from them follow the Space crusher 2 name Crushing Industry gives the building; before the Tenebris pass in prototypes.fixes.init.
+require("prototypes.fixes.crushing-industry.crusher_2_name").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.lufter").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.advanced_bots").data_final_fixes()
 -- Keep 248k crushed coal's weight when it merges into ESI coal.
@@ -310,6 +312,8 @@ require("prototypes.balance.common.promethium_research_data").data_final_fixes()
 require("prototypes.balance.space-age.space_calcite").data_final_fixes()
 require("prototypes.balance.ribbonia.beacon").data_final_fixes()
 require("prototypes.balance.planetaris-arig.solar_power").data_final_fixes()
+-- Beryllium and 248k solar panels produce more than the base panel per tile.
+require("prototypes.balance.common.solar_panel_power").data_final_fixes()
 -- planetaris-tellus assigns the base-game name to its belt-capacity research, which has a distinct route and effect.
 require("prototypes.compatibility.planetaris-tellus.belt_capacity_name").data_final_fixes()
 require("prototypes.compatibility.common.distinct_localised_names").data_final_fixes()
@@ -411,6 +415,9 @@ require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
 -- above change research by name.
 require("prototypes.ui.distinct_icons.init").data_final_fixes_technologies()
 require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
+-- The Muluna telescope costs the Deep Space card. Before the gate below, which sends research on that card through
+-- the omega lab of Nexus.
+require("prototypes.balance.planet-muluna.space_telescope_cost").data_final_fixes()
 require("prototypes.industry.cards.deep_space_nexus_gate").data_final_fixes()
 
 -- Foliax belts and its loader slow to the turbo speed before planet_tiers powers the loader by its speed.

@@ -358,6 +358,9 @@ function enemy_homes.exclude_from_other_planets()
 end
 
 function enemy_homes.data_final_fixes()
+	for _, entity_names in pairs(claimed) do
+		enemy_autoplace.forget_entities_without_autoplace(entity_names)
+	end
 	enemy_homes.exclude_from_other_planets()
 end
 

@@ -35,6 +35,7 @@ local function version_less_than(version, target)
 	return patch < target_patch
 end
 
+---@param event ConfigurationChangedData?
 local function last_razi_version_wrote_spoil_modifier(event)
 	local changes = event and event.mod_changes
 	local razi = changes and changes["razi-protocol"]

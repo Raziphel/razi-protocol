@@ -9,6 +9,8 @@ name: Load
 # The nightly and manually dispatched runs also load the optional worlds and compatibilities from
 # tests/load/optional-mods.txt on Normal. The optional job restores the mod cache but does not save another copy.
 # Once a week, each optional mod is loaded on its own with its dependencies on the stable game build.
+# Once a week, all optional mods are also loaded three more times with 248k, ESI or the six BZ mods left out.
+# These runs skip the second own-name list because it includes names from BZ.
 # The nightly run also creates maps with the mods released by the dates of the latest tags from three minor releases,
 # then loads each map with the current mod set for 600 ticks. Upgrade checks also cover removing former recommendations
 # and keeping them enabled; these checks use the stable game build.
@@ -81,6 +83,10 @@ on:
         required: false
         type: string
         default: ""
+      leave-one-out:
+        description: Load the optional mods without each overhaul group
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -387,6 +393,60 @@ jobs:
           # .load-optional is a hidden folder, and upload-artifact skips hidden files by default
           include-hidden-files: true
 
+  load-optional-without:
+    name: load optional mods without ${{ matrix.group }}, Factorio ${{ matrix.version }}
+    needs: versions
+    if: (github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0') || (github.event_name == 'workflow_dispatch' && inputs['leave-one-out'])
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["${{ needs.versions.outputs.stable }}"]
+        group: [248k, esi, bz]
+        include:
+          - group: 248k
+            leave-out: "--leave-out 248k-Redux"
+          - group: esi
+            leave-out: "--leave-out exotic-space-industries-razi"
+          - group: bz
+            leave-out: "--leave-out bzlead --leave-out bztitanium --leave-out bztin --leave-out bzzirconium --leave-out bzcarbon --leave-out bzsilicon"
+    env:
+      FACTORIO_USERNAME: ${{ vars.FACTORIO_USERNAME || 'Raziphel' }}
+      FACTORIO_TOKEN: ${{ secrets.FACTORIO_PLAYER_TOKEN }}
+      GAME_VERSION: ${{ matrix.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.schedule == '0 3 * * *' && 'canary' || (github.event_name == 'schedule' && 'dev' || '') }}
+      - name: Resolve the mods
+        id: mods
+        run: |
+          python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load-without/mods.lock --optional-mods tests/load/optional-mods.txt ${{ matrix.leave-out }} --extra-mod funit
+          echo "key=$(python3 -I tests/load/mods.py key --lock .load-without/mods.lock)" >> "$GITHUB_OUTPUT"
+      - name: Restore the mod cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load-without/mods-cache
+          key: mods-slim-${{ steps.mods.outputs.key }}
+          restore-keys: mods-slim-
+      - name: Download the mods that are not cached
+        run: python3 -I tests/load/mods.py fetch --lock .load-without/mods.lock --dir .load-without/mods-cache
+      - name: Load the game
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-without --difficulty normal
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: load-without-logs-${{ matrix.group }}
+          path: |
+            .load-without/run-*/*.txt
+            .load-without/run-*/*.log
+            .load-without/run-*/factorio-current.log
+          retention-days: 7
+          include-hidden-files: true
+
   optional-list:
     name: list optional mods
     if: (github.event_name == 'schedule' && github.event.schedule == '0 4 * * 0') || (github.event_name == 'workflow_dispatch' && inputs['each-optional']) || (github.event_name == 'workflow_dispatch' && inputs['optional-mod'] != '')
@@ -586,7 +646,7 @@ jobs:
 
   report:
     name: report nightly load
-    needs: [versions, load, load-optional, optional-list, load-each-optional, load-easy-hard, load-required-only, upgrade-list, upgrade]
+    needs: [versions, load, load-optional, load-optional-without, optional-list, load-each-optional, load-easy-hard, load-required-only, upgrade-list, upgrade]
     if: always() && github.event_name == 'schedule' && needs.versions.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -600,13 +660,14 @@ jobs:
       VERSIONS_RESULT: ${{ needs.versions.result }}
       LOAD_JOB_RESULT: ${{ needs.load.result }}
       LOAD_OPTIONAL_JOB_RESULT: ${{ needs['load-optional'].result }}
+      LOAD_OPTIONAL_WITHOUT_JOB_RESULT: ${{ needs['load-optional-without'].result }}
       OPTIONAL_LIST_JOB_RESULT: ${{ needs['optional-list'].result }}
       LOAD_EACH_OPTIONAL_JOB_RESULT: ${{ needs['load-each-optional'].result }}
       LOAD_EASY_HARD_JOB_RESULT: ${{ needs['load-easy-hard'].result }}
       LOAD_REQUIRED_ONLY_JOB_RESULT: ${{ needs['load-required-only'].result }}
       UPGRADE_LIST_JOB_RESULT: ${{ needs['upgrade-list'].result }}
       UPGRADE_JOB_RESULT: ${{ needs.upgrade.result }}
-      LOAD_RESULT: ${{ needs['upgrade-list'].result == 'failure' && 'failure' || needs['upgrade-list'].result == 'cancelled' && 'failure' || needs.upgrade.result == 'failure' && 'failure' || needs.upgrade.result == 'cancelled' && 'failure' || needs.versions.result == 'failure' && 'failure' || needs.versions.result == 'cancelled' && 'failure' || needs.load.result == 'failure' && 'failure' || needs.load.result == 'cancelled' && 'failure' || needs['load-optional'].result == 'failure' && 'failure' || needs['load-optional'].result == 'cancelled' && 'failure' || needs['optional-list'].result == 'failure' && 'failure' || needs['optional-list'].result == 'cancelled' && 'failure' || needs['load-each-optional'].result == 'failure' && 'failure' || needs['load-each-optional'].result == 'cancelled' && 'failure' || needs['load-easy-hard'].result == 'failure' && 'failure' || needs['load-easy-hard'].result == 'cancelled' && 'failure' || needs['load-required-only'].result == 'failure' && 'failure' || needs['load-required-only'].result == 'cancelled' && 'failure' || needs.load.result == 'success' && 'success' || needs['load-easy-hard'].result == 'success' && 'success' || needs['load-required-only'].result == 'success' && 'success' || needs['load-each-optional'].result }}
+      LOAD_RESULT: ${{ needs['upgrade-list'].result == 'failure' && 'failure' || needs['upgrade-list'].result == 'cancelled' && 'failure' || needs.upgrade.result == 'failure' && 'failure' || needs.upgrade.result == 'cancelled' && 'failure' || needs.versions.result == 'failure' && 'failure' || needs.versions.result == 'cancelled' && 'failure' || needs.load.result == 'failure' && 'failure' || needs.load.result == 'cancelled' && 'failure' || needs['load-optional'].result == 'failure' && 'failure' || needs['load-optional'].result == 'cancelled' && 'failure' || needs['load-optional-without'].result == 'failure' && 'failure' || needs['load-optional-without'].result == 'cancelled' && 'failure' || needs['optional-list'].result == 'failure' && 'failure' || needs['optional-list'].result == 'cancelled' && 'failure' || needs['load-each-optional'].result == 'failure' && 'failure' || needs['load-each-optional'].result == 'cancelled' && 'failure' || needs['load-easy-hard'].result == 'failure' && 'failure' || needs['load-easy-hard'].result == 'cancelled' && 'failure' || needs['load-required-only'].result == 'failure' && 'failure' || needs['load-required-only'].result == 'cancelled' && 'failure' || needs.load.result == 'success' && 'success' || needs['load-easy-hard'].result == 'success' && 'success' || needs['load-required-only'].result == 'success' && 'success' || needs['load-each-optional'].result }}
       MATRIX_JSON: ${{ needs.versions.outputs.matrix }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
@@ -649,6 +710,8 @@ jobs:
           [[ "$LOAD_JOB_RESULT" == cancelled ]] && failed_jobs+=("load (cancelled)")
           [[ "$LOAD_OPTIONAL_JOB_RESULT" == failure ]] && failed_jobs+=(load-optional)
           [[ "$LOAD_OPTIONAL_JOB_RESULT" == cancelled ]] && failed_jobs+=("load-optional (cancelled)")
+          [[ "$LOAD_OPTIONAL_WITHOUT_JOB_RESULT" == failure ]] && failed_jobs+=(load-optional-without)
+          [[ "$LOAD_OPTIONAL_WITHOUT_JOB_RESULT" == cancelled ]] && failed_jobs+=("load-optional-without (cancelled)")
           [[ "$OPTIONAL_LIST_JOB_RESULT" == failure ]] && failed_jobs+=(optional-list)
           [[ "$OPTIONAL_LIST_JOB_RESULT" == cancelled ]] && failed_jobs+=("optional-list (cancelled)")
           [[ "$LOAD_EACH_OPTIONAL_JOB_RESULT" == failure ]] && failed_jobs+=(load-each-optional)

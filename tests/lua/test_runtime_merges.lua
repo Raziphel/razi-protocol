@@ -802,6 +802,75 @@ check(proxy.insert_plan[1].id.name == "crushed-coal" and proxy.removal_plan[1].i
 check(ghost.insert_plan[1].id.name == "crushed-coal" and ghost._filter.name == "crushed-coal",
 	"ghost insert plan and inventory filter are renamed")
 
+local filterless_ghost = entity("entity-ghost")
+filterless_ghost.ghost_prototype = {get_inventory_size = function(inventory_id)
+	if inventory_id == 1 or inventory_id == 2 then
+		return 1
+	end
+	return nil
+end}
+filterless_ghost.get_max_inventory_index = function()
+	return 2
+end
+local filtered_ghost_inventories = {[2] = {[1] = {name = "fi_crushed_coal"}}}
+filterless_ghost.get_inventory_filter = function(inventory_id, index)
+	if inventory_id == 1 then
+		error("Given inventory does not have filters.")
+	end
+	if inventory_id == 2 and index == 1 then
+		return copy(filtered_ghost_inventories[2][1])
+	end
+	error("Unexpected ghost filter read")
+end
+filterless_ghost.set_inventory_filter = function(inventory_id, index, filter)
+	if inventory_id == 2 and index == 1 then
+		filtered_ghost_inventories[2][1] = copy(filter)
+		return true
+	end
+	error("Unexpected ghost filter write")
+end
+set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {filterless_ghost})
+local filterless_ghost_ok = pcall(on_configuration_changed)
+check(filterless_ghost_ok, "a filterless ghost inventory does not stop the migration")
+check(filtered_ghost_inventories[2][1].name == "crushed-coal",
+	"a later filtered ghost inventory is still renamed")
+
+local quality_ghost = entity("entity-ghost")
+quality_ghost.quality = {name = "rare"}
+quality_ghost.ghost_prototype = {get_inventory_size = function(inventory_id, quality)
+	if inventory_id ~= 1 then
+		return nil
+	end
+	if quality and quality.name == "rare" then
+		return 2
+	end
+	return 1
+end}
+quality_ghost.get_max_inventory_index = function()
+	return 1
+end
+local quality_ghost_filters = {[2] = {name = "fi_crushed_coal"}}
+quality_ghost.get_inventory_filter = function(inventory_id, index)
+	if inventory_id == 1 and index == 1 then
+		return nil
+	end
+	if inventory_id == 1 and index == 2 then
+		return copy(quality_ghost_filters[2])
+	end
+	error("Unexpected quality ghost filter read")
+end
+quality_ghost.set_inventory_filter = function(inventory_id, index, filter)
+	if inventory_id == 1 and index == 2 then
+		quality_ghost_filters[2] = copy(filter)
+		return true
+	end
+	error("Unexpected quality ghost filter write")
+end
+set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {quality_ghost})
+on_configuration_changed()
+check(quality_ghost_filters[2].name == "crushed-coal",
+	"a quality ghost filter beyond the base inventory size is renamed")
+
 -- A wrong removal position remains untouched; changed targets reset the versioned state.
 local stale_proxy = entity("item-request-proxy", {})
 stale_proxy.removal_plan = {{

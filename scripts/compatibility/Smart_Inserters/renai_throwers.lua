@@ -9,6 +9,7 @@
 
 local renai_throwers = {}
 
+---@param name string
 local function is_renai_inserter(name)
 	return name:find("RTThrower-", 1, true) ~= nil or name:find("PlayerLauncher", 1, true) == 1
 end
@@ -17,6 +18,7 @@ function renai_throwers.is_needed()
 	return script.active_mods["Smart_Inserters"] ~= nil and script.active_mods["RenaiTransportation"] ~= nil
 end
 
+---@param event EventData.on_gui_opened
 function renai_throwers.on_gui_opened(event)
 	local entity = event.entity
 	if not entity or not entity.valid then

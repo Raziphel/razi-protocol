@@ -127,96 +127,99 @@ Recommended mods (Recommended in the Dependencies tab) install and enable togeth
 
 Mods marked (heavy on graphics) load a lot of sprites. Read [Performance](#performance) before you add several of them.
 
+Each optional mod is marked by how much Razi Protocol changes it. (in the chapters) means the mod's research, science packs or worlds are part of chapter progression. (patched) means Razi Protocol changes parts of this mod, such as recipes, research or settings, to fit the pack. (unchanged) means Razi Protocol applies no changes specific to this mod.
+
 ### Built into the chapters
 
-* **248k Redux:** fission, fusion and gravitation open with the Solaris, Vibrant and Deep Space cards. Its power buildings are capped at the power of their chapter.
-* **Exotic Space Industries: Razi Protocol:** its ages follow the chapter cards and labs. Gaia is a side trip of Vibrant from Fulgora, and the alien and later age packs need it.
+* **248k Redux** (in the chapters): fission, fusion and gravitation open with the Solaris, Vibrant and Umbra cards. Its power buildings are capped at the power of their chapter. <!-- mods: 248k-Redux -->
+* **Exotic Space Industries: Razi Protocol** (in the chapters): its ages follow the chapter cards and labs. Gaia is a side trip of Vibrant from Fulgora, and the alien and later age packs need it. <!-- mods: exotic-space-industries-razi -->
 
 ### New game only: they change early recipes
 
-* **AAI Industry:** burner machines and new parts, such as electric motors, in the early game. It changes the ingredients of many vanilla recipes.
-* **BZ: Lead, Titanium, Tin, Zirconium, Graphite & Diamonds, Silica & Silicon:** new ores and the recipes that use them. The new ores appear only in new chunks unless you run `/bz-regenerate`.
-* **Lignumis:** a new game starts on the wooden moon of Nauvis. Its startup settings make green circuits and other early recipes take wooden parts. Chemistry group does not load next to Khaos Bioprocessing Group, which Lignumis recommends.
+* **AAI Industry** (patched): burner machines and new parts, such as electric motors, in the early game. It changes the ingredients of many vanilla recipes. <!-- mods: aai-industry -->
+* **BZ: Lead, Titanium, Tin, Zirconium, Graphite & Diamonds, Silica & Silicon** (patched): new ores and the recipes that use them. The new ores appear only in new chunks unless you run `/bz-regenerate`. <!-- mods: bzlead bztitanium bztin bzzirconium bzcarbon bzsilicon -->
+* **Lignumis** (in the chapters): a new game starts on the wooden moon of Nauvis. Its startup settings make green circuits and other early recipes take wooden parts. <!-- mods: lignumis -->
 
 ### Worlds on the route
 
 Unless Planetary interdependence is Off, you finish these before the gate of the next system opens.
 
-* **Terra Palus:** a swamp moon of Gleba with both biters and pentapods, in Nyxaris.
-* **Shchierbin:** a world with vanadium, in Vibrant.
+* **Terra Palus** (in the chapters): a swamp moon of Gleba with both biters and pentapods, in Nyxaris. <!-- mods: terrapalus-updated -->
+* **Shchierbin** (in the chapters): a world with vanadium, in Vibrant. <!-- mods: shchierbin -->
 
 ### Side worlds
 
-* **Eneas:** a moon above Nauvis. Its discovery is a chain of eight build and craft triggers.
-* **Solar Halo:** a solar orbit and station, a side branch at the Dyson sphere with supercomputers and charged electrolyte.
-* **Nuclear Steps:** three planets, a side trip from Gleba. Its later discoveries stay locked in Razi Protocol.
-* **Planet OMNI:** a side branch at the solar system edge. Its discovery takes promethium science.
-* **Abacayba** (heavy on graphics): an infested twin of Aquilo, in Umbra, with oceans of enemies.
+* **Eneas** (patched): a moon above Nauvis. Its discovery is a chain of eight build and craft triggers. <!-- mods: moon-eneas -->
+* **Solar Halo** (patched): a solar orbit and station, a side branch at the Dyson sphere with supercomputers and charged electrolyte. <!-- mods: Solar-Halo -->
+* **Nuclear Steps** (patched): three planets, a side trip from Gleba. Its later discoveries stay locked in Razi Protocol. <!-- mods: nuclear-steps -->
+* **Planet OMNI** (patched): a side branch at the solar system edge. Its discovery takes promethium science. <!-- mods: omni -->
+* **Abacayba** (patched, heavy on graphics): an infested twin of Aquilo, in Umbra, with oceans of enemies. <!-- mods: Abacayba_Moon_of_Nauvis -->
 
 ### Enemies and defense
 
-* **Fulgora Replicators** (heavy on graphics): self-replicating machines take Fulgora. The Electric enemies leave it, stay on Ribbonia and also live on Corrundum from Hard on.
-* **Shield Projector** (heavy on graphics): energy shields in an arc, a wall that needs only power.
-* **Napalm Artillery:** napalm artillery shells.
-* **Rocket Turrets Upgraded:** MK1 to MK4 rocket turrets, each made on another planet.
-* **Two more Turrets:** two vanilla-style turrets.
-* **Focused gun turrets:** a gun turret with twice the range and a quarter of the angle. It uses power.
+* **Fulgora Replicators** (patched, heavy on graphics): self-replicating machines take Fulgora. The Electric enemies leave it, stay on Ribbonia and also live on Corrundum from Hard on. <!-- mods: Fulgora_Replicators -->
+* **Shield Projector** (unchanged, heavy on graphics): energy shields in an arc, a wall that needs only power. <!-- mods: shield-projector -->
+* **Napalm Artillery** (unchanged): napalm artillery shells. <!-- mods: NapalmArtillery -->
+* **Rocket Turrets Upgraded** (patched): MK1 to MK4 rocket turrets. Each tier needs its own surface conditions, and MK4 is made on a space platform. <!-- mods: upgraded-rocket-turrets -->
+* **Two more Turrets** (unchanged): two vanilla-style turrets. <!-- mods: TwoMoreTurrets -->
+* **Focused gun turrets** (unchanged): a gun turret with twice the range and a quarter of the angle. It uses power. <!-- mods: snouz_long_electric_gun_turret -->
 
 ### Changes to how you play
 
-* **Rocket-Silo Construction:** a rocket silo is built in six stages, each with its own materials.
-* **Robot Attrition:** a logistic robot sometimes crashes in heavy traffic.
-* **RPG System:** experience, levels and skills for your character.
-* **Updated Construction Drones - Forked:** construction robots that drive on the ground.
-* **AAI Signal Transmission:** circuit signals between any two places, also between planets.
-* **Biological Machines: Warp Drive:** moves a platform to the next space location for warp power cells.
-* **Quality Asteroids Expanded:** asteroids of higher quality, harder and richer, on top of the danger levels.
-* **Frozeta: Nuclear Winter:** a different progression and rewards for Frozeta.
-* **Aquilo Overhaul:** a new production chain on Aquilo and in the late game. **Circular Collider Lab** adds its lab, and the lab takes system cards.
+* **Rocket-Silo Construction** (patched): a rocket silo is built in six stages, each with its own materials. <!-- mods: Rocket-Silo-Construction -->
+* **Robot Attrition** (unchanged): a logistic robot sometimes crashes in heavy traffic. <!-- mods: robot_attrition -->
+* **RPG System** (unchanged): experience, levels and skills for your character. <!-- mods: RPGsystem -->
+* **Updated Construction Drones - Forked** (unchanged): construction robots that drive on the ground. <!-- mods: Construction_Drones_Forked -->
+* **AAI Signal Transmission** (patched): circuit signals between any two places, also between planets. <!-- mods: aai-signal-transmission -->
+* **Biological Machines: Warp Drive** (unchanged): moves a platform to the next space location for warp power cells. <!-- mods: biological-machines-warp-drive -->
+* **Quality Asteroids Expanded** (patched): asteroids of higher quality, harder and richer, on top of the danger levels. <!-- mods: Quality-Asteroids-Expanded -->
+* **Frozeta: Nuclear Winter** (patched): a different progression and rewards for Frozeta. <!-- mods: frozeta-nuclear-winter -->
+* **Aquilo Overhaul** (patched): a new production chain on Aquilo and in the late game. **Circular Collider Lab** adds its lab, and the lab takes system cards. <!-- mods: LithiumBattery CircularColliderLab -->
 
 ### Buildings
 
-* **Big solar panel**, **Asteroid Collector MK2**, **Pollution detector**
-* **Hypercell substation:** a second-tier substation.
-* **Long Stack Inserter:** a stack inserter with longer reach.
-* **Elevated pipes:** pipes on pillars that pass over anything.
-* **Larger Lamps:** 2×2 lamps with wide light.
+* **Big solar panel** (unchanged), **Asteroid Collector MK2**, **Pollution detector** <!-- mods: snouz-big-solar-panel snouz_better_asteroid_collector pollution-detector -->
+* **Hypercell substation** (unchanged): a second-tier substation. <!-- mods: snouz_better_substation -->
+* **Long Stack Inserter** (patched): a stack inserter with longer reach. <!-- mods: long_stack_inserter -->
+* **Elevated pipes** (unchanged): pipes on pillars that pass over anything. <!-- mods: elevated-pipes -->
+* **Larger Lamps** (unchanged): 2×2 lamps with wide light. <!-- mods: LargerLamps-2_0 -->
 
 ### Transport
 
-* **Vehicle Wagon 2** (heavy on graphics): carry a car or tank on a train.
-* **Aircraft** (heavy on graphics): four planes, each with its own strengths.
-* **Heavy Trucks:** half-track trucks for cargo.
-* **LTN, LTN Combinator Modernized, LTN Manager:** train stops that make a logistic network, with its tools.
-* **SE Space Trains:** maglev trains.
-* **Maglev Rails:** straight maglev rails and a fast locomotive. The mod is a work in progress.
-* **Yuoki Industries - Railways, YIR - Americans, YIR - Uranium Power Trains, YIR - Yuoki Industries - Railroads** (heavy on graphics): trains to look at.
-* **Noxys Swimming:** you swim through water.
-* **Squeak Through 2:** you walk between buildings.
+* **Vehicle Wagon 2** (patched, heavy on graphics): carry a car or tank on a train. <!-- mods: VehicleWagon2 -->
+* **Aircraft** (patched, heavy on graphics): four planes, each with its own strengths. <!-- mods: Aircraft-space-age -->
+* **Heavy Trucks** (patched): half-track trucks for cargo. <!-- mods: heavy-trucks -->
+* **LTN, LTN Combinator Modernized, LTN Manager** (unchanged): train stops that make a logistic network, with its tools. <!-- mods: LogisticTrainNetwork LTN_Combinator_Modernized LtnManager -->
+* **SE Space Trains** (unchanged): maglev trains. <!-- mods: se-space-trains -->
+* **Maglev Rails** (unchanged): straight maglev rails and a fast locomotive. The mod is a work in progress. <!-- mods: maglev-straightaways -->
+* **Yuoki Industries - Railways, YIR - Americans, YIR - Uranium Power Trains, YIR - Yuoki Industries - Railroads** (patched, heavy on graphics): trains to look at. <!-- mods: yi_railway z_yira_american z_yira_UP z_yira_yuokirails -->
+* **Noxys Swimming** (patched): you swim through water. <!-- mods: Noxys_Swimming-Updated -->
+* **Squeak Through 2** (unchanged): you walk between buildings. <!-- mods: squeak-through-2 -->
 
 ### Look and sound
 
-* **Real Steam, Real Smoke, Real Rain, Real Wind** (heavy on graphics): steam, smoke, rain and wind effects. Real Smoke can push the game over its smoke cap, see [Performance](#performance).
-* **Tenebris plants retexture** (heavy on graphics): new textures for the plants of Tenebris.
+* **Real Smoke** (patched, heavy on graphics): smoke effects. It can push the game over its smoke cap, see [Performance](#performance). <!-- mods: real-smoke -->
+* **Real Steam, Real Rain, Real Wind** (unchanged, heavy on graphics): steam, rain and wind effects. <!-- mods: real-steam real-rain real-wind -->
+* **Tenebris plants retexture** (unchanged, heavy on graphics): new textures for the plants of Tenebris. <!-- mods: Tenebris_plants_retexture-Updated -->
 
 ### Interface
 
 These can come and go any time.
 
-* **Factory Planner:** plans production lines in advance.
-* **Space Route Overlay:** draws the routes on the star map in the colors of their danger levels.
-* **FNEI:** recipes and uses of every item.
-* **Factory Palette:** search for items, recipes, entities and keybinds.
-* **Stats GUI:** evolution, playtime and other statistics next to FPS/UPS.
-* **EvoFilter:** `/evo`, a shorter `/evolution` that hides surfaces with nothing to show.
-* **Informatron:** help pages of other mods in one window.
-* **Belt Draw:** draw belts with the mouse.
-* **Assembler Group:** sorts assembling machines into groups by their recipes.
-* **Chemistry group:** chemistry recipes in their own tab. It does not load next to Khaos Bioprocessing Group, which Lignumis recommends.
-* **Auto Deconstruct:** marks drills on empty patches for deconstruction.
-* **Better Victory Screen:** statistics of the whole game on the victory screen.
+* **Factory Planner** (unchanged): plans production lines in advance. <!-- mods: factoryplanner -->
+* **Space Route Overlay** (patched): draws the routes on the star map in the colors of their danger levels. <!-- mods: space-route-overlay -->
+* **FNEI** (unchanged): recipes and uses of every item. <!-- mods: FNEI -->
+* **Factory Palette** (unchanged): search for items, recipes, entities and keybinds. <!-- mods: factory-palette -->
+* **Stats GUI** (unchanged): evolution, playtime and other statistics next to FPS/UPS. <!-- mods: StatsGui -->
+* **EvoFilter** (unchanged): `/evo`, a shorter `/evolution` that hides surfaces with nothing to show. <!-- mods: EvoFilter -->
+* **Informatron** (unchanged): help pages of other mods in one window. <!-- mods: informatron -->
+* **Belt Draw** (unchanged): draw belts with the mouse. <!-- mods: belt-draw -->
+* **Assembler Group** (unchanged): sorts assembling machines into groups by their recipes. <!-- mods: assembler-group -->
+* **Chemistry group** (unchanged): chemistry recipes in their own tab. <!-- mods: chemistry-tab -->
+* **Auto Deconstruct** (unchanged): marks drills on empty patches for deconstruction. <!-- mods: AutoDeconstruct -->
+* **Better Victory Screen** (unchanged): statistics of the whole game on the victory screen. <!-- mods: better-victory-screen -->
 
 ### Text and translations
 
-* **Razi Protocol: Russian for the mods, Razi Protocol - Ukrainian Translation:** translations of the pack.
-* **Rubia Alt Cut:** other descriptions for Rubia's technologies, items and recipes.
+* **Razi Protocol: Russian for the mods, Razi Protocol - Ukrainian Translation** (unchanged): translations of the pack. <!-- mods: razi-protocol-ru razi-protocol-uk -->
+* **Rubia Alt Cut** (unchanged): other descriptions for Rubia's technologies, items and recipes. <!-- mods: rubia-minus-memes -->

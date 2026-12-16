@@ -159,36 +159,6 @@ local function replace_technology_ingredient_if_present(technology_name, ingredi
 	end
 end
 
-local function lab_accepts(input_name)
-	for _, lab in pairs(data.raw.lab or {}) do
-		for _, lab_input in ipairs(lab.inputs or {}) do
-			if lab_input == input_name then
-				return true
-			end
-		end
-	end
-
-	return false
-end
-
--- Factorio 2.1 science packs can be plain items (the vanilla packs and the
--- K2 tech cards are), so a research ingredient is valid when it is an item
--- of any type that some lab accepts, not only when it is a tool.
-local function strip_non_lab_technology_ingredients(technology_name)
-	local target_technology = technology(technology_name)
-	if not target_technology or not target_technology.unit or not target_technology.unit.ingredients then
-		return
-	end
-
-	for index = #target_technology.unit.ingredients, 1, -1 do
-		local current_ingredient = target_technology.unit.ingredients[index]
-		local current_name = ingredient_name(current_ingredient)
-		if current_name and not (item_exists(current_name) and lab_accepts(current_name)) then
-			table.remove(target_technology.unit.ingredients, index)
-		end
-	end
-end
-
 local function set_craft_trigger(technology_name, item_name, count)
 	local target_technology = technology(technology_name)
 	if not target_technology or not item_exists(item_name) then
@@ -276,7 +246,6 @@ helpers.add_technology_prerequisite_if_present = add_technology_prerequisite_if_
 helpers.remove_technology_ingredient_if_present = remove_technology_ingredient_if_present
 helpers.technology_has_ingredient = technology_has_ingredient
 helpers.replace_technology_ingredient_if_present = replace_technology_ingredient_if_present
-helpers.strip_non_lab_technology_ingredients = strip_non_lab_technology_ingredients
 helpers.set_craft_trigger = set_craft_trigger
 helpers.ensure_recipe_unlock_copy = ensure_recipe_unlock_copy
 helpers.recipe_has_fluid_ingredient = recipe_has_fluid_ingredient

@@ -4,6 +4,7 @@ local renai_throwers = require("scripts.compatibility.Smart_Inserters.renai_thro
 
 local event = {}
 
+---@param events RaziEventRegistry
 function event.register(events)
 	if vehicle_wagon_ramp.is_needed() then
 		events:on_event(defines.events.on_gui_opened, vehicle_wagon_ramp.on_gui_opened)

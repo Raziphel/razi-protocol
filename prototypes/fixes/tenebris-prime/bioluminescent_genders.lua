@@ -19,6 +19,7 @@ return {
 	["burner-agricultural-tower"] = "f", -- Твердотопливная сельскохозяйственная башня
 	["burner-crusher"] = "f", -- Твердотопливная дробилка
 	["centrifuge"] = "f", -- Центрифуга
+	["centrifuge-mk2"] = "f", -- Нейтронная центрифуга
 	["cerys-fulgoran-crusher"] = "f", -- Фульгорианская дробилка
 	["condensing-agricultural-tower"] = "f", -- Конденсирующая сельскохозяйственная башня
 	["crapapult"] = "f", -- Мусоро-пульта
@@ -121,9 +122,6 @@ return {
 	["provisional-rocket-silo-PlanetsLib-muluna"] = "f", -- Импровизированная ракетная шахта
 	["provisional-rocket-silo-PlanetsLib-paracelsin"] = "f", -- Импровизированная ракетная шахта
 	["pumpjack"] = "f", -- Насосная станция
-	["robocharger"] = "f", -- Энергодронстанция
-	["robocharger-construction-mode"] = "f", -- Энергодронстанция (Режим строительства)
-	["robocharger-logistic-mode"] = "f", -- Энергодронстанция (Режим логистики)
 	["roboport"] = "f", -- Дронстанция
 	["roboport-construction-mode"] = "f", -- Дронстанция (Режим строительства)
 	["roboport-logistic-mode"] = "f", -- Дронстанция (Режим логистики)

@@ -1,4 +1,4 @@
----@diagnostic disable: lowercase-global, missing-fields
+---@diagnostic disable: lowercase-global, missing-fields, param-type-mismatch
 -- Checks that the Smart Inserters panel is hidden on Vehicle Wagon 2 loading ramps.
 -- Run from the mod root with the library bootstrap: tests/run.sh
 package.path = "./?.lua;./?/init.lua;" .. package.path
