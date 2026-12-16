@@ -46,6 +46,7 @@ function ears_crafting_categories.data_final_fixes()
 				end
 				for _, category in ipairs(variant.crafting_categories or {}) do
 					if not wanted[category] then
+						wanted[category] = true
 						removed[#removed + 1] = category
 					end
 				end

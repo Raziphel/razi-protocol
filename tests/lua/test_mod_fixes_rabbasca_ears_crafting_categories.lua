@@ -25,7 +25,7 @@ local machines = {
 	["ferrum-fabricator"] = { name = "ferrum-fabricator", crafting_categories = { "ferrum-fabrication" } },
 	["harene-infused-ferrum-fabricator"] = { name = "harene-infused-ferrum-fabricator",
 		factoriopedia_alternative = "ferrum-fabricator", crafting_categories = { "crafting", "ferrum-fabrication",
-		"castra-crafting" } },
+		"castra-crafting", "crafting" } },
 	-- a machine of another mod that only shares the prefix
 	["harene-infused-orphan"] = { name = "harene-infused-orphan", crafting_categories = { "x" } },
 	orphan = { name = "orphan", crafting_categories = { "y" } },
