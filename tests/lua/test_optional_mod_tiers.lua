@@ -71,7 +71,6 @@ local tiers = {
 	["better-victory-screen"] = { tier = "unchanged" },
 	["assembler-group"] = { tier = "unchanged" },
 	["AutoDeconstruct"] = { tier = "unchanged" },
-	["chemistry-tab"] = { tier = "unchanged" },
 	["factoryplanner"] = { tier = "unchanged" },
 	["FNEI"] = { tier = "unchanged" },
 	["snouz-big-solar-panel"] = { tier = "unchanged" },
