@@ -611,7 +611,7 @@ class OptionalListTests(TestCase):
     def test_conflict_prone_recommendations_stay_optional(self):
         info = json.loads((self.root / "info.json").read_text())
         prefixes = {name: prefix for prefix, name, _, _ in mods.dependencies_of(info)}
-        for name in ("chemistry-tab", "LithiumBattery", "CircularColliderLab"):
+        for name in ("LithiumBattery", "CircularColliderLab"):
             self.assertEqual(prefixes.get(name), "?", name + " remains a soft dependency")
         self.assertEqual(prefixes.get("khaosbioprocessinggroup"), "!")
 

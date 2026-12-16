@@ -15,7 +15,6 @@ bzsilicon
 bztin
 bztitanium
 bzzirconium
-chemistry-tab
 exotic-space-industries-razi
 frozeta-nuclear-winter
 lignumis

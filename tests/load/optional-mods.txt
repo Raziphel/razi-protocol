@@ -69,7 +69,6 @@ rigor-module
 usnr
 Arachnids_enemy
 Electric_flying_enemies
-chemistry-tab
 factoryplanner
 snouz-big-solar-panel
 snouz_better_substation

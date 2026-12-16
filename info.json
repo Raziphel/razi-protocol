@@ -116,7 +116,7 @@
     "? AutoDeconstruct >= 1.1.2",
     "+ belt-visualizer >= 2.1.4",
     "+ BottleneckLite >= 1.4.1",
-    "? chemistry-tab >= 0.5.2",
+    "+ chemistry-tab >= 0.5.2",
     "+ FilterHelper >= 0.2.30",
     "+ GUI_Unifyer >= 2.0.2",
     "+ Milestones >= 1.5.2",

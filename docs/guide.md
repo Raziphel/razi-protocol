@@ -215,7 +215,6 @@ These can come and go any time.
 * **Informatron** (unchanged): help pages of other mods in one window. <!-- mods: informatron -->
 * **Belt Draw** (unchanged): draw belts with the mouse. <!-- mods: belt-draw -->
 * **Assembler Group** (unchanged): sorts assembling machines into groups by their recipes. <!-- mods: assembler-group -->
-* **Chemistry group** (unchanged): chemistry recipes in their own tab. <!-- mods: chemistry-tab -->
 * **Auto Deconstruct** (unchanged): marks drills on empty patches for deconstruction. <!-- mods: AutoDeconstruct -->
 * **Better Victory Screen** (unchanged): statistics of the whole game on the victory screen. <!-- mods: better-victory-screen -->
 
