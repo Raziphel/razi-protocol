@@ -110,6 +110,12 @@ local function has_magic_fluid(recipe)
 	return false
 end
 
+---@param name string
+---@return boolean
+local function is_enhanced_recipe(name)
+	return name:sub(1, 6) == "igrys-" and name:sub(-9) == "-enhanced"
+end
+
 ---@param recipe table
 ---@return boolean
 local function uses_halo_pair(recipe)
@@ -139,7 +145,7 @@ end
 function M.data_final_fixes()
 	local changed = 0
 	for name, recipe in pairs(data.raw.recipe or {}) do
-		if has_magic_fluid(recipe) then
+		if is_enhanced_recipe(name) and has_magic_fluid(recipe) then
 			local add_compute = not owned_recipes[name] and mods and mods["Solar-Halo"] ~= nil
 				and uses_halo_pair(recipe)
 			local icons = icon_layers(recipe)

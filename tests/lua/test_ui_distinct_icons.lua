@@ -244,6 +244,7 @@ local function copy(value)
 	for key, nested in pairs(value) do result[key] = copy(nested) end
 	return result
 end
+rawset(table, "deepcopy", copy)
 
 ---@param records DistinctIconRecord[]
 ---@param prototype_type string
@@ -282,6 +283,10 @@ check(queue_technology_record and queue_technology_record.from,
 	"the queue table has the approved Igrys productivity technology")
 local queue_technology = copy(queue_technology_record.from)
 queue_technology.name = queue_technology_record.name
+queue_technology.type = "technology"
+queue_technology.max_level = "infinite"
+queue_technology.unit = {count_formula = "1000*(L-1)", time = 60, ingredients = {{"automation-science-pack", 1}}}
+queue_technology.effects = {}
 data.raw.technology[queue_technology_record.name] = queue_technology
 local queue_source = copy(queue_technology)
 modules.data_final_fixes()
@@ -291,19 +296,49 @@ check(tech_pass_ok, "a missing technology prototype is skipped without error: " 
 check(queue_technology.icon == nil and queue_technology.icon_size == nil
 	and equal(queue_technology.icons, queue_technology_record.to),
 	"data_final_fixes_technologies applies the queue technology before continuations are made")
-local continuation = {
-	name = "razi-cards-" .. queue_technology_record.name .. "-6",
-	icons = copy(queue_technology.icons),
+local order_file = assert(io.open("data-final-fixes.lua", "r"), "Cannot read data-final-fixes.lua")
+local order_source = order_file:read("*a")
+order_file:close()
+local icon_pass_position = order_source:find(
+	'require("prototypes.ui.distinct_icons.init").data_final_fixes_technologies()', 1, true)
+local cards_pass_position = order_source:find(
+	'require("prototypes.balance.common.infinite_research_cards").data_final_fixes()', 1, true)
+check(icon_pass_position and cards_pass_position and icon_pass_position < cards_pass_position,
+	"data-final-fixes applies technology icons before creating infinite research continuations")
+
+data.raw.tool = {['calidus-tech-card'] = {
+	type = "tool", name = "calidus-tech-card", icon = "calidus-card.png", icon_size = 64, stack_size = 1,
+}}
+data.raw.recipe["calidus-tech-card"] = {
+	type = "recipe", name = "calidus-tech-card", enabled = true,
+	ingredients = {{type = "item", name = "automation-science-pack", amount = 1}},
 }
-data.raw.technology[continuation.name] = continuation
-check(equal(continuation.icons, queue_technology_record.to),
-	"a razi-cards continuation copies the queue technology's updated icon")
+data.raw.lab = {fixture = {
+	name = "fixture", inputs = {"calidus-tech-card"}, energy_usage = "1W",
+	energy_source = {type = "electric", usage_priority = "secondary-input"},
+}}
+rawset(_G, "settings", {startup = {['razi-infinite-research-cards'] = {value = true}}})
+data.extend = function(_, prototypes)
+	for _, prototype in ipairs(prototypes) do
+		data.raw[prototype.type] = data.raw[prototype.type] or {}
+		data.raw[prototype.type][prototype.name] = prototype
+	end
+end
+require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
+local continuation = data.raw.technology["razi-cards-" .. queue_technology_record.name .. "-6"]
+check(continuation and #continuation.icons == #queue_technology_record.to + 1,
+	"infinite_research_cards creates the continuation for the queued technology")
+for index, layer in ipairs(queue_technology_record.to) do
+	check(equal(continuation.icons[index], layer), "the continuation preserves approved technology icon layer " .. index)
+end
 local continuation_icons = copy(continuation.icons)
 modules.data_final_fixes()
 check(equal(continuation.icons, continuation_icons), "the non-technology pass leaves the continuation icon alone")
 
 local mismatch = icon("__another-mod__/icons/unchanged.png", 64)
 data.raw.item["test-distinct-icon-mismatch"] = mismatch
+local original_mods, original_logs = mods, logs
+logs = {}
 final_icons.apply({{
 	type = "item", name = "test-distinct-icon-mismatch", why = "test mismatch",
 	from = {icon = "expected.png", icon_size = 64},
@@ -317,8 +352,9 @@ for _, line in ipairs(logs) do
 end
 check(mismatch.icon == "__another-mod__/icons/unchanged.png" and mismatch.icons == nil and mismatch_logged,
 	"a record with a mismatched from icon stays unchanged and is logged")
+check(logs[2] == "razi-protocol: final icons applied 0, skipped 1",
+	"a mismatched icon contributes to the skipped summary count")
 
-local original_mods, original_logs = mods, logs
 local missing_mod_record = {
 	type = "item", name = "test-missing-icon-mod", why = "test missing target mod",
 	from = {icon = "__base__/graphics/icons/iron-plate.png", icon_size = 64},
@@ -334,12 +370,32 @@ check(missing_mod_prototype.icon == "__base__/graphics/icons/iron-plate.png"
 	"a target icon from an unloaded mod leaves the prototype unchanged")
 check(logs[1] == "razi-protocol: distinct icon skipped item test-missing-icon-mod: needs mod missing-mod",
 	"a missing target mod is logged with its name")
+check(logs[2] == "razi-protocol: final icons applied 0, skipped 1",
+	"an unloaded target mod contributes to the skipped summary count")
 
 rawset(_G, "mods", {base = "test", ["missing-mod"] = "1.0.0"})
 logs = {}
 final_icons.apply({missing_mod_record})
 check(equal(missing_mod_prototype.icons, missing_mod_record.to) and missing_mod_prototype.icon == nil,
 	"the same target icon applies when its mod is loaded")
+check(logs[2] == "razi-protocol: final icons applied 1, skipped 0",
+	"an applied icon contributes to the applied summary count")
+
+rawset(_G, "mods", {base = "test", ["razi-protocol"] = "test"})
+local technology_size_record = {
+	type = "technology", name = "test-technology-icon-size", why = "test technology size",
+	from = {icon = "technology-size.png", icon_size = 64},
+	to = {{icon = "__razi-protocol__/graphics/icons/distinct/text-3-s6.png", icon_size = 64}},
+}
+local technology_size_prototype = {
+	icons = {{icon = "technology-size.png", icon_size = 64, scale = 0.5}},
+}
+data.raw.technology[technology_size_record.name] = technology_size_prototype
+logs = {}
+final_icons.apply({technology_size_record})
+check(technology_size_prototype.icons[1].icon == "technology-size.png"
+	and logs[1] == "razi-protocol: final icons skipped technology test-technology-icon-size: icon changed",
+	"technology sources use technology icon dimensions when matching default layers")
 
 local core_and_razi_record = {
 	type = "item", name = "test-core-and-razi-icons", why = "test core and razi layers",
@@ -375,6 +431,42 @@ check(alternative_prototype.icon == "__base__/graphics/icons/steel-plate.png"
 	"an unloaded alternative source mod also leaves the prototype unchanged")
 check(logs[1] == "razi-protocol: distinct icon skipped item test-alternative-icon-mod: needs mod missing-alternative-mod",
 	"an unloaded alternative source mod is logged")
+
+local alternative_layer_record = {
+	type = "item", name = "test-alternative-layer-mod", why = "test alternative layer mod",
+	from = {icon = "__base__/graphics/icons/steel-plate.png", icon_size = 64},
+	to = {{icon = "__razi-protocol__/graphics/icons/distinct/text-4-s6.png", icon_size = 64}},
+}
+local alternative_layer_prototype = icon("__base__/graphics/icons/steel-plate.png", 64)
+data.raw.item[alternative_layer_record.name] = alternative_layer_prototype
+logs = {}
+final_icons.apply({alternative_layer_record}, {
+	["item/test-alternative-layer-mod"] = {
+		icon = "__base__/graphics/icons/steel-plate.png", icon_size = 64,
+		icons = {{icon = "__missing-alternative-layer-mod__/graphics/icons/steel-plate.png", icon_size = 64}},
+	},
+})
+check(alternative_layer_prototype.icon == "__base__/graphics/icons/steel-plate.png"
+	and logs[1] == "razi-protocol: distinct icon skipped item test-alternative-layer-mod: needs mod missing-alternative-layer-mod",
+	"an unloaded layer from an alternative source leaves the prototype unchanged")
+
+local fallback_record = {
+	type = "item", name = "test-alternative-source-fallback", why = "test alternative source fallback",
+	from = {icon = "__base__/graphics/icons/iron-plate.png", icon_size = 64},
+	to = {{icon = "__razi-protocol__/graphics/icons/distinct/text-5-s6.png", icon_size = 64}},
+}
+local fallback_prototype = icon("__base__/graphics/icons/steel-plate.png", 64)
+data.raw.item[fallback_record.name] = fallback_prototype
+logs = {}
+final_icons.apply({fallback_record}, {
+	["item/test-alternative-source-fallback"] = {
+		icon = "__base__/graphics/icons/steel-plate.png", icon_size = 64,
+	},
+})
+check(equal(fallback_prototype.icons, fallback_record.to) and fallback_prototype.icon == nil,
+	"a matching alternative source icon can apply the approved layers")
+check(logs[2] == "razi-protocol: final icons applied 1, skipped 0",
+	"a fallback source contributes to the applied summary count")
 rawset(_G, "mods", original_mods)
 logs = original_logs
 
