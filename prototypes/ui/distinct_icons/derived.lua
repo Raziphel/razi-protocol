@@ -2,6 +2,7 @@ local M = {}
 local rules = require("prototypes.ui.distinct_icons.rules")
 local final_icons = require("prototypes.ui.distinct_icons.final_icons")
 local queue_icons = require("prototypes.ui.distinct_icons.queue_icons.init")
+local keep_icons = require("prototypes.ui.distinct_icons.keep_icons")
 local legacy_modules = {
 	"prototypes.ui.distinct_icons.terrapalus",
 	"prototypes.ui.distinct_icons.exotic_space_industries",
@@ -64,14 +65,6 @@ local function from_layers(record)
 	return nil
 end
 
----@param record table
----@return string?
-local function record_group(record)
-	if record.group ~= nil then return tostring(record.group) end
-	if record.why then return record.why:match("queues [^№]*№(%d+)") end
-	return nil
-end
-
 ---@param proto_type string
 ---@return boolean
 local function is_item_source_type(proto_type)
@@ -92,7 +85,6 @@ local function add_source(sources, seen, record, froms)
 			name = record.name,
 			froms = froms,
 			to = to,
-			group = record_group(record),
 		}
 	end
 end
@@ -350,21 +342,16 @@ local function replace_source(derived, from_options, to, expected_size)
 	return "changed", nil
 end
 
----@return table<string, boolean>, table<string, table<string, boolean>>
+---@return table<string, boolean>
 local function table_owned_prototypes()
-	local owned, groups = {}, {}
+	local owned = {}
 	for _, records in ipairs({final_icons.records, queue_icons}) do
 		for _, record in ipairs(records) do
 			local key = record.type .. "\0" .. record.name
 			owned[key] = true
-			local group = record_group(record)
-			if group then
-				groups[group] = groups[group] or {}
-				groups[group][key] = true
-			end
 		end
 	end
-	return owned, groups
+	return owned
 end
 
 ---@param source table
@@ -385,12 +372,44 @@ local function source_candidates(source, index)
 	return candidates
 end
 
+---@param sources table[]
+---@param index table<string, table[]>
+---@return table<string, table>
+local function most_specific_sources(sources, index)
+	local candidates, seen = {}, {}
+	for _, source in ipairs(sources) do
+		for _, candidate in ipairs(source_candidates(source, index)) do
+			local key = candidate.type .. "\0" .. candidate.name
+			if not seen[key] then
+				seen[key] = true
+				candidates[#candidates + 1] = candidate
+			end
+		end
+	end
+
+	local owners = {}
+	for _, candidate in ipairs(candidates) do
+		for _, source in ipairs(sources) do
+			if contains_name_segment(candidate.name, source.name) then
+				owners[candidate.type .. "\0" .. candidate.name] = source
+				break
+			end
+		end
+	end
+	return owners
+end
+
 ---@return integer
 function M.data_final_fixes()
 	local applied, already, skipped = 0, 0, 0
 	local sources = get_sources()
 	local index = index_candidates()
-	local owned, groups = table_owned_prototypes()
+	local owners = most_specific_sources(sources, index)
+	local owned = table_owned_prototypes()
+	local kept = {}
+	for _, record in ipairs(keep_icons) do
+		kept[record.type .. "\0" .. record.name] = true
+	end
 	local processed = {}
 	for _, source in ipairs(sources) do
 		local prototypes = data.raw[source.type]
@@ -401,8 +420,7 @@ function M.data_final_fixes()
 			local known_names = known_derived_names(source)
 			for _, candidate in ipairs(source_candidates(source, index)) do
 				local key = candidate.type .. "\0" .. candidate.name
-				local same_group = source.group and groups[source.group] and groups[source.group][key]
-				if not owned[key] and not same_group and not processed[key]
+				if owners[key] == source and not owned[key] and not kept[key] and not processed[key]
 					and contains_name_segment(candidate.name, source.name) then
 					local layers = prototype_layers(candidate.prototype) or {}
 					local matched_from
