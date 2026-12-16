@@ -51,7 +51,6 @@ local tiers = {
 	["z_yira_american"] = { tier = "patched", file = "prototypes/compatibility/yi_railway/surface_conditions.lua" },
 	["z_yira_UP"] = { tier = "patched", file = "prototypes/compatibility/yi_railway/surface_conditions.lua" },
 	["real-smoke"] = { tier = "patched", file = "prototypes/compatibility/common/pinned_foreign_settings.lua" },
-	["space-route-overlay"] = { tier = "patched", file = "prototypes/compatibility/space-route-overlay/danger_definitions.lua" },
 
 	["informatron"] = { tier = "unchanged" },
 	["razi-protocol-ru"] = { tier = "unchanged" },

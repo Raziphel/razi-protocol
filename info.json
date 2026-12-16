@@ -145,7 +145,7 @@
     "? LithiumBattery >= 8.2.2",
     "? CircularColliderLab",
     "? Quality-Asteroids-Expanded >= 1.2.5",
-    "? space-route-overlay >= 0.3.13",
+    "+ space-route-overlay >= 0.3.13",
     "? Tenebris_plants_retexture-Updated >= 1.1.0",
     "? factory-palette",
     "+ Mined-Inserters-Dont-Leave-Items",

@@ -1,7 +1,6 @@
 # Optional mods loaded together by the nightly `load-optional` job: all `?` and `(?)` dependencies of razi with a
 # release for the game. Mods without a release are listed in NOT_LOADED in tests/load/test_mods.py.
 lignumis
-space-route-overlay
 Flare Stack
 bzlead
 bztitanium
