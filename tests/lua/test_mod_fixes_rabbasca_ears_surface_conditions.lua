@@ -60,12 +60,18 @@ local function world()
 		["stone-furnace"] = {name = "stone-furnace", surface_conditions = {{property = "gravity", min = 1}}},
 		["harene-infused-stone-furnace"] = {name = "harene-infused-stone-furnace",
 			factoriopedia_alternative = "stone-furnace"},
+		-- Ribbonia banned both by name, then lifted the ban from its fluid recycler only
+		["fluid-recycler"] = {name = "fluid-recycler"},
+		["harene-infused-fluid-recycler"] = {name = "harene-infused-fluid-recycler",
+			factoriopedia_alternative = "fluid-recycler", surface_conditions = {
+			{property = "mad-ai", max = 0}, {property = "harenic-energy-signatures", min = 0.1}}},
 	}
 	rawset(_G, "data", {raw = {["assembling-machine"] = machines, beacon = beacons, furnace = furnaces}})
-	return machines, beacons
+	return machines, beacons, furnaces
 end
 
-local machines, beacons = world()
+rawset(_G, "mods", {ribbonia = "1.1.0"})
+local machines, beacons, furnaces = world()
 fix.data_final_fixes()
 
 local synthesizer = conditions_of(machines["harene-infused-ei-resonance-synthesizer"])
@@ -92,13 +98,32 @@ check(rigor_recycler["harenic-energy-signatures"] and rigor_recycler["harenic-en
 check(machines["harene-infused-stone-furnace__rigor-module"].surface_conditions == nil,
 	"a rigor copy of another machine stays")
 
+local fluid_recycler = conditions_of(furnaces["harene-infused-fluid-recycler"])
+check(fluid_recycler["mad-ai"] == nil, "the E.A.R.S. fluid recycler loses the ban Ribbonia lifted from its base")
+check(fluid_recycler["harenic-energy-signatures"] and #furnaces["harene-infused-fluid-recycler"].surface_conditions == 1,
+	"the other conditions of the E.A.R.S. fluid recycler stay")
+check(conditions_of(furnaces["harene-infused-recycler"])["mad-ai"], "the E.A.R.S. recycler keeps the ban")
+
 check(machines["harene-infused-assembling-machine-1"].surface_conditions == nil, "a base without conditions changes nothing")
 check(machines["harene-infused-orphan"].surface_conditions == nil, "a prototype that only shares the prefix stays")
-check(#logs == 6, "every change is logged")
+check(#logs == 7, "every change is logged")
 
 -- Running twice changes nothing.
 fix.data_final_fixes()
-check(#logs == 6, "nothing more is logged")
+check(#logs == 7, "nothing more is logged")
+
+-- Without Ribbonia the ban is not Ribbonia's: it stays.
+rawset(_G, "mods", {})
+furnaces = select(3, world())
+fix.data_final_fixes()
+check(conditions_of(furnaces["harene-infused-fluid-recycler"])["mad-ai"], "without Ribbonia the condition stays")
+
+-- A Ribbonia that keeps the ban on its fluid recycler keeps it on the variant too.
+rawset(_G, "mods", {ribbonia = "1.1.0"})
+furnaces = select(3, world())
+furnaces["fluid-recycler"].surface_conditions = {{property = "mad-ai", max = 0}}
+fix.data_final_fixes()
+check(conditions_of(furnaces["harene-infused-fluid-recycler"])["mad-ai"], "a base ban stays on the variant")
 
 -- Without prototypes nothing fails.
 rawset(_G, "data", {raw = {}})
