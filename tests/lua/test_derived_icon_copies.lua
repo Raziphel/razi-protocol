@@ -39,6 +39,8 @@ rawset(_G, "log", capture_log)
 
 local final_icons = require("prototypes.ui.distinct_icons.final_icons")
 local queue_icons = require("prototypes.ui.distinct_icons.queue_icons.init")
+---@type table[]
+local keep_icons = require("prototypes.ui.distinct_icons.keep_icons")
 local function find_rule(module_name, prototype_type, name)
 	for _, rule in ipairs(require(module_name).rules) do
 		if rule.type == prototype_type and rule.name == name then return rule end
@@ -60,6 +62,12 @@ local group_b_to = {{icon = "new-group-b.png", icon_size = 64}}
 local fuel_to = {{icon = "new-fuel.png", icon_size = 64}}
 local tinted_to = {{icon = "new-tinted.png", icon_size = 64, tint = {0.2, 0.4, 0.8, 1}}}
 local tint_fallback_to = {{icon = "new-tint-fallback.png", icon_size = 64}}
+local x_to = {{icon = "new-x.png", icon_size = 64}}
+local x_mk2_to = {{icon = "new-x-mk2.png", icon_size = 64}}
+local y_to = {{icon = "new-y.png", icon_size = 64}}
+local y_mk2_to = {{icon = "new-y-mk2.png", icon_size = 64}}
+local tie_a_to = {{icon = "new-tie-a.png", icon_size = 64}}
+local tie_b_to = {{icon = "new-tie-b.png", icon_size = 64}}
 
 final_icons.records[#final_icons.records + 1] = {
 	type = "item", name = "test-source-iron", why = "fixture", group = 801,
@@ -91,10 +99,6 @@ final_icons.records[#final_icons.records + 1] = {
 	from = {icon = "old-group.png", icon_size = 64}, to = group_b_to,
 }
 final_icons.records[#final_icons.records + 1] = {
-	type = "module", name = "overclocked-test-group-source", why = "fixture", group = 803,
-	from = {icon = "old-group.png", icon_size = 64}, to = group_b_to,
-}
-final_icons.records[#final_icons.records + 1] = {
 	type = "item", name = "test-source-fuel", why = "fixture",
 	from = {icon = "old-fuel.png", icon_size = 64}, to = fuel_to,
 }
@@ -107,6 +111,25 @@ final_icons.records[#final_icons.records + 1] = {
 	from = {icons = {{icon = "old-tint-fallback.png", icon_size = 64, tint = {0.8, 0.9, 1, 1}}}},
 	to = tint_fallback_to,
 }
+for _, fixture in ipairs({
+	{type = "item", name = "test-x", from = "old-x.png", to = x_to},
+	{type = "item", name = "test-x-mk2", from = "old-x.png", to = x_mk2_to},
+	{type = "item", name = "test-y", from = "old-y.png", to = y_to},
+	{type = "item", name = "test-y-mk2", from = "old-y.png", to = y_mk2_to},
+	{type = "item", name = "test-tie-b", from = "old-tie.png", to = tie_b_to},
+	{type = "item", name = "test-tie-a", from = "old-tie.png", to = tie_a_to},
+}) do
+	final_icons.records[#final_icons.records + 1] = {
+		type = fixture.type,
+		name = fixture.name,
+		why = "fixture: derived source specificity",
+		from = {icon = fixture.from, icon_size = 64},
+		to = fixture.to,
+	}
+end
+
+local keep_fixture = {type = "module", name = "overclocked-test-group-source"}
+keep_icons[#keep_icons + 1] = keep_fixture
 
 local maraxsis_slipstack = "__space-age__/graphics/icons/slipstack.png"
 ---@type DistinctIconRecord?
@@ -168,7 +191,7 @@ local raw = {
 		["test-source-module"] = {icons = copy(module_to)},
 		["overclocked-test-source-module"] = {icons = {{icon = "old-module.png", icon_size = 64},
 			{icon = "module-glow.png", icon_size = 64}}},
-		["overclocked-test-group-source"] = {icons = copy(group_b_to)},
+		["overclocked-test-group-source"] = {icons = {{icon = "old-group.png", icon_size = 64}}},
 	},
 	armor = {
 		["mech-armor-mk2"] = {icons = copy(mech_armor_record.to)},
@@ -203,8 +226,17 @@ local raw = {
 		["bioluminescent-test-tint-fallback-source"] = {icons = {{
 			icon = "old-tint-fallback.png", icon_size = 64, tint = {0.8, 0.9, 1, 1},
 		}}},
+		["yeet-item-test-x-mk2"] = {icons = {{icon = "old-x.png", icon_size = 64}}},
+		["yeet-item-test-y-mk2"] = {icons = {{icon = "old-y.png", icon_size = 64}}},
+		["yeet-item-test-tie-a-test-tie-b"] = {icons = {{icon = "old-tie.png", icon_size = 64}}},
 	},
 }
+raw.item["test-x"] = {icons = copy(x_to)}
+raw.item["test-x-mk2"] = {icons = {{icon = "another-mod-x.png", icon_size = 64}}}
+raw.item["test-y"] = {icons = copy(y_to)}
+raw.item["test-y-mk2"] = {icons = copy(y_mk2_to)}
+raw.item["test-tie-a"] = {icons = copy(tie_a_to)}
+raw.item["test-tie-b"] = {icons = copy(tie_b_to)}
 rawset(_G, "data", {raw = raw})
 
 local antimatter_fluid_before = copy(raw.fluid.antimatter)
@@ -213,7 +245,7 @@ local uv_technology_before = copy(raw.technology["test-source-uv-turret"].icons)
 local group_member_before = copy(raw.module["overclocked-test-group-source"].icons)
 local module = require("prototypes.ui.distinct_icons.derived")
 local changed = module.data_final_fixes()
-check(changed == 12, "the pass changes its eligible copies and legacy-module sources: " .. changed)
+check(changed == 14, "the pass changes its eligible copies and legacy-module sources: " .. changed)
 
 local iron_copy = raw.item["bioluminescent-test-source-iron"]
 check(iron_copy.icons[1].icon == "new-iron.png" and iron_copy.icons[2].icon == "iron-mark.png"
@@ -251,7 +283,18 @@ check(equal(raw.fluid.antimatter, antimatter_fluid_before)
 check(equal(raw.technology["test-source-uv-turret"].icons, uv_technology_before),
 	"an item source does not update a technology with the same name and source layers")
 check(equal(raw.module["overclocked-test-group-source"].icons, group_member_before),
-	"a source that belongs to the same group is left alone")
+	"a group member in the keep list is left alone")
+check(raw.recipe["yeet-item-test-x-mk2"].icons[1].icon == "old-x.png",
+	"a copy stays unchanged when its most specific source has a foreign icon")
+check(raw.recipe["yeet-item-test-y-mk2"].icons[1].icon == "new-y-mk2.png",
+	"a copy uses the matching Mk2 source instead of the base source")
+check(raw.recipe["yeet-item-test-tie-a-test-tie-b"].icons[1].icon == "new-tie-a.png",
+	"equally specific sources use source_before order")
+
+table.remove(keep_icons, #keep_icons)
+local changed_without_keep = module.data_final_fixes()
+check(changed_without_keep == 1 and raw.module["overclocked-test-group-source"].icons[1].icon == "new-group-b.png",
+	"the keep-list fixture would change when it is removed from the list")
 check(raw.recipe["fu_burn_bioluminescent-test-source-fuel_recipe"].icons[1].icon == "new-fuel.png",
 	"a bioluminescent source family matches the fu_burn recipe template")
 check(raw.recipe["item-bioluminescent-test-source-fuel-panglia_crushing"].icons[1].icon == "new-fuel.png",
@@ -268,4 +311,4 @@ end
 check(skipped_bm and skipped_rabbasca and skipped_bm_recipe,
 	"unlisted name and layer matches are logged as skipped candidates")
 
-print("ok: derived icons changed 12 prototypes")
+print("ok: derived icons changed 14 prototypes")
