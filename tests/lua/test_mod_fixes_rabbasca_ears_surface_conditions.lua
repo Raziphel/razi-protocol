@@ -48,7 +48,20 @@ local function world()
 		["harene-infused-ei-warp-beacon"] = {name = "harene-infused-ei-warp-beacon",
 			factoriopedia_alternative = "ei-warp-beacon", surface_conditions = {{property = "pressure", min = 1000}}},
 	}
-	rawset(_G, "data", {raw = {["assembling-machine"] = machines, beacon = beacons}})
+	-- rigor-module copied the E.A.R.S. recycler before the variant took the Ribbonia ban of the recycler
+	machines["harene-infused-recycler__rigor-module"] = {name = "harene-infused-recycler__rigor-module",
+		factoriopedia_alternative = "recycler", surface_conditions = {{property = "harenic-energy-signatures", min = 0.1}}}
+	machines["harene-infused-stone-furnace__rigor-module"] = {name = "harene-infused-stone-furnace__rigor-module",
+		factoriopedia_alternative = "other"}
+	local furnaces = {
+		recycler = {name = "recycler", surface_conditions = {{property = "mad-ai", max = 0}}},
+		["harene-infused-recycler"] = {name = "harene-infused-recycler", factoriopedia_alternative = "recycler",
+			surface_conditions = {{property = "harenic-energy-signatures", min = 0.1}}},
+		["stone-furnace"] = {name = "stone-furnace", surface_conditions = {{property = "gravity", min = 1}}},
+		["harene-infused-stone-furnace"] = {name = "harene-infused-stone-furnace",
+			factoriopedia_alternative = "stone-furnace"},
+	}
+	rawset(_G, "data", {raw = {["assembling-machine"] = machines, beacon = beacons, furnace = furnaces}})
 	return machines, beacons
 end
 
@@ -71,13 +84,21 @@ local beacon = conditions_of(beacons["harene-infused-ei-warp-beacon"])
 check(beacon.pressure.min == 2000 and beacon.pressure.max == 2000, "a condition on the same property is replaced")
 check(#beacons["harene-infused-ei-warp-beacon"].surface_conditions == 1, "the replaced condition is not kept twice")
 
+local rigor_recycler = conditions_of(machines["harene-infused-recycler__rigor-module"])
+check(rigor_recycler["mad-ai"] and rigor_recycler["mad-ai"].max == 0,
+	"the rigor copy of a variant takes the conditions its variant took from the base")
+check(rigor_recycler["harenic-energy-signatures"] and rigor_recycler["harenic-energy-signatures"].min == 0.1,
+	"the harene threshold of the rigor copy stays")
+check(machines["harene-infused-stone-furnace__rigor-module"].surface_conditions == nil,
+	"a rigor copy of another machine stays")
+
 check(machines["harene-infused-assembling-machine-1"].surface_conditions == nil, "a base without conditions changes nothing")
 check(machines["harene-infused-orphan"].surface_conditions == nil, "a prototype that only shares the prefix stays")
-check(#logs == 3, "every change is logged")
+check(#logs == 6, "every change is logged")
 
 -- Running twice changes nothing.
 fix.data_final_fixes()
-check(#logs == 3, "nothing more is logged")
+check(#logs == 6, "nothing more is logged")
 
 -- Without prototypes nothing fails.
 rawset(_G, "data", {raw = {}})
