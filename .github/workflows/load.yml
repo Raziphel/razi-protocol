@@ -259,6 +259,17 @@ jobs:
           restore-keys: mods-slim-
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load/mods.lock --dir .load/mods-cache
+      # The missing-file check of tests/load/run.sh lives in factorio-mod-tools, at the same commit as the check in release.yml.
+      - name: Checkout factorio-mod-tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: GreenTech-Solutions/factorio-mod-tools
+          ref: fc15cf899c86874eba979dd666a5eba0d01eab98 # factorio-mod-tools v1.11.1
+          path: .factorio-mod-tools
+      - name: Move factorio-mod-tools out of the workspace
+        run: |
+          mv .factorio-mod-tools "$RUNNER_TEMP/factorio-mod-tools"
+          echo "FACTORIO_MOD_TOOLS=$RUNNER_TEMP/factorio-mod-tools" >> "$GITHUB_ENV"
       - name: Save the mod cache
         if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/canary') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -352,6 +363,17 @@ jobs:
           restore-keys: mods-slim-
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load-hotfix/mods.lock --dir .load-hotfix/mods-cache
+      # The missing-file check of tests/load/run.sh lives in factorio-mod-tools, at the same commit as the check in release.yml.
+      - name: Checkout factorio-mod-tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: GreenTech-Solutions/factorio-mod-tools
+          ref: fc15cf899c86874eba979dd666a5eba0d01eab98 # factorio-mod-tools v1.11.1
+          path: .factorio-mod-tools
+      - name: Move factorio-mod-tools out of the workspace
+        run: |
+          mv .factorio-mod-tools "$RUNNER_TEMP/factorio-mod-tools"
+          echo "FACTORIO_MOD_TOOLS=$RUNNER_TEMP/factorio-mod-tools" >> "$GITHUB_ENV"
       - name: Load the game
         run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-funit --no-names --difficulty normal --work .load-hotfix
       - name: Keep the logs of a failure
@@ -423,6 +445,17 @@ jobs:
           restore-keys: mods-slim-
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load-optional/mods.lock --dir .load-optional/mods-cache
+      # The missing-file check of tests/load/run.sh lives in factorio-mod-tools, at the same commit as the check in release.yml.
+      - name: Checkout factorio-mod-tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: GreenTech-Solutions/factorio-mod-tools
+          ref: fc15cf899c86874eba979dd666a5eba0d01eab98 # factorio-mod-tools v1.11.1
+          path: .factorio-mod-tools
+      - name: Move factorio-mod-tools out of the workspace
+        run: |
+          mv .factorio-mod-tools "$RUNNER_TEMP/factorio-mod-tools"
+          echo "FACTORIO_MOD_TOOLS=$RUNNER_TEMP/factorio-mod-tools" >> "$GITHUB_ENV"
       - name: Load the game
         run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-optional --difficulty normal --extra-own-names tests/load/own-names-optional.txt
       - name: Keep the logs of a failure
@@ -479,7 +512,7 @@ jobs:
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load-without/mods.lock --dir .load-without/mods-cache
       - name: Load the game
-        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-without --difficulty normal
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-files --work .load-without --difficulty normal
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -554,7 +587,7 @@ jobs:
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load-one/mods.lock --dir .load-one/mods-cache
       - name: Load the game
-        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-one --difficulty normal
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-files --work .load-one --difficulty normal
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -582,7 +615,7 @@ jobs:
         with:
           ref: dev
       - name: Load the game
-        run: tests/load/run.sh --difficulty "easy hard"
+        run: tests/load/run.sh --no-files --difficulty "easy hard"
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -613,7 +646,7 @@ jobs:
       - name: Resolve the required mods
         run: python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load/mods.lock --required-only
       - name: Load the game
-        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-funit --no-own-names
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-files --no-funit --no-own-names
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

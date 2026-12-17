@@ -356,5 +356,17 @@ class EarlierGateModeTests(TestCase):
                 self.assertEqual(result.stdout, expected)
 
 
+class FactorioModToolsPinTests(TestCase):
+    def test_all_workflow_pins_match_one_release(self):
+        pins = []
+        for workflow in sorted((ROOT / ".github/workflows").glob("*.yml")):
+            for line in workflow.read_text(encoding="utf-8").splitlines():
+                if "factorio-mod-tools" in line:
+                    pins.extend(re.findall(r"\b[0-9a-fA-F]{40}\b", line))
+
+        self.assertGreaterEqual(len(pins), 6, "expected the release, notes, and three Load pins")
+        self.assertEqual(len(set(pins)), 1, f"factorio-mod-tools pins differ: {pins}")
+
+
 if __name__ == "__main__":
     main()
