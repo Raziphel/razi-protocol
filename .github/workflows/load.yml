@@ -152,7 +152,18 @@ jobs:
           pull_requests='[]'
           context='{}'
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
-            pull_requests="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls")"
+            for attempt in 1 2 3; do
+              if pull_request_response="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" 2>/dev/null)"; then
+                pull_requests="$pull_request_response"
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                pull_requests='[]'
+                echo "::warning title=Hotfix decision::pull requests of the commit are unavailable, full Load"
+              else
+                sleep 10
+              fi
+            done
             mod_name="$(jq -r .name info.json)"
             portal_json="$(curl -fsS --retry 3 "https://mods.factorio.com/api/mods/$mod_name" 2>/dev/null || true)"
             portal_version="$(jq -r '([.releases[]? | select(.released_at != null)] | sort_by(.released_at) | last | .version) // empty' <<<"$portal_json" 2>/dev/null || true)"
@@ -161,7 +172,7 @@ jobs:
             changed_files='[]'
             if [ -n "$last_tag" ]; then
               merge_subjects="$(git log --first-parent --merges --format=%s "$last_tag..$GITHUB_SHA" | jq -Rsc 'split("\n") | map(select(length > 0))')"
-              changed_files="$(git diff --name-only "$last_tag" "$GITHUB_SHA" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+              changed_files="$(git diff --name-only --no-renames "$last_tag" "$GITHUB_SHA" | jq -Rsc 'split("\n") | map(select(length > 0))')"
             fi
             context="$(jq -cn \
               --argjson pull_requests "$pull_requests" \
@@ -264,7 +275,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: GreenTech-Solutions/factorio-mod-tools
-          ref: 249fa8943b8361bafc9440a0f3c8f51dbda886b4 # factorio-mod-tools v1.11.2
+          ref: 6324f38ea6e493e0145e9aec6dca79894e889983 # factorio-mod-tools fix/review-stage1, temporary
           path: .factorio-mod-tools
       - name: Move factorio-mod-tools out of the workspace
         run: |
@@ -368,7 +379,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: GreenTech-Solutions/factorio-mod-tools
-          ref: 249fa8943b8361bafc9440a0f3c8f51dbda886b4 # factorio-mod-tools v1.11.2
+          ref: 6324f38ea6e493e0145e9aec6dca79894e889983 # factorio-mod-tools fix/review-stage1, temporary
           path: .factorio-mod-tools
       - name: Move factorio-mod-tools out of the workspace
         run: |
@@ -390,8 +401,8 @@ jobs:
 
   report-hotfix-load:
     name: report hotfix Load failure
-    needs: [versions, load]
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.versions.outputs.hotfix == 'true' && (needs.load.result == 'failure' || needs.load.result == 'cancelled')
+    needs: [versions, load, resolve]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.versions.outputs.hotfix == 'true' && (needs.load.result == 'failure' || needs.load.result == 'cancelled' || needs.resolve.result == 'failure' || needs.resolve.result == 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -400,14 +411,16 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      LOAD_RESULT: ${{ needs.load.result }}
+      RESOLVE_RESULT: ${{ needs.resolve.result }}
     steps:
       - name: Create or update the hotfix-load issue
         shell: bash
         run: |
           set -euo pipefail
-          gh label create hotfix-load --color d73a4a --description "Full Load failed after a hotfix release" || true
+          gh label create hotfix-load --color d73a4a --description "Full Load or resolve mod sets failed after a hotfix release" || true
           issue_number="$(gh issue list --repo "$GH_REPO" --label hotfix-load --state open --limit 1 --json number --jq '.[0].number // empty')"
-          body="$(printf 'Full Load failed or was cancelled for hotfix commit %s.\n\nRun: %s' "$GITHUB_SHA" "$RUN_URL")"
+          body="$(printf 'Full Load or resolve mod sets failed or was cancelled for hotfix commit %s.\n\nLoad result: %s\nResolve mod sets result: %s\n\nRun: %s' "$GITHUB_SHA" "$LOAD_RESULT" "$RESOLVE_RESULT" "$RUN_URL")"
           if [[ -n "$issue_number" ]]; then
             gh issue comment "$issue_number" --repo "$GH_REPO" --body "$body"
           else
@@ -450,7 +463,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: GreenTech-Solutions/factorio-mod-tools
-          ref: 249fa8943b8361bafc9440a0f3c8f51dbda886b4 # factorio-mod-tools v1.11.2
+          ref: 6324f38ea6e493e0145e9aec6dca79894e889983 # factorio-mod-tools fix/review-stage1, temporary
           path: .factorio-mod-tools
       - name: Move factorio-mod-tools out of the workspace
         run: |

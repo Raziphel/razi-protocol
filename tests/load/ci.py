@@ -95,7 +95,11 @@ def watched_paths(load_yml_text):
 
 def changes_watched(compare, patterns):
     """Return whether a GitHub compare response changes a path watched by Load."""
-    if not isinstance(compare, dict) or not isinstance(compare.get("files"), list) or len(compare["files"]) >= 300:
+    if not isinstance(compare, dict):
+        return "unknown"
+    if "status" in compare and compare["status"] not in ("ahead", "identical"):
+        return "unknown"
+    if not isinstance(compare.get("files"), list) or len(compare["files"]) >= 300:
         return "unknown"
 
     for changed_file in compare["files"]:
@@ -106,6 +110,21 @@ def changes_watched(compare, patterns):
             if isinstance(path, str) and any(github_glob_match(pattern, path) for pattern in patterns):
                 return "yes"
     return "no"
+
+
+def earlier_gate(compare, patterns):
+    """Choose whether an earlier Load on main can satisfy this commit's release gate."""
+    if not isinstance(compare, dict):
+        return "wait-unknown"
+    if compare.get("status") not in ("ahead", "identical"):
+        return "--full"
+
+    watched = changes_watched(compare, patterns)
+    if watched == "no":
+        return ""
+    if watched == "yes":
+        return "wait"
+    return "wait-unknown"
 
 
 def is_hotfix_push(event_name, ref, context):
@@ -138,7 +157,7 @@ def is_hotfix_push(event_name, ref, context):
 
     candidates = [
         pull_request for pull_request in merged_prs
-        if has_hotfix_label(pull_request) or head_ref(pull_request) not in ("dev", "canary")
+        if has_hotfix_label(pull_request) or head_ref(pull_request) not in ("unknown", "dev", "canary")
     ]
     if not candidates:
         return False, f"ordinary release from {head_ref(merged_prs[0])}"
@@ -212,6 +231,11 @@ def gate_decision(run, jobs, full_only=False):
         if isinstance(job, dict) and job.get("name") == "load hotfix" and job.get("conclusion") != "skipped"
     ]
     if hotfix_jobs and not full_only:
+        if all(
+            job.get("status") == "completed" and job.get("conclusion") == "success"
+            for job in hotfix_jobs
+        ):
+            return _result("hotfix", "success", [], False, run)
         failed = [
             job.get("html_url") for job in hotfix_jobs
             if job.get("conclusion") not in (None, "success", "skipped")
@@ -276,11 +300,6 @@ def gate_decision(run, jobs, full_only=False):
     return _result("full", "success", [], cancelled, run)
 
 
-def earlier_gate_mode(status):
-    """Reuse an earlier commit's hotfix result only when that commit is an ancestor of this one."""
-    return "" if status in ("ahead", "identical") else "--full"
-
-
 def main(argv):
     if len(argv) == 4 and argv[1] == "hotfix":
         context = json.load(sys.stdin)
@@ -298,8 +317,15 @@ def main(argv):
             result = "unknown"
         print(result)
         return 0
-    if len(argv) == 3 and argv[1] == "earlier-mode":
-        print(earlier_gate_mode(argv[2]))
+    if len(argv) == 3 and argv[1] == "earlier-gate":
+        try:
+            compare = json.load(sys.stdin)
+            with open(argv[2], encoding="utf-8") as load_yml:
+                patterns = watched_paths(load_yml.read())
+            result = earlier_gate(compare, patterns)
+        except (OSError, ValueError, json.JSONDecodeError):
+            result = "wait-unknown"
+        print(result)
         return 0
     if len(argv) == 6 and argv[1] == "release-checks":
         print(str(should_run_release_checks(argv[2], argv[3], argv[4], argv[5].lower() == "true")).lower())
@@ -311,7 +337,7 @@ def main(argv):
         sys.stdout.write("\n")
         return 0
     print(
-        "usage: ci.py hotfix EVENT REF | changes-watched LOAD_YML | earlier-mode STATUS | "
+        "usage: ci.py hotfix EVENT REF | changes-watched LOAD_YML | earlier-gate LOAD_YML | "
         "release-checks EVENT REF BASE_REF HOTFIX | gate-decision [--full]",
         file=sys.stderr,
     )
