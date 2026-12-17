@@ -36,6 +36,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/load.yml
+      - .gitattributes
       - control.lua
       - data*.lua
       - graphics/**
@@ -57,6 +58,7 @@ on:
       - canary
     paths:
       - .github/workflows/load.yml
+      - .gitattributes
       - control.lua
       - data*.lua
       - graphics/**
@@ -189,6 +191,27 @@ jobs:
         run: |
           echo "::notice title=Game load skipped::A pull request from a fork gets no secrets, so the mods cannot be downloaded. A maintainer can run it with the Load workflow (workflow_dispatch) on a branch of this repository."
           echo "The game load was skipped: a pull request from a fork gets no secrets, so the mods cannot be downloaded." >> "$GITHUB_STEP_SUMMARY"
+
+  # Resolving the mod sets needs no game: a conflict between optional mods, or an upgrade set that cannot be
+  # resolved, fails here within a minute, before a release pull request finds it.
+  resolve:
+    name: resolve mod sets, Factorio ${{ matrix.version }}
+    needs: versions
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
+    env:
+      GAME_VERSION: ${{ matrix.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Resolve the optional mods
+        run: python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load-resolve/optional.lock --optional-mods tests/load/optional-mods.txt --extra-mod funit
+      - name: Resolve the formerly recommended mods
+        run: python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load-resolve/former.lock --optional-mods tests/load/former-recommended.txt
 
   load:
     name: load, Factorio ${{ matrix.version }} (${{ matrix.channels }})

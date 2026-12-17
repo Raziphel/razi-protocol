@@ -1,6 +1,7 @@
 """Tests for the release gate decisions used by the workflows."""
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from unittest import TestCase, main
@@ -73,8 +74,15 @@ class WatchedPathTests(TestCase):
 
         paths = watched_paths(LOAD_WORKFLOW.read_text(encoding="utf-8"))
         self.assertTrue(paths)
+        self.assertEqual(paths[1], ".gitattributes")
         self.assertIn("data*.lua", paths)
         self.assertIn("graphics/**", paths)
+
+    def test_gitattributes_change_is_watched(self):
+        from ci import changes_watched, watched_paths
+
+        patterns = watched_paths(LOAD_WORKFLOW.read_text(encoding="utf-8"))
+        self.assertEqual(changes_watched({"files": [{"filename": ".gitattributes"}]}, patterns), "yes")
 
     def test_watched_paths_reject_different_event_lists(self):
         from ci import watched_paths
@@ -119,6 +127,17 @@ class WatchedPathTests(TestCase):
         malformed = run_cli("changes-watched", str(LOAD_WORKFLOW), input_text="not json")
         self.assertEqual(malformed.returncode, 0, malformed.stderr)
         self.assertEqual(malformed.stdout, "unknown\n")
+
+    def test_resolve_job_uses_the_versions_matrix_for_pull_requests_and_pushes(self):
+        workflow = LOAD_WORKFLOW.read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^  resolve:\n(.*?)(?=^  [A-Za-z0-9_-]+:|\Z)", workflow)
+        self.assertIsNotNone(match, "load.yml must define a resolve job")
+        block = match.group(1)
+        self.assertRegex(block, r"(?m)^    name: resolve mod sets, Factorio \$\{\{ matrix\.version \}\}$")
+        self.assertRegex(block, r"(?m)^    needs: versions$")
+        self.assertIn("if: github.event_name == 'pull_request' || github.event_name == 'push'", block)
+        self.assertIn("--optional-mods tests/load/optional-mods.txt --extra-mod funit", block)
+        self.assertIn("--optional-mods tests/load/former-recommended.txt", block)
 
 
 class HotfixDecisionTests(TestCase):
