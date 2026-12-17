@@ -138,20 +138,42 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.schedule == '0 3 * * *' && 'canary' || (github.event_name == 'schedule' && 'dev' || '') }}
+          fetch-depth: 0
       - name: Test Load tooling
         run: python3 -I -m unittest discover -s tests/load -p 'test_*.py'
-      - name: Detect hotfix label on main commit
+      - name: Detect a hotfix push
         id: hotfix
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           pull_requests='[]'
+          context='{}'
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
             pull_requests="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls")"
+            mod_name="$(jq -r .name info.json)"
+            portal_json="$(curl -fsS --retry 3 "https://mods.factorio.com/api/mods/$mod_name" 2>/dev/null || true)"
+            portal_version="$(jq -r '([.releases[]? | select(.released_at != null)] | sort_by(.released_at) | last | .version) // empty' <<<"$portal_json" 2>/dev/null || true)"
+            last_tag="$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_SHA" 2>/dev/null || true)"
+            merge_subjects='[]'
+            changed_files='[]'
+            if [ -n "$last_tag" ]; then
+              merge_subjects="$(git log --first-parent --merges --format=%s "$last_tag..$GITHUB_SHA" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+              changed_files="$(git diff --name-only "$last_tag" "$GITHUB_SHA" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+            fi
+            context="$(jq -cn \
+              --argjson pull_requests "$pull_requests" \
+              --arg portal_version "$portal_version" \
+              --arg last_tag "$last_tag" \
+              --argjson merge_subjects "$merge_subjects" \
+              --argjson changed_files "$changed_files" \
+              '{pull_requests:$pull_requests, portal_version:(if $portal_version == "" then null else $portal_version end), last_tag:(if $last_tag == "" then null else $last_tag end), merge_subjects:$merge_subjects, changed_files:$changed_files}')"
           fi
-          hotfix="$(python3 -I tests/load/ci.py hotfix "$GITHUB_EVENT_NAME" "$GITHUB_REF" <<< "$pull_requests")"
+          decision="$(python3 -I tests/load/ci.py hotfix "$GITHUB_EVENT_NAME" "$GITHUB_REF" <<<"$context")"
+          hotfix="$(jq -r '.hotfix' <<<"$decision")"
+          reason="$(jq -r '.reason' <<<"$decision")"
           echo "hotfix=$hotfix" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Hotfix decision::$reason"
           echo "release_checks=$(python3 -I tests/load/ci.py release-checks "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$BASE_REF" "$hotfix")" >> "$GITHUB_OUTPUT"
       - name: Resolve stable and experimental
         id: versions
@@ -308,7 +330,7 @@ jobs:
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load-hotfix/mods.lock --dir .load-hotfix/mods-cache
       - name: Load the game
-        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-funit --difficulty normal --work .load-hotfix
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-funit --no-names --difficulty normal --work .load-hotfix
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

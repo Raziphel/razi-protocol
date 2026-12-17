@@ -72,11 +72,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
         run: |
           # A regular Load run gates on its full result. A run with a non-skipped `load hotfix` job gates only on that
           # stable Normal job; its full Load keeps running in parallel and reports failures separately.
-          # If this push changes no file Load watches, use the latest push run on main after waiting for 10 minutes; that
-          # run belongs to another commit, so only its full result counts, never its hotfix job.
+          # A commit with no watched-path changes can use the latest Load on main immediately. Its hotfix result counts
+          # only when that run's SHA is an ancestor; otherwise the earlier run must pass its full gate. Unknown path
+          # status keeps the 10-minute wait. A cancelled run or required job fails with its run ID and rerun command.
           deadline=$((SECONDS + 150 * 60))
           inspect_run() {
             local run_json="$1" mode_arg="${2:-}" run_id jobs_response decision
@@ -87,14 +89,25 @@ jobs:
             GATE_MODE="$(jq -r '.mode' <<<"$decision")"
             GATE_STATE="$(jq -r '.state' <<<"$decision")"
             GATE_FAILED="$(jq -r '.failed_urls | join(" ")' <<<"$decision")"
+            GATE_CANCELLED="$(jq -r '.cancelled' <<<"$decision")"
+            GATE_RUN_ID="$(jq -r '.run_id' <<<"$decision")"
+            GATE_SHA="$(jq -r '.headSha // "unknown"' <<<"$run_json")"
           }
+
+          watched=unknown
+          if [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]]; then
+            if compare="$(gh api "repos/$REPOSITORY/compare/$BEFORE...$SHA" 2>/dev/null)"; then
+              watched="$(python3 -I tests/load/ci.py changes-watched .github/workflows/load.yml <<<"$compare")"
+            fi
+          fi
+          echo "Load-watched files changed: $watched"
 
           while true; do
             runs=$(gh run list --repo "$REPOSITORY" --workflow load.yml --commit "$SHA" --event push \
-              --json databaseId,status,conclusion,url --limit 1)
+              --json databaseId,status,conclusion,url,headSha --limit 1)
             total=$(jq 'length' <<<"$runs")
             if [ "$total" -eq 0 ]; then
-              if [ "$SECONDS" -gt 600 ]; then
+              if [ "$watched" = no ] || { [ "$watched" = unknown ] && [ "$SECONDS" -gt 600 ]; }; then
                 last=$(gh run list --repo "$REPOSITORY" --workflow load.yml --branch main --event push \
                   --json databaseId,status,conclusion,url,headSha --limit 1)
                 if [ "$(jq 'length' <<<"$last")" -eq 0 ]; then
@@ -102,12 +115,22 @@ jobs:
                   exit 1
                 fi
                 last_sha=$(jq -r '.[0].headSha' <<<"$last")
-                inspect_run "$(jq -c '.[0]' <<<"$last")" --full
+                mode_arg=--full
+                if [ "$watched" = no ]; then
+                  if status="$(gh api "repos/$REPOSITORY/compare/$last_sha...$SHA" --jq .status 2>/dev/null)"; then
+                    mode_arg="$(python3 -I tests/load/ci.py earlier-mode "$status")"
+                  fi
+                fi
+                inspect_run "$(jq -c '.[0]' <<<"$last")" "$mode_arg"
                 if [ "$GATE_STATE" = success ]; then
                   echo "::notice title=Load of an earlier commit::$SHA changes no file Load watches; the last Load on main ($last_sha) passed ($GATE_MODE gate): $(jq -r '.[0].url' <<<"$last")"
                   exit 0
                 fi
                 if [ "$GATE_STATE" = failure ]; then
+                  if [ "$GATE_CANCELLED" = true ]; then
+                    echo "::error title=Load cancelled::Load run $GATE_RUN_ID of $GATE_SHA was cancelled, the release is not published. Rerun it with: gh run rerun $GATE_RUN_ID"
+                    exit 1
+                  fi
                   failed="$GATE_FAILED"
                   [ -n "$failed" ] || failed="$(jq -r '.[0].url' <<<"$last")"
                   echo "::error title=Load failed::$SHA starts no Load run and the last Load on main ($last_sha) did not pass, the release is not published: $failed"
@@ -121,6 +144,10 @@ jobs:
                 exit 0
               fi
               if [ "$GATE_STATE" = failure ]; then
+                if [ "$GATE_CANCELLED" = true ]; then
+                  echo "::error title=Load cancelled::Load run $GATE_RUN_ID of $GATE_SHA was cancelled, the release is not published. Rerun it with: gh run rerun $GATE_RUN_ID"
+                  exit 1
+                fi
                 failed="$GATE_FAILED"
                 [ -n "$failed" ] || failed="$(jq -r '.[0].url' <<<"$runs")"
                 if [ "$GATE_MODE" = hotfix ]; then
