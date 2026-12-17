@@ -43,7 +43,7 @@ jobs:
       # mutants: one mutant on each changed line of a Lua module, run against the tests that load it. A mutant the
       # tests pass is a warning in the log, not a failure.
       - name: Check the mod
-        uses: GreenTech-Solutions/factorio-mod-tools@fc15cf899c86874eba979dd666a5eba0d01eab98 # v1.11.1
+        uses: GreenTech-Solutions/factorio-mod-tools@249fa8943b8361bafc9440a0f3c8f51dbda886b4 # v1.11.2
         with:
           mutants: warn
         env:
@@ -180,7 +180,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Release
-        uses: GreenTech-Solutions/factorio-mod-tools/release@fc15cf899c86874eba979dd666a5eba0d01eab98 # v1.11.1
+        uses: GreenTech-Solutions/factorio-mod-tools/release@249fa8943b8361bafc9440a0f3c8f51dbda886b4 # v1.11.2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           factorio-token: ${{ secrets.FACTORIO_TOKEN }}
