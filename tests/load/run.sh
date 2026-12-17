@@ -25,6 +25,7 @@
 #   --tree                load the working tree; by default the committed tree as `git archive` packs it, like a release
 #   --no-funit            do not run the FUnit tests (tests/funit); the load check alone
 #   --no-names            do not look for two prototypes with one name (tests/load/names.py)
+#   --no-files            do not check files named by prototypes (factorio-mod-tools/load/files_check.py)
 #   --no-own-names        do not check razi-owned prototype and setting names against their baseline
 #   --update-own-names    write the current razi-owned names to tests/load/own-names.txt
 #   --force               run the game load again when this tree and mod list already passed
@@ -44,6 +45,7 @@ set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
+tools_dir="${FACTORIO_MOD_TOOLS:-$root/../factorio-mod-tools}"
 original_args=("$@")
 if [ "${GITHUB_ACTIONS:-}" != true ] && [ "${SANDBOX_HEAVY_HELD+x}" != x ] && [ "${SANDBOX_HEAVY:-}" != off ]; then
   exec python3 -I "$here/heavy_lock.py" "Load" -- "$0" "$@"
@@ -57,6 +59,7 @@ tree=0
 resolved=0
 funit=1
 check_names=1
+check_files=1
 check_own_names=1
 update_own_names=0
 check_log_scan=1
@@ -90,6 +93,7 @@ while [ $# -gt 0 ]; do
     --tree) tree=1; shift ;;
     --no-funit) funit=0; shift ;;
     --no-names) check_names=0; shift ;;
+    --no-files) check_files=0; shift ;;
     --no-own-names) check_own_names=0; shift ;;
     --update-own-names) update_own_names=1; shift ;;
     --no-log-scan) check_log_scan=0; shift ;;
@@ -100,6 +104,17 @@ while [ $# -gt 0 ]; do
     *) echo "error: unknown argument $1" >&2; exit 2 ;;
   esac
 done
+if [ "$check_files" -eq 1 ] && [ -z "$map_in" ]; then
+  for level in $levels; do
+    if [ "$level" = normal ]; then
+      if [ ! -f "$tools_dir/load/files_check.py" ]; then
+        echo "error: no factorio-mod-tools in $tools_dir; set FACTORIO_MOD_TOOLS or pass --no-files" >&2
+        exit 2
+      fi
+      break
+    fi
+  done
+fi
 if [ -n "$extra_own_names" ] && [ ! -f "$extra_own_names" ]; then
   echo "error: extra own-name baseline does not exist: $extra_own_names" >&2
   exit 2
@@ -218,6 +233,51 @@ failed=0
 summary=""
 names=$check_names
 map_written=0
+missing_files_checked=0
+run_missing_files() {
+  local level="$1" dir="$work/run-$1" started code game_root api files_output
+  local -a files_args=()
+  started=$(date +%s)
+  limit 1500 "$bin" -c "$dir/config.ini" --dump-data < /dev/null > "$dir/dump.txt" 2>&1
+  code=$?
+  if [ "$code" -ne 0 ]; then
+    echo "::error title=razi-protocol does not dump its data ($level)::exit code $code; see below"
+    tail -20 "$dir/dump.txt" | cut -c1-700
+    summary="$summary| $level | missing-files | FAILED, exit code $code |  |"$'\n'
+    return 1
+  fi
+
+  game_root="$(dirname "$bin")/.."
+  [ -d "$game_root/data/base" ] || game_root="$(dirname "$bin")/../.."
+  api="$game_root/doc-html/prototype-api.json"
+  if [ ! -f "$api" ]; then
+    api="$work/prototype-api-$game.json"
+    if ! curl -fsSL --retry 3 -o "$api" "https://lua-api.factorio.com/$game/prototype-api.json"; then
+      rm -f "$api"
+      api=""
+      echo "No prototype-api.json for $game: fields the game ignores count as loaded"
+    fi
+  fi
+
+  files_args=(--dump "$dir/script-output/data-raw-dump.json" --mods "$dir/mods" --data "$game_root/data"
+    --game-list "$tools_dir/lua/game-assets.txt.gz" --game-version "$game")
+  [ -n "$api" ] && files_args+=(--api "$api")
+  if files_output="$(python3 -I "$tools_dir/load/files_check.py" "${files_args[@]}" 2>&1)"; then
+    printf '%s\n' "$files_output" | tee "$dir/missing-files.txt"
+    while IFS= read -r line; do
+      echo "::warning title=File named by a prototype is missing::${line#warning: }"
+    done < <(printf '%s\n' "$files_output" | grep '^warning' | cut -c1-900)
+    echo "ok   $level missing-files"
+    summary="$summary| $level | missing-files | ok | $(( $(date +%s) - started )) s |"$'\n'
+  else
+    printf '%s\n' "$files_output" | tee "$dir/missing-files.txt" >&2
+    echo "::error title=Missing files::A prototype names a file that does not exist; a game with graphics will not start"
+    printf '%s\n' "$files_output" | sed -n '/^missing/,$p' | head -60 | cut -c1-700
+    summary="$summary| $level | missing-files | FAILED |  |"$'\n'
+    return 1
+  fi
+}
+
 run_level() {
   local level="$1" dir="$work/run-$1" step started code check_line recipe_warning
   local -a own_names_args=()
@@ -260,6 +320,10 @@ run_level() {
       map_written=1
     fi
   done
+  if [ "$level" = normal ] && [ "$check_files" -eq 1 ] && [ "$missing_files_checked" -eq 0 ] && [ -z "$map_in" ]; then
+    missing_files_checked=1
+    run_missing_files "$level" || return 1
+  fi
   if [ "$check_log_scan" -eq 1 ]; then
     started=$(date +%s)
     if [ -n "$map_in" ]; then

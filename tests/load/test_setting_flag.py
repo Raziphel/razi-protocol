@@ -65,7 +65,7 @@ class SettingFlagTests(TestCase):
                     "--difficulty", "normal",
                     "--work", str(work),
                     "--resolved", "--tree", "--pool", str(root / "pool"),
-                    "--no-names", "--no-own-names", "--no-log-scan", "--no-check-mod",
+                    "--no-names", "--no-files", "--no-own-names", "--no-log-scan", "--no-check-mod",
                     "--setting", "example-first=one",
                     "--setting", "example-second=two words",
                 ],

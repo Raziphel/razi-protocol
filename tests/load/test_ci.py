@@ -1,12 +1,15 @@
 """Tests for the release gate decisions used by the workflows."""
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from unittest import TestCase, main
 
 
 SCRIPT = Path(__file__).with_name("ci.py")
+ROOT = SCRIPT.parents[2]
+LOAD_WORKFLOW = ROOT / ".github/workflows/load.yml"
 
 
 def job(name, conclusion="success", status="completed"):
@@ -18,10 +21,239 @@ def job(name, conclusion="success", status="completed"):
     }
 
 
+def pull_request(number=532, head_ref="fix/icon-sizes", labels=(), merged=True, base_ref="main"):
+    return {
+        "number": number,
+        "base": {"ref": base_ref},
+        "head": {"ref": head_ref},
+        "labels": [{"name": label} for label in labels],
+        "merged_at": "2026-12-16T12:00:00Z" if merged else None,
+    }
+
+
+def hotfix_context(**changes):
+    context = {
+        "pull_requests": [pull_request()],
+        "portal_version": "3.7.0",
+        "last_tag": "v3.7.0",
+        "merge_subjects": [],
+        "changed_files": [],
+    }
+    context.update(changes)
+    return context
+
+
+def run_cli(*arguments, input_text=""):
+    return subprocess.run(
+        [sys.executable, "-I", str(SCRIPT), *arguments],
+        input=input_text,
+        capture_output=True,
+        text=True,
+    )
+
+
+class WatchedPathTests(TestCase):
+    def test_github_glob_semantics(self):
+        from ci import github_glob_match
+
+        cases = [
+            ("data*.lua", "data-updates.lua", True),
+            ("data*.lua", "data/x.lua", False),
+            ("settings*.lua", "settings-final-fixes.lua", True),
+            ("graphics/**", "graphics/a/b.png", True),
+            ("tests/load/**", "tests/load/ci.py", True),
+            ("graphics/**", "graphics", False),
+            ("literal[1].lua", "literal[1].lua", True),
+        ]
+        for pattern, path, expected in cases:
+            with self.subTest(pattern=pattern, path=path):
+                self.assertEqual(github_glob_match(pattern, path), expected)
+
+    def test_watched_paths_match_real_workflow(self):
+        from ci import watched_paths
+
+        paths = watched_paths(LOAD_WORKFLOW.read_text(encoding="utf-8"))
+        self.assertTrue(paths)
+        self.assertEqual(paths[1], ".gitattributes")
+        self.assertIn("data*.lua", paths)
+        self.assertIn("graphics/**", paths)
+
+    def test_gitattributes_change_is_watched(self):
+        from ci import changes_watched, watched_paths
+
+        patterns = watched_paths(LOAD_WORKFLOW.read_text(encoding="utf-8"))
+        self.assertEqual(changes_watched({"files": [{"filename": ".gitattributes"}]}, patterns), "yes")
+
+    def test_watched_paths_reject_different_event_lists(self):
+        from ci import watched_paths
+
+        workflow = """on:
+  pull_request:
+    paths:
+      - prototypes/**
+  push:
+    paths:
+      - scripts/**
+"""
+        with self.assertRaises(ValueError):
+            watched_paths(workflow)
+
+    def test_changes_watched_detects_only_matching_paths(self):
+        from ci import changes_watched
+
+        patterns = ["prototypes/**", "scripts/**"]
+        self.assertEqual(changes_watched({"files": [{"filename": "changes/x.bugfix"}]}, patterns), "no")
+        self.assertEqual(changes_watched({"files": [{"filename": "prototypes/a.lua"}]}, patterns), "yes")
+        self.assertEqual(
+            changes_watched(
+                {"files": [{"filename": "docs/a.lua", "previous_filename": "scripts/a.lua"}]}, patterns
+            ),
+            "yes",
+        )
+
+    def test_changes_watched_returns_unknown_for_incomplete_compare(self):
+        from ci import changes_watched
+
+        self.assertEqual(changes_watched({"files": [{"filename": "prototypes/a.lua"}] * 300}, ["prototypes/**"]), "unknown")
+        self.assertEqual(changes_watched({}, ["prototypes/**"]), "unknown")
+        self.assertEqual(changes_watched([], ["prototypes/**"]), "unknown")
+
+    def test_changes_watched_subcommand_reports_result_and_bad_json(self):
+        compare = json.dumps({"files": [{"filename": "prototypes/a.lua"}]})
+        result = run_cli("changes-watched", str(LOAD_WORKFLOW), input_text=compare)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "yes\n")
+
+        malformed = run_cli("changes-watched", str(LOAD_WORKFLOW), input_text="not json")
+        self.assertEqual(malformed.returncode, 0, malformed.stderr)
+        self.assertEqual(malformed.stdout, "unknown\n")
+
+    def test_resolve_job_uses_the_versions_matrix_for_pull_requests_and_pushes(self):
+        workflow = LOAD_WORKFLOW.read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^  resolve:\n(.*?)(?=^  [A-Za-z0-9_-]+:|\Z)", workflow)
+        self.assertIsNotNone(match, "load.yml must define a resolve job")
+        block = match.group(1)
+        self.assertRegex(block, r"(?m)^    name: resolve mod sets, Factorio \$\{\{ matrix\.version \}\}$")
+        self.assertRegex(block, r"(?m)^    needs: versions$")
+        self.assertIn("if: github.event_name == 'pull_request' || github.event_name == 'push'", block)
+        self.assertIn("--optional-mods tests/load/optional-mods.txt --extra-mod funit", block)
+        self.assertIn("--optional-mods tests/load/former-recommended.txt", block)
+
+
+class HotfixDecisionTests(TestCase):
+    def test_hotfix_branch_pull_request_matches_current_portal_release(self):
+        from ci import is_hotfix_push
+
+        self.assertEqual(
+            is_hotfix_push("push", "refs/heads/main", hotfix_context()),
+            (True, "hotfix from fix/icon-sizes"),
+        )
+
+    def test_old_portal_release_disables_hotfix_path(self):
+        from ci import is_hotfix_push
+
+        hotfix, reason = is_hotfix_push(
+            "push",
+            "refs/heads/main",
+            hotfix_context(
+                pull_requests=[pull_request(number=530, head_ref="fix/release-3.7.0-scripts")],
+                portal_version="3.6.1",
+            ),
+        )
+        self.assertFalse(hotfix)
+        self.assertEqual(reason, "last tag v3.7.0 is not the portal version 3.6.1")
+
+    def test_dev_release_without_label_is_ordinary(self):
+        from ci import is_hotfix_push
+
+        self.assertEqual(
+            is_hotfix_push(
+                "push", "refs/heads/main", hotfix_context(pull_requests=[pull_request(head_ref="dev")])
+            ),
+            (False, "ordinary release from dev"),
+        )
+
+    def test_dev_release_with_hotfix_label_uses_hotfix_path(self):
+        from ci import is_hotfix_push
+
+        result = is_hotfix_push(
+            "push",
+            "refs/heads/main",
+            hotfix_context(pull_requests=[pull_request(head_ref="dev", labels=("hotfix",))]),
+        )
+        self.assertEqual(result, (True, "hotfix from dev"))
+
+    def test_canary_release_without_label_is_ordinary(self):
+        from ci import is_hotfix_push
+
+        self.assertEqual(
+            is_hotfix_push(
+                "push", "refs/heads/main", hotfix_context(pull_requests=[pull_request(head_ref="canary")])
+            ),
+            (False, "ordinary release from canary"),
+        )
+
+    def test_unmerged_pull_request_is_not_a_hotfix(self):
+        from ci import is_hotfix_push
+
+        self.assertEqual(
+            is_hotfix_push(
+                "push", "refs/heads/main", hotfix_context(pull_requests=[pull_request(merged=False)])
+            ),
+            (False, "no merged pull request into main"),
+        )
+
+    def test_portal_unavailable_is_not_a_hotfix(self):
+        from ci import is_hotfix_push
+
+        hotfix, reason = is_hotfix_push("push", "refs/heads/main", hotfix_context(portal_version=None))
+        self.assertFalse(hotfix)
+        self.assertEqual(reason, "last tag v3.7.0 is not the portal version null")
+
+    def test_unrelated_release_line_merge_disables_hotfix_path(self):
+        from ci import is_hotfix_push
+
+        context = hotfix_context(merge_subjects=["Merge pull request #531 from owner/dev"])
+        hotfix, reason = is_hotfix_push("push", "refs/heads/main", context)
+        self.assertFalse(hotfix)
+        self.assertEqual(reason, "release line #531 merged since v3.7.0")
+
+    def test_same_pull_request_number_does_not_disable_hotfix_path(self):
+        from ci import is_hotfix_push
+
+        context = hotfix_context(merge_subjects=["Merge pull request #532 from owner/dev"])
+        self.assertEqual(
+            is_hotfix_push("push", "refs/heads/main", context),
+            (True, "hotfix from fix/icon-sizes"),
+        )
+
+    def test_compatibility_change_disables_hotfix_path(self):
+        from ci import is_hotfix_push
+
+        context = hotfix_context(changed_files=["scripts/compatibility/x.lua"])
+        self.assertEqual(
+            is_hotfix_push("push", "refs/heads/main", context),
+            (False, "compatibility files changed: scripts/compatibility/x.lua"),
+        )
+
+    def test_push_outside_main_is_not_a_hotfix(self):
+        from ci import is_hotfix_push
+
+        self.assertEqual(is_hotfix_push("push", "refs/heads/dev", hotfix_context()), (False, "not a push to main"))
+
+    def test_hotfix_subcommand_returns_json_decision(self):
+        result = run_cli(
+            "hotfix", "push", "refs/heads/main", input_text=json.dumps(hotfix_context())
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"hotfix": True, "reason": "hotfix from fix/icon-sizes"})
+
+
 class GateDecisionTests(TestCase):
     def decide(self, jobs, *, conclusion="success", status="completed", full=False):
         payload = {
             "run": {
+                "databaseId": 49743392450,
                 "status": status,
                 "conclusion": conclusion,
                 "url": "https://example.invalid/run",
@@ -52,6 +284,7 @@ class GateDecisionTests(TestCase):
             job("upgrade from v3.6.1"),
         ])
         self.assertEqual(decision["state"], "success")
+        self.assertFalse(decision["cancelled"])
 
     def test_full_fallback_accepts_a_successful_hotfix_with_full_load(self):
         decision = self.decide([
@@ -74,9 +307,65 @@ class GateDecisionTests(TestCase):
         self.assertEqual(decision["state"], "failure")
         self.assertIn(hotfix["html_url"], decision["failed_urls"])
 
+    def test_cancelled_run_fails_with_id_and_cancelled_flag(self):
+        decision = self.decide([], conclusion="cancelled")
+        self.assertEqual(decision["state"], "failure")
+        self.assertTrue(decision["cancelled"])
+        self.assertEqual(decision["run_id"], 49743392450)
+
+    def test_cancelled_hotfix_job_fails_in_hotfix_mode(self):
+        decision = self.decide([job("load hotfix", "cancelled")])
+        self.assertEqual(decision["mode"], "hotfix")
+        self.assertEqual(decision["state"], "failure")
+        self.assertTrue(decision["cancelled"])
+
+    def test_failure_and_cancellation_in_required_groups_is_a_real_failure(self):
+        failed_load = job("load, Factorio 2.0.72 (stable)", "failure")
+        cancelled_optional = job("load with optional mods, Factorio 2.0.72", "cancelled")
+        decision = self.decide([
+            failed_load,
+            cancelled_optional,
+            job("upgrade from v3.6.1"),
+        ], conclusion="failure")
+        self.assertEqual(decision["state"], "failure")
+        self.assertFalse(decision["cancelled"])
+        self.assertIn(failed_load["html_url"], decision["failed_urls"])
+
     def test_incomplete_full_run_is_pending(self):
         decision = self.decide([], status="in_progress")
         self.assertEqual(decision["state"], "pending")
+        self.assertFalse(decision["cancelled"])
+
+
+class EarlierGateModeTests(TestCase):
+    def test_reuses_hotfix_result_only_for_ancestor_statuses(self):
+        from ci import earlier_gate_mode
+
+        for status in ("ahead", "identical"):
+            with self.subTest(status=status):
+                self.assertEqual(earlier_gate_mode(status), "")
+        for status in ("behind", "diverged", "", "unknown"):
+            with self.subTest(status=status):
+                self.assertEqual(earlier_gate_mode(status), "--full")
+
+    def test_earlier_mode_subcommand_prints_flag_or_empty_line(self):
+        for status, expected in (("ahead", "\n"), ("identical", "\n"), ("behind", "--full\n")):
+            with self.subTest(status=status):
+                result = run_cli("earlier-mode", status)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, expected)
+
+
+class FactorioModToolsPinTests(TestCase):
+    def test_all_workflow_pins_match_one_release(self):
+        pins = []
+        for workflow in sorted((ROOT / ".github/workflows").glob("*.yml")):
+            for line in workflow.read_text(encoding="utf-8").splitlines():
+                if "factorio-mod-tools" in line:
+                    pins.extend(re.findall(r"\b[0-9a-fA-F]{40}\b", line))
+
+        self.assertGreaterEqual(len(pins), 6, "expected the release, notes, and three Load pins")
+        self.assertEqual(len(set(pins)), 1, f"factorio-mod-tools pins differ: {pins}")
 
 
 if __name__ == "__main__":

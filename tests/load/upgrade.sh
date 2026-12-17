@@ -99,7 +99,7 @@ if [ "$mode" = from ]; then
   to_work="$work/to-$from"
 
   prepare_work "from-$from" || exit $?
-  "$here/run.sh" --ref "$from" --released-before "$tag_date" --difficulty normal --no-funit --no-names \
+  "$here/run.sh" --ref "$from" --released-before "$tag_date" --difficulty normal --no-funit --no-names --no-files \
     --no-log-scan --no-check-mod --ticks 1 --map-out "$map" --work "$from_work" ${game_args[@]+"${game_args[@]}"} --keep-unused
   code=$?
   if [ "$code" -ne 0 ]; then
@@ -108,7 +108,7 @@ if [ "$mode" = from ]; then
   fi
 
   prepare_work "to-$from" || exit $?
-  "$here/run.sh" --difficulty normal --no-funit --no-names --map-in "$map" --ticks 600 \
+  "$here/run.sh" --difficulty normal --no-funit --no-names --no-files --map-in "$map" --ticks 600 \
     --work "$to_work" ${game_args[@]+"${game_args[@]}"} --keep-unused
   code=$?
   if [ "$code" -ne 0 ]; then
@@ -123,7 +123,7 @@ if [ "$mode" = keep-former ]; then
   from_work="$work/from-former-kept"
   to_work="$work/to-former-kept"
   prepare_work from-former-kept || exit $?
-  "$here/run.sh" --optional-mods "$here/former-recommended.txt" --difficulty normal --no-funit --no-names \
+  "$here/run.sh" --optional-mods "$here/former-recommended.txt" --difficulty normal --no-funit --no-names --no-files \
     --no-log-scan --ticks 1 --map-out "$map" --work "$from_work" ${game_args[@]+"${game_args[@]}"} --keep-unused
   code=$?
   if [ "$code" -ne 0 ]; then
@@ -132,7 +132,7 @@ if [ "$mode" = keep-former ]; then
   fi
 
   prepare_work to-former-kept || exit $?
-  "$here/run.sh" --optional-mods "$here/former-recommended.txt" --difficulty normal --no-funit --no-names \
+  "$here/run.sh" --optional-mods "$here/former-recommended.txt" --difficulty normal --no-funit --no-names --no-files \
     --map-in "$map" --ticks 600 --work "$to_work" ${game_args[@]+"${game_args[@]}"} --keep-unused
   code=$?
   if [ "$code" -ne 0 ]; then
@@ -167,7 +167,7 @@ map="$work/map-former.zip"
 from_work="$work/from-former"
 to_work="$work/to-former"
 prepare_work from-former || exit $?
-"$here/run.sh" --optional-mods "$here/former-recommended.txt" --difficulty normal --no-funit --no-names \
+"$here/run.sh" --optional-mods "$here/former-recommended.txt" --difficulty normal --no-funit --no-names --no-files \
   --no-log-scan --ticks 1 --map-out "$map" --work "$from_work" ${game_args[@]+"${game_args[@]}"} --keep-unused
 code=$?
 if [ "$code" -ne 0 ]; then
@@ -176,7 +176,7 @@ if [ "$code" -ne 0 ]; then
 fi
 
 prepare_work to-former || exit $?
-"$here/run.sh" --difficulty normal --no-funit --no-names --map-in "$map" --ticks 600 \
+"$here/run.sh" --difficulty normal --no-funit --no-names --no-files --map-in "$map" --ticks 600 \
   --work "$to_work" ${game_args[@]+"${game_args[@]}"} --keep-unused
 code=$?
 if [ "$code" -ne 0 ]; then

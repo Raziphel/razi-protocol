@@ -817,12 +817,25 @@ class WorkflowDecisionTests(TestCase):
         self.assertTrue(CI_PATH.is_file(), "tests/load/ci.py must hold the workflow decisions")
         self.ci = load_helper("load_ci", CI_PATH)
 
-    def test_hotfix_requires_a_labeled_pull_request_for_a_main_push(self):
-        pull_requests = [{"labels": [{"name": "released"}, {"name": "hotfix"}]}]
-        self.assertTrue(self.ci.is_hotfix_push("push", "refs/heads/main", pull_requests))
-        self.assertFalse(self.ci.is_hotfix_push("pull_request", "refs/heads/main", pull_requests))
-        self.assertFalse(self.ci.is_hotfix_push("push", "refs/heads/dev", pull_requests))
-        self.assertFalse(self.ci.is_hotfix_push("push", "refs/heads/main", [{"labels": [{"name": "released"}]}]))
+    def test_hotfix_uses_a_merged_pull_request_on_a_main_push(self):
+        context = {
+            "pull_requests": [{
+                "number": 532,
+                "base": {"ref": "main"},
+                "head": {"ref": "dev"},
+                "merged_at": "2026-12-16T12:00:00Z",
+                "labels": [{"name": "released"}, {"name": "hotfix"}],
+            }],
+            "portal_version": "3.7.0",
+            "last_tag": "v3.7.0",
+            "merge_subjects": [],
+            "changed_files": [],
+        }
+        self.assertTrue(self.ci.is_hotfix_push("push", "refs/heads/main", context)[0])
+        self.assertFalse(self.ci.is_hotfix_push("pull_request", "refs/heads/main", context)[0])
+        self.assertFalse(self.ci.is_hotfix_push("push", "refs/heads/dev", context)[0])
+        context["pull_requests"][0]["labels"] = [{"name": "released"}]
+        self.assertFalse(self.ci.is_hotfix_push("push", "refs/heads/main", context)[0])
 
     def test_gate_uses_only_a_present_non_skipped_hotfix_job(self):
         run = {"status": "in_progress", "conclusion": None, "url": "run-url"}
