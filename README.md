@@ -1,3 +1,5 @@
+> Players: the description, downloads and discussion are on the [mod portal page](https://mods.factorio.com/mod/razi-protocol).
+
 # Razi Protocol
 
 Razi Protocol changes research progression, space routes, crafting, and compatibility for *Factorio: Space Age* with Krastorio 2 Spaced Out. It organizes supported maps into seven star systems, an Aegis and Bellicos expedition, and a Deep Space endgame. Nexus and nexus-bosses are required.
@@ -30,8 +32,8 @@ Worlds marked * use an optional or recommended mod.
 
 - **Calidus:** Nauvis, Lignumis*, Muluna, Eneas*, Solar Halo*.
 - **Solaris:** Vulcanus, Castra Prime, Arig, Hyarion, Tellus, Corrundum, Igrys.
-- **Nyxaris:** Gleba, Moshine, Apia and Carnova, Panglia, Foliax, Velora, Rabbasca*, Terra Palus*, Pelagos*, Dea Dia*, Nuclear Steps*.
-- **Vibrant:** Fulgora, Cerys*, Ribbonia, Paracelsin, Khemia, Shchierbin*.
+- **Nyxaris:** Gleba, Moshine, Apia and Carnova, Panglia, Foliax, Velora, Rabbasca*, Terra Palus*, Pelagos*, Dea Dia*, Lemures*, Prosephina*, Nuclear Steps*.
+- **Vibrant:** Fulgora, Cerys*, Gaia*, Ribbonia, Paracelsin, Khemia, Shchierbin*.
 - **Vespera:** Muria, Athos, Aquilo, Nulla, Rubia, Maraxsis, Balack.
 - **Beetlejuice:** Cubium, Linox, Secretas, Frozeta, Ferrum*.
 - **Umbra:** Tenebris, Crucible, Vesta, Carna, Arcanyx, Obsidiax, Abacayba*.
