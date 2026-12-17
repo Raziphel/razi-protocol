@@ -1,3 +1,5 @@
+> Players: the description, downloads and discussion are on the [mod portal page](https://mods.factorio.com/mod/razi-protocol).
+
 # Razi Protocol
 
 Razi Protocol changes research progression, space routes, crafting, and compatibility for *Factorio: Space Age* with Krastorio 2 Spaced Out. It organizes supported maps into seven star systems, an Aegis and Bellicos expedition, and a Deep Space endgame. Nexus and nexus-bosses are required.
