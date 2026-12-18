@@ -18,7 +18,7 @@ local function built_by_expansion(entity)
 	elseif entity.type == "unit" then
 		return entity.name ~= CASTRA_TANK and entity.name:sub(1, #COLLECTOR_UNIT_PREFIX) ~= COLLECTOR_UNIT_PREFIX
 	end
-	-- The type "turret" on Castra is a worm turret; its other turrets are not of this type.
+	-- Only the enemy force is searched: other mods keep hidden parts of type "turret" on their own forces, such as Krastorio 2's teleporter and tesla coil turrets.
 	return entity.type == "turret"
 end
 
@@ -30,7 +30,7 @@ local function clear_built_nests()
 	end
 
 	local removed = 0
-	for _, entity in pairs(surface.find_entities_filtered({type = {"unit-spawner", "turret", "unit"}})) do
+	for _, entity in pairs(surface.find_entities_filtered({type = {"unit-spawner", "turret", "unit"}, force = "enemy"})) do
 		if entity.valid and built_by_expansion(entity) then
 			entity.destroy()
 			removed = removed + 1
