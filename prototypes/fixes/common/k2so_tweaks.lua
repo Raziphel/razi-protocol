@@ -110,33 +110,14 @@ local function replace_recipe_ingredient(recipe_name, from, to)
 	replace_in_ingredients(recipe.ingredients)
 end
 
-local function replace_recipe_fluid_reference(recipe_name, from, to)
-	local recipe = data.raw.recipe and data.raw.recipe[recipe_name]
-	if not recipe then
-		return
-	end
-
-	local function replace_in_ingredients(ingredients)
-		for _, ingredient in pairs(ingredients or {}) do
-			if entry_type(ingredient) == "fluid" and entry_name(ingredient) == from then
-				set_entry_name(ingredient, to)
+local function rename_fluid_entries(entries, renames)
+	for _, entry in pairs(entries or {}) do
+		if entry_type(entry) == "fluid" then
+			local to = renames[entry_name(entry)]
+			if to then
+				set_entry_name(entry, to)
 			end
 		end
-	end
-
-	local function replace_in_results(results)
-		for _, result in pairs(results or {}) do
-			if entry_type(result) == "fluid" and entry_name(result) == from then
-				set_entry_name(result, to)
-			end
-		end
-	end
-
-	replace_in_ingredients(recipe.ingredients)
-	replace_in_results(recipe.results)
-
-	if recipe.main_product == from then
-		recipe.main_product = to
 	end
 end
 
@@ -150,25 +131,36 @@ local function replace_missing_magazine_ingredients_globally(from, to)
 	end
 end
 
-local function replace_fluid_globally(from, to)
-	if not fluid_exists(from) or not fluid_exists(to) then
+-- Renames each fluid of `renames` (from -> to) in one pass over the recipes and one over data.raw. No `to` is also a
+-- `from`, so the renames do not depend on their order.
+local function replace_fluids_globally(renames)
+	if not next(renames) then
 		return
 	end
 
-	for recipe_name, _ in pairs(data.raw.recipe or {}) do
-		replace_recipe_fluid_reference(recipe_name, from, to)
+	for _, recipe in pairs(data.raw.recipe or {}) do
+		rename_fluid_entries(recipe.ingredients, renames)
+		rename_fluid_entries(recipe.results, renames)
+
+		local main_product = recipe.main_product and renames[recipe.main_product]
+		if main_product then
+			recipe.main_product = main_product
+		end
 	end
 
 	for _, prototype_type in pairs(data.raw or {}) do
 		for _, prototype in pairs(prototype_type) do
-			if prototype.minable then
-				if prototype.minable.result == from then
-					prototype.minable.result = to
+			local minable = prototype.minable
+			if minable then
+				local result = minable.result and renames[minable.result]
+				if result then
+					minable.result = result
 				end
 
-				for _, result in pairs(prototype.minable.results or {}) do
-					if entry_name(result) == from then
-						set_entry_name(result, to)
+				for _, entry in pairs(minable.results or {}) do
+					local to = renames[entry_name(entry)]
+					if to then
+						set_entry_name(entry, to)
 					end
 				end
 			end
@@ -176,8 +168,9 @@ local function replace_fluid_globally(from, to)
 	end
 
 	for _, tile in pairs(data.raw.tile or {}) do
-		if tile.fluid == from then
-			tile.fluid = to
+		local fluid = tile.fluid and renames[tile.fluid]
+		if fluid then
+			tile.fluid = fluid
 		end
 	end
 end
@@ -193,8 +186,13 @@ local function resync_paracelsin_common_gases()
 	-- `nitrogen` / `nitric-acid` prototypes. Re-assert the common fluids in the
 	-- final compat pass so Paracelsin lake tiles and any late-touched recipes
 	-- agree on the same gas family.
-	replace_fluid_globally("kr-nitrogen", "nitrogen")
-	replace_fluid_globally("kr-nitric-acid", "nitric-acid")
+	local renames = {}
+	for from, to in pairs({["kr-nitrogen"] = "nitrogen", ["kr-nitric-acid"] = "nitric-acid"}) do
+		if fluid_exists(from) and fluid_exists(to) then
+			renames[from] = to
+		end
+	end
+	replace_fluids_globally(renames)
 
 	-- `paracelsin-krastorio-compatibility-plus` also hides the common fluids
 	-- when it swaps them out. After the swap back they are the ones in use,
@@ -203,11 +201,14 @@ local function resync_paracelsin_common_gases()
 	-- the used fluids and hide the K2 ones that nothing uses any more.
 	local used = {}
 	for _, recipe in pairs(data.raw.recipe or {}) do
-		for _, list in pairs({recipe.ingredients or {}, recipe.results or {}}) do
-			for _, entry in pairs(list) do
-				if entry.type == "fluid" then
-					used[entry_name(entry)] = true
-				end
+		for _, entry in pairs(recipe.ingredients or {}) do
+			if entry.type == "fluid" then
+				used[entry_name(entry)] = true
+			end
+		end
+		for _, entry in pairs(recipe.results or {}) do
+			if entry.type == "fluid" then
+				used[entry_name(entry)] = true
 			end
 		end
 	end
