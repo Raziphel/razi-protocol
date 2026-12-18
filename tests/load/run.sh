@@ -420,7 +420,9 @@ run_level() {
 # Two prototypes with one name (tests/load/names.py): the check mod wrote the prototypes when the map was created, the
 # game writes their names in English and in Russian. Once per run: the names do not depend on the difficulty.
 run_names() {
-  local level="$1" dir="$work/run-$1" language started code
+  local level="$1" dir="$work/run-$1" language started code locale_code locale_counts
+  local locale_findings locale_accepted locale_warnings
+  local -a dump_args=()
   started=$(date +%s)
   for language in en ru; do
     rm -rf "$dir/names-$language"
@@ -436,6 +438,35 @@ run_names() {
   py names.py --names "$dir/script-output/razi-load-check/names.json" --locale "en=$dir/names-en" \
     --locale "ru=$dir/names-ru" --allow "$here/name-collisions.txt" | tee "$dir/names.txt"
   code=${PIPESTATUS[0]}
+
+  [ -f "$dir/script-output/data-raw-dump.json" ] && dump_args=(--dump "$dir/script-output/data-raw-dump.json")
+  # Locale findings stay warnings until a separate change follows a week of clean night runs.
+  py locale_check.py --en "$dir/names-en" --ru "$dir/names-ru" \
+    --names "$dir/script-output/razi-load-check/names.json" ${dump_args[@]+"${dump_args[@]}"} \
+    --allow "$here/locale-allowed.txt" | tee "$dir/locale-check.txt"
+  locale_code=${PIPESTATUS[0]}
+  locale_counts=$(sed -n 's/^locale: \([0-9][0-9]*\) findings, \([0-9][0-9]*\) accepted$/\1 \2/p' \
+    "$dir/locale-check.txt")
+  if [ -z "$locale_counts" ] || [ "$locale_code" -gt 1 ]; then
+    echo "::error title=Locale check failed ($level)::see $dir/locale-check.txt"
+    summary="$summary| $level | locale | FAILED, see the log |  |"$'\n'
+    return 1
+  fi
+  read -r locale_findings locale_accepted <<< "$locale_counts"
+  locale_warnings=$((locale_findings - locale_accepted))
+  if { [ "$locale_code" -eq 0 ] && [ "$locale_warnings" -gt 0 ]; } \
+    || { [ "$locale_code" -eq 1 ] && [ "$locale_warnings" -eq 0 ]; }; then
+    echo "::error title=Locale check failed ($level)::unexpected result; see $dir/locale-check.txt"
+    summary="$summary| $level | locale | FAILED, unexpected result |  |"$'\n'
+    return 1
+  fi
+  if [ "$locale_warnings" -gt 0 ]; then
+    echo "::warning title=Locale::$locale_warnings names with Unknown key, raw parameters or repeated words, see $dir/locale-check.txt"
+  else
+    echo "ok   $level locale (0 warnings)"
+  fi
+  summary="$summary| $level | locale | $locale_warnings warnings |  |"$'\n'
+
   if [ "$code" -ne 0 ]; then
     summary="$summary| $level | names | FAILED, see the log |  |"$'\n'
     return 1
