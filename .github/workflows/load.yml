@@ -275,7 +275,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: GreenTech-Solutions/factorio-mod-tools
-          ref: 6324f38ea6e493e0145e9aec6dca79894e889983 # factorio-mod-tools fix/review-stage1, temporary
+          ref: 85bb599c0bb8489baead1d848c744b083772e6c7 # factorio-mod-tools v1.11.3
           path: .factorio-mod-tools
       - name: Move factorio-mod-tools out of the workspace
         run: |
@@ -379,7 +379,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: GreenTech-Solutions/factorio-mod-tools
-          ref: 6324f38ea6e493e0145e9aec6dca79894e889983 # factorio-mod-tools fix/review-stage1, temporary
+          ref: 85bb599c0bb8489baead1d848c744b083772e6c7 # factorio-mod-tools v1.11.3
           path: .factorio-mod-tools
       - name: Move factorio-mod-tools out of the workspace
         run: |
@@ -463,7 +463,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: GreenTech-Solutions/factorio-mod-tools
-          ref: 6324f38ea6e493e0145e9aec6dca79894e889983 # factorio-mod-tools fix/review-stage1, temporary
+          ref: 85bb599c0bb8489baead1d848c744b083772e6c7 # factorio-mod-tools v1.11.3
           path: .factorio-mod-tools
       - name: Move factorio-mod-tools out of the workspace
         run: |
