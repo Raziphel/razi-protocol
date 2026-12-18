@@ -252,11 +252,11 @@ run_missing_files() {
   api="$game_root/doc-html/prototype-api.json"
   if [ ! -f "$api" ]; then
     api="$work/prototype-api-$game.json"
-    if ! curl -fsSL --retry 3 -o "$api" "https://lua-api.factorio.com/$game/prototype-api.json"; then
+    [ -s "$api" ] || curl -fsSL --retry 3 -o "$api" "https://lua-api.factorio.com/$game/prototype-api.json" || {
       rm -f "$api"
       api=""
       echo "No prototype-api.json for $game: fields the game ignores count as loaded"
-    fi
+    }
   fi
 
   files_args=(--dump "$dir/script-output/data-raw-dump.json" --mods "$dir/mods" --data "$game_root/data"

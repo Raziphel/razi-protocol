@@ -118,6 +118,14 @@ class WatchedPathTests(TestCase):
         self.assertEqual(changes_watched({}, ["prototypes/**"]), "unknown")
         self.assertEqual(changes_watched([], ["prototypes/**"]), "unknown")
 
+    def test_changes_watched_rejects_non_ancestor_compare_status(self):
+        from ci import changes_watched
+
+        for status in ("behind", "diverged"):
+            with self.subTest(status=status):
+                self.assertEqual(changes_watched({"status": status, "files": []}, ["prototypes/**"]), "unknown")
+        self.assertEqual(changes_watched({"files": []}, ["prototypes/**"]), "no")
+
     def test_changes_watched_subcommand_reports_result_and_bad_json(self):
         compare = json.dumps({"files": [{"filename": "prototypes/a.lua"}]})
         result = run_cli("changes-watched", str(LOAD_WORKFLOW), input_text=compare)
@@ -201,6 +209,20 @@ class HotfixDecisionTests(TestCase):
                 "push", "refs/heads/main", hotfix_context(pull_requests=[pull_request(merged=False)])
             ),
             (False, "no merged pull request into main"),
+        )
+
+    def test_merged_pull_request_without_head_or_hotfix_label_is_ordinary(self):
+        from ci import is_hotfix_push
+
+        pull_request_without_head = pull_request()
+        pull_request_without_head.pop("head")
+        self.assertEqual(
+            is_hotfix_push(
+                "push",
+                "refs/heads/main",
+                hotfix_context(pull_requests=[pull_request_without_head]),
+            ),
+            (False, "ordinary release from unknown"),
         )
 
     def test_portal_unavailable_is_not_a_hotfix(self):
@@ -319,6 +341,13 @@ class GateDecisionTests(TestCase):
         self.assertEqual(decision["state"], "failure")
         self.assertTrue(decision["cancelled"])
 
+    def test_successful_hotfix_job_passes_even_when_run_is_cancelled(self):
+        decision = self.decide([job("load hotfix")], conclusion="cancelled")
+        self.assertEqual(decision["mode"], "hotfix")
+        self.assertEqual(decision["state"], "success")
+        self.assertFalse(decision["cancelled"])
+        self.assertEqual(decision["failed_urls"], [])
+
     def test_failure_and_cancellation_in_required_groups_is_a_real_failure(self):
         failed_load = job("load, Factorio 2.0.72 (stable)", "failure")
         cancelled_optional = job("load with optional mods, Factorio 2.0.72", "cancelled")
@@ -337,23 +366,53 @@ class GateDecisionTests(TestCase):
         self.assertFalse(decision["cancelled"])
 
 
-class EarlierGateModeTests(TestCase):
-    def test_reuses_hotfix_result_only_for_ancestor_statuses(self):
-        from ci import earlier_gate_mode
-
-        for status in ("ahead", "identical"):
-            with self.subTest(status=status):
-                self.assertEqual(earlier_gate_mode(status), "")
-        for status in ("behind", "diverged", "", "unknown"):
-            with self.subTest(status=status):
-                self.assertEqual(earlier_gate_mode(status), "--full")
-
-    def test_earlier_mode_subcommand_prints_flag_or_empty_line(self):
-        for status, expected in (("ahead", "\n"), ("identical", "\n"), ("behind", "--full\n")):
-            with self.subTest(status=status):
-                result = run_cli("earlier-mode", status)
+class EarlierGateTests(TestCase):
+    def test_earlier_gate_checks_watched_paths_and_compare_status(self):
+        cases = [
+            ({"status": "ahead", "files": []}, "\n"),
+            ({"status": "ahead", "files": [{"filename": "prototypes/x.lua"}]}, "wait\n"),
+            ({"status": "identical", "files": []}, "\n"),
+            ({"status": "behind", "files": []}, "--full\n"),
+            ({"status": "ahead", "files": [{"filename": "docs/x.md"}] * 300}, "wait-unknown\n"),
+        ]
+        for compare, expected in cases:
+            with self.subTest(compare=compare):
+                result = run_cli("earlier-gate", str(LOAD_WORKFLOW), input_text=json.dumps(compare))
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, expected)
+
+    def test_earlier_gate_reports_unknown_on_invalid_json(self):
+        result = run_cli("earlier-gate", str(LOAD_WORKFLOW), input_text="not json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "wait-unknown\n")
+
+
+class WorkflowReviewFixTests(TestCase):
+    def test_release_gate_uses_earlier_gate_and_limits_commit_runs_to_main(self):
+        release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        self.assertNotIn("earlier-mode", release)
+        self.assertIn("earlier-gate", release)
+        commit_run_lines = [
+            line for line in release.splitlines()
+            if "gh_retry run list" in line and '--commit "$SHA"' in line
+        ]
+        self.assertEqual(len(commit_run_lines), 1)
+        self.assertIn("--branch main", commit_run_lines[0])
+
+    def test_hotfix_diff_disables_rename_detection(self):
+        load = LOAD_WORKFLOW.read_text(encoding="utf-8")
+        diff_lines = [line for line in load.splitlines() if "git diff --name-only" in line]
+        self.assertEqual(len(diff_lines), 1)
+        self.assertIn("--no-renames", diff_lines[0])
+
+    def test_hotfix_failure_report_includes_resolve_result(self):
+        load = LOAD_WORKFLOW.read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^  report-hotfix-load:\n(.*?)(?=^  [A-Za-z0-9_-]+:|\Z)", load)
+        self.assertIsNotNone(match, "load.yml must define report-hotfix-load")
+        block = match.group(1)
+        self.assertIn("needs: [versions, load, resolve]", block)
+        self.assertIn("needs.resolve.result", block)
+        self.assertIn("RESOLVE_RESULT", block)
 
 
 class FactorioModToolsPinTests(TestCase):
