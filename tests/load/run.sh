@@ -25,7 +25,8 @@
 #   --tree                load the working tree; by default the committed tree as `git archive` packs it, like a release
 #   --no-funit            do not run the FUnit tests (tests/funit); the load check alone
 #   --no-names            do not look for two prototypes with one name (tests/load/names.py)
-#   --no-files            do not check files named by prototypes (factorio-mod-tools/load/files_check.py)
+#   --no-files            do not check files named by prototypes or their icon sizes
+#   --png-sizes DIR       cache mod PNG sizes, default <repository>/.load/png-sizes
 #   --no-own-names        do not check razi-owned prototype and setting names against their baseline
 #   --update-own-names    write the current razi-owned names to tests/load/own-names.txt
 #   --force               run the game load again when this tree and mod list already passed
@@ -51,6 +52,7 @@ if [ "${GITHUB_ACTIONS:-}" != true ] && [ "${SANDBOX_HEAVY_HELD+x}" != x ] && [ 
   exec python3 -I "$here/heavy_lock.py" "Load" -- "$0" "$@"
 fi
 work="$root/.load"
+png_sizes_dir="$root/.load/png-sizes"
 game=""
 bin=""
 levels="normal nightmare"
@@ -85,6 +87,7 @@ while [ $# -gt 0 ]; do
     --extra-own-names) extra_own_names="$2"; shift 2 ;;
     --ticks) ticks="$2"; shift 2 ;;
     --work) work="$2"; shift 2 ;;
+    --png-sizes) png_sizes_dir="$2"; shift 2 ;;
     --ref) ref="$2"; shift 2 ;;
     --released-before) released_before="$2"; shift 2 ;;
     --map-out) map_out="$2"; shift 2 ;;
@@ -104,13 +107,20 @@ while [ $# -gt 0 ]; do
     *) echo "error: unknown argument $1" >&2; exit 2 ;;
   esac
 done
+case "$png_sizes_dir" in
+  /*) ;;
+  *) png_sizes_dir="$root/$png_sizes_dir" ;;
+esac
+check_png_sizes=0
 if [ "$check_files" -eq 1 ] && [ -z "$map_in" ]; then
   for level in $levels; do
     if [ "$level" = normal ]; then
-      if [ ! -f "$tools_dir/load/files_check.py" ]; then
+      if [ ! -f "$tools_dir/load/files_check.py" ] || [ ! -f "$tools_dir/load/icons_check.py" ] \
+        || [ ! -f "$tools_dir/load/png_sizes.py" ] || [ ! -f "$tools_dir/lua/game-png-sizes.txt.gz" ]; then
         echo "error: no factorio-mod-tools in $tools_dir; set FACTORIO_MOD_TOOLS or pass --no-files" >&2
         exit 2
       fi
+      check_png_sizes=1
       break
     fi
   done
@@ -204,11 +214,18 @@ PY
 fi
 
 if [ ${#pools[@]} -eq 0 ]; then
-  keep_unused_arg=()
-  [ "$keep_unused" -eq 1 ] && keep_unused_arg=(--keep-unused)
-  py mods.py fetch --lock "$work/mods.lock" --dir "$work/mods-cache" ${keep_unused_arg[@]+"${keep_unused_arg[@]}"} || exit 1
+  fetch_args=(fetch --lock "$work/mods.lock" --dir "$work/mods-cache")
+  [ "$keep_unused" -eq 1 ] && fetch_args+=(--keep-unused)
+  if [ "$check_png_sizes" -eq 1 ]; then
+    mkdir -p "$png_sizes_dir" || exit 1
+    fetch_args+=(--png-sizes "$png_sizes_dir" --png-sizes-tools "$tools_dir/load")
+  fi
+  py mods.py "${fetch_args[@]}" || exit 1
 elif [ "$keep_unused" -eq 1 ]; then
   echo "warning: --keep-unused has no effect with --pool" >&2
+fi
+if [ "$check_png_sizes" -eq 1 ] && [ ${#pools[@]} -gt 0 ]; then
+  mkdir -p "$png_sizes_dir" || exit 1
 fi
 
 if [ "$funit" -eq 1 ] && ! grep -q '"name": "funit"' "$work/mods.lock"; then
@@ -235,8 +252,9 @@ names=$check_names
 map_written=0
 missing_files_checked=0
 run_missing_files() {
-  local level="$1" dir="$work/run-$1" started code game_root api files_output
-  local -a files_args=()
+  local level="$1" dir="$work/run-$1" started code game_root api files_output files_code=0 icons_code=0
+  local icons_started icons_output first_error
+  local -a files_args=() icons_args=()
   started=$(date +%s)
   limit 1500 "$bin" -c "$dir/config.ini" --dump-data < /dev/null > "$dir/dump.txt" 2>&1
   code=$?
@@ -274,8 +292,28 @@ run_missing_files() {
     echo "::error title=Missing files::A prototype names a file that does not exist; a game with graphics will not start"
     printf '%s\n' "$files_output" | sed -n '/^missing/,$p' | head -60 | cut -c1-700
     summary="$summary| $level | missing-files | FAILED |  |"$'\n'
-    return 1
+    files_code=1
   fi
+
+  icons_started=$(date +%s)
+  icons_args=(--dump "$dir/script-output/data-raw-dump.json" --mods "$dir/mods" --sizes "$png_sizes_dir"
+    --lock "$work/mods.lock" --data "$game_root/data"
+    --game-sizes "$tools_dir/lua/game-png-sizes.txt.gz" --game-version "$game")
+  [ -n "$api" ] && icons_args+=(--api "$api")
+  if icons_output="$(python3 -I "$tools_dir/load/icons_check.py" "${icons_args[@]}" 2>&1)"; then
+    printf '%s\n' "$icons_output" | tee "$dir/icon-sizes.txt"
+    echo "ok   $level icon-sizes"
+    summary="$summary| $level | icon-sizes | ok | $(( $(date +%s) - icons_started )) s |"$'\n'
+  else
+    printf '%s\n' "$icons_output" | tee "$dir/icon-sizes.txt" >&2
+    first_error="$(printf '%s\n' "$icons_output" | sed -n '/^error:/ {p;q;}')"
+    [ -n "$first_error" ] || first_error="$(printf '%s\n' "$icons_output" | head -1)"
+    first_error="${first_error#error: }"
+    echo "::error title=Icon size::$first_error"
+    summary="$summary| $level | icon-sizes | FAILED |  |"$'\n'
+    icons_code=1
+  fi
+  [ "$files_code" -eq 0 ] && [ "$icons_code" -eq 0 ]
 }
 
 run_level() {

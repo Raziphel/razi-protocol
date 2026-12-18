@@ -20,8 +20,8 @@ name: Load
 # secrets: it is skipped with a note instead of failing. The Factorio builds are the `stable` and `experimental`
 # headless ones from factorio.com; when both are the same version, one job is enough.
 #
-# The cache keeps the mods with their images and sounds emptied (tests/load/mods.py strip_media), about 0.4 GB instead
-# of 10; a repository holds 10 GB. The key starts with mods-slim-, so a cache of whole zips is never restored. A pull
+# The mod cache keeps images and sounds emptied (tests/load/mods.py strip_media); PNG dimensions live in a separate,
+# SHA-keyed cache because the headless game does not need the image data. A pull
 # request can only use caches of its own branch and of its base branch. Runs on main, dev and canary save their branch
 # cache, so a pull request to canary can use it. Scheduled runs check out dev or canary but run in main's context,
 # the default branch, so they save the main cache that every branch can use.
@@ -258,6 +258,14 @@ jobs:
           path: .load/mods.lock
           retention-days: 90
           include-hidden-files: true
+      - name: Keep the mod lock for the release gate
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mods-lock-load-${{ matrix.version }}
+          path: .load/mods.lock
+          retention-days: 90
+          include-hidden-files: true
       # The key is built from the resolved versions: with no new version nothing is downloaded. After a change the
       # newest older cache is restored, only the new versions are downloaded, and the result is saved under the new key.
       # Main, dev and canary save it (see the top), including scheduled runs, and in its own step, so a failed load still keeps the mods.
@@ -268,19 +276,32 @@ jobs:
           path: .load/mods-cache
           key: mods-slim-${{ steps.mods.outputs.key }}
           restore-keys: mods-slim-
-      - name: Download the mods that are not cached
-        run: python3 -I tests/load/mods.py fetch --lock .load/mods.lock --dir .load/mods-cache
-      # The missing-file check of tests/load/run.sh lives in factorio-mod-tools, at the same commit as the check in release.yml.
+      - name: Restore the PNG size cache
+        id: png-sizes-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load/png-sizes
+          key: png-sizes-v1-${{ steps.mods.outputs.key }}
+          restore-keys: png-sizes-v1-
+      # The missing-file and icon-size checks in tests/load/run.sh use this pinned tools checkout.
       - name: Checkout factorio-mod-tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: GreenTech-Solutions/factorio-mod-tools
-          ref: 85bb599c0bb8489baead1d848c744b083772e6c7 # factorio-mod-tools v1.11.3
+          ref: d9e25636372f51cea2bc0b3d3a5250a049a545d1 # factorio-mod-tools v1.12.0
           path: .factorio-mod-tools
       - name: Move factorio-mod-tools out of the workspace
         run: |
           mv .factorio-mod-tools "$RUNNER_TEMP/factorio-mod-tools"
           echo "FACTORIO_MOD_TOOLS=$RUNNER_TEMP/factorio-mod-tools" >> "$GITHUB_ENV"
+      - name: Download the mods that are not cached
+        run: python3 -I tests/load/mods.py fetch --lock .load/mods.lock --dir .load/mods-cache --png-sizes .load/png-sizes --png-sizes-tools "$FACTORIO_MOD_TOOLS/load"
+      - name: Save the PNG size cache
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/canary') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.png-sizes-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load/png-sizes
+          key: png-sizes-v1-${{ steps.mods.outputs.key }}
       - name: Save the mod cache
         if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/canary') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -372,19 +393,26 @@ jobs:
           path: .load-hotfix/mods-cache
           key: mods-slim-${{ steps.mods.outputs.key }}
           restore-keys: mods-slim-
-      - name: Download the mods that are not cached
-        run: python3 -I tests/load/mods.py fetch --lock .load-hotfix/mods.lock --dir .load-hotfix/mods-cache
-      # The missing-file check of tests/load/run.sh lives in factorio-mod-tools, at the same commit as the check in release.yml.
+      - name: Restore the PNG size cache
+        id: png-sizes-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load/png-sizes
+          key: png-sizes-v1-${{ steps.mods.outputs.key }}
+          restore-keys: png-sizes-v1-
+      # The missing-file and icon-size checks in tests/load/run.sh use this pinned tools checkout.
       - name: Checkout factorio-mod-tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: GreenTech-Solutions/factorio-mod-tools
-          ref: 85bb599c0bb8489baead1d848c744b083772e6c7 # factorio-mod-tools v1.11.3
+          ref: d9e25636372f51cea2bc0b3d3a5250a049a545d1 # factorio-mod-tools v1.12.0
           path: .factorio-mod-tools
       - name: Move factorio-mod-tools out of the workspace
         run: |
           mv .factorio-mod-tools "$RUNNER_TEMP/factorio-mod-tools"
           echo "FACTORIO_MOD_TOOLS=$RUNNER_TEMP/factorio-mod-tools" >> "$GITHUB_ENV"
+      - name: Download the mods that are not cached
+        run: python3 -I tests/load/mods.py fetch --lock .load-hotfix/mods.lock --dir .load-hotfix/mods-cache --png-sizes .load/png-sizes --png-sizes-tools "$FACTORIO_MOD_TOOLS/load"
       - name: Load the game
         run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-funit --no-names --difficulty normal --work .load-hotfix
       - name: Keep the logs of a failure
@@ -450,25 +478,46 @@ jobs:
         run: |
           python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load-optional/mods.lock --optional-mods tests/load/optional-mods.txt --extra-mod funit
           echo "key=$(python3 -I tests/load/mods.py key --lock .load-optional/mods.lock)" >> "$GITHUB_OUTPUT"
+      - name: Keep the mod lock for the release gate
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mods-lock-optional-${{ matrix.version }}
+          path: .load-optional/mods.lock
+          retention-days: 90
+          include-hidden-files: true
       - name: Restore the mod cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .load-optional/mods-cache
           key: mods-slim-${{ steps.mods.outputs.key }}
           restore-keys: mods-slim-
-      - name: Download the mods that are not cached
-        run: python3 -I tests/load/mods.py fetch --lock .load-optional/mods.lock --dir .load-optional/mods-cache
-      # The missing-file check of tests/load/run.sh lives in factorio-mod-tools, at the same commit as the check in release.yml.
+      - name: Restore the PNG size cache
+        id: png-sizes-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load/png-sizes
+          key: png-sizes-v1-${{ steps.mods.outputs.key }}
+          restore-keys: png-sizes-v1-
+      # The missing-file and icon-size checks in tests/load/run.sh use this pinned tools checkout.
       - name: Checkout factorio-mod-tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: GreenTech-Solutions/factorio-mod-tools
-          ref: 85bb599c0bb8489baead1d848c744b083772e6c7 # factorio-mod-tools v1.11.3
+          ref: d9e25636372f51cea2bc0b3d3a5250a049a545d1 # factorio-mod-tools v1.12.0
           path: .factorio-mod-tools
       - name: Move factorio-mod-tools out of the workspace
         run: |
           mv .factorio-mod-tools "$RUNNER_TEMP/factorio-mod-tools"
           echo "FACTORIO_MOD_TOOLS=$RUNNER_TEMP/factorio-mod-tools" >> "$GITHUB_ENV"
+      - name: Download the mods that are not cached
+        run: python3 -I tests/load/mods.py fetch --lock .load-optional/mods.lock --dir .load-optional/mods-cache --png-sizes .load/png-sizes --png-sizes-tools "$FACTORIO_MOD_TOOLS/load"
+      - name: Save the PNG size cache
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/canary') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.png-sizes-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load/png-sizes
+          key: png-sizes-v1-${{ steps.mods.outputs.key }}
       - name: Load the game
         run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-optional --difficulty normal --extra-own-names tests/load/own-names-optional.txt
       - name: Keep the logs of a failure
@@ -724,6 +773,16 @@ jobs:
       - name: Load with formerly recommended mods kept enabled
         if: matrix.from == 'former-kept'
         run: tests/load/upgrade.sh --keep-former --game "$GAME_VERSION"
+      - name: Keep the mod locks for the release gate
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mods-lock-upgrade-${{ matrix.from }}
+          path: |
+            .load-upgrade/from-*/mods.lock
+            .load-upgrade/to-*/mods.lock
+          retention-days: 90
+          include-hidden-files: true
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

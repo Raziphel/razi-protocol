@@ -17,4 +17,4 @@ concurrency:
 
 jobs:
   notes:
-    uses: GreenTech-Solutions/factorio-mod-tools/.github/workflows/notes.yml@85bb599c0bb8489baead1d848c744b083772e6c7 # factorio-mod-tools v1.11.3
+    uses: GreenTech-Solutions/factorio-mod-tools/.github/workflows/notes.yml@d9e25636372f51cea2bc0b3d3a5250a049a545d1 # factorio-mod-tools v1.12.0
