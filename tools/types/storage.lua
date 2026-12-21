@@ -42,7 +42,6 @@
 ---@field status string? done or done_with_leftover; nil means retry on the next configuration change
 
 ---@class RaziStorage
----@field castra_expansion_nests_cleared boolean? whether the Castra expansion nest cleanup has run
 ---@field razi_archive_relay_refresh_pending boolean
 ---@field razi_cargo_orders table<integer, table> cargo order drafts by player index
 ---@field razi_chapter_completion_times table<integer, table> first-clear times by force index
