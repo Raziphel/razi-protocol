@@ -88,16 +88,16 @@ NOT_SHOWN = {"arrow", "artillery-flare", "artillery-projectile", "beam", "charac
              "simple-entity-with-force", "lightning", "temporary-container"}
 
 
-def visible(row):
+def visible(row, world=False):
     if row.get("hidden") or row.get("parameter"):
         return False
     if row["kind"] in ("item", "fluid", "recipe", "entity") and row.get("hidden_in_factoriopedia"):
         return False
-    if row["kind"] == "entity" and (row["type"] in WORLD_OBJECTS or row["type"] in NOT_SHOWN):
+    if row["kind"] == "entity" and (row["type"] in NOT_SHOWN or (not world and row["type"] in WORLD_OBJECTS)):
         return False
     if row["kind"] in ("resource", "autoplace-control") and not row.get("planets"):
         return False
-    if row["kind"] == "item" and (row.get("place_type") in WORLD_OBJECTS or row.get("subgroup") == "barrel"):
+    if row["kind"] == "item" and not world and (row.get("place_type") in WORLD_OBJECTS or row.get("subgroup") == "barrel"):
         return False
     return True
 

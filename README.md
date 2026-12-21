@@ -146,9 +146,10 @@ For the best results:
 
 - Use the dependency list in `info.json` as the source of truth.
 - Updating a save made with 2.x: [docs/updating-from-2x.md](docs/updating-from-2x.md).
+- Changes to an existing save by release: [docs/save-changes.md](docs/save-changes.md).
 - Install RAZI Library and Razi More Asteroids at the versions that `info.json` asks for; both are required. The library is the shared foundation used directly by Razi Protocol's data-stage compatibility code, and the asteroid mod supplies the eight asteroid families that Razi Protocol lays out across its systems.
 - Install Razi Rocket Reusability at the version that `info.json` asks for; it is a required mod now, and the original Rocket Reusability is incompatible with it.
-- Heavy Gun Turret and Heavy Gun Turret - Krastorio 2 compatibility are required: the heavy gun turret follows the range and physical projectile damage bonus Krastorio 2 gives the gun turret, so it is no longer weaker than the turret it is made from.
+- Heavy Gun Turret is required at the version that `info.json` asks for: the heavy gun turret follows the range and physical projectile damage bonus Krastorio 2 gives the gun turret, so it is no longer weaker than the turret it is made from.
 - Treat unsupported route overhauls as incompatible unless explicitly patched.
 - Be cautious with collision-layer-heavy add-ons.
 - Expect Razi Protocol to disagree with mods that try to define their own parallel late game.

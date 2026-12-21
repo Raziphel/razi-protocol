@@ -1,0 +1,7 @@
+# Accepted locale findings.
+# Format: <language|*> <type>/<name> <rule> # reason
+* entity/electric-animation unknown-key # Big-Monsters defines it and no script or prototype places it
+* entity/infinity-glyph unknown-key # Khemia test pipe, no recipe makes its item
+* item/infinity-glyph unknown-key # Khemia test pipe, no recipe makes it
+* item/transfer-zone unknown-key # Khemia, no recipe makes it
+* item/invisible-throughput-limiter-pump-item unknown-key # Nexus places these pumps by script and they cannot be selected

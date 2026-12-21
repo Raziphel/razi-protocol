@@ -1,5 +1,6 @@
 """Offline tests for the load mod resolver."""
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -8,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import struct
 import tempfile
 from types import SimpleNamespace
 from unittest import TestCase, main
@@ -321,9 +323,11 @@ class UpgradeTagTests(TestCase):
 
     def test_keep_former_and_remove_former_modes_are_mutually_exclusive(self):
         script = Path(__file__).with_name("upgrade.sh")
+        environment = os.environ.copy()
+        environment["SANDBOX_HEAVY"] = "off"
         result = subprocess.run(
             ["bash", str(script), "--keep-former", "--without-former"],
-            text=True, capture_output=True,
+            env=environment, text=True, capture_output=True,
         )
         self.assertEqual(result.returncode, 2)
         self.assertIn("choose either", result.stderr)
@@ -544,6 +548,237 @@ class FetchTests(TestCase):
 
     def test_default_fetch_removes_files_missing_from_the_lock(self):
         self.assertFalse(self.fetch_stale_file(keep_unused=False))
+
+
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+def make_icon_mod_zip(name="fixture", width=64, height=64):
+    content = io.BytesIO()
+    png = PNG_SIGNATURE + b"\x00\x00\x00\rIHDR" + struct.pack(">II", width, height)
+    with zipfile.ZipFile(content, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("%s_1.0.0/info.json" % name,
+                         json.dumps({"name": name, "version": "1.0.0"}))
+        archive.writestr("%s_1.0.0/graphics/icon.png" % name, png)
+    return content.getvalue()
+
+
+def make_png_sizes_tool(directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "png_sizes.py"
+    path.write_text(
+        "import json, struct, zipfile\n"
+        "def index_zip(path):\n"
+        "    with zipfile.ZipFile(path) as archive:\n"
+        "        info_name = next(name for name in archive.namelist() if name.endswith('/info.json'))\n"
+        "        mod = json.loads(archive.read(info_name))['name']\n"
+        "        prefix = info_name.rsplit('/', 1)[0] + '/'\n"
+        "        result = {}\n"
+        "        for name in archive.namelist():\n"
+        "            if not name.startswith(prefix) or not name.lower().endswith('.png'):\n"
+        "                continue\n"
+        "            image = archive.read(name)\n"
+        "            if len(image) >= 24 and image[:8] == b'\\x89PNG\\r\\n\\x1a\\n' and image[12:16] == b'IHDR':\n"
+        "                result['__%s__/%s' % (mod, name[len(prefix):])] = struct.unpack('>II', image[16:24])\n"
+        "        return result\n",
+        encoding="utf-8",
+    )
+    return directory
+
+
+def factorio_mod_tools_dir():
+    configured = os.environ.get("FACTORIO_MOD_TOOLS")
+    candidates = [Path(configured)] if configured else []
+    candidates.append(Path(__file__).resolve().parents[3] / "factorio-mod-tools")
+    for candidate in candidates:
+        if (candidate / "load/png_sizes.py").is_file() and (candidate / "load/icons_check.py").is_file():
+            return candidate
+    return None
+
+
+class PngSizeFetchTests(TestCase):
+    def write_lock(self, path, entries):
+        path.write_text(json.dumps({"mods": entries}), encoding="utf-8")
+
+    def fake_portal(self, zip_bytes):
+        class Response:
+            def __init__(self, data):
+                self.stream = io.BytesIO(data)
+
+            def read(self, size=-1):
+                return self.stream.read(size)
+
+            def close(self):
+                self.stream.close()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                self.close()
+
+        def urlopen(request, *args, **kwargs):
+            url = request.full_url
+            if "/api/bookmarks?" in url:
+                return Response(b"[]")
+            return Response(zip_bytes)
+
+        return urlopen
+
+    def entry(self, name, sha1):
+        return {
+            "name": name,
+            "version": "1.0.0",
+            "file_name": "%s_1.0.0.zip" % name,
+            "sha1": sha1,
+            "download_url": "/download/%s" % name,
+        }
+
+    def fetch_args(self, root, lock, cache, sizes, tools):
+        return SimpleNamespace(
+            lock=str(lock), dir=str(cache), keep_unused=False,
+            png_sizes=str(sizes), png_sizes_tools=str(tools),
+        )
+
+    def test_fetch_indexes_before_stripping_and_leaves_valid_cache_entries_untouched(self):
+        zip_bytes = make_icon_mod_zip()
+        sha1 = hashlib.sha1(zip_bytes).hexdigest()
+        cached_sha1 = "a" * 40
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            lock, cache, sizes = root / "mods.lock", root / "cache", root / "png-sizes"
+            cache.mkdir()
+            tools = make_png_sizes_tool(root / "tools")
+            cached_entry = self.entry("cached", cached_sha1)
+            new_entry = self.entry("fixture", sha1)
+            cached_archive = cache / cached_entry["file_name"]
+            cached_archive.write_bytes(b"already cached")
+            cached_index = sizes / (cached_sha1 + ".tsv")
+            sizes.mkdir()
+            cached_index.write_text("# png-sizes v1 sha1=%s\n__cached__/icon.png\t32\t32\n" % cached_sha1)
+            old_archive_time = cached_archive.stat().st_mtime_ns
+            old_index_time = cached_index.stat().st_mtime_ns
+            self.write_lock(lock, [cached_entry, new_entry])
+
+            output = io.StringIO()
+            with patch.dict(os.environ, {"FACTORIO_USERNAME": "test-account", "FACTORIO_TOKEN": "test-token"}):
+                with patch.object(mods.urllib.request, "urlopen", side_effect=self.fake_portal(zip_bytes)):
+                    with contextlib.redirect_stdout(output):
+                        result = mods.cmd_fetch(self.fetch_args(root, lock, cache, sizes, tools))
+
+            self.assertEqual(result, 0)
+            self.assertEqual(cached_archive.read_bytes(), b"already cached")
+            self.assertEqual(cached_archive.stat().st_mtime_ns, old_archive_time)
+            self.assertEqual(cached_index.stat().st_mtime_ns, old_index_time)
+            with zipfile.ZipFile(cache / new_entry["file_name"]) as archive:
+                self.assertEqual(archive.read("fixture_1.0.0/graphics/icon.png"), b"")
+            index = (sizes / (sha1 + ".tsv")).read_text(encoding="utf-8")
+            self.assertTrue(index.startswith("# png-sizes v1 sha1=%s\n" % sha1))
+            self.assertIn("__fixture__/graphics/icon.png\t64\t64", index)
+            self.assertIn("png sizes: 1 indexed, 1 from cache", output.getvalue())
+
+    def test_fetch_rebuilds_an_index_with_a_bad_header_without_replacing_cached_zip(self):
+        zip_bytes = make_icon_mod_zip()
+        sha1 = hashlib.sha1(zip_bytes).hexdigest()
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            lock, cache, sizes = root / "mods.lock", root / "cache", root / "png-sizes"
+            cache.mkdir()
+            sizes.mkdir()
+            tools = make_png_sizes_tool(root / "tools")
+            entry = self.entry("fixture", sha1)
+            cached_archive = cache / entry["file_name"]
+            cached_archive.write_bytes(b"the slim cache zip must stay untouched")
+            (sizes / (sha1 + ".tsv")).write_text("# png-sizes v0 sha1=%s\n" % sha1)
+            self.write_lock(lock, [entry])
+            cached_bytes = cached_archive.read_bytes()
+            output = io.StringIO()
+
+            with patch.dict(os.environ, {"FACTORIO_USERNAME": "test-account", "FACTORIO_TOKEN": "test-token"}):
+                with patch.object(mods.urllib.request, "urlopen", side_effect=self.fake_portal(zip_bytes)):
+                    with contextlib.redirect_stdout(output):
+                        result = mods.cmd_fetch(self.fetch_args(root, lock, cache, sizes, tools))
+
+            self.assertEqual(result, 0)
+            self.assertEqual(cached_archive.read_bytes(), cached_bytes)
+            index = (sizes / (sha1 + ".tsv")).read_text(encoding="utf-8")
+            self.assertIn("__fixture__/graphics/icon.png\t64\t64", index)
+            self.assertIn("png sizes: 1 indexed, 0 from cache", output.getvalue())
+
+    def test_fetch_with_pool_entry_only_downloads_and_indexes_remote_mods(self):
+        zip_bytes = make_icon_mod_zip()
+        sha1 = hashlib.sha1(zip_bytes).hexdigest()
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            lock, cache, sizes = root / "mods.lock", root / "cache", root / "png-sizes"
+            cache.mkdir()
+            sizes.mkdir()
+            tools = make_png_sizes_tool(root / "tools")
+            remote_entry = self.entry("fixture", sha1)
+            pool_entry = {
+                "name": "pool-mod", "version": "1.0.0", "file_name": "pool-mod_1.0.0.zip",
+                "path": str(root / "pool-mod_1.0.0.zip"),
+            }
+            self.write_lock(lock, [pool_entry, remote_entry])
+            output = io.StringIO()
+
+            with patch.dict(os.environ, {"FACTORIO_USERNAME": "test-account", "FACTORIO_TOKEN": "test-token"}):
+                with patch.object(mods.urllib.request, "urlopen", side_effect=self.fake_portal(zip_bytes)):
+                    with contextlib.redirect_stdout(output):
+                        result = mods.cmd_fetch(self.fetch_args(root, lock, cache, sizes, tools))
+
+            self.assertEqual(result, 0)
+            self.assertTrue((cache / remote_entry["file_name"]).is_file())
+            self.assertFalse((cache / pool_entry["file_name"]).exists())
+            self.assertEqual([path.name for path in sizes.iterdir()], [sha1 + ".tsv"])
+            self.assertIn("0 of 1 mods in the cache, 1 to download", output.getvalue())
+            self.assertIn("png sizes: 1 indexed, 0 from cache", output.getvalue())
+
+    def test_warm_fetch_and_icons_check_still_find_the_original_png_size(self):
+        tools = factorio_mod_tools_dir()
+        if tools is None:
+            self.skipTest("factorio-mod-tools checkout is not available")
+        zip_bytes = make_icon_mod_zip(width=64, height=64)
+        sha1 = hashlib.sha1(zip_bytes).hexdigest()
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            lock, cache, sizes, linked = root / "mods.lock", root / "cache", root / "png-sizes", root / "mods"
+            cache.mkdir()
+            sizes.mkdir()
+            entry = self.entry("fixture", sha1)
+            self.write_lock(lock, [entry])
+            output = io.StringIO()
+            args = self.fetch_args(root, lock, cache, sizes, tools / "load")
+            with patch.dict(os.environ, {"FACTORIO_USERNAME": "test-account", "FACTORIO_TOKEN": "test-token"}):
+                with patch.object(mods.urllib.request, "urlopen", side_effect=self.fake_portal(zip_bytes)):
+                    with contextlib.redirect_stdout(output):
+                        self.assertEqual(mods.cmd_fetch(args), 0)
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(mods.cmd_link(SimpleNamespace(
+                    lock=str(lock), dir=str(cache), out=str(linked), with_extra_mods=False,
+                    razi_zip=None, razi_dir=str(root / "razi"), extra=None,
+                )), 0)
+            dump = root / "data-raw-dump.json"
+            dump.write_text(json.dumps({"item": {"oversized-icon": {
+                "icon": "__fixture__/graphics/icon.png", "icon_size": 256,
+            }}}), encoding="utf-8")
+            command = [
+                sys.executable, "-I", str(tools / "load/icons_check.py"),
+                "--dump", str(dump), "--mods", str(linked), "--sizes", str(sizes), "--lock", str(lock),
+            ]
+            checked = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(checked.returncode, 1, checked.stdout + checked.stderr)
+            self.assertIn("icon_size 256 does not fit", checked.stdout)
+
+            warm_output = io.StringIO()
+            with patch.object(mods.urllib.request, "urlopen", side_effect=AssertionError("warm fetch contacted portal")):
+                with contextlib.redirect_stdout(warm_output):
+                    self.assertEqual(mods.cmd_fetch(args), 0)
+            self.assertIn("png sizes: 0 indexed, 1 from cache", warm_output.getvalue())
+            checked_again = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(checked_again.returncode, 1, checked_again.stdout + checked_again.stderr)
+            self.assertIn("icon_size 256 does not fit", checked_again.stdout)
 
 
 class FormerRecommendedTests(TestCase):

@@ -427,5 +427,78 @@ class FactorioModToolsPinTests(TestCase):
         self.assertEqual(len(set(pins)), 1, f"factorio-mod-tools pins differ: {pins}")
 
 
+class IconSizeWorkflowTests(TestCase):
+    @staticmethod
+    def job(name):
+        match = re.search(r"(?ms)^  %s:\n(.*?)(?=^  [A-Za-z0-9_-]+:|\Z)" % re.escape(name), LOAD_WORKFLOW.read_text(encoding="utf-8"))
+        if match is None:
+            raise AssertionError("load.yml has no %s job" % name)
+        return match.group(1)
+
+    @staticmethod
+    def step(job, name):
+        match = re.search(r"(?ms)^      - name: %s\n(.*?)(?=^      - name: |\Z)" % re.escape(name), job)
+        if match is None:
+            raise AssertionError("job has no %s step" % name)
+        return match.group(1)
+
+    def test_icon_jobs_restore_shared_indexes_and_checkout_tools_before_fetch(self):
+        for name in ("load", "load-hotfix", "load-optional"):
+            with self.subTest(job=name):
+                job = self.job(name)
+                fetch = 'tests/load/mods.py fetch --lock '
+                self.assertIn("--png-sizes .load/png-sizes --png-sizes-tools \"$FACTORIO_MOD_TOOLS/load\"", job)
+                fetch_position = job.index(fetch)
+                self.assertLess(job.index("- name: Restore the PNG size cache"), fetch_position)
+                self.assertLess(job.index("- name: Checkout factorio-mod-tools"), fetch_position)
+                self.assertLess(job.index("- name: Move factorio-mod-tools out of the workspace"), fetch_position)
+                self.assertIn("path: .load/png-sizes", job)
+                self.assertIn("key: png-sizes-v1-${{ steps.mods.outputs.key }}", job)
+                self.assertIn("restore-keys: png-sizes-v1-", job)
+                self.assertRegex(job, r"(?m)^\s+ref: [0-9a-f]{40} # factorio-mod-tools v\d+\.\d+\.\d+$")
+                if name == "load-hotfix":
+                    self.assertNotIn("Save the PNG size cache", job)
+                else:
+                    save = self.step(job, "Save the PNG size cache")
+                    self.assertIn("steps.png-sizes-cache.outputs.cache-hit != 'true'", save)
+                    self.assertIn("actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9", save)
+                    self.assertIn("key: png-sizes-v1-${{ steps.mods.outputs.key }}", save)
+
+    def test_load_jobs_keep_locks_for_the_release_gate(self):
+        cases = (
+            ("load", "Keep the mod lock for the release gate", "mods-lock-load-${{ matrix.version }}", ".load/mods.lock"),
+            ("load-optional", "Keep the mod lock for the release gate", "mods-lock-optional-${{ matrix.version }}", ".load-optional/mods.lock"),
+            ("upgrade", "Keep the mod locks for the release gate", "mods-lock-upgrade-${{ matrix.from }}", ".load-upgrade/from-*/mods.lock"),
+        )
+        for job_name, step_name, artifact_name, artifact_path in cases:
+            with self.subTest(job=job_name):
+                upload = self.step(self.job(job_name), step_name)
+                self.assertIn("if: always()", upload)
+                self.assertIn("uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9", upload)
+                self.assertIn("name: " + artifact_name, upload)
+                if job_name == "upgrade":
+                    self.assertIn("path: |", upload)
+                    self.assertIn(".load-upgrade/from-*/mods.lock", upload)
+                    self.assertIn(".load-upgrade/to-*/mods.lock", upload)
+                else:
+                    self.assertIn("path: " + artifact_path, upload)
+                self.assertIn("retention-days: 90", upload)
+                self.assertIn("include-hidden-files: true", upload)
+
+    def test_upgrade_toggles_only_first_tag_and_uploads_base_report(self):
+        job = self.job("upgrade")
+        load_step = self.step(job, "Load a map from a previous release")
+        self.assertIn("matrix.from == fromJSON(needs['upgrade-list'].outputs.matrix).from[0]", load_step)
+        self.assertIn("--toggle-settings", load_step)
+        self.assertIn("tests/load/upgrade.sh --from", load_step)
+
+        artifact = self.step(job, "Keep the upgrade-base report")
+        self.assertIn("if: always() && startsWith(matrix.from, 'v')", artifact)
+        self.assertIn("name: upgrade-base-${{ matrix.from }}", artifact)
+        self.assertIn(".load-upgrade/to-*/run-normal/script-output/razi-upgrade-base.json", artifact)
+        self.assertIn("retention-days: 90", artifact)
+        self.assertIn("include-hidden-files: true", artifact)
+
+
 if __name__ == "__main__":
     main()
