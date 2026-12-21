@@ -323,9 +323,11 @@ class UpgradeTagTests(TestCase):
 
     def test_keep_former_and_remove_former_modes_are_mutually_exclusive(self):
         script = Path(__file__).with_name("upgrade.sh")
+        environment = os.environ.copy()
+        environment["SANDBOX_HEAVY"] = "off"
         result = subprocess.run(
             ["bash", str(script), "--keep-former", "--without-former"],
-            text=True, capture_output=True,
+            env=environment, text=True, capture_output=True,
         )
         self.assertEqual(result.returncode, 2)
         self.assertIn("choose either", result.stderr)

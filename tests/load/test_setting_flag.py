@@ -68,6 +68,8 @@ class SettingFlagTests(TestCase):
                     "--no-names", "--no-files", "--no-own-names", "--no-log-scan", "--no-check-mod",
                     "--setting", "example-first=one",
                     "--setting", "example-second=two words",
+                    "--test-mod", str(root / "first-test-mod"),
+                    "--test-mod", str(root / "second-test-mod"),
                 ],
                 env=environment,
                 capture_output=True,
@@ -98,6 +100,19 @@ class SettingFlagTests(TestCase):
                         "example-second=two words",
                     ],
                 )
+            links = [record for record in records if record[:2] == ["mods.py", "link"]]
+            self.assertEqual(len(links), 2)
+            extras = [
+                links[0][index + 1]
+                for index, argument in enumerate(links[0][:-1])
+                if argument == "--extra"
+            ]
+            self.assertEqual(
+                extras,
+                [str(root / "first-test-mod"), str(root / "second-test-mod")],
+            )
+            self.assertNotIn(str(root / "first-test-mod"), links[1])
+            self.assertNotIn(str(root / "second-test-mod"), links[1])
 
 
 if __name__ == "__main__":

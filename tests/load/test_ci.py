@@ -485,6 +485,20 @@ class IconSizeWorkflowTests(TestCase):
                 self.assertIn("retention-days: 90", upload)
                 self.assertIn("include-hidden-files: true", upload)
 
+    def test_upgrade_toggles_only_first_tag_and_uploads_base_report(self):
+        job = self.job("upgrade")
+        load_step = self.step(job, "Load a map from a previous release")
+        self.assertIn("matrix.from == fromJSON(needs['upgrade-list'].outputs.matrix).from[0]", load_step)
+        self.assertIn("--toggle-settings", load_step)
+        self.assertIn("tests/load/upgrade.sh --from", load_step)
+
+        artifact = self.step(job, "Keep the upgrade-base report")
+        self.assertIn("if: always() && startsWith(matrix.from, 'v')", artifact)
+        self.assertIn("name: upgrade-base-${{ matrix.from }}", artifact)
+        self.assertIn(".load-upgrade/to-*/run-normal/script-output/razi-upgrade-base.json", artifact)
+        self.assertIn("retention-days: 90", artifact)
+        self.assertIn("include-hidden-files: true", artifact)
+
 
 if __name__ == "__main__":
     main()

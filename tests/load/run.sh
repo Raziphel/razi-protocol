@@ -34,6 +34,8 @@
 #   --ref REF             pack this git ref instead of HEAD; use it with --released-before to resolve its mods
 #   --released-before DATE resolve portal releases no later than this ISO 8601 date
 #   --no-check-mod        do not load the current check-mod or read razi-load-check from the game output
+#   --test-mod DIR        add a test mod to every load; repeatable and independent of --no-check-mod
+#   --bump-version        pack HEAD with its patch version raised by one; incompatible with --ref/--tree
 #   --map-out PATH        copy the created map to PATH after its first create step
 #   --map-in PATH         load PATH instead of creating a map, then run the ticks check
 #   --keep-unused         leave other locks' files in the shared mods cache
@@ -72,6 +74,8 @@ ref=""
 released_before=""
 map_out=""
 map_in=""
+test_mods=()
+bump_version=0
 pools=()
 optional_mods=()
 settings_args=()
@@ -92,6 +96,8 @@ while [ $# -gt 0 ]; do
     --released-before) released_before="$2"; shift 2 ;;
     --map-out) map_out="$2"; shift 2 ;;
     --map-in) map_in="$2"; shift 2 ;;
+    --test-mod) test_mods+=(--extra "$2"); shift 2 ;;
+    --bump-version) bump_version=1; shift ;;
     --resolved) resolved=1; shift ;;
     --tree) tree=1; shift ;;
     --no-funit) funit=0; shift ;;
@@ -107,6 +113,10 @@ while [ $# -gt 0 ]; do
     *) echo "error: unknown argument $1" >&2; exit 2 ;;
   esac
 done
+if [ "$bump_version" -eq 1 ] && { [ -n "$ref" ] || [ "$tree" -eq 1 ]; }; then
+  echo "error: --bump-version cannot be used with --ref or --tree" >&2
+  exit 2
+fi
 case "$png_sizes_dir" in
   /*) ;;
   *) png_sizes_dir="$root/$png_sizes_dir" ;;
@@ -234,6 +244,9 @@ fi
 
 # the mod as a release packs it (files marked export-ignore left out), or the working tree
 version="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$info_file")"
+if [ "$bump_version" -eq 1 ]; then
+  version="$(python3 -I "$here/archive_version.py" bump "$version")" || exit 2
+fi
 razi=()
 if [ "$tree" -eq 1 ]; then
   razi=(--razi-dir "$root")
@@ -242,6 +255,10 @@ else
   rm -f "$work"/razi-protocol_*.zip
   archive_ref="${ref:-HEAD}"
   git -C "$root" archive --format=zip --prefix="razi-protocol_$version/" -o "$work/razi-protocol_$version.zip" "$archive_ref" || exit 1
+  if [ "$bump_version" -eq 1 ]; then
+    python3 -I "$here/archive_version.py" rewrite "$work/razi-protocol_$version.zip" "$version" || exit 1
+    echo "razi-protocol packed as $version"
+  fi
   razi=(--razi-zip "$work/razi-protocol_$version.zip")
 fi
 
@@ -322,7 +339,8 @@ run_level() {
   rm -rf "$dir"; mkdir -p "$dir/config" || return 1
   check_mod_arg=()
   [ "$check_mod" -eq 1 ] && check_mod_arg=(--extra "$here/check-mod")
-  py mods.py link --lock "$work/mods.lock" --dir "$work/mods-cache" --out "$dir/mods" ${razi[@]+"${razi[@]}"} ${check_mod_arg[@]+"${check_mod_arg[@]}"} > /dev/null || return 1
+  py mods.py link --lock "$work/mods.lock" --dir "$work/mods-cache" --out "$dir/mods" \
+    ${razi[@]+"${razi[@]}"} ${check_mod_arg[@]+"${check_mod_arg[@]}"} ${test_mods[@]+"${test_mods[@]}"} > /dev/null || return 1
   py mod_settings.py write "$dir/mods/mod-settings.dat" --game "$game" "razi-difficulty-preset=$level" \
     ${settings_args[@]+"${settings_args[@]}"} || return 1
   local readdata="__PATH__system-read-data__"

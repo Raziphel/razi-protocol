@@ -766,7 +766,12 @@ jobs:
           restore-keys: mods-slim-
       - name: Load a map from a previous release
         if: matrix.from != 'former' && matrix.from != 'former-kept'
-        run: tests/load/upgrade.sh --from "${{ matrix.from }}" --game "$GAME_VERSION"
+        run: |
+          if [ "${{ matrix.from == fromJSON(needs['upgrade-list'].outputs.matrix).from[0] }}" = true ]; then
+            tests/load/upgrade.sh --from "${{ matrix.from }}" --toggle-settings --game "$GAME_VERSION"
+          else
+            tests/load/upgrade.sh --from "${{ matrix.from }}" --game "$GAME_VERSION"
+          fi
       - name: Load without formerly recommended mods
         if: matrix.from == 'former'
         run: tests/load/upgrade.sh --without-former --game "$GAME_VERSION"
@@ -781,6 +786,14 @@ jobs:
           path: |
             .load-upgrade/from-*/mods.lock
             .load-upgrade/to-*/mods.lock
+          retention-days: 90
+          include-hidden-files: true
+      - name: Keep the upgrade-base report
+        if: always() && startsWith(matrix.from, 'v')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: upgrade-base-${{ matrix.from }}
+          path: .load-upgrade/to-*/run-normal/script-output/razi-upgrade-base.json
           retention-days: 90
           include-hidden-files: true
       - name: Keep the logs of a failure

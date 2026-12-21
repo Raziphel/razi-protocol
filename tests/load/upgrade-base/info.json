@@ -1,0 +1,11 @@
+{
+  "name": "zzz-razi-upgrade-base",
+  "version": "1.0.0",
+  "title": "Razi upgrade base test",
+  "author": "Razi Protocol",
+  "factorio_version": "2.1",
+  "dependencies": [
+    "base",
+    "? razi-protocol"
+  ]
+}
