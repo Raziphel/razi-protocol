@@ -127,6 +127,12 @@ if [ "$check_files" -eq 1 ] && [ -z "$map_in" ]; then
     if [ "$level" = normal ]; then
       if [ ! -f "$tools_dir/load/files_check.py" ] || [ ! -f "$tools_dir/load/icons_check.py" ] \
         || [ ! -f "$tools_dir/load/png_sizes.py" ] || [ ! -f "$tools_dir/lua/game-png-sizes.txt.gz" ]; then
+        if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${GITHUB_EVENT_NAME:-}" = schedule ] \
+          && [ -z "${FACTORIO_MOD_TOOLS:-}" ]; then
+          echo "::warning title=File checks skipped::The workflow from main does not install factorio-mod-tools; file and icon checks are skipped"
+          check_files=0
+          break
+        fi
         echo "error: no factorio-mod-tools in $tools_dir; set FACTORIO_MOD_TOOLS or pass --no-files" >&2
         exit 2
       fi

@@ -60,6 +60,80 @@ class RunFlagTests(TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("--bump-version cannot be used with --ref or --tree", result.stderr)
 
+    def run_tools_preflight(self, variables, arguments=()):
+        """Run only the tools gate from a temporary copy, before any game or network work."""
+        source = RUN_SCRIPT.read_text(encoding="utf-8")
+        marker = 'if [ -n "$extra_own_names" ] && [ ! -f "$extra_own_names" ]; then'
+        self.assertEqual(source.count(marker), 1)
+        checkpoint = (
+            'printf "PREFLIGHT check_files=%s check_png_sizes=%s\\n" '
+            '"$check_files" "$check_png_sizes"\nexit 0\n'
+        )
+        source = source.replace(marker, checkpoint + marker)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            load_dir = root / "tests" / "load"
+            load_dir.mkdir(parents=True)
+            script = load_dir / "run.sh"
+            script.write_text(source, encoding="utf-8")
+            environment = os.environ.copy()
+            for key in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "FACTORIO_MOD_TOOLS"):
+                environment.pop(key, None)
+            environment["SANDBOX_HEAVY"] = "off"
+            environment.update(variables)
+            return subprocess.run(
+                ["bash", str(script), *arguments],
+                env=environment,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+    def test_scheduled_load_without_tools_warns_and_skips_only_file_checks(self):
+        for tools_variable in ({}, {"FACTORIO_MOD_TOOLS": ""}):
+            with self.subTest(tools_variable=tools_variable):
+                result = self.run_tools_preflight({
+                    "GITHUB_ACTIONS": "true",
+                    "GITHUB_EVENT_NAME": "schedule",
+                    **tools_variable,
+                })
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("::warning title=File checks skipped::", result.stdout)
+                self.assertIn("workflow from main does not install factorio-mod-tools", result.stdout)
+                self.assertIn("PREFLIGHT check_files=0 check_png_sizes=0", result.stdout)
+                self.assertNotIn("error: no factorio-mod-tools", result.stderr)
+
+    def test_missing_tools_still_fail_outside_unconfigured_schedule(self):
+        contexts = (
+            {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push"},
+            {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request"},
+            {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "workflow_dispatch"},
+            {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "schedule", "FACTORIO_MOD_TOOLS": "/missing/tools"},
+            {},
+        )
+        for variables in contexts:
+            with self.subTest(variables=variables):
+                result = self.run_tools_preflight(variables)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("error: no factorio-mod-tools", result.stderr)
+                self.assertNotIn("::warning title=File checks skipped::", result.stdout)
+
+    def test_explicit_no_files_matches_schedule_skip_at_the_tools_gate(self):
+        scheduled = self.run_tools_preflight({
+            "GITHUB_ACTIONS": "true",
+            "GITHUB_EVENT_NAME": "schedule",
+        })
+        explicit = self.run_tools_preflight({}, arguments=("--no-files",))
+        self.assertEqual(scheduled.returncode, 0, scheduled.stdout + scheduled.stderr)
+        self.assertEqual(explicit.returncode, 0, explicit.stdout + explicit.stderr)
+        self.assertIn("PREFLIGHT check_files=0 check_png_sizes=0", scheduled.stdout)
+        self.assertIn("PREFLIGHT check_files=0 check_png_sizes=0", explicit.stdout)
+
+        source = RUN_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('[ "$check_files" -eq 1 ] && [ "$missing_files_checked" -eq 0 ]', source)
+        self.assertIn('&& [ "${GITHUB_ACTIONS:-}" != true ] && [ "$force" -eq 0 ]', source)
+
 
 if __name__ == "__main__":
     main()
