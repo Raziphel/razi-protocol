@@ -160,6 +160,8 @@ while its modifier is still the last value Razi applied.
   when the save loads. Tiny Solar's tiny beryllium panel produces 11.7 kW.
 - The Muluna space telescope costs 1250 Deep Space cards in place of one of every lab pack and needs Promethium 882
   research. A telescope research in progress before Promethium 882 research loses its progress and leaves the queue.
+- Castra Prime 0.9.6 is the new minimum. On update it rebuilds Krastorio 2 teleporters and tesla coils on Castra that
+  lost a hidden part. A rebuilt teleporter loses its name, so name it again.
 
 ## 3.6.0
 
