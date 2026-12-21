@@ -31,7 +31,15 @@ check(json_pair, "JSON pair must use the Nexus save migration")
 check(expected[1].from == "ske_plutonium_238" and expected[1].to == "plutonium-238"
 	and expected[1].kind == "runtime", "fixture runtime pair must match the reviewed chain")
 check(expected[2].from == "platin-plate" and expected[2].to == "platinum-plate"
-	and expected[2].kind == "json", "fixture JSON pair must match the reviewed item pair")
+	and expected[2].kind == "json" and expected[2].since == "3.7.0",
+	"fixture JSON pair must match the reviewed item pair and include its first version")
+
+for _, pair in ipairs(expected) do
+	if pair.kind == "json" then
+		check(type(pair.since) == "string" and pair.since:match("^%d+%.%d+%.%d+$"),
+			"every JSON fixture pair must include its first version")
+	end
+end
 
 local selector = dofile("tests/load/upgrade-base/toggles.lua")
 local function setting(kind, default, extra)

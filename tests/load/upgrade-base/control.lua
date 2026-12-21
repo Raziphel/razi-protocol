@@ -6,6 +6,20 @@ local function record_skip(message)
 	storage.skipped[#storage.skipped + 1] = message
 end
 
+local function version_at_least(version, minimum)
+	local function parts(value)
+		local result = {}
+		for part in value:gmatch("%d+") do result[#result + 1] = tonumber(part) end
+		return result
+	end
+	local left, right = parts(version), parts(minimum)
+	for index = 1, math.max(#left, #right) do
+		local a, b = left[index] or 0, right[index] or 0
+		if a ~= b then return a > b end
+	end
+	return true
+end
+
 local function position_key(position)
 	return string.format("%.1f,%.1f", position.x, position.y)
 end
@@ -121,6 +135,8 @@ local function snapshot_startup()
 end
 
 local function build()
+	storage.built_version = script.active_mods["razi-protocol"]
+	storage.skipped_pairs = {}
 	storage.expected = {machines = {}, chests = {}, requests = {}, research = {}, spoil_time_modifier = 10}
 	storage.startup = snapshot_startup()
 	storage.skipped = {}
@@ -153,7 +169,12 @@ local function build()
 	if requester then add_section(requester, "razi-upgrade-base") end
 	if buffer then add_section(buffer, "razi-upgrade-base") end
 	for index, pair in ipairs(merge_pairs) do
-		if not prototypes.item[pair.from] then
+		local map_version = storage.built_version or "0.0.0"
+		if pair.kind == "json" and pair.since and version_at_least(map_version, pair.since) then
+			storage.skipped_pairs[pair.from] = true
+			record_skip(string.format("merge pair %s -> %s skipped for map version %s (migration shipped in %s)",
+				pair.from, pair.to, map_version, pair.since))
+		elseif not prototypes.item[pair.from] then
 			record_skip("missing item: " .. pair.from)
 		else
 			for _, case_name in ipairs({"a", "b", "c"}) do
@@ -316,7 +337,15 @@ local function check_upgrade()
 		end
 	end
 	for index, pair in ipairs(merge_pairs) do
+		local pair_skipped = storage.skipped_pairs and storage.skipped_pairs[pair.from]
 		local pair_built = false
+		if pair_skipped then
+			for _, case_name in ipairs({"a", "b", "c"}) do
+				merges[#merges + 1] = {from = pair.from, to = pair.to, kind = pair.kind, case = case_name,
+					built = false, checked = false, active = active_pair(pair)}
+			end
+			goto next_pair
+		end
 		for _, case_name in ipairs({"a", "b", "c"}) do
 			local name = "razi-upgrade-base-" .. index .. "-" .. case_name
 			local expected_case = storage.expected.requests[name]
@@ -368,6 +397,7 @@ local function check_upgrade()
 				built = case_built, checked = case_checked, active = active_pair(pair)}
 		end
 		if pair_built and not active_pair(pair) then add_problem(problems, "pair inactive", pair.from, pair.to, false) end
+		::next_pair::
 	end
 	for technology in pairs(storage.expected.research) do
 		local tech = game.forces.player.technologies[technology]
