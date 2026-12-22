@@ -51,4 +51,31 @@ package.loaded["prototypes.industry.exchanges.first_frontier_industry"]=nil
 require("prototypes.industry.exchanges.first_frontier_industry").data_final_fixes()
 check(captured[1].category=="castra-special-assembly",
   "Castra bridge must use the current source category, not a hardcoded guess")
+-- Castra Prime 0.10.0 keeps the native category and lists its Forge after it.
+local function categories_for(source_categories,created)
+  data.raw.recipe={["piercing-rounds-magazine"]={
+    name="piercing-rounds-magazine",categories=source_categories}}
+  package.loaded["prototypes.industry.exchanges.planet_production_exchanges"]={
+    register_additional=function(rules)
+      if not created then return end
+      for _,rule in ipairs(rules) do
+        data.raw.recipe[rule.name]={categories={rule.category}}
+      end
+    end
+  }
+  package.loaded["prototypes.industry.exchanges.first_frontier_industry"]=nil
+  require("prototypes.industry.exchanges.first_frontier_industry").data_final_fixes()
+  local made=data.raw.recipe["razi-frontier-castra-composite-rounds"]
+  return made and table.concat(made.categories,",")
+end
+check(categories_for({"crafting","castra-forge"},true)=="crafting,castra-forge",
+  "Composite rounds must work in assemblers and in the Forge")
+check(categories_for({"castra-crafting"},true)=="castra-crafting",
+  "Castra Prime 0.9.6 needs no extra category")
+check(categories_for({"castra-forge"},true)=="castra-forge",
+  "The Forge category must not be listed twice")
+check(categories_for({"crafting","castra-forge"},false)==nil,
+  "A skipped exchange must stay skipped")
+check(table.concat(data.raw.recipe["piercing-rounds-magazine"].categories,",")
+  =="crafting,castra-forge","The source recipe must not change")
 print("First-frontier manufacturing rules and provenance passed")
