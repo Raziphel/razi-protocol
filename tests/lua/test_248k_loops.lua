@@ -132,8 +132,8 @@ end
 for _, name in ipairs({ "gr_kovarex", "gr_kovarex_2", "fu_heat_lead" }) do
 	check(recipes[name].maximum_productivity == 0, name .. " takes no productivity")
 end
-	check(recipes.gr_kovarex.allow_quality ~= false and recipes.gr_kovarex_2.allow_quality ~= false,
-		"the Kovarex quality loops stay open on the closed level")
+check(recipes.gr_kovarex.allow_quality ~= false and recipes.gr_kovarex_2.allow_quality ~= false,
+	"the Kovarex quality loops stay open on the closed level")
 check(recipes.fi_crushed_coal.maximum_productivity == 0.25,
 	"the balanced 248k crushed-coal recipe stops at 25% productivity")
 check(recipes.el_purify_copper.results[2].ignored_by_productivity == nil,
