@@ -112,6 +112,7 @@ local function scenario(options)
 		["ske_plutonium_238"] = {}, ["plutonium-238"] = {}, ["platin-plate"] = {}, ["platinum-plate"] = {}}
 	if options.missing_from then item_prototypes["ske_plutonium_238"] = nil; item_prototypes["platin-plate"] = nil end
 	local hooks = {}
+	local active_version = options.version or "3.6.1"
 	rawset(_G, "storage", {})
 	rawset(_G, "prototypes", {entity = { ["assembling-machine-2"] = {}, ["electric-furnace"] = {}, ["chemical-plant"] = {},
 		["steel-chest"] = {}, ["requester-chest"] = {}, ["buffer-chest"] = {}},
@@ -124,6 +125,7 @@ local function scenario(options)
 	rawset(_G, "game", {surfaces = {nauvis = surface}, forces = {player = force},
 		difficulty_settings = {spoil_time_modifier = 1}})
 	rawset(_G, "script", {
+		active_mods = { ["razi-protocol"] = active_version },
 		on_init = function(fn) hooks.init = fn end,
 		on_configuration_changed = function(fn) hooks.changed = fn end,
 		on_nth_tick = function(_, fn) hooks.tick = fn end,
@@ -173,7 +175,7 @@ local function scenario(options)
 	end
 	if options.inactive then item_prototypes["platinum-plate"] = nil end
 	if options.reset_spoil then game.difficulty_settings.spoil_time_modifier = 1 end
-	hooks.changed({mod_changes = { ["razi-protocol"] = {old_version = "3.6.1", new_version = "3.7.2"}}})
+	hooks.changed({mod_changes = { ["razi-protocol"] = {old_version = active_version, new_version = "3.7.2"}}})
 	hooks.tick()
 	return report, storage, logs, surface, groups, entities, duplicate_result
 end
@@ -183,6 +185,42 @@ check(good.old_version == "3.6.1" and good.new_version == "3.7.2", "upgrade vers
 check(#good.problems == 0, "the six explicit migrated request layouts should pass")
 check(good_storage.counts.requests == 10, "all six request cases must build ten slots")
 check(#good.merges == 6, "both pairs must report all three cases")
+
+local before_shipped, before_storage = scenario({version = "3.6.1"})
+local equal_shipped, equal_storage = scenario({version = "3.7.0"})
+local newer_shipped, newer_storage = scenario({version = "3.7.1"})
+local ten_shipped, ten_storage = scenario({version = "3.10.0"})
+local function assert_json_skipped(report, storage, version)
+	local count = 0
+	for _, merge in ipairs(report.merges) do
+		if merge.kind == "json" then
+			count = count + 1
+			if version == "3.6.1" then
+				check(merge.built and merge.checked, "unshipped JSON pair must be built and checked")
+			else
+				check(not merge.built and not merge.checked, "shipped JSON pair must be reported unbuilt and unchecked")
+			end
+		elseif merge.kind == "runtime" then
+			check(merge.built and merge.checked, "runtime pair is always built and checked")
+		end
+	end
+	check(count == 3, "JSON pair must retain all three report cases")
+	if version == "3.6.1" then
+		check(storage.counts.requests == 10, "JSON pair is built before its migration ships")
+		check(not storage.skipped_pairs["ske_plutonium_238"], "runtime pair is never skipped")
+		check(not storage.skipped_pairs["platin-plate"], "JSON pair is built before its migration ships")
+	else
+		check(storage.counts.requests == 5, "JSON pair is not built after its migration ships")
+		check(storage.skipped_pairs["platin-plate"], "JSON pair skip decision is saved during build")
+		check(not storage.skipped_pairs["ske_plutonium_238"], "runtime pair is never skipped")
+		check(#report.problems == 0, "skipped JSON pair adds no problems")
+		check(table.concat(report.skipped, " "):find(version, 1, true), "skip reason includes map version")
+	end
+end
+assert_json_skipped(before_shipped, before_storage, "3.6.1")
+assert_json_skipped(equal_shipped, equal_storage, "3.7.0")
+assert_json_skipped(newer_shipped, newer_storage, "3.7.1")
+assert_json_skipped(ten_shipped, ten_storage, "3.10.0")
 
 local table_call_ok = pcall(surface.set_tiles, {tiles = {{name = "refined-concrete", position = {0, 0}}}}, false)
 check(not table_call_ok, "set_tiles must reject a table-shaped call")

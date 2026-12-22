@@ -11,6 +11,11 @@ end
 run({})
 run({ ["bool-setting"] = {}, ["string-setting"] = {} })
 
+local without_science_tab = { ["bool-setting"] = {} }
+run(without_science_tab)
+check(without_science_tab["bool-setting"]["science-tab-move-by-name"] == nil,
+  "missing Science Tab setting must not be created")
+
 local without_sro_setting = { ["bool-setting"] = { ["other-setting"] = { default_value = false } } }
 run(without_sro_setting)
 check(without_sro_setting["bool-setting"]["SRO-use-as-library-deep"] == nil,
@@ -81,6 +86,7 @@ local raw = {
     ["el_ki_same_surface"] = { default_value = false },
     ["rsc-st-not-removable-site"] = { default_value = false },
     ["real-smoke-events"] = { default_value = true },
+    ["science-tab-move-by-name"] = { default_value = true },
   },
   ["double-setting"] = {
     ["rsc-st-power-mp"] = { default_value = 1, minimum_value = 0.25, maximum_value = 3 },
@@ -115,6 +121,10 @@ end
 local bz_early = raw["bool-setting"]["bzzirconium-early"]
 check(bz_early.default_value == false and bz_early.forced_value == false and bz_early.hidden == true,
   "bzzirconium-early must be pinned to false")
+---@type table
+local science_tab_move = raw["bool-setting"]["science-tab-move-by-name"]
+check(science_tab_move.default_value == false and science_tab_move.forced_value == false and science_tab_move.hidden == true,
+  "Science Tab recipe scan must be pinned off")
 ---@type table
 local ki_same_surface = raw["bool-setting"]["el_ki_same_surface"]
 check(ki_same_surface.default_value == true and ki_same_surface.forced_value == nil and ki_same_surface.hidden ~= true,
