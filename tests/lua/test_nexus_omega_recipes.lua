@@ -23,6 +23,17 @@ local function copy(values)
 	return result
 end
 
+---@param actual table
+---@param expected table
+---@return boolean
+local function same_list(actual, expected)
+	if #actual ~= #expected then return false end
+	for index, value in ipairs(expected) do
+		if actual[index] ~= value then return false end
+	end
+	return true
+end
+
 ---@param dynamic boolean
 ---@param recipes table<string, table<string, any>>
 ---@param recipe_defaults table|nil
@@ -96,25 +107,35 @@ local dynamic_recipes = {
 	excluded = {allowed_module_categories = {"speed", "omega"}},
 	processed = {allowed_module_categories = {"speed", "omega"}},
 	copy = {allowed_module_categories = {"speed", "quality", "omega"}},
+	omega_only = {allowed_module_categories = {"omega"}},
 }
 local dynamic = install(true, dynamic_recipes, nil)
 local defaults = dynamic.defaults
 defaults.recipe_default_categories = {"speed", "quality", "productivity", "omega"}
 defaults.excluded_prototypes.recipe.excluded = true
 defaults.processed_prototypes.recipe.processed = true
+local custom_omega_before = copy(dynamic_recipes.custom_omega.allowed_module_categories)
+local excluded_before = copy(dynamic_recipes.excluded.allowed_module_categories)
+local processed_before = copy(dynamic_recipes.processed.allowed_module_categories)
 defaults.process_recipe_prototypes()
 check(dynamic.calls() == 1, "the original recipe processor runs when recipe defaults appear")
 check(contains(defaults.default_categories, "omega"), "machine defaults retain omega")
 check(not contains(defaults.recipe_default_categories, "omega"), "recipe defaults exclude omega")
-check(not contains(dynamic_recipes.ordinary.allowed_module_categories, "omega"), "ordinary recipes reject omega")
-check(contains(dynamic_recipes.authored.allowed_module_categories, "omega"), "authored omega recipes preserve omega")
-check(contains(dynamic_recipes.copy.allowed_module_categories, "omega"), "recipe copies preserve an authored omega list")
-check(not contains(dynamic_recipes.speed_only.allowed_module_categories, "omega"), "ordinary authored lists widen without omega")
-check(contains(dynamic_recipes.custom_omega.allowed_module_categories, "omega")
-	and contains(dynamic_recipes.custom_omega.allowed_module_categories, "special"),
-	"recipes with a non-default category keep their restricted list")
-check(contains(dynamic_recipes.excluded.allowed_module_categories, "omega"), "excluded recipes are left unchanged")
-check(contains(dynamic_recipes.processed.allowed_module_categories, "omega"), "previously processed recipes are left unchanged")
+local expected_with_omega = {"speed", "quality", "productivity", "omega"}
+check(same_list(dynamic_recipes.authored.allowed_module_categories, expected_with_omega),
+	"authored omega recipes receive every recipe default category and omega")
+check(same_list(dynamic_recipes.copy.allowed_module_categories, expected_with_omega),
+	"recipe copies receive every recipe default category and omega")
+check(same_list(dynamic_recipes.speed_only.allowed_module_categories, {"speed", "quality", "productivity"}),
+	"speed-only recipes widen to the recipe defaults without omega")
+check(same_list(dynamic_recipes.custom_omega.allowed_module_categories, custom_omega_before),
+	"recipes with a custom category remain unchanged")
+check(same_list(dynamic_recipes.excluded.allowed_module_categories, excluded_before),
+	"excluded recipes remain unchanged")
+check(same_list(dynamic_recipes.processed.allowed_module_categories, processed_before),
+	"previously processed recipes remain unchanged")
+check(same_list(dynamic_recipes.omega_only.allowed_module_categories, {"omega"}),
+	"omega-only recipes remain unchanged")
 defaults.process_recipe_prototypes()
 check(dynamic.calls() == 2, "the wrapped processor remains callable on a later pass")
 local omega_count = 0
