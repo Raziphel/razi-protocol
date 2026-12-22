@@ -10,6 +10,7 @@ rawset(_G,"log",function(message) failure_logs[#failure_logs+1]=message end)
 rawset(_G,"remote",{interfaces={
   ["space_finish_script"]={set_no_victory=true},
   ["kr-intergalactic-transceiver"]={set_is_victory=true,get_is_victory=true},
+  ["skewer_shattered_finish_script"]={set_no_victory=true,get_no_victory=true},
   ["silo_script"]={set_no_victory=true,get_no_victory=true},
   ["unrelated"]={set_no_victory=true}
 },call=function(interface,method,value)
@@ -21,11 +22,14 @@ rawset(_G,"remote",{interfaces={
   if method=="set_is_victory" then state[interface]=value
   else state[interface]=true end
 end})
-assert(guard.enforce()==3,"All three supported victories must be disabled")
+assert(guard.enforce()==4,"All four supported victories must be disabled")
 assert(guard.enforce()==1,"Already-disabled source APIs should not be reset")
 assert(seen.unrelated==nil,"Do not invoke unrelated source interfaces")
 assert(state["space_finish_script"] and state["kr-intergalactic-transceiver"]==false
   and state["silo_script"],"Missing mandatory opt-out")
+state["skewer_shattered_finish_script"]=false
+assert(guard.enforce()==2 and state["skewer_shattered_finish_script"]==true,
+  "Skewer's reset no-victory flag must be reasserted after loading")
 ---@type any
 local call=remote.call
 remote.call=function(interface,method,...)
