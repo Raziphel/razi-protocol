@@ -72,6 +72,7 @@ local repairs = {
 	require("prototypes.fixes.Krastorio2-spaced-out.aai_industry_unlocks"),
 	require("prototypes.fixes.aai-industry.lignumis_burner_assembler"),
 	require("prototypes.fixes.aai-industry.burner_only_science_packs"),
+	require("prototypes.fixes.lignumis.early_bullet_upgrades"),
 	require("prototypes.fixes.panglia_planet.flesh_spoil_tooltip"),
 	require("prototypes.fixes.Muria.lead_bolt_unlock"),
 	require("prototypes.fixes.bzzirconium.lava_zircon"),
