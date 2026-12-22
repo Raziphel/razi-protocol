@@ -89,6 +89,7 @@ local repairs = {
 	-- After every repair that adds a surface condition to a machine: the E.A.R.S. copies take the final ones.
 	require("prototypes.fixes.planet-rabbasca.ears_surface_conditions"),
 	require("prototypes.fixes.panglia_planet.inserter_surface_conditions"),
+	require("prototypes.fixes.planet-rabbasca.ears_hidden_originals"),
 	-- After every repair that adds a crafting category to a machine: the E.A.R.S. copies take them too.
 	require("prototypes.fixes.planet-rabbasca.ears_crafting_categories"),
 	require("prototypes.fixes.planet-rabbasca.ears_icon_tint"),
