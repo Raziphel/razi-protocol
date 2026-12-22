@@ -40,6 +40,26 @@ check(#logs == 4, "The recipe and each removed or added unlock should be logged"
 fix.data_final_fixes()
 check(#logs == 4 and #technology.effects == 2, "A repeated run should not duplicate changes")
 
+local existing_technology = {effects = {
+	{type = "unlock-recipe", recipe = "stone-crushing"},
+	{type = "unlock-recipe", recipe = "stone-crushing__rigor_module_mod__10"},
+	{type = "unlock-recipe", recipe = "unrelated-recipe"},
+	{type = "unlock-recipe", recipe = "athos-stone-crushing"},
+}}
+rawset(_G, "data", {raw = {recipe = { ["stone-crushing"] = muluna_recipe },
+	technology = { ["planet-discovery-athos"] = existing_technology }}})
+logs = {}
+fix.data_final_fixes()
+local athos_unlocks = 0
+for _, effect in ipairs(existing_technology.effects) do
+	if effect.type == "unlock-recipe" and effect.recipe == "athos-stone-crushing" then
+		athos_unlocks = athos_unlocks + 1
+	end
+end
+check(#existing_technology.effects == 2 and athos_unlocks == 1,
+	"An existing Athos unlock should not be duplicated")
+check(#logs == 3, "The recipe and each removed unlock should be logged")
+
 rawset(_G, "mods", {PlanetAthos = "1.1.3"})
 rawset(_G, "data", {raw = {recipe = { ["stone-crushing"] = muluna_recipe }, technology = {}}})
 logs = {}
