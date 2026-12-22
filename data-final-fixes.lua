@@ -40,7 +40,6 @@ require("prototypes.compatibility.common.redundant_progression").data_final_fixe
 require("prototypes.ui.logistics_cleanup").data_final_fixes()
 require("prototypes.ui.renai_throwers").data_final_fixes()
 require("prototypes.ui.inserter_rows").data_final_fixes()
-require("prototypes.fixes.common.furnace_result_slots").data_final_fixes()
 require("prototypes.fixes.moon-eneas.eneas_gantry").data_final_fixes()
 require("prototypes.fixes.common.variant_surface_conditions").data_final_fixes()
 require("prototypes.compatibility.Igrys.igrys_accumulators").data_final_fixes()
