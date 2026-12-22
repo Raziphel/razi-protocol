@@ -38,6 +38,10 @@ function M.data_final_fixes()
 		{"speed", 0.16, 0.28},
 		{"max_energy", "50MJ", "100MJ"},
 	})
+	-- The early Fast construction bot is too slow for its price (exotic-space-industries-razi/prototypes/electricity_age/robots.lua:537-552).
+	rebalance_robot((raw["construction-robot"] or {})["ei-construction-bot"], "construction bot", {
+		{"speed", 0.1, 0.13889},
+	})
 end
 
 return M

@@ -119,7 +119,7 @@ local function make_recipe(pair, source, target)
 		auto_recycle = false,
 		allow_as_intermediate = false,
 		unlock_results = false,
-		hide_from_player_crafting = false,
+		hide_from_player_crafting = true,
 	}
 end
 

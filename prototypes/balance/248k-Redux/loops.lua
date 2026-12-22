@@ -113,4 +113,15 @@ function M.data_final_fixes()
 	end
 end
 
+function M.strict_data_final_fixes()
+	-- 248k-Redux/prototypes/gr_recipes.lua:211-242 omits allow_quality, whose default enables quality on these loops.
+	for _, name in ipairs({ "gr_kovarex", "gr_kovarex_2" }) do
+		local recipe = (data.raw.recipe or {})[name]
+		if recipe and recipe.allow_quality == nil then
+			recipe.allow_quality = false
+			note(name .. " disallows quality")
+		end
+	end
+end
+
 return M

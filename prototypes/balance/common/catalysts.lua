@@ -13,6 +13,7 @@ local catalysts = {}
 -- The returned amount is kept out of productivity. Growth recipes, which give more than they take (bacteria
 -- cultivation: 1 -> 4, breeding), are left as they are: the game itself lets productivity multiply its bacteria, so
 -- that is the authors' choice. Recycling is skipped: an item that recycles into itself has no productivity to lose.
+-- A charged matter stabilizer returns as an uncharged item, so the same-item rule above does not recognize this catalyst.
 
 local function is_recycling(recipe)
 	for _, category in pairs(recipe.categories or { recipe.category }) do
@@ -64,13 +65,34 @@ end
 
 function catalysts.data_final_fixes()
 	local fixed = 0
+	local matter_stabilizer_recipes = 0
 	for _, recipe in pairs(data.raw.recipe) do
 		if not is_recycling(recipe) then
 			fixed = fixed + mark(recipe)
+			local uses_charged_stabilizer = false
+			for _, ingredient in pairs(recipe.ingredients or {}) do
+				if ingredient.name == "kr-charged-matter-stabilizer" then
+					uses_charged_stabilizer = true
+					break
+				end
+			end
+			if uses_charged_stabilizer then
+				for _, product in pairs(recipe.results or {}) do
+					if product.name == "kr-matter-stabilizer" and product.amount == 1
+						and product.ignored_by_productivity == nil and product.ignored_by_stats == nil then
+						product.ignored_by_productivity = 1
+						product.ignored_by_stats = 1
+						matter_stabilizer_recipes = matter_stabilizer_recipes + 1
+					end
+				end
+			end
 		end
 	end
 
 	log("razi-protocol: catalysts kept out of productivity: " .. fixed .. " products")
+	if matter_stabilizer_recipes > 0 then
+		log("razi-protocol: matter stabilizers kept out of productivity in " .. matter_stabilizer_recipes .. " recipes")
+	end
 end
 
 return catalysts

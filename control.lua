@@ -33,6 +33,7 @@ require("scripts.events.commands").register()
 
 -- Voidcraft 2.11.1 hands the unlock of its recipe variants to this interface instead of walking every recipe on each research.
 voidcraft_variants.register()
+require("scripts.convergence.remote").register()
 -- Advanced Target Priorities offers every asteroid of the game, not only the four of Space Age.
 target_priorities.register()
 

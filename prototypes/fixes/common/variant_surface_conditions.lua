@@ -7,10 +7,12 @@ local variant_surface_conditions = {}
 -- the pressure minimum of Cerys. The copy takes the conditions of its base;
 -- conditions on properties the base does not limit stay.
 --
--- The same holds for two more kinds of copy:
+-- The same holds for more kinds of copy:
 -- - the rigor-module assembler copies of the two recyclers miss the Ribbonia ban (mad-ai <= 0, banlist.lua:47);
 -- - the minimal rails of minimalist-rails need gravity 0.1, the vanilla rails 1, so rails stood on Cerys (0.15) with
---   rail-minimal only (data-updates.lua:9-29). No rails on Cerys, as in vanilla.
+--   rail-minimal only (minimalist-rails/data-updates.lua:9-29). No rails on Cerys, as in vanilla;
+-- - Abacayba_Moon_of_Nauvis_0.0.51/prototypes/entity/abacayba_rail.lua defines Itaverax rails without the condition
+--   Nuclear Steps adds to straight-rail (mod-compatibility/cerys-moon-of-fulgora.lua:28-49).
 local roboports = {
 	["roboport"] = true,
 	["kr-big-roboport"] = true,
@@ -132,8 +134,7 @@ function variant_surface_conditions.sync_minimal_rails()
 				local rail = prototypes[name]
 				local base_name = name:match("^(.+)%-minimal$")
 				local base = base_name and prototypes[base_name]
-				local elevated_variant = type_name:find("^elevated%-") or type_name == "rail-ramp"
-				if base and not (nuclear_steps and elevated_variant) then
+				if base then
 					if nuclear_steps and nuclear_minimal_rail_types[type_name] then
 						if not same_conditions(rail.surface_conditions, base.surface_conditions) then
 							rail.surface_conditions = base.surface_conditions and deep_copy(base.surface_conditions) or nil
@@ -152,6 +153,50 @@ function variant_surface_conditions.sync_minimal_rails()
 				end
 			end
 		end
+	end
+end
+
+function variant_surface_conditions.sync_itaverax_rails()
+	if not (mods and mods["nuclear-steps"]) then return end
+	local rails = {
+		{"straight-rail", "itaverax-straight-rail"},
+		{"half-diagonal-rail", "itaverax-half-diagonal-rail"},
+		{"curved-rail-a", "itaverax-curved-rail-a"},
+		{"curved-rail-b", "itaverax-curved-rail-b"},
+	}
+	for _, pair in ipairs(rails) do
+		local prototypes = data.raw[pair[1]] or {}
+		local copy, base = prototypes[pair[2]], prototypes[pair[1]]
+		local has_radiation = false
+		for _, condition in ipairs((copy and copy.surface_conditions) or {}) do
+			if condition.property == "cerys-ambient-radiation" then
+				has_radiation = true
+				break
+			end
+		end
+		if copy and base and not has_radiation then
+			for _, condition in ipairs(base.surface_conditions or {}) do
+				if condition.property == "cerys-ambient-radiation" then
+					copy.surface_conditions = copy.surface_conditions or {}
+					copy.surface_conditions[#copy.surface_conditions + 1] = deep_copy(condition)
+					log("razi-protocol: " .. copy.name .. " takes the Cerys radiation condition of " .. base.name)
+					break
+				end
+			end
+		end
+	end
+end
+
+function variant_surface_conditions.sync_panglia_inserters()
+	if not (data and data.raw and data.raw.inserter) then return end
+	local names = {}
+	for name in pairs(data.raw.inserter) do
+		if name:match("^(.+)_panglia_fast_version$") then names[#names + 1] = name end
+	end
+	table.sort(names)
+	for _, name in ipairs(names) do
+		local base_name = name:match("^(.+)_panglia_fast_version$")
+		variant_surface_conditions.sync(data.raw.inserter[name], data.raw.inserter[base_name])
 	end
 end
 

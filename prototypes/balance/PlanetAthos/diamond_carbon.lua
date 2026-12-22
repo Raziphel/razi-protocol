@@ -93,4 +93,16 @@ function diamond_carbon.data_final_fixes()
 	end
 end
 
+function diamond_carbon.strict_data_final_fixes()
+	-- PlanetAthos/prototypes/diamond.lua:26-66 returns carbon from both diamond recipes; productivity opens the graphite loop.
+	local recipes = data.raw.recipe or {}
+	for _, name in ipairs({ "carbon-from-diamond", "carbon-from-diamond-inefficient" }) do
+		local recipe = recipes[name]
+		if recipe and recipe.allow_productivity == true and recipe.maximum_productivity == nil then
+			recipe.maximum_productivity = 0
+			log("razi-protocol: " .. name .. " takes no productivity")
+		end
+	end
+end
+
 return diamond_carbon

@@ -52,4 +52,33 @@ for _, field in ipairs({ "ignored_by_productivity", "ignored_by_stats" }) do
 		"A flake graphite recipe with a different " .. field .. " stays unchanged")
 end
 
+local bzcarbon = require("prototypes.balance.bzcarbon.loops")
+
+---@type table<string, fun(recipe: table)>
+local diamond_changes = {
+	["productivity turned off"] = function(recipe) recipe.allow_productivity = false end,
+	["its own productivity cap"] = function(recipe) recipe.maximum_productivity = 1 end,
+	["another diamond yield"] = function(recipe) recipe.results[1].amount = 2 end,
+}
+for label, change in pairs(diamond_changes) do
+	recipes = fixture()
+	change(recipes["synthetic-diamond"])
+	raw = support.install(recipes)
+	local before = support.copy(raw.recipe["synthetic-diamond"])
+	bzcarbon.data_final_fixes()
+	check(support.same(raw.recipe["synthetic-diamond"], before) and support.logged("synthetic-diamond") == 0,
+		"A synthetic diamond recipe with " .. label .. " stays unchanged")
+end
+
+for label, compression in pairs({
+	["productivity turned off"] = { allow_productivity = false },
+	["its own productivity cap"] = { allow_productivity = true, maximum_productivity = 1 },
+}) do
+	raw = support.install({ ["planetaris-compression-bz-diamond"] = compression })
+	local before = support.copy(raw)
+	bzcarbon.strict_data_final_fixes()
+	check(support.same(raw, before) and #support.logs == 0,
+		"A diamond compression with " .. label .. " stays unchanged")
+end
+
 print("test_bzcarbon_loops: ok")

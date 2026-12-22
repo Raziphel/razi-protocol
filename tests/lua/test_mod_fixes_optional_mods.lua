@@ -162,16 +162,18 @@ raw.recipe = {
 }
 local recycling_before = deepcopy(raw.recipe)
 recycling_enabled.data_final_fixes()
-check(raw.recipe["nuclear-scrap-recycling"].enabled == false and raw.recipe["cube-recycling"].enabled == false,
-	"A recycling recipe that can be hand-crafted and that a technology unlocks stays enabled")
-for _, name in ipairs({"plain-recycling", "hand-only", "no-technology-recycling", "already-closed-recycling",
+check(raw.recipe["nuclear-scrap-recycling"].enabled == false and raw.recipe["cube-recycling"].enabled == false
+	and raw.recipe["plain-recycling"].enabled == false,
+	"A recycling recipe opened by a visible technology stays locked until that research")
+for _, name in ipairs({"hand-only", "no-technology-recycling", "already-closed-recycling",
 	"no-categories"}) do
 	check(same(raw.recipe[name], recycling_before[name]), "A recipe that has to stay as it is was changed: " .. name)
 end
 check(logged("razi-protocol: nuclear-scrap-recycling is disabled") == 1
-	and logged("razi-protocol: cube-recycling is disabled") == 1 and #logs == 2, "Expected one line for each recipe")
+	and logged("razi-protocol: cube-recycling is disabled") == 1
+	and logged("razi-protocol: plain-recycling is disabled") == 1 and #logs == 3, "Expected one line for each recipe")
 recycling_enabled.data_final_fixes()
-check(#logs == 2, "The repeated run logged again")
+check(#logs == 3, "The repeated run logged again")
 raw = fresh()
 recycling_enabled.data_final_fixes()
 check(next(raw) == nil and #logs == 0, "Something changed without recipes")

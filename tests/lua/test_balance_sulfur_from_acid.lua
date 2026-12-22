@@ -90,4 +90,51 @@ check(raw.recipe["sulfur-from-acid"].ingredients[1].amount == 200
 	and raw.recipe["sulfur-combustion"].maximum_productivity == nil,
 	"A changed Corrundum output leaves both recipes at the previous Razi balance")
 
+local sulfur = require("prototypes.balance.tenebris-prime.sulfur_from_acid")
+
+recipes = fixture()
+recipes["sulfur-from-acid"].allow_productivity = true
+raw = support.install(recipes)
+local before = support.copy(raw)
+sulfur.data_final_fixes()
+check(support.same(raw, before) and #support.logs == 0,
+	"A source acid recipe that allows productivity stays unchanged")
+
+---@param acid_amount integer
+local function changed_fixture(acid_amount)
+	local changed = fixture()
+	local acid = changed["sulfur-from-acid"]
+	acid.ingredients[1].amount = acid_amount
+	acid.results[1].amount = 1
+	acid.maximum_productivity = 0
+	return changed
+end
+
+for _, name in ipairs({ "sulfur-from-acid", "sulfur-combustion" }) do
+	recipes = changed_fixture(200)
+	recipes[name].allow_productivity = name == "sulfur-from-acid"
+	recipes["hydrogen-sulfide-combustion"] = nil
+	raw = support.install(recipes)
+	before = support.copy(raw)
+	sulfur.close_acid_loop_data_final_fixes()
+	check(support.same(raw, before) and #support.logs == 0,
+		"The acid loop stays as it is with another productivity permission on " .. name)
+end
+
+recipes = fixture()
+recipes["hydrogen-sulfide-combustion"].allow_productivity = true
+raw = support.install(recipes)
+before = support.copy(raw)
+sulfur.close_acid_loop_data_final_fixes()
+check(support.same(raw, before) and #support.logs == 0,
+	"A hydrogen sulfide combustion that allows productivity keeps its cap")
+
+recipes = changed_fixture(400)
+recipes["sulfur-from-acid"].allow_productivity = true
+raw = support.install(recipes)
+before = support.copy(raw)
+sulfur.strict_data_final_fixes()
+check(support.same(raw, before) and #support.logs == 0,
+	"Strict keeps the acid amount of a recipe that allows productivity")
+
 print("test_balance_sulfur_from_acid: ok")

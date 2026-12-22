@@ -67,7 +67,8 @@ local function clear_next_upgrade_references(name)
 	end
 end
 
-local function has_visible_place_result(entity_name)
+local function visible_place_results()
+	local placed = {}
 	for _, type_name in ipairs({
 		"item",
 		"item-with-entity-data",
@@ -81,16 +82,17 @@ local function has_visible_place_result(entity_name)
 		"repair-tool"
 	}) do
 		for _, item in pairs(data.raw[type_name] or {}) do
-			if item.place_result == entity_name and not item.hidden then
-				return true
+			if item.place_result and not item.hidden then
+				placed[item.place_result] = true
 			end
 		end
 	end
 
-	return false
+	return placed
 end
 
 local function clear_hidden_next_upgrade_targets()
+	local placed = visible_place_results()
 	for _, type_name in ipairs({
 		"assembling-machine",
 		"furnace",
@@ -103,7 +105,7 @@ local function clear_hidden_next_upgrade_targets()
 		for _, prototype in pairs(data.raw[type_name] or {}) do
 			local next_upgrade = prototype.next_upgrade
 			if next_upgrade and type(next_upgrade) == "string" and raw(type_name, next_upgrade) then
-				if not has_visible_place_result(next_upgrade) then
+				if not placed[next_upgrade] then
 					prototype.next_upgrade = nil
 				end
 			end

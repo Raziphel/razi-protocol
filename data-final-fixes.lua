@@ -28,6 +28,7 @@ require("prototypes.fixes.skewer_shattered_planet.shattered_approach_names").dat
 require("prototypes.fixes.Krastorio2-spaced-out.k2so_tech_card_cooling").data_final_fixes()
 require("prototypes.fixes.maraxsis.maraxsis_k2so_collision").data_final_fixes()
 require("prototypes.fixes.maraxsis.maraxsis_trench_wind").data_final_fixes()
+require("prototypes.fixes.maraxsis.submarine_toolbelt").data_final_fixes()
 require("prototypes.fixes.common.progression_polish").data_final_fixes()
 require("prototypes.technology.gates.vibrant_discovery_guard").data_final_fixes()
 require("prototypes.balance.common.prototype_identity").data_final_fixes()
@@ -39,7 +40,6 @@ require("prototypes.compatibility.common.redundant_progression").data_final_fixe
 require("prototypes.ui.logistics_cleanup").data_final_fixes()
 require("prototypes.ui.renai_throwers").data_final_fixes()
 require("prototypes.ui.inserter_rows").data_final_fixes()
-require("prototypes.fixes.common.furnace_result_slots").data_final_fixes()
 require("prototypes.fixes.moon-eneas.eneas_gantry").data_final_fixes()
 require("prototypes.fixes.common.variant_surface_conditions").data_final_fixes()
 require("prototypes.compatibility.Igrys.igrys_accumulators").data_final_fixes()
@@ -86,6 +86,7 @@ require("prototypes.fixes.crushing-industry.duplicate_sand").data_final_fixes()
 require("prototypes.fixes.crushing-industry.crusher_2_name").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.lufter").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.advanced_bots").data_final_fixes()
+require("prototypes.balance.bellicos-and-aegis.beryllium_ammo").data_final_fixes()
 -- Keep 248k crushed coal's weight when it merges into ESI coal.
 require("prototypes.balance.exotic-space-industries-razi.crushed_coal_weight").data_final_fixes()
 require("prototypes.balance.rubia.compat_pipe").data_final_fixes()
@@ -402,11 +403,9 @@ require("prototypes.balance.xy-k2so-enhancements-nulls-fork.electrochemical_plan
 -- longer burn the biomass their driver carries. After the repairs and every pass that adds a burner.
 require("prototypes.balance.Krastorio2.biomass_fuel").data_final_fixes()
 
--- Nuclear Steps: rails and trains stay off Cerys, also on tiles a player lays there. After every pass that adds trains
--- (the YIR rolling stock among them).
-require("prototypes.compatibility.nuclear-steps.space_trains").data_final_fixes()
 -- Minimalist Rails copies the vanilla rails before Nuclear Steps adds the Cerys condition.
 require("prototypes.fixes.common.variant_surface_conditions").sync_minimal_rails()
+require("prototypes.fixes.common.variant_surface_conditions").sync_itaverax_rails()
 
 -- Planetaris Dyes: dyeing 5 stone walls makes 5 colored walls, not 10.
 require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
@@ -414,6 +413,7 @@ require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
 -- Infinite research continues on system cards after its fifth level. The last pass: it copies research, and the repairs
 -- above change research by name.
 require("prototypes.ui.distinct_icons.init").data_final_fixes_technologies()
+require("prototypes.balance.corrundum.infinite_research").data_final_fixes()
 require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
 -- The Muluna telescope costs the Deep Space card. Before the gate below, which sends research on that card through
 -- the omega lab of Nexus.

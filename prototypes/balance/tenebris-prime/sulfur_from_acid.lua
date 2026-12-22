@@ -1,6 +1,18 @@
 local sulfur_from_acid = {}
 local recipe_matches = require("prototypes.balance.common.recipe_matches")
 
+-- Shchierbin makes 100 sulfur dioxide from 1 sulfur; chemistry-plant base productivity adds 50%, enough to feed
+-- sulfurous-oxidation back into acid on Closed (shchierbin/prototypes/recipe.lua:258-281).
+function sulfur_from_acid.sulfur_dioxide_data_final_fixes()
+	local recipe = (data.raw.recipe or {})["sulfur-dioxide-from-sulfur"]
+	if recipe and recipe.allow_productivity ~= true and recipe.maximum_productivity == nil
+		and recipe_matches.matches(recipe, { { type = "item", name = "sulfur", amount = 1 } },
+			{ { type = "fluid", name = "sulfur-dioxide", amount = 100 } }) then
+		recipe.maximum_productivity = 0
+		log("razi-protocol: sulfur-dioxide-from-sulfur takes no productivity")
+	end
+end
+
 -- Close the sulfur loop that Corrundum's sulfur-combustion and sulfurous-oxidation recipes leave open
 -- (corrundum/prototypes/recipe.lua:443-470, 554-575; tenebris-prime/prototypes/recipe.lua:275-296).
 function sulfur_from_acid.data_final_fixes()
