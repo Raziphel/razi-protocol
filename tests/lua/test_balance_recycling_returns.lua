@@ -91,6 +91,21 @@ support.logs = {}
 fix.data_final_fixes()
 check(#support.logs == 0, "A second run changes nothing")
 
+raw = support.install({["gold-plate-recycling"] = {results = {
+	{type = "item", name = "gold-ore", amount = 0, extra_count_fraction = 0.25},
+}}})
+fix.data_final_fixes()
+check(raw.recipe["gold-plate-recycling"].results[1].name == "gold-plate"
+	and raw.recipe["gold-plate-recycling"].results[1].extra_count_fraction == 0.25,
+	"The Lignumis gold recycler return of a quarter ore becomes a quarter plate")
+
+raw = support.install({["gold-plate-recycling"] = {results = {
+	{type = "item", name = "gold-ore", amount = 0, extra_count_fraction = 0.5},
+}}})
+local gold_before = support.copy(raw)
+fix.data_final_fixes()
+check(support.same(raw, gold_before), "A gold recycler with a different ore return stays unchanged")
+
 -- A recycler with a different return is not changed.
 raw = support.install({
 	["kr-glass-recycling"] = { results = { { type = "item", name = "kr-sand", amount = 2 } } },

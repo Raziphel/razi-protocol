@@ -11,7 +11,8 @@ local recycling_returns = {}
 -- - silicon-recycling: 2.5 silica and 0.25 coal make the silicon loop break even at +140%; reduce to 1.5 and 0.08;
 --   Krastorio2/prototypes/recipes/smelting.lua:142-155;
 -- - BZ Tin's tin plate and Secretas' gold plate recycling return ore instead of the quarter-plate return from vanilla
---   plate recipes (bztin/tin-recipe.lua:11-37; secretas/prototypes/recipe.lua:83-121).
+--   plate recipes (bztin/tin-recipe.lua:11-37; secretas/prototypes/recipe.lua:83-121). Lignumis changes gold-plate
+--   to use 1 gold ore, so its recycler returns 0.25 gold ore instead; both source amounts are corrected below.
 -- - explosives-recycling: Rabbasca's recipe (planet-rabbasca/prototypes/recipes.lua:249-262) returns 0.75 sulfur and
 --   0.625 carbon per explosives; on closed
 --   resource loops, return a quarter of the vanilla recipe's sulfur and coal instead.
@@ -163,8 +164,9 @@ function recycling_returns.data_final_fixes()
 	if total_of("tin-plate-recycling", "tin-ore") == 0.25 then
 		replace_product("tin-plate-recycling", "tin-ore", "tin-plate", 0.25, 0.25)
 	end
-	if total_of("gold-plate-recycling", "gold-ore") == 1 then
-		replace_product("gold-plate-recycling", "gold-ore", "gold-plate", 1, 0.25)
+	local gold_ore_return = total_of("gold-plate-recycling", "gold-ore")
+	if gold_ore_return == 1 or gold_ore_return == 0.25 then
+		replace_product("gold-plate-recycling", "gold-ore", "gold-plate", gold_ore_return, 0.25)
 	end
 	-- Arig adds a cheaper Magic Glass recipe (planetaris-arig/compat/igrys.lua:7-21), so the recycler returns its
 	-- ingredients instead of Igrys' own 300-stone recipe (Igrys/Scripts/Items/Glass.lua:13-27).
