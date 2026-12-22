@@ -1,3 +1,9 @@
-Closed more recipe loops that made matter, sulfur, titanium and silicon from nothing
+Closed and Strict recipe loops block more free matter, sulfur, titanium and silicon
+On Closed and Strict, matter from 20 silica is 0.35, was 0.45
+On Closed, matter from 10 titanium ore is 6.5, was 8
+On Strict, matter from 10 titanium ore is 2.5, was 8
+Silicon recycling on Closed and Strict returns 1.5 silica, was 2.5
+Silicon recycling on Closed and Strict returns 0.08 coal, was 0.25
+More recipes lose productivity on Closed or Strict recipe loops
 Packing Californium-251 takes no productivity on Closed and Strict recipe loops
 HECf-251 oxidation takes no productivity on Strict recipe loops

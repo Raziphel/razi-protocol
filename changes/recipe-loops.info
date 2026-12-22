@@ -1,2 +1,3 @@
-On Closed and Strict recipe loops, recycling coke returns wood and coal
-On Closed and Strict recipe loops, recycling tin and gold plates returns plates
+On Closed and Strict, recycling coke returns wood instead of carbon
+On Closed and Strict, recycling tin and gold plates returns plates instead of ore
+Check filters on coke, tin plate and gold plate recycling lines
