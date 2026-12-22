@@ -83,7 +83,8 @@ function M.on_configuration_changed(event)
 	if has_no_spoil_marker and storage and type(initial_spoil_time_modifier) == "number" then
 		if last_razi_version_wrote_spoil_modifier(event) then
 			-- Razi 3.4.0-3.6.1 always wrote the selected level into the save.
-			applied = initial_spoil_time_modifier
+			-- The saved value may have been changed by the player since that write.
+			applied = spoil_time_modifier
 			storage.razi_spoil_time_modifier_applied = applied
 		elseif initial_spoil_time_modifier == 1 then
 			if spoil_time_modifier ~= 1 then

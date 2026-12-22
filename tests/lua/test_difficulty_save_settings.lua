@@ -56,7 +56,7 @@ check(storage.razi_spoil_time_modifier_last_configured == 0.65,
 	"A new map must record the selected value for future spoilage notices")
 
 local function run_runtime(saved_spoil, saved_price, old_version, include_fork, original, applied_spoil, last_configured,
-			razi_old_version)
+			razi_old_version, selected_spoil)
 	local logs = {}
 	local printed = {}
 	local saved_storage = {}
@@ -70,7 +70,7 @@ local function run_runtime(saved_spoil, saved_price, old_version, include_fork, 
 	rawset(_G, "prototypes", {
 		mod_data = {
 			["razi-difficulty"] = {
-				data = { spoil_time_modifier = 0.65, technology_price_multiplier = 2 },
+				data = { spoil_time_modifier = selected_spoil or 0.65, technology_price_multiplier = 2 },
 			},
 		},
 	})
@@ -148,11 +148,34 @@ check(#new_map_printed == 1 and new_map_printed[1][1] == "razi-difficulty.spoil-
 	"A new map's custom spoilage modifier must remain a player choice")
 
 saved, logs, printed, storage = run_runtime(0.82, 2, nil, false, nil, nil, nil, "3.6.1")
-check(saved.spoil_time_modifier == 0.65 and storage.razi_spoil_time_modifier_applied == 0.65,
-	"A save last configured by Razi 3.4.0-3.6.1 must follow the new preset from its saved value")
-check(#logs == 1 and logs[1]:find("spoil time modifier 0.82 -> 0.65", 1, true),
-	"A save last configured by Razi 3.4.0-3.6.1 must use the normal owned-value log")
-check(#printed == 0, "A save last configured by Razi must not be announced as keeping its value")
+check(saved.spoil_time_modifier == 0.82 and storage.razi_spoil_time_modifier_applied == 0.65,
+	"A custom value in a save last configured by Razi 3.4.0-3.6.1 must remain untouched")
+check(#logs == 0 and #printed == 1 and printed[1][1] == "razi-difficulty.spoil-time-kept"
+	and printed[1][2] == "0.82" and printed[1][3] == 0.65,
+	"A custom legacy value must be reported as kept after an update")
+
+saved, logs, printed, storage = run_runtime(10, 2, nil, false, nil, nil, nil, "3.6.1", 1)
+check(saved.spoil_time_modifier == 10 and storage.razi_spoil_time_modifier_applied == 1,
+	"A tenfold custom value in a legacy save must remain untouched")
+check(#logs == 0 and #printed == 1 and printed[1][1] == "razi-difficulty.spoil-time-kept"
+	and printed[1][2] == "10" and printed[1][3] == 1,
+	"A tenfold custom legacy value must be reported as kept")
+
+saved, logs, printed, storage = run_runtime(0.65, 2, nil, false, nil, nil, nil, "3.6.1", 0.82)
+check(saved.spoil_time_modifier == 0.65 and storage.razi_spoil_time_modifier_applied == 0.82,
+	"A legacy value must remain untouched when the selected level changes in the same update")
+check(#logs == 0 and #printed == 1 and printed[1][1] == "razi-difficulty.spoil-time-kept"
+	and printed[1][2] == "0.65" and printed[1][3] == 0.82,
+	"A legacy value from the previous level must be reported as kept")
+
+saved, logs, printed, storage = run_runtime(0.65, 2, nil, false, nil, nil, nil, "3.6.1")
+check(saved.spoil_time_modifier == 0.65 and storage.razi_spoil_time_modifier_applied == 0.65
+	and #logs == 0 and #printed == 0,
+	"A legacy value equal to the selected level must be marked as razi-applied")
+prototypes.mod_data["razi-difficulty"].data.spoil_time_modifier = 0.82
+module.on_configuration_changed({ mod_changes = {} })
+check(saved.spoil_time_modifier == 0.82 and storage.razi_spoil_time_modifier_applied == 0.82,
+	"A marked legacy value must follow the next selected level")
 
 saved, logs, _, storage = run_runtime(0.82, 2, nil, false, nil, 0.82)
 check(saved.spoil_time_modifier == 0.65,
