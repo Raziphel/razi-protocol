@@ -64,7 +64,7 @@ local function make_world(nuclear_steps)
 	return raw, logs
 end
 
-local nuclear = make_world(true)
+local nuclear, nuclear_logs = make_world(true)
 local minimal = nuclear["straight-rail"]["straight-rail-minimal"]
 check(condition(minimal.surface_conditions, "cerys-ambient-radiation").max == 50,
 	"minimal rails take the vanilla Cerys condition with Nuclear Steps")
@@ -83,6 +83,18 @@ for _, name in ipairs({"itaverax-straight-rail", "itaverax-half-diagonal-rail", 
 	check(condition(nuclear[rail_type][name].surface_conditions, "pressure").max == 300000,
 		name .. " keeps its own pressure condition")
 end
+
+local logged_before = #nuclear_logs
+require("prototypes.fixes.common.variant_surface_conditions").sync_itaverax_rails()
+for _, rail_type in ipairs({"straight-rail", "half-diagonal-rail", "curved-rail-a", "curved-rail-b"}) do
+	local radiation_conditions = 0
+	local rail = assert(nuclear[rail_type]["itaverax-" .. rail_type])
+	for _, value in pairs(rail.surface_conditions) do
+		if value.property == "cerys-ambient-radiation" then radiation_conditions = radiation_conditions + 1 end
+	end
+	check(radiation_conditions == 1, "a second run adds no other radiation condition to itaverax-" .. rail_type)
+end
+check(#nuclear_logs == logged_before, "a second run of the Itaverax rails logs nothing")
 
 local without_nuclear = make_world(false)
 check(condition(without_nuclear["straight-rail"]["straight-rail-minimal"].surface_conditions, "cerys-ambient-radiation").max == 50,

@@ -81,4 +81,15 @@ local inefficient = raw.recipe["carbon-from-diamond-inefficient"]
 check(inefficient.results[1].amount == 5 and inefficient.results[2].independent_probability == 0.7,
 	"An inefficient recipe with a different diamond probability stays unchanged")
 
+local diamond_carbon = require("prototypes.balance.PlanetAthos.diamond_carbon")
+recipes = fixture("arig")
+recipes["carbon-from-diamond"].allow_productivity = false
+recipes["carbon-from-diamond-inefficient"].allow_productivity = true
+recipes["carbon-from-diamond-inefficient"].maximum_productivity = 1
+raw = support.install(recipes)
+before = support.copy(raw)
+diamond_carbon.strict_data_final_fixes()
+check(support.same(raw, before) and #support.logs == 0,
+	"Strict leaves a recipe without productivity and a recipe with its own cap")
+
 print("test_athos_diamond_carbon: ok")

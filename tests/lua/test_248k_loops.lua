@@ -231,6 +231,13 @@ check(raw.recipe.el_purify_copper.results[1].ignored_by_productivity == 50
 	and raw.recipe.fi_crushed_coal.maximum_productivity == 0.25,
 	"the 248k loops close on the closed level")
 
+raw = install(nil, true)
+raw.recipe.gr_kovarex.allow_quality = true
+raw.recipe.gr_kovarex_2.allow_quality = true
+fix.strict_data_final_fixes()
+check(raw.recipe.gr_kovarex.allow_quality == true and raw.recipe.gr_kovarex_2.allow_quality == true
+	and #support.logs == 0, "Strict keeps a quality permission the source sets")
+
 support.gate(resource_loops, function() return fixture({ coal_target = "ei-crushed-coal" }) end, function(data_raw)
 	return data_raw.recipe.fi_crushed_coal.maximum_productivity == 0.5
 end, "closed")

@@ -76,6 +76,13 @@ sulfur_fix.sulfur_dioxide_data_final_fixes()
 check(raw.recipe["sulfur-dioxide-from-sulfur"].maximum_productivity == nil and #support.logs == 0,
 	"a changed sulfur dioxide recipe stays untouched")
 
+changed = fixture()
+changed["sulfur-dioxide-from-sulfur"].allow_productivity = true
+raw = support.install(changed)
+sulfur_fix.sulfur_dioxide_data_final_fixes()
+check(raw.recipe["sulfur-dioxide-from-sulfur"].maximum_productivity == nil and #support.logs == 0,
+	"a sulfur dioxide recipe that allows productivity stays untouched")
+
 local stabilizer_recipes = {
 	productivity_allowed = {
 		allow_productivity = true,

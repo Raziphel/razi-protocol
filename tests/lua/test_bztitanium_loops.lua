@@ -69,4 +69,55 @@ fix.data_final_fixes()
 check(support.same(raw.recipe["kr-titanium-ore-to-matter"], changed_before) and #support.logs == 0,
 	"a changed titanium matter recipe stays untouched")
 
+---@type table<string, fun(recipe: table)>
+local matter_changes = {
+	["another ore cost"] = function(recipe) recipe.ingredients[1].amount = 11 end,
+	["another matter yield"] = function(recipe) recipe.results[1].amount = 7 end,
+	["productivity turned off"] = function(recipe) recipe.allow_productivity = false end,
+	["a productivity cap"] = function(recipe) recipe.maximum_productivity = 1 end,
+	["another ignored productivity"] = function(recipe) recipe.results[1].ignored_by_productivity = 7 end,
+	["another ignored statistics"] = function(recipe) recipe.results[1].ignored_by_stats = 7 end,
+}
+for label, change in pairs(matter_changes) do
+	changed = fixture()
+	change(changed["kr-titanium-ore-to-matter"])
+	raw = support.install(changed)
+	changed_before = support.copy(raw.recipe)
+	fix.data_final_fixes()
+	check(support.same(raw.recipe, changed_before) and #support.logs == 0,
+		"Closed leaves a titanium matter recipe with " .. label)
+
+	-- Strict starts from the Closed yield.
+	changed = fixture()
+	---@type any
+	local result = changed["kr-titanium-ore-to-matter"].results[1]
+	result.amount, result.ignored_by_productivity, result.ignored_by_stats = 6.5, 6.5, 6.5
+	change(changed["kr-titanium-ore-to-matter"])
+	raw = support.install(changed)
+	changed_before = support.copy(raw.recipe["kr-titanium-ore-to-matter"])
+	fix.strict_data_final_fixes()
+	check(support.same(raw.recipe["kr-titanium-ore-to-matter"], changed_before)
+		and support.logged("kr-titanium-ore-to-matter") == 0,
+		"Strict leaves a titanium matter recipe with " .. label)
+end
+
+---@type table<string, fun(recipe: table)>
+local sublimation_changes = {
+	["productivity turned off"] = function(recipe) recipe.allow_productivity = false end,
+	["another stone amount"] = function(recipe) recipe.results[2].amount = 2 end,
+	["its own ignored productivity"] = function(recipe) recipe.results[2].ignored_by_productivity = 0 end,
+	["its own ignored statistics"] = function(recipe) recipe.results[2].ignored_by_stats = 0 end,
+	["another product instead of stone"] = function(recipe) recipe.results[2].name = "sand" end,
+}
+for label, change in pairs(sublimation_changes) do
+	changed = fixture()
+	change(changed["titanium-sublimation"])
+	raw = support.install(changed)
+	changed_before = support.copy(raw.recipe["titanium-sublimation"])
+	fix.strict_data_final_fixes()
+	check(support.same(raw.recipe["titanium-sublimation"], changed_before)
+		and support.logged("titanium-sublimation") == 0,
+		"Strict leaves a sublimation recipe with " .. label)
+end
+
 print("test_bztitanium_loops: ok")

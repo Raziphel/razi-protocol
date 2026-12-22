@@ -147,6 +147,23 @@ support.install({})
 fix.data_final_fixes()
 check(#support.logs == 0, "No recipes, no change")
 
+-- The second product of coke and silicon and the ore of a tin plate are compared too.
+raw = support.install({
+	["kr-coke-recycling"] = { results = {
+		{ type = "item", name = "carbon", amount = 0, extra_count_fraction = 0.25 },
+		{ type = "item", name = "coal", amount = 0, extra_count_fraction = 0.5 },
+	} },
+	["silicon-recycling"] = { results = {
+		{ type = "item", name = "silica", amount = 2, extra_count_fraction = 0.5 },
+		{ type = "item", name = "coal", amount = 0, extra_count_fraction = 0.5 },
+	} },
+	["tin-plate-recycling"] = { results = { { type = "item", name = "tin-ore", amount = 1 } } },
+})
+before = support.copy(raw)
+fix.data_final_fixes()
+check(support.same(raw, before) and #support.logs == 0,
+	"A different coal return of coke or silicon and a different tin ore return stay unchanged")
+
 -- Through the level.
 ---@param data_raw table
 support.gate(loops, fixture, function(data_raw)
