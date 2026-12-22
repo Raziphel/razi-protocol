@@ -75,6 +75,15 @@ check(recipes["engine-recycling"].results[1].ignored_by_productivity == nil
 check(support.logged("catalysts kept out of productivity: 4 products") == 1 and #support.logs == 1
 	and support.logs[1]:find("^razi%-protocol: "), "One line with the number of products")
 
+raw = support.install({stabilizer = {
+	ingredients = {{type = "item", name = "kr-charged-matter-stabilizer", amount = 1}},
+	results = {{type = "item", name = "kr-matter-stabilizer", amount = 1, ignored_by_stats = 7}},
+}})
+fix.data_final_fixes()
+check(raw.recipe.stabilizer.results[1].ignored_by_productivity == nil
+	and raw.recipe.stabilizer.results[1].ignored_by_stats == 7,
+	"A stabilizer with an existing statistics marker stays unchanged")
+
 -- A second run finds nothing more.
 support.logs = {}
 fix.data_final_fixes()

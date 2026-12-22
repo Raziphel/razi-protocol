@@ -19,7 +19,7 @@ local player_force = { object_name = "LuaForce", valid = true, index = 1 }
 local quiet_force = { object_name = "LuaForce", valid = true, index = 2 }
 rawset(_G, "game", { forces = { player = player_force, quiet = quiet_force } })
 local player_record = { victory = true, victory_tick = 4321 }
-local quiet_record = { victory = false }
+local quiet_record = { victory = false, victory_tick = 9876 }
 local saved_records = { [1] = player_record, [2] = quiet_record }
 rawset(_G, "storage", { razi_convergence = saved_records })
 

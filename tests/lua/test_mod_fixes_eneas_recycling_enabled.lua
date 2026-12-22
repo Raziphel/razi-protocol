@@ -39,6 +39,7 @@ for index, name in ipairs(names) do
 	}
 end
 recipes["hidden-recipe"] = {name = "hidden-recipe", categories = {"recycling"}, hidden = true, enabled = true}
+recipes["hidden-visible-unlock"] = {name = "hidden-visible-unlock", category = "recycling", hidden = true, enabled = true}
 recipes["without-technology"] = {name = "without-technology", category = "recycling", enabled = true}
 recipes["hidden-technology-recipe"] = {name = "hidden-technology-recipe", category = "recycling", enabled = true}
 recipes["hidden-effect-recipe"] = {name = "hidden-effect-recipe", category = "recycling", enabled = true}
@@ -50,6 +51,9 @@ technologies.hidden = {hidden = true, effects = {{type = "unlock-recipe", recipe
 technologies["hidden-effect-tech"] = {
 	effects = {{type = "unlock-recipe", recipe = "hidden-effect-recipe", hidden = true}},
 }
+technologies["visible-hidden-recipe-tech"] = {
+	effects = {{type = "unlock-recipe", recipe = "hidden-visible-unlock"}},
+}
 technologies["old-rule-tech"] = {
 	hidden = true, effects = {{type = "unlock-recipe", recipe = "old-hand-crafting-rule", hidden = true}},
 }
@@ -60,6 +64,7 @@ for _, name in ipairs(names) do
 	check(recipes[name].enabled == false, name .. " should be disabled until its visible technology")
 end
 check(recipes["hidden-recipe"].enabled == true, "A hidden recipe is left alone")
+check(recipes["hidden-visible-unlock"].enabled == true, "A hidden recipe with a visible unlock is left alone")
 check(recipes["without-technology"].enabled == true, "A recipe without an unlock technology is left alone")
 check(recipes["hidden-technology-recipe"].enabled == true, "A recipe opened only by a hidden technology is left alone")
 check(recipes["hidden-effect-recipe"].enabled == true, "A recipe opened only by a hidden effect is left alone")

@@ -293,6 +293,17 @@ class LocaleCheckTests(TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("note: unused", result.stdout)
 
+    def test_allow_entry_requires_matching_language_and_rule(self):
+        result = self.check(
+            [{"kind": "item", "type": "item", "name": "plate"}],
+            {"en": {"item": {"plate": "Iron iron plate"}},
+             "ru": {"item": {"plate": "Железная железная пластина"}}},
+            dump={"recipe": {}},
+            allow="en item/plate unknown-key # a different language finding rule is not accepted\n",
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("locale: 2 findings, 0 accepted", result.stdout)
+
     def test_prototypes_missing_from_names_json_are_not_checked(self):
         result = self.check(
             [],
