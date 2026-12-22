@@ -1,3 +1,5 @@
 With "Recipe loops" on Closed or Strict, recycling coke returns wood instead of carbon
 With "Recipe loops" on Closed or Strict, recycled tin and gold plates return plates
 Check filters on coke, tin plate and gold plate recycling lines
+With 248k on Strict, remove quality modules from Structured exotic matter machines before updating
+Quality modules left in those machines are lost
