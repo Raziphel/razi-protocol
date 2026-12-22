@@ -4,6 +4,10 @@ local function check(ok,message) if not ok then error(message,2) end end
 local catalog=require("lib.galactic_catalog")
 
 local expected={
+  eneas="calidus",
+  ["asteroid-0"]="nyxaris",
+  ["gargante-black-hole"]="nyxaris",
+  ["nuclear-steps-white-hole"]="nyxaris",
   ["planet-dea-dia"]="nyxaris",
   Gaia="vibrant",
   ferrum="beetlejuice",

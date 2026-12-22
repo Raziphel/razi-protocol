@@ -4,10 +4,11 @@ local M={}
 M.groups={"calidus","solaris","nyxaris","aegis","vibrant","vespera","beetlejuice","umbra","deep-space","unassigned"}
 local members={}
 local groups={
-  calidus={"nauvis","lignumis","muluna","sye-calidus","halo-solar-orbit","halo-solar-station"},
+  calidus={"nauvis","lignumis","muluna","eneas","sye-calidus","halo-solar-orbit","halo-solar-station"},
   solaris={"sye-solaris","vulcanus","castra","arig","hyarion","tellus","corrundum",
            "igrys","igrys-orbit"},
-  nyxaris={"sye-nyxaris","gleba","rabbasca","moshine","panglia","apia","carnova",
+  nyxaris={"sye-nyxaris","gleba","asteroid-0","gargante-black-hole","nuclear-steps-white-hole",
+           "rabbasca","moshine","panglia","apia","carnova",
            "apia-carnova-orbit","pelagos","foliax","terrapalus","planet-dea-dia",
           "star-dea-dia",
           "dea-dia-system-edge",
