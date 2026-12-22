@@ -58,6 +58,7 @@ check(#physical_two_packs.prerequisites == 2
 
 rawset(_G, "mods", {["Krastorio2-spaced-out"] = "2.0.19"})
 physical.prerequisites = {"basic-gun-turret", "automation-science-pack"}
+data.raw.technology["physical-projectile-damage-1"] = physical
 fix.data_final_fixes()
 check(#physical.prerequisites == 2 and #logs == 2, "Nothing should change without Lignumis")
 
