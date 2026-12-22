@@ -453,8 +453,8 @@ class IconSizeWorkflowTests(TestCase):
                 self.assertLess(job.index("- name: Checkout factorio-mod-tools"), fetch_position)
                 self.assertLess(job.index("- name: Move factorio-mod-tools out of the workspace"), fetch_position)
                 self.assertIn("path: .load/png-sizes", job)
-                self.assertIn("key: png-sizes-v1-${{ steps.mods.outputs.key }}", job)
-                self.assertIn("restore-keys: png-sizes-v1-", job)
+                self.assertIn("key: png-sizes-v2-${{ steps.mods.outputs.key }}", job)
+                self.assertIn("restore-keys: png-sizes-v2-", job)
                 self.assertRegex(job, r"(?m)^\s+ref: [0-9a-f]{40} # factorio-mod-tools v\d+\.\d+\.\d+$")
                 if name == "load-hotfix":
                     self.assertNotIn("Save the PNG size cache", job)
@@ -462,7 +462,7 @@ class IconSizeWorkflowTests(TestCase):
                     save = self.step(job, "Save the PNG size cache")
                     self.assertIn("steps.png-sizes-cache.outputs.cache-hit != 'true'", save)
                     self.assertIn("actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9", save)
-                    self.assertIn("key: png-sizes-v1-${{ steps.mods.outputs.key }}", save)
+                    self.assertIn("key: png-sizes-v2-${{ steps.mods.outputs.key }}", save)
 
     def test_load_jobs_keep_locks_for_the_release_gate(self):
         cases = (

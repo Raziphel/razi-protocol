@@ -274,6 +274,12 @@ summary=""
 names=$check_names
 map_written=0
 missing_files_checked=0
+emit_icon_warnings() {
+  local output="$1" line
+  while IFS= read -r line; do
+    echo "::warning title=Icon size::$line"
+  done < <(printf '%s\n' "$output" | grep '^warning:' | sed 's/^warning: //' | cut -c1-900)
+}
 run_missing_files() {
   local level="$1" dir="$work/run-$1" started code game_root api files_output files_code=0 icons_code=0
   local icons_started icons_output first_error
@@ -336,6 +342,7 @@ run_missing_files() {
     summary="$summary| $level | icon-sizes | FAILED |  |"$'\n'
     icons_code=1
   fi
+  emit_icon_warnings "$icons_output"
   [ "$files_code" -eq 0 ] && [ "$icons_code" -eq 0 ]
 }
 

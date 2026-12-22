@@ -655,7 +655,10 @@ class PngSizeFetchTests(TestCase):
             cached_archive.write_bytes(b"already cached")
             cached_index = sizes / (cached_sha1 + ".tsv")
             sizes.mkdir()
-            cached_index.write_text("# png-sizes v1 sha1=%s\n__cached__/icon.png\t32\t32\n" % cached_sha1)
+            cached_index_bytes = ("# png-sizes v1 sha1=%s\n__cached__/icon.png\t32\t32\n" % cached_sha1).encode()
+            cached_index.write_bytes(cached_index_bytes)
+            (sizes / (cached_sha1 + ".tsv.sha256")).write_text(
+                hashlib.sha256(cached_index_bytes).hexdigest() + "\n", encoding="ascii")
             old_archive_time = cached_archive.stat().st_mtime_ns
             old_index_time = cached_index.stat().st_mtime_ns
             self.write_lock(lock, [cached_entry, new_entry])
@@ -675,9 +678,11 @@ class PngSizeFetchTests(TestCase):
             index = (sizes / (sha1 + ".tsv")).read_text(encoding="utf-8")
             self.assertTrue(index.startswith("# png-sizes v1 sha1=%s\n" % sha1))
             self.assertIn("__fixture__/graphics/icon.png\t64\t64", index)
+            self.assertEqual((sizes / (sha1 + ".tsv.sha256")).read_text(encoding="ascii"),
+                             hashlib.sha256(index.encode()).hexdigest() + "\n")
             self.assertIn("png sizes: 1 indexed, 1 from cache", output.getvalue())
 
-    def test_fetch_rebuilds_an_index_with_a_bad_header_without_replacing_cached_zip(self):
+    def test_fetch_rebuilds_an_index_without_a_checksum_without_replacing_cached_zip(self):
         zip_bytes = make_icon_mod_zip()
         sha1 = hashlib.sha1(zip_bytes).hexdigest()
         with tempfile.TemporaryDirectory() as temp:
@@ -689,7 +694,7 @@ class PngSizeFetchTests(TestCase):
             entry = self.entry("fixture", sha1)
             cached_archive = cache / entry["file_name"]
             cached_archive.write_bytes(b"the slim cache zip must stay untouched")
-            (sizes / (sha1 + ".tsv")).write_text("# png-sizes v0 sha1=%s\n" % sha1)
+            (sizes / (sha1 + ".tsv")).write_text("# png-sizes v1 sha1=%s\n" % sha1)
             self.write_lock(lock, [entry])
             cached_bytes = cached_archive.read_bytes()
             output = io.StringIO()
@@ -703,6 +708,37 @@ class PngSizeFetchTests(TestCase):
             self.assertEqual(cached_archive.read_bytes(), cached_bytes)
             index = (sizes / (sha1 + ".tsv")).read_text(encoding="utf-8")
             self.assertIn("__fixture__/graphics/icon.png\t64\t64", index)
+            self.assertIn("png sizes: 1 indexed, 0 from cache", output.getvalue())
+
+    def test_fetch_rebuilds_a_truncated_index_with_a_valid_header_and_stale_checksum(self):
+        zip_bytes = make_icon_mod_zip()
+        sha1 = hashlib.sha1(zip_bytes).hexdigest()
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            lock, cache, sizes = root / "mods.lock", root / "cache", root / "png-sizes"
+            cache.mkdir()
+            sizes.mkdir()
+            tools = make_png_sizes_tool(root / "tools")
+            entry = self.entry("fixture", sha1)
+            (cache / entry["file_name"]).write_bytes(b"cached archive stays untouched")
+            index_path = sizes / (sha1 + ".tsv")
+            truncated = ("# png-sizes v1 sha1=%s\n__fixture__/graphics/icon.png\t64\n" % sha1).encode()
+            index_path.write_bytes(truncated)
+            (sizes / (sha1 + ".tsv.sha256")).write_text(
+                hashlib.sha256(truncated + b"64\n").hexdigest() + "\n", encoding="ascii")
+            self.write_lock(lock, [entry])
+            output = io.StringIO()
+
+            with patch.dict(os.environ, {"FACTORIO_USERNAME": "test-account", "FACTORIO_TOKEN": "test-token"}):
+                with patch.object(mods.urllib.request, "urlopen", side_effect=self.fake_portal(zip_bytes)):
+                    with contextlib.redirect_stdout(output):
+                        result = mods.cmd_fetch(self.fetch_args(root, lock, cache, sizes, tools))
+
+            self.assertEqual(result, 0)
+            rebuilt = index_path.read_bytes()
+            self.assertIn(b"__fixture__/graphics/icon.png\t64\t64\n", rebuilt)
+            self.assertEqual((sizes / (sha1 + ".tsv.sha256")).read_text(encoding="ascii"),
+                             hashlib.sha256(rebuilt).hexdigest() + "\n")
             self.assertIn("png sizes: 1 indexed, 0 from cache", output.getvalue())
 
     def test_fetch_with_pool_entry_only_downloads_and_indexes_remote_mods(self):
@@ -730,7 +766,7 @@ class PngSizeFetchTests(TestCase):
             self.assertEqual(result, 0)
             self.assertTrue((cache / remote_entry["file_name"]).is_file())
             self.assertFalse((cache / pool_entry["file_name"]).exists())
-            self.assertEqual([path.name for path in sizes.iterdir()], [sha1 + ".tsv"])
+            self.assertEqual({path.name for path in sizes.iterdir()}, {sha1 + ".tsv", sha1 + ".tsv.sha256"})
             self.assertIn("0 of 1 mods in the cache, 1 to download", output.getvalue())
             self.assertIn("png sizes: 1 indexed, 0 from cache", output.getvalue())
 
