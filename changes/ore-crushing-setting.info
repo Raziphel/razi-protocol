@@ -1,3 +1,5 @@
 Crushing Industry's "Crushed ores" setting is always on and hidden
-If "Crushed ores" was off, some recipes take or return crushed ore
-If "Crushed ores" was off, check plasma, Alumina, Prismatic emerald and prismite sand inputs
+If "Crushed ores" was off, plasma iron and copper ore melting take crushed ore
+If "Crushed ores" was off, Alumina, Prismatic emerald and prismite sand recipes take crushed inputs
+If "Crushed ores" was off, Advanced metallic asteroid crushing also returns crushed ore
+If "Crushed ores" was off, azoth, Voidcraft glass and Voidstone fragments return Crushed prismite ore
