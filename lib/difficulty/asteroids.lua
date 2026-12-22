@@ -182,7 +182,8 @@ function M.location_level(name)
   if n:find("warden",1,true) then return 8 end
   if n:find("bellicos",1,true) or n:find("aegis",1,true) then return 8 end
   if n:find("skewer_",1,true)
-    or n:find("black-hole",1,true) then return 10 end
+    or (n:find("black-hole",1,true)
+      and members.system(name)=="unassigned") then return 10 end
   return base[members.system(name)] or 4
 end
 -- The edges of the two asteroid belts and their systems.
