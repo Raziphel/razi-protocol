@@ -135,6 +135,22 @@ local function scenario(options)
 	package.loaded["control"] = nil
 	dofile("tests/load/upgrade-base/control.lua")
 	hooks.init()
+	if options.old_storage then
+		storage.expected.request_chests = nil
+	end
+	if options.missing_requester or options.missing_buffer then
+		local missing_x = options.missing_requester and 20 or 26
+		for index, entity in ipairs(entities) do
+			if entity.position.x == missing_x and entity.position.y == 0 then
+				table.remove(entities, index)
+				break
+			end
+		end
+	elseif options.replace_requester then
+		for _, entity in ipairs(entities) do
+			if entity.position.x == 20 and entity.position.y == 0 then entity.name = "replacement-logistic-chest" end
+		end
+	end
 	local duplicate_result
 	for _, entity in ipairs(entities) do
 		if entity.type == "logistic-container" and entity.position.x == 20 then
@@ -184,7 +200,34 @@ local good, good_storage, _, surface, _, _, duplicate_result = scenario()
 check(good.old_version == "3.6.1" and good.new_version == "3.7.2", "upgrade versions must be reported")
 check(#good.problems == 0, "the six explicit migrated request layouts should pass")
 check(good_storage.counts.requests == 10, "all six request cases must build ten slots")
+check(good_storage.expected.request_chests["20.0,0.0"] == "requester-chest"
+	and good_storage.expected.request_chests["26.0,0.0"] == "buffer-chest", "both request chest positions must be recorded")
 check(#good.merges == 6, "both pairs must report all three cases")
+
+local function assert_missing_request_chest(report, chest_position)
+	local found = false
+	for _, problem in ipairs(report.problems) do
+		if problem.check == "request chest" and problem.where == chest_position
+			and problem.expected ~= "missing" and problem.got == "missing" then found = true end
+	end
+	check(found, "missing request chest must report its position and expected prototype")
+	for _, merge in ipairs(report.merges) do
+		if merge.built then check(not merge.checked, "missing request chest must make built merge cases unchecked") end
+	end
+end
+
+local missing_requester = scenario({missing_requester = true})
+assert_missing_request_chest(missing_requester, "20.0,0.0")
+local missing_buffer = scenario({missing_buffer = true})
+assert_missing_request_chest(missing_buffer, "26.0,0.0")
+local replaced_requester = scenario({replace_requester = true})
+for _, problem in ipairs(replaced_requester.problems) do
+	check(problem.check ~= "request chest", "a different logistic container prototype at the position is acceptable")
+end
+local old_request_chests = scenario({old_storage = true})
+for _, merge in ipairs(old_request_chests.merges) do
+	if merge.built then check(not merge.checked, "old storage without request_chests must leave built cases unchecked") end
+end
 
 local before_shipped, before_storage = scenario({version = "3.6.1"})
 local equal_shipped, equal_storage = scenario({version = "3.7.0"})

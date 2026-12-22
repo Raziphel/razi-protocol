@@ -137,7 +137,7 @@ end
 local function build()
 	storage.built_version = script.active_mods["razi-protocol"]
 	storage.skipped_pairs = {}
-	storage.expected = {machines = {}, chests = {}, requests = {}, research = {}, spoil_time_modifier = 10}
+	storage.expected = {machines = {}, chests = {}, requests = {}, request_chests = {}, research = {}, spoil_time_modifier = 10}
 	storage.startup = snapshot_startup()
 	storage.skipped = {}
 	storage.counts = {machines = 0, chests = 0, requests = 0}
@@ -166,6 +166,8 @@ local function build()
 
 	local requester = build_entity(surface, "requester-chest", {20, 0})
 	local buffer = build_entity(surface, "buffer-chest", {26, 0})
+	if requester then storage.expected.request_chests[position_key(requester.position)] = "requester-chest" end
+	if buffer then storage.expected.request_chests[position_key(buffer.position)] = "buffer-chest" end
 	if requester then add_section(requester, "razi-upgrade-base") end
 	if buffer then add_section(buffer, "razi-upgrade-base") end
 	for index, pair in ipairs(merge_pairs) do
@@ -302,6 +304,23 @@ end
 local function check_upgrade()
 	local problems, merges = {}, {}
 	local surface = game.surfaces.nauvis
+	local expected_request_chests = storage.expected and storage.expected.request_chests or {}
+	local request_chests_checked, request_chests_ok = 0, true
+	for position, name in pairs(expected_request_chests) do
+		request_chests_checked = request_chests_checked + 1
+		local x, y = position:match("^([^,]+),(.+)$")
+		local found = false
+		for _, entity in pairs(surface.find_entities_filtered{
+			position = {x = tonumber(x) or 0, y = tonumber(y) or 0}, radius = 0.1, type = "logistic-container",
+		}) do
+			if entity.type == "logistic-container" then found = true end
+		end
+		if not found then
+			request_chests_ok = false
+			add_problem(problems, "request chest", position, name, "missing")
+		end
+	end
+	if request_chests_checked == 0 then request_chests_ok = false end
 	local map_change = storage.changed or {}
 	local pair_map = {}
 	for _, pair in ipairs(merge_pairs) do pair_map[pair.from] = pair end
@@ -350,7 +369,7 @@ local function check_upgrade()
 			local name = "razi-upgrade-base-" .. index .. "-" .. case_name
 			local expected_case = storage.expected.requests[name]
 			local case_built = expected_case ~= nil
-			local case_checked = case_built
+			local case_checked = case_built and request_chests_ok
 			pair_built = pair_built or case_built
 			for _, entity in pairs(surface.find_entities_filtered{area = {{-32, -32}, {32, 32}}, type = "logistic-container"}) do
 				local got, has_group = {}, false

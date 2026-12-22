@@ -281,8 +281,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .load/png-sizes
-          key: png-sizes-v1-${{ steps.mods.outputs.key }}
-          restore-keys: png-sizes-v1-
+          key: png-sizes-v2-${{ steps.mods.outputs.key }}
+          restore-keys: png-sizes-v2-
       # The missing-file and icon-size checks in tests/load/run.sh use this pinned tools checkout.
       - name: Checkout factorio-mod-tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -301,7 +301,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .load/png-sizes
-          key: png-sizes-v1-${{ steps.mods.outputs.key }}
+          key: png-sizes-v2-${{ steps.mods.outputs.key }}
       - name: Save the mod cache
         if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/canary') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -398,8 +398,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .load/png-sizes
-          key: png-sizes-v1-${{ steps.mods.outputs.key }}
-          restore-keys: png-sizes-v1-
+          key: png-sizes-v2-${{ steps.mods.outputs.key }}
+          restore-keys: png-sizes-v2-
       # The missing-file and icon-size checks in tests/load/run.sh use this pinned tools checkout.
       - name: Checkout factorio-mod-tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -497,8 +497,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .load/png-sizes
-          key: png-sizes-v1-${{ steps.mods.outputs.key }}
-          restore-keys: png-sizes-v1-
+          key: png-sizes-v2-${{ steps.mods.outputs.key }}
+          restore-keys: png-sizes-v2-
       # The missing-file and icon-size checks in tests/load/run.sh use this pinned tools checkout.
       - name: Checkout factorio-mod-tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -517,7 +517,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .load/png-sizes
-          key: png-sizes-v1-${{ steps.mods.outputs.key }}
+          key: png-sizes-v2-${{ steps.mods.outputs.key }}
       - name: Load the game
         run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-optional --difficulty normal --extra-own-names tests/load/own-names-optional.txt
       - name: Keep the logs of a failure

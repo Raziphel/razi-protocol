@@ -469,11 +469,15 @@ def load_png_sizes_tools(directory):
 
 def has_png_size_index(path, sha1):
     try:
-        with open(path, encoding="utf-8") as file:
-            header = file.readline().rstrip("\r\n")
-    except (OSError, UnicodeError):
+        with open(path, "rb") as file:
+            contents = file.read()
+        with open(path + ".sha256", encoding="ascii") as file:
+            expected_digest = file.read().strip()
+        header = contents.splitlines()[0].decode("utf-8")
+    except (OSError, UnicodeError, IndexError):
         return False
-    return header == "# %s sha1=%s" % (PNG_SIZES_VERSION, sha1)
+    return (header == "# %s sha1=%s" % (PNG_SIZES_VERSION, sha1)
+            and expected_digest == hashlib.sha256(contents).hexdigest())
 
 
 def write_png_size_index(path, archive_path, sha1, png_sizes):
@@ -485,11 +489,19 @@ def write_png_size_index(path, archive_path, sha1, png_sizes):
             file.write("# %s sha1=%s\n" % (PNG_SIZES_VERSION, sha1))
             for name, (width, height) in sorted(sizes.items()):
                 file.write("%s\t%d\t%d\n" % (name, width, height))
+        with open(temporary, "rb") as file:
+            digest = hashlib.sha256(file.read()).hexdigest()
+        checksum_path = path + ".sha256"
+        checksum_fd, checksum_temporary = tempfile.mkstemp(
+            prefix=os.path.basename(checksum_path) + ".", suffix=".tmp", dir=directory)
+        with os.fdopen(checksum_fd, "w", encoding="ascii", newline="\n") as file:
+            file.write(digest + "\n")
     except Exception:
-        if os.path.exists(temporary):
-            os.remove(temporary)
+        for candidate in (temporary, locals().get("checksum_temporary")):
+            if candidate and os.path.exists(candidate):
+                os.remove(candidate)
         raise
-    return temporary
+    return temporary, checksum_temporary
 
 
 def download(entry, target, username, token, png_sizes=None):
@@ -498,6 +510,7 @@ def download(entry, target, username, token, png_sizes=None):
     last = "unknown"
     for attempt in range(4):
         index_temporary = None
+        checksum_temporary = None
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "razi-load-check"}), timeout=120) as response:
                 with open(target + ".part", "wb") as file:
@@ -511,7 +524,7 @@ def download(entry, target, username, token, png_sizes=None):
                 continue
             if png_sizes:
                 module, index_path, sha1 = png_sizes
-                index_temporary = write_png_size_index(index_path, target + ".part", sha1, module)
+                index_temporary, checksum_temporary = write_png_size_index(index_path, target + ".part", sha1, module)
             try:
                 strip_media(target + ".part")
             except zipfile.BadZipFile:
@@ -521,6 +534,8 @@ def download(entry, target, username, token, png_sizes=None):
             if index_temporary:
                 os.replace(index_temporary, index_path)
                 index_temporary = None
+                os.replace(checksum_temporary, index_path + ".sha256")
+                checksum_temporary = None
             return None
         except urllib.error.HTTPError as error:
             last = "the portal answered %d" % error.code
@@ -532,8 +547,9 @@ def download(entry, target, username, token, png_sizes=None):
             last = "could not index PNG sizes: %s" % type(error).__name__
             break
         finally:
-            if index_temporary and os.path.exists(index_temporary):
-                os.remove(index_temporary)
+            for temporary in (index_temporary, checksum_temporary):
+                if temporary and os.path.exists(temporary):
+                    os.remove(temporary)
         time.sleep(3 * (attempt + 1))
     if os.path.exists(target + ".part"):
         os.remove(target + ".part")

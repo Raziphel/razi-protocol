@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -48,6 +49,83 @@ class ArchiveVersionTests(TestCase):
 
 
 class RunFlagTests(TestCase):
+    def test_icon_warnings_are_emitted_without_prefix_and_trimmed(self):
+        source = RUN_SCRIPT.read_text(encoding="utf-8")
+        match = re.search(r"(?ms)^emit_icon_warnings\(\) \{\n.*?^\}", source)
+        self.assertIsNotNone(match)
+        long_warning = "x" * 905
+        output = "warning: first icon warning\ninfo: ignored\nwarning: " + long_warning
+        result = subprocess.run(
+            ["bash", "-c", match.group(0) + '\nemit_icon_warnings "$1"', "test", output],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [
+            "::warning title=Icon size::first icon warning",
+            "::warning title=Icon size::" + "x" * 900,
+        ])
+
+    def test_run_missing_files_emits_icon_warnings_on_success_and_failure(self):
+        source = RUN_SCRIPT.read_text(encoding="utf-8")
+        emit_match = re.search(r"(?ms)^emit_icon_warnings\(\) \{\n.*?^\}", source)
+        run_match = re.search(r"(?ms)^run_missing_files\(\) \{\n.*?^\}", source)
+        self.assertIsNotNone(emit_match)
+        self.assertIsNotNone(run_match)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            work = root / "work"
+            run_dir = work / "run-normal"
+            (run_dir / "script-output").mkdir(parents=True)
+            (run_dir / "config.ini").write_text("", encoding="utf-8")
+            (run_dir / "script-output" / "data-raw-dump.json").write_text("{}", encoding="utf-8")
+            game_root = root / "game"
+            (game_root / "data" / "base").mkdir(parents=True)
+            (game_root / "doc-html").mkdir()
+            (game_root / "doc-html" / "prototype-api.json").write_text("{}", encoding="utf-8")
+            tools = root / "tools"
+            (tools / "load").mkdir(parents=True)
+            (tools / "lua").mkdir()
+            (tools / "lua" / "game-assets.txt.gz").touch()
+            (tools / "lua" / "game-png-sizes.txt.gz").touch()
+            (tools / "load" / "files_check.py").write_text(
+                "print('warning: files warning')\n", encoding="utf-8")
+            (tools / "load" / "icons_check.py").write_text(
+                "import os, sys\n"
+                "print('warning: icon warning')\n"
+                "if os.environ['ICON_STATUS'] != '0': print('error: icon failure')\n"
+                "sys.exit(int(os.environ['ICON_STATUS']))\n",
+                encoding="utf-8",
+            )
+            harness = "\n".join((
+                emit_match.group(0),
+                run_match.group(0),
+                "limit() { return 0; }",
+                f"work={str(work)!r}",
+                f"bin={str(game_root / 'bin' / 'factorio')!r}",
+                f"tools_dir={str(tools)!r}",
+                "game=2.1.25",
+                f"png_sizes_dir={str(root / 'png-sizes')!r}",
+                "summary=''",
+                "run_missing_files normal",
+            ))
+
+            for icon_status, expected_code in (("0", 0), ("1", 1)):
+                with self.subTest(icon_status=icon_status):
+                    environment = os.environ.copy()
+                    environment["ICON_STATUS"] = icon_status
+                    result = subprocess.run(
+                        ["bash", "-c", harness],
+                        env=environment,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(result.returncode, expected_code, result.stdout + result.stderr)
+                    self.assertIn("::warning title=Icon size::icon warning", result.stdout)
+
     def test_bump_version_rejects_ref_and_tree_before_any_game_call(self):
         environment = os.environ.copy()
         environment["SANDBOX_HEAVY"] = "off"
