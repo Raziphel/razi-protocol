@@ -132,6 +132,8 @@ end
 for _, name in ipairs({ "gr_kovarex", "gr_kovarex_2", "fu_heat_lead" }) do
 	check(recipes[name].maximum_productivity == 0, name .. " takes no productivity")
 end
+	check(recipes.gr_kovarex.allow_quality ~= false and recipes.gr_kovarex_2.allow_quality ~= false,
+		"the Kovarex quality loops stay open on the closed level")
 check(recipes.fi_crushed_coal.maximum_productivity == 0.25,
 	"the balanced 248k crushed-coal recipe stops at 25% productivity")
 check(recipes.el_purify_copper.results[2].ignored_by_productivity == nil,
@@ -199,6 +201,21 @@ check(raw.recipe.el_purify_copper.results[1].ignored_by_productivity == nil
 	"without 248k, recipes stay unchanged")
 check(raw.recipe.fi_crushed_coal.maximum_productivity == nil, "without 248k, crushed coal stays unchanged")
 
+rawset(_G, "mods", { ["248k-Redux"] = "2.1.51" })
+support.level("normal", "closed")
+raw = support.install(fixture())
+resource_loops.data_final_fixes()
+check(raw.recipe.gr_kovarex.allow_quality ~= false and raw.recipe.gr_kovarex_2.allow_quality ~= false,
+	"Closed leaves the Kovarex quality loops unchanged")
+support.level("hard", "closed")
+raw = support.install(fixture())
+resource_loops.data_final_fixes()
+check(raw.recipe.gr_kovarex.allow_quality == false and raw.recipe.gr_kovarex_2.allow_quality == false,
+	"Strict disables quality on both Kovarex recipes")
+check(raw.recipe.gr_kovarex.maximum_productivity == 0 and raw.recipe.gr_kovarex_2.maximum_productivity == 0,
+	"Strict keeps both Kovarex productivity caps")
+check(support.logged("disallows quality") == 2, "Strict logs both Kovarex quality changes")
+
 support.level("normal", "open")
 raw = install(nil, true)
 local before = support.copy(raw)
@@ -210,7 +227,7 @@ support.level("normal", "closed")
 raw = install(nil, true)
 resource_loops.data_final_fixes()
 check(raw.recipe.el_purify_copper.results[1].ignored_by_productivity == 50
-	and raw.recipe.gr_kovarex.maximum_productivity == 0
+	and raw.recipe.gr_kovarex.maximum_productivity == 0 and raw.recipe.gr_kovarex.allow_quality ~= false
 	and raw.recipe.fi_crushed_coal.maximum_productivity == 0.25,
 	"the 248k loops close on the closed level")
 

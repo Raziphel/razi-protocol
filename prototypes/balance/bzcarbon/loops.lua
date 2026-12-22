@@ -38,4 +38,14 @@ function loops.data_final_fixes()
 	end
 end
 
+function loops.strict_data_final_fixes()
+	-- Planetaris Arig compresses 20 graphite into one diamond (planetaris-arig/compat/bzcarbon.lua:45-86),
+	-- while Athos returns carbon from diamond, so this recipe's +300% opens the loop.
+	local recipe = (data.raw.recipe or {})["planetaris-compression-bz-diamond"]
+	if recipe and recipe.allow_productivity == true and recipe.maximum_productivity == nil then
+		recipe.maximum_productivity = 0
+		log("razi-protocol: planetaris-compression-bz-diamond takes no productivity")
+	end
+end
+
 return loops

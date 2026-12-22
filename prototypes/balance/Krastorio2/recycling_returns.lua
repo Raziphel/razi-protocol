@@ -6,8 +6,12 @@ local recycling_returns = {}
 --   half a sand;
 -- - kr-glass-recycling: with AAI Industry, from its glass (4 sand -> 1 K2 glass,
 --   aai-industry/prototypes/phase-1/recipe/recipe.lua:28-40), 50 % of the K2 recipe; 1 glass returns half a sand;
--- - gold-plate-recycling: from secretas' gold-plate-alt (4 ore -> 1 plate), 100 % of the main chain (1 ore a plate):
---   a quarter of an ore.
+-- - kr-coke-recycling: carbon returned as a quarter of the cheapest coke recipe closes the loop at +300%; return wood;
+--   Krastorio2/prototypes/recipes/smelting.lua:4-18;
+-- - silicon-recycling: 2.5 silica and 0.25 coal make the silicon loop break even at +140%; reduce to 1.5 and 0.08;
+--   Krastorio2/prototypes/recipes/smelting.lua:142-155;
+-- - BZ Tin's tin plate and Secretas' gold plate recycling return ore instead of the quarter-plate return from vanilla
+--   plate recipes (bztin/tin-recipe.lua:11-37; secretas/prototypes/recipe.lua:83-121).
 -- - explosives-recycling: Rabbasca's recipe (planet-rabbasca/prototypes/recipes.lua:249-262) returns 0.75 sulfur and
 --   0.625 carbon per explosives; on closed
 --   resource loops, return a quarter of the vanilla recipe's sulfur and coal instead.
@@ -33,6 +37,29 @@ local function total_of(name, item)
 	for _, product in pairs(results_of(name)) do
 		if product.name == item then
 			return (product.amount or 0) + (product.extra_count_fraction or 0)
+		end
+	end
+end
+
+---@param name string
+---@param old_item string
+---@param new_item string
+---@param source_total number
+---@param returned_total number
+local function replace_product(name, old_item, new_item, source_total, returned_total)
+	if total_of(name, old_item) ~= source_total then
+		return
+	end
+	for _, product in pairs(results_of(name)) do
+		if product.name == old_item then
+			product.name = new_item
+			product.amount = math.floor(returned_total)
+			product.extra_count_fraction = returned_total - product.amount
+			if product.extra_count_fraction == 0 then
+				product.extra_count_fraction = nil
+			end
+			log("razi-protocol: " .. name .. " returns " .. returned_total .. " " .. new_item)
+			return
 		end
 	end
 end
@@ -123,8 +150,21 @@ function recycling_returns.data_final_fixes()
 	if total_of("kr-glass-recycling", "kr-sand") == 1 then
 		set_fraction("kr-glass-recycling", "kr-sand", 0.5)
 	end
+	-- Krastorio2/prototypes/recipes/smelting.lua:4-18 makes coke; its recycler returns carbon where the loop needs wood.
+	if total_of("kr-coke-recycling", "carbon") == 0.25 and total_of("kr-coke-recycling", "coal") == 0.25 then
+		replace_product("kr-coke-recycling", "carbon", "wood", 0.25, 0.25)
+	end
+	if total_of("silicon-recycling", "silica") == 2.5 and total_of("silicon-recycling", "coal") == 0.25 then
+		-- K2 silicon (prototypes/recipes/smelting.lua:142-155) needs 6 silica; 1.5 silica and 0.08 coal move break-even
+		-- above the available +300% productivity.
+		set_fraction("silicon-recycling", "silica", 1.5)
+		set_fraction("silicon-recycling", "coal", 0.08)
+	end
+	if total_of("tin-plate-recycling", "tin-ore") == 0.25 then
+		replace_product("tin-plate-recycling", "tin-ore", "tin-plate", 0.25, 0.25)
+	end
 	if total_of("gold-plate-recycling", "gold-ore") == 1 then
-		set_fraction("gold-plate-recycling", "gold-ore", 0.25)
+		replace_product("gold-plate-recycling", "gold-ore", "gold-plate", 1, 0.25)
 	end
 	-- Arig adds a cheaper Magic Glass recipe (planetaris-arig/compat/igrys.lua:7-21), so the recycler returns its
 	-- ingredients instead of Igrys' own 300-stone recipe (Igrys/Scripts/Items/Glass.lua:13-27).

@@ -33,6 +33,8 @@ This page covers releases that change an existing save. Back up your save before
 - Secretas solid fuel liquefaction returns 75 heavy oil on Closed and 60 on Strict instead of 120.
 - With "Recipe loops" set to Closed or Strict, several recipes lose productivity or return less, so affected lines can produce less.
 - Some items recycle into the ingredients of their regular recipe instead of an alternative one.
+- With "Recipe loops" on Closed or Strict, coke recycling returns wood instead of carbon.
+- With "Recipe loops" on Closed or Strict, tin and gold plate recycling returns plates instead of ore.
 - With Rabbasca and "Recipe loops" on Closed or Strict, recycling explosives returns coal instead of carbon.
 - With AAI Loaders, Foliax loaders in existing saves become Obsidiax turbo loaders.
 - Muluna space telescope research costs 1250 Deep Space cards at the base research price and needs Promethium 882 research first.

@@ -1,7 +1,7 @@
 local loops = {}
 local recipe_matches = require("prototypes.balance.common.recipe_matches")
 
--- Both recipes form BZ Silicon's sand, silica, matter, and sand loop
+-- Both recipes form BZ Silicon's sand, silica, matter, and sand loop; 0.35 matter keeps the closed-level return below one
 -- (bzsilicon/prototypes/silica-recipe.lua:136-144; bzsilicon/recipes/silica-matter.lua:3-15).
 -- Krastorio 2 rewrites the sand ingredient in the final prototype.
 local silica_ingredient_options = {
@@ -40,10 +40,10 @@ function loops.data_final_fixes()
 		and matches_matter_recipe(matter) then
 		silica.maximum_productivity = 0
 		log("razi-protocol: silica-from-sand-maraxsis takes no productivity")
-		matter_products[1].amount = 0.45
-		matter_products[1].ignored_by_productivity = 0.45
-		matter_products[1].ignored_by_stats = 0.45
-		log("razi-protocol: kr-silica-to-matter gives 0.45 matter")
+		matter_products[1].amount = 0.35
+		matter_products[1].ignored_by_productivity = 0.35
+		matter_products[1].ignored_by_stats = 0.35
+		log("razi-protocol: kr-silica-to-matter gives 0.35 matter")
 	end
 end
 
