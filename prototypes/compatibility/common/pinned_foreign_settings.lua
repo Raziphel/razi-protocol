@@ -46,6 +46,10 @@ local pinned_bool_settings = {
 	-- Default true: optical-fiber is made from the Crushing Industry glass and added to advanced-circuit. PlanetAthos
 	-- and Muluna read this setting and expect the item, which does not exist without glass.
 	["crushing-industry-optical-fiber"] = false,
+	-- Default true: Crushing Industry adds the crushed ores. Off, Null's K2SO Tweaks 2.3.2 still builds its enriched
+	-- crushed iron and copper recipes from them, unless its own crushing-industry-ratios setting is off too, and the game
+	-- refuses to load (nulls-k2so-tweaks k2so-tweaks/patches/mods/crushing-industry-ratios.lua:47-57).
+	["crushing-industry-ore"] = true,
 	-- Default true: swaps the concrete item for a concrete-mix fluid in 36 recipes (K2 kr-fusion-reactor and
 	-- kr-crush-concrete, nuclear-reactor, rocket-silo, centrifuge, cargo-landing-pad, rail ramps, the Planetaris
 	-- concretes and others), moves them to fluid crafting and takes them out of hand crafting.
