@@ -14,6 +14,7 @@ require("prototypes.compatibility.science-tab.science_tab").data_updates()
 require("prototypes.fixes.common.k2so_tweaks").data_updates()
 -- Module Category Defaults reads its list of ordinary categories in its own data-final-fixes.
 require("prototypes.fixes.Voidcraft.module_category_defaults").data_updates()
+require("prototypes.compatibility.Nexus.omega_recipes").data_updates()
 
 require("prototypes.fixes.tenebris-prime.bioluminescent_references").data_updates()
 -- Eneas replaces the unlocks of iron-processing in its data-final-fixes; note them first.
