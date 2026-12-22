@@ -14,6 +14,8 @@ local repairs = {
 	require("prototypes.fixes.moon-eneas.aquilo_data_card"),
 	require("prototypes.fixes.pelagos.recipe_gates"),
 	require("prototypes.fixes.moon-eneas.recycling_enabled"),
+	require("prototypes.fixes.lignumis.stromatolite_unlock"),
+	require("prototypes.fixes.exotic-space-industries-razi.dark_age_pack_unlock"),
 	require("prototypes.fixes.common.recycling_hidden"),
 	require("prototypes.fixes.moon-eneas.pristine_filter"),
 	require("prototypes.fixes.moon-eneas.construction_drone"),
