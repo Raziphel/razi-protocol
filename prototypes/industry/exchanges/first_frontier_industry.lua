@@ -4,7 +4,8 @@
 local production=require("prototypes.industry.exchanges.planet_production_exchanges")
 local M={}
 
--- Castra's piercing magazines use castra-crafting in the current pack.
+-- Castra Prime 0.9.6 moves piercing magazines to castra-crafting, 0.10.0 keeps
+-- their own category and adds castra-forge.
 -- Read the REAL source recipe on every data-final-fixes run so another
 -- mod's category override does not silently delete our optional factory.
 local function native_category(name,fallback)
@@ -39,9 +40,26 @@ local rules={
   }
 }
 
+-- An exchange gets one category of its source recipe. Castra Prime lists its
+-- Forge as an extra category, so the alternative needs it as well.
+local function add_castra_forge(rule)
+  local recipes=data.raw.recipe
+  local source,alternative=recipes[rule.source],recipes[rule.name]
+  if not source or not alternative then return end
+  local categories=alternative.categories or {}
+  for _,category in ipairs(source.categories or {}) do
+    if category=="castra-forge" and rule.category~=category then
+      categories[#categories+1]=category
+      alternative.categories=categories
+      return
+    end
+  end
+end
+
 function M.data_final_fixes()
   -- Existing exchange engine checks producer recipes, research unlocks,
   -- science labs, legal machines/surfaces, caps and interdependence setting.
   production.register_additional(rules)
+  for _,rule in ipairs(rules) do add_castra_forge(rule) end
 end
 return M
