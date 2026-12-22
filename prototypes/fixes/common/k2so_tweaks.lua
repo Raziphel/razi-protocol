@@ -110,36 +110,6 @@ local function replace_recipe_ingredient(recipe_name, from, to)
 	replace_in_ingredients(recipe.ingredients)
 end
 
-local function replace_recipe_fluid_reference(recipe_name, from, to)
-	local recipe = data.raw.recipe and data.raw.recipe[recipe_name]
-	if not recipe then
-		return
-	end
-
-	local function replace_in_ingredients(ingredients)
-		for _, ingredient in pairs(ingredients or {}) do
-			if entry_type(ingredient) == "fluid" and entry_name(ingredient) == from then
-				set_entry_name(ingredient, to)
-			end
-		end
-	end
-
-	local function replace_in_results(results)
-		for _, result in pairs(results or {}) do
-			if entry_type(result) == "fluid" and entry_name(result) == from then
-				set_entry_name(result, to)
-			end
-		end
-	end
-
-	replace_in_ingredients(recipe.ingredients)
-	replace_in_results(recipe.results)
-
-	if recipe.main_product == from then
-		recipe.main_product = to
-	end
-end
-
 local function replace_missing_magazine_ingredients_globally(from, to)
 	if item_exists(from) or not item_exists(to) then
 		return
@@ -150,34 +120,45 @@ local function replace_missing_magazine_ingredients_globally(from, to)
 	end
 end
 
-local function replace_fluid_globally(from, to)
-	if not fluid_exists(from) or not fluid_exists(to) then
+---@param requested_renames table<string, string>
+local function replace_fluids_globally(requested_renames)
+	local renames = {}
+	for from, to in pairs(requested_renames) do
+		if fluid_exists(from) and fluid_exists(to) then
+			renames[from] = to
+		end
+	end
+	if not next(renames) then
 		return
 	end
 
-	for recipe_name, _ in pairs(data.raw.recipe or {}) do
-		replace_recipe_fluid_reference(recipe_name, from, to)
+	for _, recipe in pairs(data.raw.recipe or {}) do
+		for _, ingredient in pairs(recipe.ingredients or {}) do
+			local to = entry_type(ingredient) == "fluid" and renames[entry_name(ingredient)]
+			if to then set_entry_name(ingredient, to) end
+		end
+		for _, result in pairs(recipe.results or {}) do
+			local to = entry_type(result) == "fluid" and renames[entry_name(result)]
+			if to then set_entry_name(result, to) end
+		end
+		local main_product = recipe.main_product and renames[recipe.main_product]
+		if main_product then recipe.main_product = main_product end
 	end
 
-	for _, prototype_type in pairs(data.raw or {}) do
+	for type_name, prototype_type in pairs(data.raw or {}) do
 		for _, prototype in pairs(prototype_type) do
 			if prototype.minable then
-				if prototype.minable.result == from then
-					prototype.minable.result = to
-				end
-
-				for _, result in pairs(prototype.minable.results or {}) do
-					if entry_name(result) == from then
-						set_entry_name(result, to)
-					end
+				local result = prototype.minable.result and renames[prototype.minable.result]
+				if result then prototype.minable.result = result end
+				for _, entry in pairs(prototype.minable.results or {}) do
+					local to = renames[entry_name(entry)]
+					if to then set_entry_name(entry, to) end
 				end
 			end
-		end
-	end
-
-	for _, tile in pairs(data.raw.tile or {}) do
-		if tile.fluid == from then
-			tile.fluid = to
+			if type_name == "tile" then
+				local fluid = prototype.fluid and renames[prototype.fluid]
+				if fluid then prototype.fluid = fluid end
+			end
 		end
 	end
 end
@@ -193,8 +174,7 @@ local function resync_paracelsin_common_gases()
 	-- `nitrogen` / `nitric-acid` prototypes. Re-assert the common fluids in the
 	-- final compat pass so Paracelsin lake tiles and any late-touched recipes
 	-- agree on the same gas family.
-	replace_fluid_globally("kr-nitrogen", "nitrogen")
-	replace_fluid_globally("kr-nitric-acid", "nitric-acid")
+	replace_fluids_globally({["kr-nitrogen"] = "nitrogen", ["kr-nitric-acid"] = "nitric-acid"})
 
 	-- `paracelsin-krastorio-compatibility-plus` also hides the common fluids
 	-- when it swaps them out. After the swap back they are the ones in use,

@@ -170,4 +170,32 @@ end
 check(#esi_technology.effects == 2 and esi_unlocks["ei-burner-assembler"]
 	and esi_unlocks["ei-burner-quarry"], "ESI burner technology lost an unlock without AAI")
 
+raw = {
+	["assembling-machine"] = {
+		start = {next_upgrade = "shared-target"},
+		another_start = {next_upgrade = "hidden-target"},
+		shared = {next_upgrade = "shared-target"},
+		["shared-target"] = {},
+		["hidden-target"] = {},
+	},
+	item = {
+		["visible-shared"] = {place_result = "shared-target"},
+		["hidden-shared"] = {place_result = "shared-target", hidden = true},
+		["another-hidden-shared"] = {place_result = "shared-target", hidden = true},
+		["hidden-only"] = {place_result = "hidden-target", hidden = true},
+	},
+	["repair-tool"] = {
+		["last-hidden-shared"] = {place_result = "shared-target", hidden = true},
+	},
+}
+rawset(_G, "data", {raw = raw})
+rawset(_G, "mods", {})
+rawset(_G, "settings", {startup = {[setting_name] = {value = true}}})
+progression.data_final_fixes()
+check(raw["assembling-machine"].start.next_upgrade == "shared-target"
+	and raw["assembling-machine"].shared.next_upgrade == "shared-target",
+	"a target with both visible and hidden placing items was cleared")
+check(raw["assembling-machine"].another_start.next_upgrade == nil,
+	"a target placed only by a hidden item was kept")
+
 print("test_redundant_progression: ok")
