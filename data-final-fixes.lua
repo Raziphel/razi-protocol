@@ -28,6 +28,7 @@ require("prototypes.fixes.skewer_shattered_planet.shattered_approach_names").dat
 require("prototypes.fixes.Krastorio2-spaced-out.k2so_tech_card_cooling").data_final_fixes()
 require("prototypes.fixes.maraxsis.maraxsis_k2so_collision").data_final_fixes()
 require("prototypes.fixes.maraxsis.maraxsis_trench_wind").data_final_fixes()
+require("prototypes.fixes.maraxsis.submarine_toolbelt").data_final_fixes()
 require("prototypes.fixes.common.progression_polish").data_final_fixes()
 require("prototypes.technology.gates.vibrant_discovery_guard").data_final_fixes()
 require("prototypes.balance.common.prototype_identity").data_final_fixes()
