@@ -1,3 +1,3 @@
-Before updating, take Omega modules out of machines, except those running Nexus recipes made for them
+Before updating, remove Omega modules from machines not running Nexus recipes made for them
 Omega modules left in other working machines are lost
 With USNR, Aperture Control no longer makes E.A.R.S. versions of Assembling machine 4
