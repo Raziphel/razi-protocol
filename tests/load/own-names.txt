@@ -337,7 +337,6 @@ technology/razi-cards-planet-crucible-planetaris-polishing-science-pack-producti
 technology/razi-cards-planet-crucible-planetaris-refraction-science-pack-productivity-6
 technology/razi-cards-planet-crucible-production-science-pack-productivity-6
 technology/razi-cards-planet-crucible-promethium-science-pack-productivity-6
-technology/razi-cards-planet-crucible-pulsar-science-pack-productivity-6
 technology/razi-cards-planet-crucible-space-logistic-science-pack-productivity-6
 technology/razi-cards-planet-crucible-space-science-pack-productivity-6
 technology/razi-cards-planet-crucible-utility-science-pack-productivity-6
