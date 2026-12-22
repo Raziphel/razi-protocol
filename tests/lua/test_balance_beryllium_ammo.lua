@@ -121,6 +121,15 @@ check(damage_amount(raw.projectile["high-velocity-rocket"].action.action_deliver
 	"a rocket with a foreign physical value is left unchanged")
 check(#logs == 2, "only the matching magazines are logged when the rocket physical damage differs")
 
+raw = fixture(300)
+raw.projectile["high-velocity-rocket"].action.action_delivery.target_effects[1].damage.amount = 151
+rawset(_G, "data", {raw = raw})
+logs = {}
+fix.data_final_fixes()
+check(damage_amount(raw.projectile["high-velocity-rocket"].action.action_delivery.target_effects, "impact") == 151,
+	"a rocket with foreign impact damage is left unchanged")
+check(#logs == 2, "only the matching magazines are logged when the rocket impact damage differs")
+
 rawset(_G, "data", {raw = {}})
 rawset(_G, "mods", {})
 logs = {}

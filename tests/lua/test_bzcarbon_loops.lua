@@ -54,6 +54,12 @@ end
 
 local bzcarbon = require("prototypes.balance.bzcarbon.loops")
 
+support.level("normal", "closed")
+raw = support.install({["planetaris-compression-bz-diamond"] = {allow_productivity = true}})
+loops.data_final_fixes()
+check(raw.recipe["planetaris-compression-bz-diamond"].maximum_productivity == nil,
+	"Closed does not run the strict BZ Carbon compression fix")
+
 ---@type table<string, fun(recipe: table)>
 local diamond_changes = {
 	["productivity turned off"] = function(recipe) recipe.allow_productivity = false end,

@@ -634,6 +634,16 @@ class PngSizeFetchTests(TestCase):
             "download_url": "/download/%s" % name,
         }
 
+    def test_download_rejects_a_valid_archive_with_a_mismatched_sha1(self):
+        zip_bytes = make_icon_mod_zip()
+        entry = self.entry("fixture", "0" * 40)
+        with tempfile.TemporaryDirectory() as temp:
+            target = str(Path(temp) / entry["file_name"])
+            with patch.object(mods.urllib.request, "urlopen", side_effect=self.fake_portal(zip_bytes)):
+                result = mods.download(entry, target, "test-account", "test-token")
+            self.assertEqual(result, "sha1 does not match")
+            self.assertFalse(Path(target).exists())
+
     def fetch_args(self, root, lock, cache, sizes, tools):
         return SimpleNamespace(
             lock=str(lock), dir=str(cache), keep_unused=False,

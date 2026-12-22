@@ -258,6 +258,12 @@ class HotfixDecisionTests(TestCase):
             (False, "compatibility files changed: scripts/compatibility/x.lua"),
         )
 
+        context = hotfix_context(changed_files=["prototypes/compatibility/x.lua"])
+        self.assertEqual(
+            is_hotfix_push("push", "refs/heads/main", context),
+            (False, "compatibility files changed: prototypes/compatibility/x.lua"),
+        )
+
     def test_push_outside_main_is_not_a_hotfix(self):
         from ci import is_hotfix_push
 
@@ -308,6 +314,30 @@ class GateDecisionTests(TestCase):
         self.assertEqual(decision["state"], "success")
         self.assertFalse(decision["cancelled"])
 
+    def test_regular_run_rejects_a_failed_optional_mod_group(self):
+        optional = job("load with optional mods, Factorio 2.0.72", "failure")
+        decision = self.decide([
+            job("load, Factorio 2.0.72 (stable)"), optional, job("upgrade from v3.6.1"),
+        ])
+        self.assertEqual(decision["state"], "failure")
+        self.assertIn(optional["html_url"], decision["failed_urls"])
+
+    def test_regular_run_rejects_a_failed_workflow_conclusion_with_successful_jobs(self):
+        decision = self.decide([
+            job("load, Factorio 2.0.72 (stable)"),
+            job("load with optional mods, Factorio 2.0.72"),
+            job("upgrade from v3.6.1"),
+        ], conclusion="failure")
+        self.assertEqual(decision["state"], "failure")
+        self.assertIn("https://example.invalid/run", decision["failed_urls"])
+
+    def test_regular_run_rejects_a_missing_required_group(self):
+        decision = self.decide([
+            job("load, Factorio 2.0.72 (stable)"), job("upgrade from v3.6.1"),
+        ])
+        self.assertEqual(decision["state"], "failure")
+        self.assertIn("https://example.invalid/run", decision["failed_urls"])
+
     def test_full_fallback_accepts_a_successful_hotfix_with_full_load(self):
         decision = self.decide([
             job("load hotfix"),
@@ -334,6 +364,19 @@ class GateDecisionTests(TestCase):
         self.assertEqual(decision["state"], "failure")
         self.assertTrue(decision["cancelled"])
         self.assertEqual(decision["run_id"], 49743392450)
+
+        pending = self.decide([], conclusion="cancelled", status="in_progress")
+        self.assertEqual(pending["state"], "failure")
+        self.assertTrue(pending["cancelled"])
+
+    def test_cancelled_full_run_fails_even_when_each_required_job_succeeded(self):
+        decision = self.decide([
+            job("load, Factorio 2.0.72 (stable)"),
+            job("load with optional mods, Factorio 2.0.72"),
+            job("upgrade from v3.6.1"),
+        ], conclusion="cancelled")
+        self.assertEqual(decision["state"], "failure")
+        self.assertTrue(decision["cancelled"])
 
     def test_cancelled_hotfix_job_fails_in_hotfix_mode(self):
         decision = self.decide([job("load hotfix", "cancelled")])

@@ -63,14 +63,12 @@ function stone_crushing.data_final_fixes()
 	if not (technology and type(technology.effects) == "table") then
 		return
 	end
-	local changed = false
 	for index = #technology.effects, 1, -1 do
 		local effect = technology.effects[index]
 		local recipe_name = effect.type == "unlock-recipe" and effect.recipe
 		if recipe_name == MULUNA_RECIPE or (type(recipe_name) == "string"
 			and recipe_name:sub(1, #RIGOR_PREFIX) == RIGOR_PREFIX) then
 			table.remove(technology.effects, index)
-			changed = true
 			log("razi-protocol: " .. TECHNOLOGY .. " no longer unlocks " .. recipe_name)
 		end
 	end
@@ -81,7 +79,7 @@ function stone_crushing.data_final_fixes()
 			break
 		end
 	end
-	if changed or not unlocks_athos_recipe then
+	if not unlocks_athos_recipe then
 		table.insert(technology.effects, {type = "unlock-recipe", recipe = RECIPE})
 		log("razi-protocol: " .. TECHNOLOGY .. " now unlocks " .. RECIPE)
 	end

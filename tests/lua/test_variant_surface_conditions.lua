@@ -21,7 +21,7 @@ local function make_world(nuclear_steps)
 	local raw = {
 		["surface-property"] = { ["cerys-ambient-radiation"] = {name = "cerys-ambient-radiation"} },
 		["straight-rail"] = {
-			["straight-rail"] = {name = "straight-rail", surface_conditions = {radiation},
+			["straight-rail"] = {name = "straight-rail", surface_conditions = {{property = "gravity", min = 100}, radiation},
 				tile_buildability_rules = {{colliding_tiles = {layers = {forbid_space_train = true}}}}},
 			["straight-rail-minimal"] = {name = "straight-rail-minimal", surface_conditions = {{property = "gravity", min = 0.1}}},
 			["itaverax-straight-rail"] = {name = "itaverax-straight-rail", surface_conditions = {{property = "pressure", max = 300000}}},
@@ -82,6 +82,8 @@ for _, name in ipairs({"itaverax-straight-rail", "itaverax-half-diagonal-rail", 
 		name .. " takes the Cerys condition from vanilla with Nuclear Steps")
 	check(condition(nuclear[rail_type][name].surface_conditions, "pressure").max == 300000,
 		name .. " keeps its own pressure condition")
+	check(condition(nuclear[rail_type][name].surface_conditions, "gravity") == nil,
+		name .. " does not copy unrelated vanilla surface conditions")
 end
 
 local logged_before = #nuclear_logs
@@ -136,5 +138,16 @@ local minimal_at = assert(source:find('require("prototypes.fixes.common.variant_
 local itaverax_at = assert(source:find('require("prototypes.fixes.common.variant_surface_conditions").sync_itaverax_rails()', 1, true))
 check(itaverax_at > minimal_at, "Itaverax rails sync immediately after minimalist rails")
 check(not source:find("nuclear%-steps%.space_trains"), "Razi no longer loads the Nuclear Steps train workaround")
+
+local panglia_base = {name = "return-inserter", surface_conditions = {{property = "pressure", min = 10}}}
+local panglia_copy = {name = "return-inserter_panglia_fast_version", surface_conditions = {{property = "gravity", min = 0.1}}}
+rawset(_G, "data", {raw = {inserter = {
+	[panglia_base.name] = panglia_base, [panglia_copy.name] = panglia_copy,
+}}})
+package.loaded["prototypes.fixes.panglia_planet.inserter_surface_conditions"] = nil
+require("prototypes.fixes.panglia_planet.inserter_surface_conditions").data_final_fixes()
+check(condition(panglia_copy.surface_conditions, "pressure").min == 10
+	and condition(panglia_copy.surface_conditions, "gravity").min == 0.1,
+	"Panglia data-final-fixes synchronizes inserter surface conditions")
 
 print("variant surface conditions: minimalist and Itaverax rails passed")

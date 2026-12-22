@@ -161,14 +161,14 @@ This page covers releases that change an existing save. Back up your save before
 
 - Hyarion and Foliax promethium recipes make promethium research data instead of finished cards.
 - Lab-ready science cards in existing saves turn back into their science packs.
-- With Crushing Industry's "Crushed ore" setting on, concrete, iron and copper melting, advanced thruster oxidizer, tungsten plate and holmium solution take ore again instead of crushed ore.
+- With Crushing Industry's "Crushed ores" setting on, concrete, iron and copper melting, advanced thruster oxidizer, tungsten plate and holmium solution take ore again instead of crushed ore.
 - With Crushing Industry, coal crushing is off by default.
 - Hard and Nightmare give asteroids more armor by default.
 
 ### What to do
 
 - If you use Crushing Industry coal crushing, enable it in its startup setting before loading.
-- If you use Crushing Industry's "Crushed ore" setting, check concrete, iron and copper melting, advanced thruster oxidizer, tungsten plate and holmium solution lines for the new ore inputs.
+- If you use Crushing Industry's "Crushed ores" setting, check concrete, iron and copper melting, advanced thruster oxidizer, tungsten plate and holmium solution lines for the new ore inputs.
 - Send promethium research data from Hyarion and Foliax lines to promethium card production, which also needs blank tech cards.
 - On Hard and Nightmare, check platform defenses before sending platforms out.
 

@@ -92,6 +92,17 @@ check(raw.recipe["sulfur-from-acid"].ingredients[1].amount == 200
 
 local sulfur = require("prototypes.balance.tenebris-prime.sulfur_from_acid")
 
+raw = support.install({["sulfur-dioxide-from-sulfur"] = {
+	ingredients = {{type = "item", name = "sulfur", amount = 1}},
+	results = {{type = "fluid", name = "sulfur-dioxide", amount = 100}},
+	allow_productivity = false,
+	maximum_productivity = 1,
+}})
+before = support.copy(raw)
+sulfur.sulfur_dioxide_data_final_fixes()
+check(support.same(raw, before) and #support.logs == 0,
+	"A sulfur dioxide recipe with an existing productivity cap stays unchanged")
+
 recipes = fixture()
 recipes["sulfur-from-acid"].allow_productivity = true
 raw = support.install(recipes)

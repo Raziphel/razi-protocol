@@ -31,11 +31,15 @@ end
 ---@param categories table|nil
 ---@param mask table
 ---@return boolean
-local function all_categories_are_default(categories, mask)
+local function has_only_default_categories(categories, mask)
+	local has_default = false
 	for _, category in pairs(categories or {}) do
-		if category ~= OMEGA and not mask[category] then return false end
+		if category ~= OMEGA then
+			if not mask[category] then return false end
+			has_default = true
+		end
 	end
-	return true
+	return has_default
 end
 
 ---@param categories table|nil
@@ -108,7 +112,7 @@ function omega_recipes.data_updates()
 			if next(mask) then
 				for name in pairs(pending) do
 					local recipe = (data.raw.recipe or {})[name]
-					if recipe and all_categories_are_default(recipe.allowed_module_categories, mask) then
+					if recipe and has_only_default_categories(recipe.allowed_module_categories, mask) then
 						local wanted = copy_with_omega(recipe_defaults)
 						if not same_categories(recipe.allowed_module_categories or {}, wanted) then
 							recipe.allowed_module_categories = wanted
