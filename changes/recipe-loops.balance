@@ -7,6 +7,6 @@ Silicon recycling on Closed and Strict returns 0.08 coal, was 0.25
 More recipes lose productivity on Closed or Strict recipe loops
 Packing Californium-251 takes no productivity on Closed and Strict recipe loops
 HECf-251 oxidation takes no productivity on Strict recipe loops
-On Strict, compressing carbon on Arig is limited to +100% productivity
+On Strict, the Carbon (Compression) recipe is limited to +100% productivity
 On Strict, low density structures from nanotubes are limited to +100% productivity
 With 248k, Structured exotic matter (up) and (down) take no quality on Strict
