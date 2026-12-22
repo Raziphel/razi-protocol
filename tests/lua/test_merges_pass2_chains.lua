@@ -284,8 +284,8 @@ for _, ingot in ipairs(ingots) do
 	end
 	local transition_name = "razi-convert-" .. ingot.holder:gsub("_", "-")
 	local transition = both.recipe[transition_name]
-	check(transition and not transition.hidden and transition.hide_from_player_crafting == false,
-		transition_name .. " must be visible when both mods are installed")
+	check(transition and not transition.hidden and transition.hide_from_player_crafting == true,
+		transition_name .. " must stay out of player crafting when both mods are installed")
 	check(transition.localised_name[1] == "recipe-name." .. transition_name
 		and transition.localised_description[1] == "recipe-description.razi-convert-shared-item",
 		transition_name .. " must use its approved name and shared description")

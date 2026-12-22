@@ -91,7 +91,7 @@ local function check_fields(prototype, from, to, subgroup, order)
 		and prototype.allow_quality == false and prototype.auto_recycle == false
 		and prototype.allow_as_intermediate == false and prototype.unlock_results == false,
 		prototype.name .. " should disable productivity, quality, recycling, intermediate use, and result unlocks")
-	check(prototype.hide_from_player_crafting == false, prototype.name .. " should be visible to player crafting")
+	check(prototype.hide_from_player_crafting == true, prototype.name .. " should stay out of player crafting")
 	check(prototype.subgroup == subgroup and prototype.order == order,
 		prototype.name .. " should follow its target item's subgroup and order")
 	check(prototype.localised_name[1] == "recipe-name." .. prototype.name
@@ -159,23 +159,72 @@ local function assert_locale_key(filename, content, section_name, key)
 	end
 end
 
-for _, filename in ipairs({"locale/en/compat.cfg", "locale/ru/compat.cfg"}) do
+---@param language string
+---@param key string
+---@param compat_override string?
+---@return boolean
+local function locale_has_recipe_key(language, key, compat_override)
+	for _, filename in ipairs({"locale/" .. language .. "/compat.cfg", "locale/" .. language .. "/distinct-names.cfg"}) do
+		local content
+		if filename == "locale/" .. language .. "/compat.cfg" and compat_override then
+			content = compat_override
+		else
+			local file = assert(io.open(filename, "r"), "Cannot read " .. filename)
+			content = file:read("*a")
+			file:close()
+		end
+		local section_start = content:find("[recipe-name]", 1, true)
+		local next_section = section_start and content:find("\n[", section_start + #"[recipe-name]", true)
+		local section_end = next_section or (#content + 1)
+		local section = section_start and content:sub(section_start + #"[recipe-name]", section_end - 1) or ""
+		if section:find(key .. "=", 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+---@param language string
+---@param key string
+---@param compat_override string?
+local function assert_any_recipe_locale_key(language, key, compat_override)
+	if not locale_has_recipe_key(language, key, compat_override) then
+		error("locale/" .. language .. "/compat.cfg or distinct-names.cfg: missing recipe-name key " .. key, 2)
+	end
+end
+
+local merge_definitions = require("prototypes.compatibility.common.merges.definitions")
+local transition_recipe_names = {}
+for _, chain in ipairs(merge_definitions.chains) do
+	if chain.kind == "items" then
+		for index = 2, #chain.members do
+			local name = "razi-convert-" .. chain.members[index].name:gsub("_", "-")
+			transition_recipe_names[#transition_recipe_names + 1] = name
+		end
+	end
+end
+check(#transition_recipe_names > 0, "The merge definitions should produce transition recipes")
+local has_esi_plutonium = false
+for _, language in ipairs({"en", "ru"}) do
+	for _, key in ipairs(transition_recipe_names) do
+		has_esi_plutonium = has_esi_plutonium or key == "razi-convert-ei-plutonium-239"
+		assert_any_recipe_locale_key(language, key)
+	end
+	local filename = "locale/" .. language .. "/compat.cfg"
 	local file = assert(io.open(filename, "r"), "Cannot read " .. filename)
 	local content = file:read("*a")
 	file:close()
-	assert_locale_key(filename, content, "recipe-name", "razi-convert-ei-crushed-coal")
-	assert_locale_key(filename, content, "recipe-name", "razi-convert-fi-crushed-coal")
 	assert_locale_key(filename, content, "recipe-description", "razi-convert-shared-item")
 end
+check(has_esi_plutonium, "The merge definitions should include razi-convert-ei-plutonium-239")
 
 local en_file = assert(io.open("locale/en/compat.cfg", "r"), "Cannot read locale/en/compat.cfg")
 local en_content = en_file:read("*a")
 en_file:close()
-local missing_key_fixture = en_content:gsub("razi%-convert%-fi%-crushed%-coal=[^\n]*\n", "")
-local ok, message = pcall(assert_locale_key, "locale/en/compat.cfg", missing_key_fixture,
-	"recipe-name", "razi-convert-fi-crushed-coal")
+local missing_key_fixture = en_content:gsub("razi%-convert%-ei%-plutonium%-239=[^\n]*\n", "")
+local ok, message = pcall(assert_any_recipe_locale_key, "en", "razi-convert-ei-plutonium-239", missing_key_fixture)
 check(not ok and tostring(message):find("locale/en/compat.cfg", 1, true)
-	and tostring(message):find("razi-convert-fi-crushed-coal", 1, true),
+	and tostring(message):find("razi-convert-ei-plutonium-239", 1, true),
 	"a missing locale fixture should report both its file and key")
 
 data.raw.recipe = {}
