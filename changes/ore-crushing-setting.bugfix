@@ -1,1 +1,1 @@
-Fixed a loading error with Crushing Industry's "Crushed ores" setting turned off
+Fixed a startup crash caused by disabling Crushing Industry's "Crushed ores" setting
