@@ -87,6 +87,7 @@ require("prototypes.fixes.crushing-industry.duplicate_sand").data_final_fixes()
 require("prototypes.fixes.crushing-industry.crusher_2_name").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.lufter").data_final_fixes()
 require("prototypes.balance.exotic-space-industries-razi.advanced_bots").data_final_fixes()
+require("prototypes.balance.bellicos-and-aegis.beryllium_ammo").data_final_fixes()
 -- Keep 248k crushed coal's weight when it merges into ESI coal.
 require("prototypes.balance.exotic-space-industries-razi.crushed_coal_weight").data_final_fixes()
 require("prototypes.balance.rubia.compat_pipe").data_final_fixes()
