@@ -64,6 +64,7 @@ local repairs = {
 	require("prototypes.fixes.planetaris-tellus.magnesium_productivity"),
 	require("prototypes.fixes.flare_stack.flaring_emissions"),
 	require("prototypes.fixes.Arcanyx.crushed_creation_unlock"),
+	require("prototypes.fixes.PlanetAthos.stone_crushing"),
 	require("prototypes.fixes.plasma_crafter.crushed_ore_melting"),
 	require("prototypes.fixes.Voidcraft.crushed_prismite_sand"),
 	require("prototypes.fixes.IridescentIndustry.red_only_category"),

@@ -194,6 +194,7 @@ mod-setting/razi-starmap-micro-details
 mod-setting/razi-starmap-orbit-density
 mod-setting/razi-starmap-soften-bellicos
 mod-setting/razi-starmap-system-halos
+recipe/athos-stone-crushing
 recipe/beetlejuice-tech-card
 recipe/calidus-tech-card
 recipe/deep-space-tech-card
