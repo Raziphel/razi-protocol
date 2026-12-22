@@ -79,6 +79,10 @@ The **Convergence** is five shipments to Deep Space, each with supplies from man
 
 Before the last shipment you keep a powered radar in each of the seven systems, and Ignition waits until all nine Nexus bosses are defeated. Then the final transmission ends the game.
 
+### For mod authors
+
+The `razi-convergence` remote interface reports the Convergence state for a force. Call `is_won(force)` for a boolean and `won_tick(force)` for the victory tick, if available. Check for the interface and query it in `on_init`, `on_configuration_changed` and game events.
+
 ## Expedition Journal
 
 Default shortcut: **Ctrl + Shift + J**. You can change it in Settings → Controls → Mods.
