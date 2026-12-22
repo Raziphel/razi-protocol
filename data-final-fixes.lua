@@ -414,6 +414,7 @@ require("prototypes.balance.planetaris-dyes.colored_walls").data_final_fixes()
 -- Infinite research continues on system cards after its fifth level. The last pass: it copies research, and the repairs
 -- above change research by name.
 require("prototypes.ui.distinct_icons.init").data_final_fixes_technologies()
+require("prototypes.balance.corrundum.infinite_research").data_final_fixes()
 require("prototypes.balance.common.infinite_research_cards").data_final_fixes()
 -- The Muluna telescope costs the Deep Space card. Before the gate below, which sends research on that card through
 -- the omega lab of Nexus.

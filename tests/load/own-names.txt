@@ -371,7 +371,6 @@ technology/razi-cards-scrap-recycling-productivity-6
 technology/razi-cards-space-plateform-productivity-6
 technology/razi-cards-spaceship-scrap-recycling-productivity-6
 technology/razi-cards-special-ammo-productivity-6
-technology/razi-cards-steam-turbine-productivity-infinite-6
 technology/razi-cards-steel-plate-productivity-11
 technology/razi-cards-stone-brick-productivity-6
 technology/razi-cards-stronger-explosives-12
