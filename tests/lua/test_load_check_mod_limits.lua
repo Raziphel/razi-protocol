@@ -33,6 +33,10 @@ package.path = "./tests/load/check-mod/?.lua;" .. package.path
 package.loaded.invariants = {
 	check = function() return {}, {}, {} end,
 	active_script_researched = function() return {} end,
+	asteroid_levels = function() end,
+	exchanges = function() end,
+	self_consumption = function() end,
+	journal_order = function() end,
 }
 package.loaded.exceptions = {}
 package.preload["__razi-protocol__/prototypes/world/systems/optional_worlds"] = function()

@@ -433,21 +433,45 @@ check(not invariants.active_script_researched(script_researched,
 -- the list of end technologies that the data stage of the check mod passes
 local function notices(final_technology)
 	local lines = {}
+	local test_require = require
 	local stubbed = {
 		invariants = {
 			check = function() return {}, {}, {} end,
 			active_script_researched = function() return {} end,
+			asteroid_levels = function() end,
+			exchanges = function() end,
+			self_consumption = function() end,
+			journal_order = function() end,
 		},
 		exceptions = {},
 		["__razi-protocol__/prototypes/world/systems/optional_worlds"] = { final_technology = final_technology },
+		["__razi-protocol__/lib/difficulty/asteroids"] = { prepare_routes = function() end, route_level = function() return 10 end },
+		["__razi-protocol__/prototypes/world/asteroids/huge_asteroid_gate"] = {
+			minimum_level = 9, orbit_levels = {}, more_asteroids_size = {}, is_huge = function() return false end,
+			before_railgun_on_crucible_path = function() return false end, orbit_level = function() return 10 end,
+		},
+		["__razi-protocol__/lib/difficulty/presets"] = { effective = function() return "balanced" end },
+		["__razi-protocol__/prototypes/industry/exchanges/exchange_rules"] = {},
+		["__razi-protocol__/prototypes/industry/exchanges/modded_planet_exchanges"] = { rules = {} },
+		["__razi-protocol__/prototypes/industry/exchanges/first_frontier_industry"] = { rules = {} },
+		["__razi-protocol__/prototypes/industry/components/network_premium"] = {},
+		["__razi-protocol__/scripts/journal/data"] = { quests = {}, chapters = {} },
 	}
 	for name, module in pairs(stubbed) do package.loaded[name] = module end
+	rawset(_G, "require", function(name)
+		if name == "invariants" or name == "exceptions" or name == "reachability" then
+			return test_require(name)
+		end
+		if name:match("^__razi%-protocol__/") then return assert(package.loaded[name], "missing Razi stub " .. name) end
+		error("unexpected require from load check: " .. name, 2)
+	end)
 	rawset(_G, "data", { raw = { technology = {} } })
 	rawset(_G, "mods", { base = "2.1.28" })
 	rawset(_G, "log", function(line)
 		lines[#lines + 1] = line:match("^razi%-load%-check: notice (.*)$")
 	end)
 	dofile("tests/load/check-mod/data-final-fixes.lua")
+	rawset(_G, "require", test_require)
 	return table.concat(lines, " | ")
 end
 
