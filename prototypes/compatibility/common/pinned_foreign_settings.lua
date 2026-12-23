@@ -8,7 +8,8 @@ local pinned_foreign_settings = {}
 -- recipe count past the engine limit, of Renai Transportation, whose parts Ribbonia needs, of Yuoki Industries Railway,
 -- whose default weakens the vanilla locomotive, of omni, whose signals are named after its authors, and of UMR, whose
 -- second crafting machine gets +200 % productivity across every recipe category by default and whose bulk recipes copy
--- recipes past the resource loop fixes. Each is pinned and hidden; a missing mod or setting is skipped.
+-- recipes past the resource loop fixes, and of Khemia, whose update steps disagree between normal loads and mod updates.
+-- Each is pinned and hidden; a missing mod or setting is skipped.
 -- Settings where only the default changes and the player keeps the choice are in default_only_bool_settings.
 local pinned_bool_settings = {
 	-- Default true: IridescentIndustry makes nuclear-power require s6x-mythril, which sits behind
@@ -169,6 +170,18 @@ local pinned_string_settings = {
 -- fastest allowed value, 120.
 local pinned_int_settings = {
 	["promethium-belt-speed"] = 120,
+	-- Khemia 0.3.9 stores these steps in locals and reads settings only in on_init and on_configuration_changed
+	-- (alchemy-khemia/control.lua:6-24,111-136). After a normal load it uses its code values, so a server after a mod
+	-- update can disagree with a joining client. These values match its code. Remove this pin when Khemia reads settings
+	-- on every load.
+	["glyph-step"] = 100,
+	["blimp-step"] = 5,
+	["brine-visual-step"] = 15,
+	["zone-step"] = 10,
+	["hanger-step"] = 5,
+	["telepad-step"] = 10,
+	["brine-step"] = 60,
+	["crane-step"] = 5,
 }
 
 -- The stage power draw is 150 MW times this multiplier (Rocket-Silo-Construction/prototypes/entities.lua:7).

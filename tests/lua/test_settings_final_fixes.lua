@@ -270,6 +270,39 @@ local size = foreign["int-setting"]["bm_camera_size"]
 check(drag.hidden == true and drag.default_value == false and size.hidden == true and size.default_value == 300,
   "Big-Monsters camera settings must be hidden with their defaults")
 
+-- Khemia 0.3.9 reads its update steps only during initialization and configuration changes.
+local khemia_steps = {
+  ["glyph-step"] = { original = 3, pinned = 100 },
+  ["blimp-step"] = { original = 3, pinned = 5 },
+  ["brine-visual-step"] = { original = 10, pinned = 15 },
+  ["zone-step"] = { original = 10, pinned = 10 },
+  ["hanger-step"] = { original = 5, pinned = 5 },
+  ["telepad-step"] = { original = 10, pinned = 10 },
+  ["brine-step"] = { original = 60, pinned = 60 },
+  ["crane-step"] = { original = 5, pinned = 5 },
+}
+local khemia = { ["int-setting"] = {} }
+for name, values in pairs(khemia_steps) do
+  khemia["int-setting"][name] = { default_value = values.original }
+end
+run(khemia)
+for name, values in pairs(khemia_steps) do
+	---@type any
+	local setting = khemia["int-setting"][name]
+  check(setting.default_value == values.pinned and #setting.allowed_values == 1
+    and setting.allowed_values[1] == values.pinned and setting.hidden == true,
+    name .. " must be pinned to Khemia's code value")
+end
+
+local partial_khemia = { ["int-setting"] = { ["glyph-step"] = { default_value = 3 } } }
+run(partial_khemia)
+check(partial_khemia["int-setting"]["glyph-step"].default_value == 100
+  and partial_khemia["int-setting"]["glyph-step"].allowed_values[1] == 100
+  and partial_khemia["int-setting"]["glyph-step"].hidden == true,
+  "present Khemia setting must be pinned when other Khemia settings are missing")
+check(partial_khemia["int-setting"]["blimp-step"] == nil,
+  "missing Khemia settings must not be created")
+
 -- Only one of the settings present is enough.
 local partial = { ["bool-setting"] = { ["s6x-arcanyx-mythril-nuclear"] = { default_value = true } } }
 run(partial)
