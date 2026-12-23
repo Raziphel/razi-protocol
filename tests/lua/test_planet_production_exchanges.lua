@@ -380,6 +380,33 @@ enough_engine.data_final_fixes()
 check(enough.recipe["razi-electrobiological-components"],
   "Five-slot electromagnetic machine unexpectedly rejected a valid upgrade")
 
+-- Supplier provenance must accept an item output and reject a fluid output
+-- when both prototypes use the same name.
+local provenance, provenance_engine=setup()
+provenance.item["shared-cargo"]={}
+provenance.fluid["shared-cargo"]={}
+provenance.recipe["shared-cargo-supplier"]={
+  enabled=true,ingredients={},results={{type="fluid",name="shared-cargo",amount=1}}
+}
+local provenance_rule={
+  name="razi-frontier-castra-composite-rounds",
+  source="kr-electronic-components",product="kr-electronic-components",
+  planets={"planet-discovery-fulgora"},science={"solaris-tech-card"},
+  category="electromagnetics",working_world="fulgora",
+  additional={{type="item",name="shared-cargo",amount=1}},
+  supplier_recipes={{recipe="shared-cargo-supplier",product="shared-cargo"}},
+  require_supplier_provenance=true,batch=1,bonus=1,count=1,time=1
+}
+provenance_engine.register_additional({provenance_rule})
+check(not provenance.recipe[provenance_rule.name],
+  "A fluid supplier must not satisfy item supplier provenance")
+provenance.recipe["shared-cargo-supplier"].results={
+  {type="item",name="shared-cargo",amount=1}
+}
+provenance_engine.register_additional({provenance_rule})
+check(provenance.recipe[provenance_rule.name],
+  "An item supplier must satisfy item supplier provenance")
+
 -- Off mode removes the exchanges but must not disturb native K2SO recipes.
 local disabled_raw, disabled_module = setup()
 rawset(_G, "settings", {startup={

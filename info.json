@@ -9,7 +9,7 @@
   "dependencies": [
     "base >= 2.1.25",
     "space-age >= 2.1.0",
-    "razi_lib >= 1.3.2",
+    "razi_lib >= 1.3.4",
     "razi-more-asteroids >= 1.2.2",
     "razi-rocket-reusability >= 1.1.9",
     "PlanetsLib >= 2.4.0",
