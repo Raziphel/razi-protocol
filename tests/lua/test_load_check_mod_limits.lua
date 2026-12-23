@@ -30,8 +30,14 @@ rawset(_G, "data", {raw = {
 }})
 
 package.path = "./tests/load/check-mod/?.lua;" .. package.path
-package.loaded.invariants = {check = function() return {}, {} end}
+package.loaded.invariants = {
+	check = function() return {}, {}, {} end,
+	active_script_researched = function() return {} end,
+}
 package.loaded.exceptions = {}
+package.preload["__razi-protocol__/prototypes/world/systems/optional_worlds"] = function()
+	return { final_technology = "end" }
+end
 
 local ok, err = pcall(dofile, "tests/load/check-mod/data-final-fixes.lua")
 check(not ok and tostring(err):find("autoplace%-control: 229 of 255"),

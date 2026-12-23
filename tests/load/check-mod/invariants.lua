@@ -75,6 +75,14 @@ local function accepted(exceptions, name, used)
 	return false
 end
 
+-- Keep the mod-specific research exceptions identical across invariant and reachability checks.
+function M.active_script_researched(exceptions, active_mods)
+	if active_mods and active_mods["lignumis"] and not active_mods["space-is-fake"] then
+		return (exceptions and exceptions.script_researched) or {}
+	end
+	return {}
+end
+
 -- K2. The recycler builds X-recycling from the first recipe it finds for X. When a mod adds another recipe for X
 -- (an alternative, a compatibility recipe), X-recycling may return that recipe's ingredients instead of X's own.
 ---@param raw table
@@ -629,15 +637,13 @@ end
 ---@param active_mods table `mods` of the data stage
 ---@return string[] problems
 ---@return string[] unused exceptions, qualified by invariant group
+---@return string[] warnings
 function M.check(raw, exceptions, active_mods)
 	local problems = {}
 	local used = { recycling = {}, copies = {}, unobtainable = {}, labs = {}, pack_order = {}, script_researched = {} }
 	exceptions = exceptions or {}
 	active_mods = active_mods or {}
-	local script_researched = {}
-	if active_mods["lignumis"] and not active_mods["space-is-fake"] then
-		script_researched = exceptions.script_researched or {}
-	end
+	local script_researched = M.active_script_researched(exceptions, active_mods)
 	local exception_groups = {
 		recycling = exceptions.recycling,
 		copies = exceptions.copies,
@@ -664,7 +670,7 @@ function M.check(raw, exceptions, active_mods)
 		end
 	end
 	table.sort(unused)
-	return problems, unused
+	return problems, unused, {}
 end
 
 return M

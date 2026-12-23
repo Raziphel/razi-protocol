@@ -83,9 +83,35 @@ end
 
 log("razi-load-check: " .. table.concat(counts, ", ") .. ", labs " .. count(data.raw.lab) .. ", routes " .. checked_routes)
 
-local check_problems, unused_exceptions = require("invariants").check(data.raw, require("exceptions"), mods)
+local invariants = require("invariants")
+local exceptions = require("exceptions")
+local check_problems, unused_exceptions, warnings = invariants.check(data.raw, exceptions, mods)
 for _, problem in ipairs(check_problems) do
 	problems[#problems + 1] = problem
+end
+
+local reachability = require("reachability")
+local script_researched = invariants.active_script_researched(exceptions, mods)
+local script_sources, unused_script_sources = reachability.active_script_sources(data.raw, exceptions.script_sources)
+local computed = reachability.compute(data.raw, script_researched, script_sources)
+local reachability_used = {}
+local optional_worlds = require("__razi-protocol__/prototypes/world/systems/optional_worlds")
+local ends = { "razi-intergalactic-transceiver-signal", "razi-convergence-ignition" }
+if optional_worlds.final_technology then
+	ends[#ends + 1] = optional_worlds.final_technology
+else
+	warnings[#warnings + 1] = "optional_worlds.final_technology is not set"
+end
+for _, warning in ipairs(reachability.check(data.raw, computed, ends, exceptions.reachability, reachability_used)) do
+	warnings[#warnings + 1] = warning
+end
+for name in pairs(exceptions.reachability or {}) do
+	if not reachability_used[name] then unused_exceptions[#unused_exceptions + 1] = "reachability." .. name end
+end
+for _, name in ipairs(unused_script_sources) do unused_exceptions[#unused_exceptions + 1] = "script_sources." .. name end
+table.sort(unused_exceptions)
+for _, warning in ipairs(warnings) do
+	log("razi-load-check: notice " .. warning)
 end
 if #unused_exceptions > 0 then
 	log("razi-load-check: unused exceptions " .. table.concat(unused_exceptions, ", "))

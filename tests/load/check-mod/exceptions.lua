@@ -118,4 +118,23 @@ return {
 			names = { "automation-science-pack" },
 		},
 	}),
+	-- technology names: where the way to an end technology stops (reachability.lua), accepted with a reason
+	reachability = by_name({}),
+	-- what a script of a mod creates, so no prototype shows where it comes from; kind is entity, tile, item or fluid
+	script_sources = {
+		{ kind = "entity", name = "jammed-data-collector",
+			reason = "Castra Prime: control.lua replaces a jammed data collector with it" },
+		{ kind = "item", name = "rubia-unknown-technology",
+			reason = "Rubia: placeholder technologies that a script swaps for the real ones" },
+		{ kind = "item", name = "craptonite-chunk",
+			reason = "Rubia: collected trashsteroids give it (insert-item effect and trashsteroid-spawning.lua)" },
+		{ kind = "tile", name = "harenic-lava", reason = "Rabbasca: control.lua places the tile" },
+		{ kind = "fluid", name = "planetaris-refraction-light",
+			reason = "Hyarion: control.lua fills the collector's tank after a lightning strike" },
+		{ kind = "entity", name = "rabbasca-lithium-amide",
+			reason = "Rabbasca Underground: warp locations place the resource" },
+		{ kind = "entity", name = "rabbasca-relicary", reason = "Rabbasca Underground: warp.lua places it" },
+		{ kind = "item", name = "rabbasca-powerspike",
+			reason = "Rabbasca Underground: stabilizer.lua puts it into the stabilizer" },
+	},
 }
