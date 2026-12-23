@@ -14,6 +14,10 @@ local caps = {
 	-- PlanetAthos: 1 electronic circuit + 1 silicon -> 1 advanced circuit, recycled back to 0.5 electronic circuit
 	-- (and half of the rest); +100 % breaks even
 	{ "advanced-circuit-from-silicon", nil, 1 },
+	-- BZ Carbon adds this loop recipe to LDS productivity research; it breaks even at +100% (bzcarbon/nanotubes-final.lua:10).
+	{ "low-density-structure-nanotubes", nil, 1 },
+	-- Planetaris Arig's carbon loop breaks even at +100% productivity (planetaris-arig/prototypes/recipe.lua:794-818).
+	{ "planetaris-carbon", nil, 1 },
 }
 
 function productivity_caps.data_final_fixes()

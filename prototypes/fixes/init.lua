@@ -14,6 +14,8 @@ local repairs = {
 	require("prototypes.fixes.moon-eneas.aquilo_data_card"),
 	require("prototypes.fixes.pelagos.recipe_gates"),
 	require("prototypes.fixes.moon-eneas.recycling_enabled"),
+	require("prototypes.fixes.lignumis.stromatolite_unlock"),
+	require("prototypes.fixes.exotic-space-industries-razi.dark_age_pack_unlock"),
 	require("prototypes.fixes.common.recycling_hidden"),
 	require("prototypes.fixes.moon-eneas.pristine_filter"),
 	require("prototypes.fixes.moon-eneas.construction_drone"),
@@ -62,6 +64,7 @@ local repairs = {
 	require("prototypes.fixes.planetaris-tellus.magnesium_productivity"),
 	require("prototypes.fixes.flare_stack.flaring_emissions"),
 	require("prototypes.fixes.Arcanyx.crushed_creation_unlock"),
+	require("prototypes.fixes.PlanetAthos.stone_crushing"),
 	require("prototypes.fixes.plasma_crafter.crushed_ore_melting"),
 	require("prototypes.fixes.Voidcraft.crushed_prismite_sand"),
 	require("prototypes.fixes.IridescentIndustry.red_only_category"),
@@ -69,6 +72,7 @@ local repairs = {
 	require("prototypes.fixes.Krastorio2-spaced-out.aai_industry_unlocks"),
 	require("prototypes.fixes.aai-industry.lignumis_burner_assembler"),
 	require("prototypes.fixes.aai-industry.burner_only_science_packs"),
+	require("prototypes.fixes.lignumis.early_bullet_upgrades"),
 	require("prototypes.fixes.panglia_planet.flesh_spoil_tooltip"),
 	require("prototypes.fixes.Muria.lead_bolt_unlock"),
 	require("prototypes.fixes.bzzirconium.lava_zircon"),
@@ -86,9 +90,13 @@ local repairs = {
 	require("prototypes.fixes.common.roboport_space"),
 	-- After every repair that adds a surface condition to a machine: the E.A.R.S. copies take the final ones.
 	require("prototypes.fixes.planet-rabbasca.ears_surface_conditions"),
+	require("prototypes.fixes.panglia_planet.inserter_surface_conditions"),
+	require("prototypes.fixes.planet-rabbasca.ears_hidden_originals"),
 	-- After every repair that adds a crafting category to a machine: the E.A.R.S. copies take them too.
 	require("prototypes.fixes.planet-rabbasca.ears_crafting_categories"),
 	require("prototypes.fixes.planet-rabbasca.ears_icon_tint"),
+	-- After every repair that adds a recipe or furnace category: furnaces get enough result slots for all of them.
+	require("prototypes.fixes.common.furnace_result_slots"),
 	-- After dead_recipes: an item whose only recipe it hid has no source.
 	require("prototypes.fixes.common.orphan_items"),
 	-- Last: the repairs above may hide technologies too.

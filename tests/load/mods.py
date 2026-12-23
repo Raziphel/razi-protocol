@@ -11,6 +11,7 @@
                   [--required-only]
                   [--optional-mod NAME ...] [--optional-mods FILE]
   mods.py fetch   --lock mods.lock --dir CACHE [--keep-unused]
+                  [--png-sizes DIR --png-sizes-tools DIR]
                                                        download what CACHE lacks (needs the portal account, see below)
   mods.py key     --lock mods.lock                       hash of the resolved versions, for the cache key
   mods.py link    --lock mods.lock --dir CACHE --out MODS --razi-zip FILE|--razi-dir DIR [--extra DIR ...] [--with-extra-mods]
@@ -49,10 +50,12 @@ import concurrent.futures
 from datetime import datetime, timezone
 import glob
 import hashlib
+import importlib.util
 import json
 import os
 import re
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -67,6 +70,8 @@ DEPENDENCY = re.compile(r"^\s*(!|\?|\(\?\)|~|\+)?\s*(.+?)\s*(?:(<=|>=|<|>|=)\s*(
 ZIP_NAME = re.compile(r"^(.+)_(\d+\.\d+\.\d+)\.zip$")
 # Images and sounds: the headless build of the game has no graphics of its own and loads none from mods.
 MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".dds", ".ogg", ".wav", ".mp3")
+PNG_SIZES_VERSION = "png-sizes v1"
+SHA1 = re.compile(r"^[0-9a-fA-F]{40}$")
 
 
 def version_key(text):
@@ -444,11 +449,68 @@ def strip_media(path):
     os.replace(slim, path)
 
 
-def download(entry, target, username, token):
+def load_png_sizes_tools(directory):
+    path = os.path.join(directory, "png_sizes.py")
+    if not os.path.isfile(path):
+        fail("no PNG size indexer at %s" % path)
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("razi_load_png_sizes", path)
+    if spec is None or spec.loader is None:
+        fail("cannot load PNG size indexer at %s" % path)
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+    except Exception as error:
+        fail("cannot load PNG size indexer (%s)" % type(error).__name__)
+    if not callable(getattr(module, "index_zip", None)):
+        fail("PNG size indexer has no index_zip function: %s" % path)
+    return module
+
+
+def has_png_size_index(path, sha1):
+    try:
+        with open(path, "rb") as file:
+            contents = file.read()
+        with open(path + ".sha256", encoding="ascii") as file:
+            expected_digest = file.read().strip()
+        header = contents.splitlines()[0].decode("utf-8")
+    except (OSError, UnicodeError, IndexError):
+        return False
+    return (header == "# %s sha1=%s" % (PNG_SIZES_VERSION, sha1)
+            and expected_digest == hashlib.sha256(contents).hexdigest())
+
+
+def write_png_size_index(path, archive_path, sha1, png_sizes):
+    sizes = png_sizes.index_zip(archive_path)
+    directory = os.path.dirname(path) or "."
+    fd, temporary = tempfile.mkstemp(prefix=os.path.basename(path) + ".", suffix=".tmp", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as file:
+            file.write("# %s sha1=%s\n" % (PNG_SIZES_VERSION, sha1))
+            for name, (width, height) in sorted(sizes.items()):
+                file.write("%s\t%d\t%d\n" % (name, width, height))
+        with open(temporary, "rb") as file:
+            digest = hashlib.sha256(file.read()).hexdigest()
+        checksum_path = path + ".sha256"
+        checksum_fd, checksum_temporary = tempfile.mkstemp(
+            prefix=os.path.basename(checksum_path) + ".", suffix=".tmp", dir=directory)
+        with os.fdopen(checksum_fd, "w", encoding="ascii", newline="\n") as file:
+            file.write(digest + "\n")
+    except Exception:
+        for candidate in (temporary, locals().get("checksum_temporary")):
+            if candidate and os.path.exists(candidate):
+                os.remove(candidate)
+        raise
+    return temporary, checksum_temporary
+
+
+def download(entry, target, username, token, png_sizes=None):
     query = urllib.parse.urlencode({"username": username, "token": token})
     url = PORTAL + entry["download_url"] + "?" + query
     last = "unknown"
     for attempt in range(4):
+        index_temporary = None
+        checksum_temporary = None
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "razi-load-check"}), timeout=120) as response:
                 with open(target + ".part", "wb") as file:
@@ -460,12 +522,20 @@ def download(entry, target, username, token):
             if entry.get("sha1") and sha1_of(target + ".part") != entry["sha1"]:
                 last = "sha1 does not match"
                 continue
+            if png_sizes:
+                module, index_path, sha1 = png_sizes
+                index_temporary, checksum_temporary = write_png_size_index(index_path, target + ".part", sha1, module)
             try:
                 strip_media(target + ".part")
             except zipfile.BadZipFile:
                 last = "not a zip"
                 continue
             os.replace(target + ".part", target)
+            if index_temporary:
+                os.replace(index_temporary, index_path)
+                index_temporary = None
+                os.replace(checksum_temporary, index_path + ".sha256")
+                checksum_temporary = None
             return None
         except urllib.error.HTTPError as error:
             last = "the portal answered %d" % error.code
@@ -473,6 +543,13 @@ def download(entry, target, username, token):
                 break  # the account or token is wrong: retrying does not help
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
             last = type(error).__name__
+        except (OSError, RuntimeError, ValueError, KeyError, zipfile.BadZipFile) as error:
+            last = "could not index PNG sizes: %s" % type(error).__name__
+            break
+        finally:
+            for temporary in (index_temporary, checksum_temporary):
+                if temporary and os.path.exists(temporary):
+                    os.remove(temporary)
         time.sleep(3 * (attempt + 1))
     if os.path.exists(target + ".part"):
         os.remove(target + ".part")
@@ -487,9 +564,37 @@ def cmd_fetch(args):
         for path in glob.glob(os.path.join(args.dir, "*")):
             if os.path.basename(path) not in wanted:
                 os.remove(path)  # a version that is not in use any more: keeps the cache from growing
-    todo = [entry for entry in lock["mods"] if not os.path.exists(os.path.join(args.dir, entry["file_name"]))]
-    print("%d of %d mods in the cache, %d to download" % (len(lock["mods"]) - len(todo), len(lock["mods"]), len(todo)))
-    if not todo:
+    remote_mods = [entry for entry in lock["mods"] if not entry.get("path")]
+    todo = [entry for entry in remote_mods
+            if not os.path.exists(os.path.join(args.dir, entry["file_name"]))]
+    print("%d of %d mods in the cache, %d to download" % (len(remote_mods) - len(todo), len(remote_mods), len(todo)))
+
+    png_sizes_dir = getattr(args, "png_sizes", None)
+    png_indexer = None
+    png_indexes = {}
+    png_cached = 0
+    if png_sizes_dir:
+        tools_dir = getattr(args, "png_sizes_tools", None)
+        if not tools_dir:
+            fail("--png-sizes-tools is required with --png-sizes")
+        png_indexer = load_png_sizes_tools(tools_dir)
+        os.makedirs(png_sizes_dir, exist_ok=True)
+        for entry in lock["mods"]:
+            if entry.get("path"):
+                continue  # pool mods keep their original PNGs and need no index
+            sha1 = entry.get("sha1", "")
+            if not SHA1.fullmatch(sha1):
+                fail("%s has no valid sha1 in mods.lock; cannot index PNG sizes" % entry["name"])
+            sha1 = sha1.lower()
+            index_path = os.path.join(png_sizes_dir, sha1 + ".tsv")
+            if has_png_size_index(index_path, sha1):
+                png_cached += 1
+            else:
+                png_indexes[entry["file_name"]] = (png_indexer, index_path, sha1)
+
+    if not todo and not png_indexes:
+        if png_sizes_dir:
+            print("png sizes: 0 indexed, %d from cache" % png_cached)
         return 0
     username, token = os.environ.get("FACTORIO_USERNAME", ""), os.environ.get("FACTORIO_TOKEN", "")
     if not username:
@@ -510,9 +615,21 @@ def cmd_fetch(args):
         fail("the mod portal answered %d to the account check" % error.code)
     except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
         fail("cannot reach the mod portal: " + type(error).__name__)
+    def run_download(entry, target, png_sizes):
+        try:
+            return download(entry, target, username, token, png_sizes)
+        except Exception as error:
+            if os.path.exists(target + ".part"):
+                os.remove(target + ".part")
+            return "download failed: %s" % type(error).__name__
+
+    download_tasks = [
+        (entry, os.path.join(args.dir, entry["file_name"]), png_indexes.get(entry["file_name"]))
+        for entry in todo
+    ]
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(lambda entry: download(entry, os.path.join(args.dir, entry["file_name"]), username, token), todo))
-    failed = [(entry["name"], reason) for entry, reason in zip(todo, results) if reason]
+        results = list(pool.map(lambda task: run_download(*task), download_tasks))
+    failed = [(task[0]["name"], reason) for task, reason in zip(download_tasks, results) if reason]
     for name, reason in failed:
         sys.stderr.write("error: %s: %s\n" % (name, reason))
     if failed:
@@ -520,7 +637,34 @@ def cmd_fetch(args):
             sys.stderr.write("The portal refused the account. FACTORIO_USERNAME must be the account whose token this is, "
                              "and the token must be that account's player token.\n")
         return 1
-    print("downloaded %d mods, %.0f MB in the cache" % (len(todo), sum(os.path.getsize(os.path.join(args.dir, e["file_name"])) for e in lock["mods"]) / 1e6))
+
+    index_only = [entry for entry in lock["mods"]
+                  if entry["file_name"] in png_indexes and entry not in todo]
+    temporary_archives = []
+    index_tasks = []
+    for entry in index_only:
+        fd, target = tempfile.mkstemp(prefix=".png-index-", suffix=".zip", dir=args.dir)
+        os.close(fd)
+        os.remove(target)
+        temporary_archives.append(target)
+        index_tasks.append((entry, target, png_indexes[entry["file_name"]]))
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            index_results = list(pool.map(lambda task: run_download(*task), index_tasks))
+    finally:
+        for target in temporary_archives:
+            for path in (target, target + ".part"):
+                if os.path.exists(path):
+                    os.remove(path)
+    index_failed = [(task[0]["name"], reason) for task, reason in zip(index_tasks, index_results) if reason]
+    for name, reason in index_failed:
+        sys.stderr.write("error: %s: %s\n" % (name, reason))
+    if index_failed:
+        return 1
+
+    print("downloaded %d mods, %.0f MB in the cache" % (len(todo), sum(os.path.getsize(os.path.join(args.dir, e["file_name"])) for e in remote_mods) / 1e6))
+    if png_sizes_dir:
+        print("png sizes: %d indexed, %d from cache" % (len(png_indexes), png_cached))
     return 0
 
 
@@ -592,6 +736,8 @@ def main():
     fetch.add_argument("--lock", required=True)
     fetch.add_argument("--dir", required=True)
     fetch.add_argument("--keep-unused", action="store_true")
+    fetch.add_argument("--png-sizes")
+    fetch.add_argument("--png-sizes-tools")
     fetch.set_defaults(run=cmd_fetch)
     key = sub.add_parser("key")
     key.add_argument("--lock", required=True)

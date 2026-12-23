@@ -32,7 +32,7 @@ end
 local function applied(raw)
 	local matter = raw.recipe["kr-silica-to-matter"].results[1]
 	return raw.recipe["silica-from-sand-maraxsis"].maximum_productivity == 0
-		and matter.amount == 0.45 and matter.ignored_by_productivity == 0.45 and matter.ignored_by_stats == 0.45
+		and matter.amount == 0.35 and matter.ignored_by_productivity == 0.35 and matter.ignored_by_stats == 0.35
 end
 
 support.gate(loops, function()
@@ -45,7 +45,7 @@ loops.data_final_fixes()
 check(applied(raw), "The original sand ingredient name also closes the silica loop")
 check(support.logged("silica-from-sand-maraxsis takes no productivity") == 1,
 	"The silica productivity cap logs its change")
-check(support.logged("kr-silica-to-matter gives 0.45 matter") == 1, "The matter reduction logs its change")
+check(support.logged("kr-silica-to-matter gives 0.35 matter") == 1, "The matter reduction logs its change")
 
 local changed_matter = fixture("kr-sand")
 changed_matter["kr-silica-to-matter"].results[1].ignored_by_stats = 0.6

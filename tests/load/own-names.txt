@@ -194,6 +194,7 @@ mod-setting/razi-starmap-micro-details
 mod-setting/razi-starmap-orbit-density
 mod-setting/razi-starmap-soften-bellicos
 mod-setting/razi-starmap-system-halos
+recipe/athos-stone-crushing
 recipe/beetlejuice-tech-card
 recipe/calidus-tech-card
 recipe/deep-space-tech-card
@@ -337,7 +338,6 @@ technology/razi-cards-planet-crucible-planetaris-polishing-science-pack-producti
 technology/razi-cards-planet-crucible-planetaris-refraction-science-pack-productivity-6
 technology/razi-cards-planet-crucible-production-science-pack-productivity-6
 technology/razi-cards-planet-crucible-promethium-science-pack-productivity-6
-technology/razi-cards-planet-crucible-pulsar-science-pack-productivity-6
 technology/razi-cards-planet-crucible-space-logistic-science-pack-productivity-6
 technology/razi-cards-planet-crucible-space-science-pack-productivity-6
 technology/razi-cards-planet-crucible-utility-science-pack-productivity-6
@@ -371,7 +371,6 @@ technology/razi-cards-scrap-recycling-productivity-6
 technology/razi-cards-space-plateform-productivity-6
 technology/razi-cards-spaceship-scrap-recycling-productivity-6
 technology/razi-cards-special-ammo-productivity-6
-technology/razi-cards-steam-turbine-productivity-infinite-6
 technology/razi-cards-steel-plate-productivity-11
 technology/razi-cards-stone-brick-productivity-6
 technology/razi-cards-stronger-explosives-12

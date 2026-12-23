@@ -35,11 +35,14 @@ check(guard.enforce()==1,
 check(issued["unknown-custom-victory"]==nil,
  "Do not blindly invoke other mods' undocumented remote interfaces")
 local inspected=guard.inspect()
-check(inspected[1].state=="unverified" and
- inspected[2].state=="disabled" and
- inspected[3].state=="disabled" and
- inspected[4].state=="unmanaged" and
- inspected[4].interface=="unknown-custom-victory",
+local rows={}
+for _,row in ipairs(inspected) do
+ rows[row.interface]=row.state
+end
+check(rows["space_finish_script"]=="unverified" and
+ rows["kr-intergalactic-transceiver"]=="disabled" and
+ rows["silo_script"]=="disabled" and
+ rows["unknown-custom-victory"]=="unmanaged",
  "Admin audit must distinguish verified, getter-less and unknown opt-outs")
 remote.interfaces["kr-intergalactic-transceiver"].set_is_victory=nil
 check(guard.enforce()==1,

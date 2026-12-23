@@ -25,6 +25,8 @@
 #   --tree                load the working tree; by default the committed tree as `git archive` packs it, like a release
 #   --no-funit            do not run the FUnit tests (tests/funit); the load check alone
 #   --no-names            do not look for two prototypes with one name (tests/load/names.py)
+#   --no-files            do not check files named by prototypes or their icon sizes
+#   --png-sizes DIR       cache mod PNG sizes, default <repository>/.load/png-sizes
 #   --no-own-names        do not check razi-owned prototype and setting names against their baseline
 #   --update-own-names    write the current razi-owned names to tests/load/own-names.txt
 #   --force               run the game load again when this tree and mod list already passed
@@ -32,6 +34,8 @@
 #   --ref REF             pack this git ref instead of HEAD; use it with --released-before to resolve its mods
 #   --released-before DATE resolve portal releases no later than this ISO 8601 date
 #   --no-check-mod        do not load the current check-mod or read razi-load-check from the game output
+#   --test-mod DIR        add a test mod to every load; repeatable and independent of --no-check-mod
+#   --bump-version        pack HEAD with its patch version raised by one; incompatible with --ref/--tree
 #   --map-out PATH        copy the created map to PATH after its first create step
 #   --map-in PATH         load PATH instead of creating a map, then run the ticks check
 #   --keep-unused         leave other locks' files in the shared mods cache
@@ -44,11 +48,13 @@ set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
+tools_dir="${FACTORIO_MOD_TOOLS:-$root/../factorio-mod-tools}"
 original_args=("$@")
 if [ "${GITHUB_ACTIONS:-}" != true ] && [ "${SANDBOX_HEAVY_HELD+x}" != x ] && [ "${SANDBOX_HEAVY:-}" != off ]; then
   exec python3 -I "$here/heavy_lock.py" "Load" -- "$0" "$@"
 fi
 work="$root/.load"
+png_sizes_dir="$root/.load/png-sizes"
 game=""
 bin=""
 levels="normal nightmare"
@@ -57,6 +63,7 @@ tree=0
 resolved=0
 funit=1
 check_names=1
+check_files=1
 check_own_names=1
 update_own_names=0
 check_log_scan=1
@@ -67,6 +74,8 @@ ref=""
 released_before=""
 map_out=""
 map_in=""
+test_mods=()
+bump_version=0
 pools=()
 optional_mods=()
 settings_args=()
@@ -82,14 +91,18 @@ while [ $# -gt 0 ]; do
     --extra-own-names) extra_own_names="$2"; shift 2 ;;
     --ticks) ticks="$2"; shift 2 ;;
     --work) work="$2"; shift 2 ;;
+    --png-sizes) png_sizes_dir="$2"; shift 2 ;;
     --ref) ref="$2"; shift 2 ;;
     --released-before) released_before="$2"; shift 2 ;;
     --map-out) map_out="$2"; shift 2 ;;
     --map-in) map_in="$2"; shift 2 ;;
+    --test-mod) test_mods+=(--extra "$2"); shift 2 ;;
+    --bump-version) bump_version=1; shift ;;
     --resolved) resolved=1; shift ;;
     --tree) tree=1; shift ;;
     --no-funit) funit=0; shift ;;
     --no-names) check_names=0; shift ;;
+    --no-files) check_files=0; shift ;;
     --no-own-names) check_own_names=0; shift ;;
     --update-own-names) update_own_names=1; shift ;;
     --no-log-scan) check_log_scan=0; shift ;;
@@ -100,6 +113,34 @@ while [ $# -gt 0 ]; do
     *) echo "error: unknown argument $1" >&2; exit 2 ;;
   esac
 done
+if [ "$bump_version" -eq 1 ] && { [ -n "$ref" ] || [ "$tree" -eq 1 ]; }; then
+  echo "error: --bump-version cannot be used with --ref or --tree" >&2
+  exit 2
+fi
+case "$png_sizes_dir" in
+  /*) ;;
+  *) png_sizes_dir="$root/$png_sizes_dir" ;;
+esac
+check_png_sizes=0
+if [ "$check_files" -eq 1 ] && [ -z "$map_in" ]; then
+  for level in $levels; do
+    if [ "$level" = normal ]; then
+      if [ ! -f "$tools_dir/load/files_check.py" ] || [ ! -f "$tools_dir/load/icons_check.py" ] \
+        || [ ! -f "$tools_dir/load/png_sizes.py" ] || [ ! -f "$tools_dir/lua/game-png-sizes.txt.gz" ]; then
+        if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${GITHUB_EVENT_NAME:-}" = schedule ] \
+          && [ -z "${FACTORIO_MOD_TOOLS:-}" ]; then
+          echo "::warning title=File checks skipped::The workflow from main does not install factorio-mod-tools; file and icon checks are skipped"
+          check_files=0
+          break
+        fi
+        echo "error: no factorio-mod-tools in $tools_dir; set FACTORIO_MOD_TOOLS or pass --no-files" >&2
+        exit 2
+      fi
+      check_png_sizes=1
+      break
+    fi
+  done
+fi
 if [ -n "$extra_own_names" ] && [ ! -f "$extra_own_names" ]; then
   echo "error: extra own-name baseline does not exist: $extra_own_names" >&2
   exit 2
@@ -189,11 +230,18 @@ PY
 fi
 
 if [ ${#pools[@]} -eq 0 ]; then
-  keep_unused_arg=()
-  [ "$keep_unused" -eq 1 ] && keep_unused_arg=(--keep-unused)
-  py mods.py fetch --lock "$work/mods.lock" --dir "$work/mods-cache" ${keep_unused_arg[@]+"${keep_unused_arg[@]}"} || exit 1
+  fetch_args=(fetch --lock "$work/mods.lock" --dir "$work/mods-cache")
+  [ "$keep_unused" -eq 1 ] && fetch_args+=(--keep-unused)
+  if [ "$check_png_sizes" -eq 1 ]; then
+    mkdir -p "$png_sizes_dir" || exit 1
+    fetch_args+=(--png-sizes "$png_sizes_dir" --png-sizes-tools "$tools_dir/load")
+  fi
+  py mods.py "${fetch_args[@]}" || exit 1
 elif [ "$keep_unused" -eq 1 ]; then
   echo "warning: --keep-unused has no effect with --pool" >&2
+fi
+if [ "$check_png_sizes" -eq 1 ] && [ ${#pools[@]} -gt 0 ]; then
+  mkdir -p "$png_sizes_dir" || exit 1
 fi
 
 if [ "$funit" -eq 1 ] && ! grep -q '"name": "funit"' "$work/mods.lock"; then
@@ -202,6 +250,9 @@ fi
 
 # the mod as a release packs it (files marked export-ignore left out), or the working tree
 version="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$info_file")"
+if [ "$bump_version" -eq 1 ]; then
+  version="$(python3 -I "$here/archive_version.py" bump "$version")" || exit 2
+fi
 razi=()
 if [ "$tree" -eq 1 ]; then
   razi=(--razi-dir "$root")
@@ -210,6 +261,10 @@ else
   rm -f "$work"/razi-protocol_*.zip
   archive_ref="${ref:-HEAD}"
   git -C "$root" archive --format=zip --prefix="razi-protocol_$version/" -o "$work/razi-protocol_$version.zip" "$archive_ref" || exit 1
+  if [ "$bump_version" -eq 1 ]; then
+    python3 -I "$here/archive_version.py" rewrite "$work/razi-protocol_$version.zip" "$version" || exit 1
+    echo "razi-protocol packed as $version"
+  fi
   razi=(--razi-zip "$work/razi-protocol_$version.zip")
 fi
 
@@ -218,13 +273,87 @@ failed=0
 summary=""
 names=$check_names
 map_written=0
+missing_files_checked=0
+emit_icon_warnings() {
+  local output="$1" line
+  while IFS= read -r line; do
+    echo "::warning title=Icon size::$line"
+  done < <(printf '%s\n' "$output" | grep '^warning:' | sed 's/^warning: //' | cut -c1-900)
+}
+run_missing_files() {
+  local level="$1" dir="$work/run-$1" started code game_root api files_output files_code=0 icons_code=0
+  local icons_started icons_output first_error
+  local -a files_args=() icons_args=()
+  started=$(date +%s)
+  limit 1500 "$bin" -c "$dir/config.ini" --dump-data < /dev/null > "$dir/dump.txt" 2>&1
+  code=$?
+  if [ "$code" -ne 0 ]; then
+    echo "::error title=razi-protocol does not dump its data ($level)::exit code $code; see below"
+    tail -20 "$dir/dump.txt" | cut -c1-700
+    summary="$summary| $level | missing-files | FAILED, exit code $code |  |"$'\n'
+    return 1
+  fi
+
+  game_root="$(dirname "$bin")/.."
+  [ -d "$game_root/data/base" ] || game_root="$(dirname "$bin")/../.."
+  api="$game_root/doc-html/prototype-api.json"
+  if [ ! -f "$api" ]; then
+    api="$work/prototype-api-$game.json"
+    [ -s "$api" ] || curl -fsSL --retry 3 -o "$api" "https://lua-api.factorio.com/$game/prototype-api.json" || {
+      rm -f "$api"
+      api=""
+      echo "No prototype-api.json for $game: fields the game ignores count as loaded"
+    }
+  fi
+
+  files_args=(--dump "$dir/script-output/data-raw-dump.json" --mods "$dir/mods" --data "$game_root/data"
+    --game-list "$tools_dir/lua/game-assets.txt.gz" --game-version "$game")
+  [ -n "$api" ] && files_args+=(--api "$api")
+  if files_output="$(python3 -I "$tools_dir/load/files_check.py" "${files_args[@]}" 2>&1)"; then
+    printf '%s\n' "$files_output" | tee "$dir/missing-files.txt"
+    while IFS= read -r line; do
+      echo "::warning title=File named by a prototype is missing::${line#warning: }"
+    done < <(printf '%s\n' "$files_output" | grep '^warning' | cut -c1-900)
+    echo "ok   $level missing-files"
+    summary="$summary| $level | missing-files | ok | $(( $(date +%s) - started )) s |"$'\n'
+  else
+    printf '%s\n' "$files_output" | tee "$dir/missing-files.txt" >&2
+    echo "::error title=Missing files::A prototype names a file that does not exist; a game with graphics will not start"
+    printf '%s\n' "$files_output" | sed -n '/^missing/,$p' | head -60 | cut -c1-700
+    summary="$summary| $level | missing-files | FAILED |  |"$'\n'
+    files_code=1
+  fi
+
+  icons_started=$(date +%s)
+  icons_args=(--dump "$dir/script-output/data-raw-dump.json" --mods "$dir/mods" --sizes "$png_sizes_dir"
+    --lock "$work/mods.lock" --data "$game_root/data"
+    --game-sizes "$tools_dir/lua/game-png-sizes.txt.gz" --game-version "$game")
+  [ -n "$api" ] && icons_args+=(--api "$api")
+  if icons_output="$(python3 -I "$tools_dir/load/icons_check.py" "${icons_args[@]}" 2>&1)"; then
+    printf '%s\n' "$icons_output" | tee "$dir/icon-sizes.txt"
+    echo "ok   $level icon-sizes"
+    summary="$summary| $level | icon-sizes | ok | $(( $(date +%s) - icons_started )) s |"$'\n'
+  else
+    printf '%s\n' "$icons_output" | tee "$dir/icon-sizes.txt" >&2
+    first_error="$(printf '%s\n' "$icons_output" | sed -n '/^error:/ {p;q;}')"
+    [ -n "$first_error" ] || first_error="$(printf '%s\n' "$icons_output" | head -1)"
+    first_error="${first_error#error: }"
+    echo "::error title=Icon size::$first_error"
+    summary="$summary| $level | icon-sizes | FAILED |  |"$'\n'
+    icons_code=1
+  fi
+  emit_icon_warnings "$icons_output"
+  [ "$files_code" -eq 0 ] && [ "$icons_code" -eq 0 ]
+}
+
 run_level() {
   local level="$1" dir="$work/run-$1" step started code check_line recipe_warning
   local -a own_names_args=()
   rm -rf "$dir"; mkdir -p "$dir/config" || return 1
   check_mod_arg=()
   [ "$check_mod" -eq 1 ] && check_mod_arg=(--extra "$here/check-mod")
-  py mods.py link --lock "$work/mods.lock" --dir "$work/mods-cache" --out "$dir/mods" ${razi[@]+"${razi[@]}"} ${check_mod_arg[@]+"${check_mod_arg[@]}"} > /dev/null || return 1
+  py mods.py link --lock "$work/mods.lock" --dir "$work/mods-cache" --out "$dir/mods" \
+    ${razi[@]+"${razi[@]}"} ${check_mod_arg[@]+"${check_mod_arg[@]}"} ${test_mods[@]+"${test_mods[@]}"} > /dev/null || return 1
   py mod_settings.py write "$dir/mods/mod-settings.dat" --game "$game" "razi-difficulty-preset=$level" \
     ${settings_args[@]+"${settings_args[@]}"} || return 1
   local readdata="__PATH__system-read-data__"
@@ -260,6 +389,10 @@ run_level() {
       map_written=1
     fi
   done
+  if [ "$level" = normal ] && [ "$check_files" -eq 1 ] && [ "$missing_files_checked" -eq 0 ] && [ -z "$map_in" ]; then
+    missing_files_checked=1
+    run_missing_files "$level" || return 1
+  fi
   if [ "$check_log_scan" -eq 1 ]; then
     started=$(date +%s)
     if [ -n "$map_in" ]; then
@@ -318,7 +451,9 @@ run_level() {
 # Two prototypes with one name (tests/load/names.py): the check mod wrote the prototypes when the map was created, the
 # game writes their names in English and in Russian. Once per run: the names do not depend on the difficulty.
 run_names() {
-  local level="$1" dir="$work/run-$1" language started code
+  local level="$1" dir="$work/run-$1" language started code locale_code locale_counts
+  local locale_findings locale_accepted locale_warnings
+  local -a dump_args=()
   started=$(date +%s)
   for language in en ru; do
     rm -rf "$dir/names-$language"
@@ -334,6 +469,35 @@ run_names() {
   py names.py --names "$dir/script-output/razi-load-check/names.json" --locale "en=$dir/names-en" \
     --locale "ru=$dir/names-ru" --allow "$here/name-collisions.txt" | tee "$dir/names.txt"
   code=${PIPESTATUS[0]}
+
+  [ -f "$dir/script-output/data-raw-dump.json" ] && dump_args=(--dump "$dir/script-output/data-raw-dump.json")
+  # Locale findings stay warnings until a separate change follows a week of clean night runs.
+  py locale_check.py --en "$dir/names-en" --ru "$dir/names-ru" \
+    --names "$dir/script-output/razi-load-check/names.json" ${dump_args[@]+"${dump_args[@]}"} \
+    --allow "$here/locale-allowed.txt" | tee "$dir/locale-check.txt"
+  locale_code=${PIPESTATUS[0]}
+  locale_counts=$(sed -n 's/^locale: \([0-9][0-9]*\) findings, \([0-9][0-9]*\) accepted$/\1 \2/p' \
+    "$dir/locale-check.txt")
+  if [ -z "$locale_counts" ] || [ "$locale_code" -gt 1 ]; then
+    echo "::error title=Locale check failed ($level)::see $dir/locale-check.txt"
+    summary="$summary| $level | locale | FAILED, see the log |  |"$'\n'
+    return 1
+  fi
+  read -r locale_findings locale_accepted <<< "$locale_counts"
+  locale_warnings=$((locale_findings - locale_accepted))
+  if { [ "$locale_code" -eq 0 ] && [ "$locale_warnings" -gt 0 ]; } \
+    || { [ "$locale_code" -eq 1 ] && [ "$locale_warnings" -eq 0 ]; }; then
+    echo "::error title=Locale check failed ($level)::unexpected result; see $dir/locale-check.txt"
+    summary="$summary| $level | locale | FAILED, unexpected result |  |"$'\n'
+    return 1
+  fi
+  if [ "$locale_warnings" -gt 0 ]; then
+    echo "::warning title=Locale::$locale_warnings names with Unknown key, raw parameters or repeated words, see $dir/locale-check.txt"
+  else
+    echo "ok   $level locale (0 warnings)"
+  fi
+  summary="$summary| $level | locale | $locale_warnings warnings |  |"$'\n'
+
   if [ "$code" -ne 0 ]; then
     summary="$summary| $level | names | FAILED, see the log |  |"$'\n'
     return 1

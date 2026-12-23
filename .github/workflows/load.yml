@@ -20,8 +20,8 @@ name: Load
 # secrets: it is skipped with a note instead of failing. The Factorio builds are the `stable` and `experimental`
 # headless ones from factorio.com; when both are the same version, one job is enough.
 #
-# The cache keeps the mods with their images and sounds emptied (tests/load/mods.py strip_media), about 0.4 GB instead
-# of 10; a repository holds 10 GB. The key starts with mods-slim-, so a cache of whole zips is never restored. A pull
+# The mod cache keeps images and sounds emptied (tests/load/mods.py strip_media); PNG dimensions live in a separate,
+# SHA-keyed cache because the headless game does not need the image data. A pull
 # request can only use caches of its own branch and of its base branch. Runs on main, dev and canary save their branch
 # cache, so a pull request to canary can use it. Scheduled runs check out dev or canary but run in main's context,
 # the default branch, so they save the main cache that every branch can use.
@@ -36,6 +36,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/load.yml
+      - .gitattributes
       - control.lua
       - data*.lua
       - graphics/**
@@ -57,6 +58,7 @@ on:
       - canary
     paths:
       - .github/workflows/load.yml
+      - .gitattributes
       - control.lua
       - data*.lua
       - graphics/**
@@ -138,20 +140,53 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.schedule == '0 3 * * *' && 'canary' || (github.event_name == 'schedule' && 'dev' || '') }}
+          fetch-depth: 0
       - name: Test Load tooling
         run: python3 -I -m unittest discover -s tests/load -p 'test_*.py'
-      - name: Detect hotfix label on main commit
+      - name: Detect a hotfix push
         id: hotfix
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           pull_requests='[]'
+          context='{}'
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
-            pull_requests="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls")"
+            for attempt in 1 2 3; do
+              if pull_request_response="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" 2>/dev/null)"; then
+                pull_requests="$pull_request_response"
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                pull_requests='[]'
+                echo "::warning title=Hotfix decision::pull requests of the commit are unavailable, full Load"
+              else
+                sleep 10
+              fi
+            done
+            mod_name="$(jq -r .name info.json)"
+            portal_json="$(curl -fsS --retry 3 "https://mods.factorio.com/api/mods/$mod_name" 2>/dev/null || true)"
+            portal_version="$(jq -r '([.releases[]? | select(.released_at != null)] | sort_by(.released_at) | last | .version) // empty' <<<"$portal_json" 2>/dev/null || true)"
+            last_tag="$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_SHA" 2>/dev/null || true)"
+            merge_subjects='[]'
+            changed_files='[]'
+            if [ -n "$last_tag" ]; then
+              merge_subjects="$(git log --first-parent --merges --format=%s "$last_tag..$GITHUB_SHA" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+              changed_files="$(git diff --name-only --no-renames "$last_tag" "$GITHUB_SHA" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+            fi
+            context="$(jq -cn \
+              --argjson pull_requests "$pull_requests" \
+              --arg portal_version "$portal_version" \
+              --arg last_tag "$last_tag" \
+              --argjson merge_subjects "$merge_subjects" \
+              --argjson changed_files "$changed_files" \
+              '{pull_requests:$pull_requests, portal_version:(if $portal_version == "" then null else $portal_version end), last_tag:(if $last_tag == "" then null else $last_tag end), merge_subjects:$merge_subjects, changed_files:$changed_files}')"
           fi
-          hotfix="$(python3 -I tests/load/ci.py hotfix "$GITHUB_EVENT_NAME" "$GITHUB_REF" <<< "$pull_requests")"
+          decision="$(python3 -I tests/load/ci.py hotfix "$GITHUB_EVENT_NAME" "$GITHUB_REF" <<<"$context")"
+          hotfix="$(jq -r '.hotfix' <<<"$decision")"
+          reason="$(jq -r '.reason' <<<"$decision")"
           echo "hotfix=$hotfix" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Hotfix decision::$reason"
           echo "release_checks=$(python3 -I tests/load/ci.py release-checks "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$BASE_REF" "$hotfix")" >> "$GITHUB_OUTPUT"
       - name: Resolve stable and experimental
         id: versions
@@ -167,6 +202,27 @@ jobs:
         run: |
           echo "::notice title=Game load skipped::A pull request from a fork gets no secrets, so the mods cannot be downloaded. A maintainer can run it with the Load workflow (workflow_dispatch) on a branch of this repository."
           echo "The game load was skipped: a pull request from a fork gets no secrets, so the mods cannot be downloaded." >> "$GITHUB_STEP_SUMMARY"
+
+  # Resolving the mod sets needs no game: a conflict between optional mods, or an upgrade set that cannot be
+  # resolved, fails here within a minute, before a release pull request finds it.
+  resolve:
+    name: resolve mod sets, Factorio ${{ matrix.version }}
+    needs: versions
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
+    env:
+      GAME_VERSION: ${{ matrix.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Resolve the optional mods
+        run: python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load-resolve/optional.lock --optional-mods tests/load/optional-mods.txt --extra-mod funit
+      - name: Resolve the formerly recommended mods
+        run: python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load-resolve/former.lock --optional-mods tests/load/former-recommended.txt
 
   load:
     name: load, Factorio ${{ matrix.version }} (${{ matrix.channels }})
@@ -202,6 +258,14 @@ jobs:
           path: .load/mods.lock
           retention-days: 90
           include-hidden-files: true
+      - name: Keep the mod lock for the release gate
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mods-lock-load-${{ matrix.version }}
+          path: .load/mods.lock
+          retention-days: 90
+          include-hidden-files: true
       # The key is built from the resolved versions: with no new version nothing is downloaded. After a change the
       # newest older cache is restored, only the new versions are downloaded, and the result is saved under the new key.
       # Main, dev and canary save it (see the top), including scheduled runs, and in its own step, so a failed load still keeps the mods.
@@ -212,8 +276,32 @@ jobs:
           path: .load/mods-cache
           key: mods-slim-${{ steps.mods.outputs.key }}
           restore-keys: mods-slim-
+      - name: Restore the PNG size cache
+        id: png-sizes-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load/png-sizes
+          key: png-sizes-v2-${{ steps.mods.outputs.key }}
+          restore-keys: png-sizes-v2-
+      # The missing-file and icon-size checks in tests/load/run.sh use this pinned tools checkout.
+      - name: Checkout factorio-mod-tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: GreenTech-Solutions/factorio-mod-tools
+          ref: 7ff593d982e868dcbd0c1a253017d3f1ffdcd231 # factorio-mod-tools v1.12.1
+          path: .factorio-mod-tools
+      - name: Move factorio-mod-tools out of the workspace
+        run: |
+          mv .factorio-mod-tools "$RUNNER_TEMP/factorio-mod-tools"
+          echo "FACTORIO_MOD_TOOLS=$RUNNER_TEMP/factorio-mod-tools" >> "$GITHUB_ENV"
       - name: Download the mods that are not cached
-        run: python3 -I tests/load/mods.py fetch --lock .load/mods.lock --dir .load/mods-cache
+        run: python3 -I tests/load/mods.py fetch --lock .load/mods.lock --dir .load/mods-cache --png-sizes .load/png-sizes --png-sizes-tools "$FACTORIO_MOD_TOOLS/load"
+      - name: Save the PNG size cache
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/canary') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.png-sizes-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load/png-sizes
+          key: png-sizes-v2-${{ steps.mods.outputs.key }}
       - name: Save the mod cache
         if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/canary') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -305,10 +393,28 @@ jobs:
           path: .load-hotfix/mods-cache
           key: mods-slim-${{ steps.mods.outputs.key }}
           restore-keys: mods-slim-
+      - name: Restore the PNG size cache
+        id: png-sizes-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load/png-sizes
+          key: png-sizes-v2-${{ steps.mods.outputs.key }}
+          restore-keys: png-sizes-v2-
+      # The missing-file and icon-size checks in tests/load/run.sh use this pinned tools checkout.
+      - name: Checkout factorio-mod-tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: GreenTech-Solutions/factorio-mod-tools
+          ref: 7ff593d982e868dcbd0c1a253017d3f1ffdcd231 # factorio-mod-tools v1.12.1
+          path: .factorio-mod-tools
+      - name: Move factorio-mod-tools out of the workspace
+        run: |
+          mv .factorio-mod-tools "$RUNNER_TEMP/factorio-mod-tools"
+          echo "FACTORIO_MOD_TOOLS=$RUNNER_TEMP/factorio-mod-tools" >> "$GITHUB_ENV"
       - name: Download the mods that are not cached
-        run: python3 -I tests/load/mods.py fetch --lock .load-hotfix/mods.lock --dir .load-hotfix/mods-cache
+        run: python3 -I tests/load/mods.py fetch --lock .load-hotfix/mods.lock --dir .load-hotfix/mods-cache --png-sizes .load/png-sizes --png-sizes-tools "$FACTORIO_MOD_TOOLS/load"
       - name: Load the game
-        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-funit --difficulty normal --work .load-hotfix
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-funit --no-names --difficulty normal --work .load-hotfix
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -323,8 +429,8 @@ jobs:
 
   report-hotfix-load:
     name: report hotfix Load failure
-    needs: [versions, load]
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.versions.outputs.hotfix == 'true' && (needs.load.result == 'failure' || needs.load.result == 'cancelled')
+    needs: [versions, load, resolve]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.versions.outputs.hotfix == 'true' && (needs.load.result == 'failure' || needs.load.result == 'cancelled' || needs.resolve.result == 'failure' || needs.resolve.result == 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -333,14 +439,16 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      LOAD_RESULT: ${{ needs.load.result }}
+      RESOLVE_RESULT: ${{ needs.resolve.result }}
     steps:
       - name: Create or update the hotfix-load issue
         shell: bash
         run: |
           set -euo pipefail
-          gh label create hotfix-load --color d73a4a --description "Full Load failed after a hotfix release" || true
+          gh label create hotfix-load --color d73a4a --description "Full Load or resolve mod sets failed after a hotfix release" || true
           issue_number="$(gh issue list --repo "$GH_REPO" --label hotfix-load --state open --limit 1 --json number --jq '.[0].number // empty')"
-          body="$(printf 'Full Load failed or was cancelled for hotfix commit %s.\n\nRun: %s' "$GITHUB_SHA" "$RUN_URL")"
+          body="$(printf 'Full Load or resolve mod sets failed or was cancelled for hotfix commit %s.\n\nLoad result: %s\nResolve mod sets result: %s\n\nRun: %s' "$GITHUB_SHA" "$LOAD_RESULT" "$RESOLVE_RESULT" "$RUN_URL")"
           if [[ -n "$issue_number" ]]; then
             gh issue comment "$issue_number" --repo "$GH_REPO" --body "$body"
           else
@@ -370,14 +478,46 @@ jobs:
         run: |
           python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load-optional/mods.lock --optional-mods tests/load/optional-mods.txt --extra-mod funit
           echo "key=$(python3 -I tests/load/mods.py key --lock .load-optional/mods.lock)" >> "$GITHUB_OUTPUT"
+      - name: Keep the mod lock for the release gate
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mods-lock-optional-${{ matrix.version }}
+          path: .load-optional/mods.lock
+          retention-days: 90
+          include-hidden-files: true
       - name: Restore the mod cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .load-optional/mods-cache
           key: mods-slim-${{ steps.mods.outputs.key }}
           restore-keys: mods-slim-
+      - name: Restore the PNG size cache
+        id: png-sizes-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load/png-sizes
+          key: png-sizes-v2-${{ steps.mods.outputs.key }}
+          restore-keys: png-sizes-v2-
+      # The missing-file and icon-size checks in tests/load/run.sh use this pinned tools checkout.
+      - name: Checkout factorio-mod-tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: GreenTech-Solutions/factorio-mod-tools
+          ref: 7ff593d982e868dcbd0c1a253017d3f1ffdcd231 # factorio-mod-tools v1.12.1
+          path: .factorio-mod-tools
+      - name: Move factorio-mod-tools out of the workspace
+        run: |
+          mv .factorio-mod-tools "$RUNNER_TEMP/factorio-mod-tools"
+          echo "FACTORIO_MOD_TOOLS=$RUNNER_TEMP/factorio-mod-tools" >> "$GITHUB_ENV"
       - name: Download the mods that are not cached
-        run: python3 -I tests/load/mods.py fetch --lock .load-optional/mods.lock --dir .load-optional/mods-cache
+        run: python3 -I tests/load/mods.py fetch --lock .load-optional/mods.lock --dir .load-optional/mods-cache --png-sizes .load/png-sizes --png-sizes-tools "$FACTORIO_MOD_TOOLS/load"
+      - name: Save the PNG size cache
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/canary') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.png-sizes-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .load/png-sizes
+          key: png-sizes-v2-${{ steps.mods.outputs.key }}
       - name: Load the game
         run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-optional --difficulty normal --extra-own-names tests/load/own-names-optional.txt
       - name: Keep the logs of a failure
@@ -434,7 +574,7 @@ jobs:
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load-without/mods.lock --dir .load-without/mods-cache
       - name: Load the game
-        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-without --difficulty normal
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-files --work .load-without --difficulty normal
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -509,7 +649,7 @@ jobs:
       - name: Download the mods that are not cached
         run: python3 -I tests/load/mods.py fetch --lock .load-one/mods.lock --dir .load-one/mods-cache
       - name: Load the game
-        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --work .load-one --difficulty normal
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-files --work .load-one --difficulty normal
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -537,7 +677,7 @@ jobs:
         with:
           ref: dev
       - name: Load the game
-        run: tests/load/run.sh --difficulty "easy hard"
+        run: tests/load/run.sh --no-files --difficulty "easy hard"
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -568,7 +708,7 @@ jobs:
       - name: Resolve the required mods
         run: python3 -I tests/load/mods.py resolve --info info.json --game "$GAME_VERSION" --out .load/mods.lock --required-only
       - name: Load the game
-        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-funit --no-own-names
+        run: tests/load/run.sh --game "$GAME_VERSION" --resolved --no-files --no-funit --no-own-names
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -626,13 +766,36 @@ jobs:
           restore-keys: mods-slim-
       - name: Load a map from a previous release
         if: matrix.from != 'former' && matrix.from != 'former-kept'
-        run: tests/load/upgrade.sh --from "${{ matrix.from }}" --game "$GAME_VERSION"
+        run: |
+          if [ "${{ matrix.from == fromJSON(needs['upgrade-list'].outputs.matrix).from[0] }}" = true ]; then
+            tests/load/upgrade.sh --from "${{ matrix.from }}" --toggle-settings --game "$GAME_VERSION"
+          else
+            tests/load/upgrade.sh --from "${{ matrix.from }}" --game "$GAME_VERSION"
+          fi
       - name: Load without formerly recommended mods
         if: matrix.from == 'former'
         run: tests/load/upgrade.sh --without-former --game "$GAME_VERSION"
       - name: Load with formerly recommended mods kept enabled
         if: matrix.from == 'former-kept'
         run: tests/load/upgrade.sh --keep-former --game "$GAME_VERSION"
+      - name: Keep the mod locks for the release gate
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mods-lock-upgrade-${{ matrix.from }}
+          path: |
+            .load-upgrade/from-*/mods.lock
+            .load-upgrade/to-*/mods.lock
+          retention-days: 90
+          include-hidden-files: true
+      - name: Keep the upgrade-base report
+        if: always() && startsWith(matrix.from, 'v')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: upgrade-base-${{ matrix.from }}
+          path: .load-upgrade/to-*/run-normal/script-output/razi-upgrade-base.json
+          retention-days: 90
+          include-hidden-files: true
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

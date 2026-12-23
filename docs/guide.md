@@ -8,7 +8,7 @@ Worlds marked * need an optional or recommended mod.
 
 * **Calidus:** Nauvis, Lignumis*, Muluna, Eneas*, Solar Halo*
 * **Solaris:** Vulcanus, Castra Prime, Arig, Hyarion, Tellus, Corrundum, Igrys
-* **Nyxaris:** Gleba, Moshine, Apia and Carnova, Panglia, Foliax, Velora, Rabbasca*, Terra Palus*, Nuclear Steps*
+* **Nyxaris:** Gleba, Moshine, Apia and Carnova, Panglia, Foliax, Velora, Rabbasca*, Terra Palus*, Pelagos*, Dea Dia*, Lemures*, Prosephina*, Nuclear Steps*
 * **Vibrant:** Fulgora, Cerys*, Gaia*, Ribbonia, Paracelsin, Khemia, Shchierbin*
 * **Vespera:** Muria, Athos, Aquilo, Nulla, Rubia, Maraxsis, Balack
 * **Beetlejuice:** Cubium, Linox, Secretas, Frozeta, Ferrum*
@@ -78,6 +78,10 @@ The **Convergence** is five shipments to Deep Space, each with supplies from man
 * **Ignition:** 120 singularity tech cards and 80 of each system card
 
 Before the last shipment you keep a powered radar in each of the seven systems, and Ignition waits until all nine Nexus bosses are defeated. Then the final transmission ends the game.
+
+### For mod authors
+
+The `razi-convergence` remote interface reports the Convergence state for a force. Call `is_won(force)` for a boolean and `won_tick(force)` for the victory tick, if available. Check for the interface and query it in `on_init`, `on_configuration_changed` and game events.
 
 ## Expedition Journal
 

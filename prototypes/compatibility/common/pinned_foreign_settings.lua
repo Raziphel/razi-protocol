@@ -2,7 +2,8 @@ local pinned_foreign_settings = {}
 
 -- Startup settings of the Arcanyx family (Arcanyx, IridescentIndustry, Voidcraft), Balack, Nulla and Crushing Industry
 -- (which PlanetAthos requires) whose default or opt-in value rewrites vanilla, Krastorio 2 or Space Age progression, or
--- removes what Razi Protocol relies on, of Space Route Overlay, whose hidden library setting lets Razi draw the final
+-- removes what Razi Protocol relies on, of Science Tab, whose recipe scan fails on items without a subgroup, of Space
+-- Route Overlay, whose hidden library setting lets Razi draw the final
 -- route definitions last, of Rigor Module (which Planet Crucible requires) whose default would push the
 -- recipe count past the engine limit, of Renai Transportation, whose parts Ribbonia needs, of Yuoki Industries Railway,
 -- whose default weakens the vanilla locomotive, of omni, whose signals are named after its authors, and of UMR, whose
@@ -45,6 +46,11 @@ local pinned_bool_settings = {
 	-- Default true: optical-fiber is made from the Crushing Industry glass and added to advanced-circuit. PlanetAthos
 	-- and Muluna read this setting and expect the item, which does not exist without glass.
 	["crushing-industry-optical-fiber"] = false,
+	-- Default true: Crushing Industry adds the crushed ores. Off, with nulls-k2so-crushing-industry-ratios on, Null's
+	-- K2SO Tweaks 2.3.2 still builds recipes and icons from them
+	-- (k2so-tweaks/patches/mods/crushing-industry-ratios.lua:43-58) and the load stops at an assert
+	-- (k2so-tweaks/util/graphics.lua:30).
+	["crushing-industry-ore"] = true,
 	-- Default true: swaps the concrete item for a concrete-mix fluid in 36 recipes (K2 kr-fusion-reactor and
 	-- kr-crush-concrete, nuclear-reactor, rocket-silo, centrifuge, cargo-landing-pad, rail ramps, the Planetaris
 	-- concretes and others), moves them to fluid crafting and takes them out of hand crafting.
@@ -120,6 +126,9 @@ local pinned_bool_settings = {
 	-- meant to have no machine (cerys-no-machine), so forward and reverse recipes can make items from nothing. Off, the
 	-- machine keeps its six categories, and Tenebris copies inherit the categories of their base machine.
 	["umr_crafting_all_categories"] = false,
+	-- Default true: Science Tab 1.14.2 reads the result item's subgroup in data-final-fixes.lua:32-55 and fails to load
+	-- when a recipe result has no subgroup. Razi places science packs itself (prototypes/compatibility/science-tab/science_tab.lua).
+	["science-tab-move-by-name"] = false,
 }
 
 -- These recipes are left untouched by BZ. bypass() is global in each mod's data-util.lua, so the last loaded mod

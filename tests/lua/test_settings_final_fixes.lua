@@ -11,6 +11,11 @@ end
 run({})
 run({ ["bool-setting"] = {}, ["string-setting"] = {} })
 
+local without_science_tab = { ["bool-setting"] = {} }
+run(without_science_tab)
+check(without_science_tab["bool-setting"]["science-tab-move-by-name"] == nil,
+  "missing Science Tab setting must not be created")
+
 local without_sro_setting = { ["bool-setting"] = { ["other-setting"] = { default_value = false } } }
 run(without_sro_setting)
 check(without_sro_setting["bool-setting"]["SRO-use-as-library-deep"] == nil,
@@ -60,7 +65,7 @@ local raw = {
     ["crushing-industry-space-crusher-quality"] = { default_value = true },
     ["crushing-industry-bztin-space"] = { default_value = true },
     ["crushing-industry-bzcarbon-space"] = { default_value = true },
-    ["crushing-industry-ore"] = { default_value = true },
+    ["crushing-industry-ore"] = { default_value = false },
     ["crushing-industry-coal"] = { default_value = true },
     ["rigor-module-compatibility-mode"] = { default_value = false },
     ["rigor-module-compatibility-mode-include-vanilla"] = { default_value = true },
@@ -81,6 +86,7 @@ local raw = {
     ["el_ki_same_surface"] = { default_value = false },
     ["rsc-st-not-removable-site"] = { default_value = false },
     ["real-smoke-events"] = { default_value = true },
+    ["science-tab-move-by-name"] = { default_value = true },
   },
   ["double-setting"] = {
     ["rsc-st-power-mp"] = { default_value = 1, minimum_value = 0.25, maximum_value = 3 },
@@ -115,6 +121,10 @@ end
 local bz_early = raw["bool-setting"]["bzzirconium-early"]
 check(bz_early.default_value == false and bz_early.forced_value == false and bz_early.hidden == true,
   "bzzirconium-early must be pinned to false")
+---@type table
+local science_tab_move = raw["bool-setting"]["science-tab-move-by-name"]
+check(science_tab_move.default_value == false and science_tab_move.forced_value == false and science_tab_move.hidden == true,
+  "Science Tab recipe scan must be pinned off")
 ---@type table
 local ki_same_surface = raw["bool-setting"]["el_ki_same_surface"]
 check(ki_same_surface.default_value == true and ki_same_surface.forced_value == nil and ki_same_surface.hidden ~= true,
@@ -211,12 +221,17 @@ for _, name in ipairs({ "s6x-no-voidcraft-in-space", "s6x-voidcraft-science" }) 
   check(setting.default_value == false and setting.forced_value == nil and setting.hidden == nil, name .. " must stay untouched")
 end
 
+-- Null's K2SO Tweaks builds recipes from the crushed ores, so Crushing Industry's ore setting stays on.
+---@type table
+local crushing_ore = raw["bool-setting"]["crushing-industry-ore"]
+check(crushing_ore.default_value == true and crushing_ore.forced_value == true and crushing_ore.hidden == true,
+  "crushing-industry-ore not pinned to true")
+
 -- The other settings of Nulla and Crushing Industry keep their defaults and stay visible.
-for _, name in ipairs({ "nulla-science-promethium", "crushing-industry-ore" }) do
-  ---@type table
-  local setting = raw["bool-setting"][name]
-  check(setting.default_value == true and setting.forced_value == nil and setting.hidden == nil, name .. " must stay untouched")
-end
+---@type table
+local nulla_promethium = raw["bool-setting"]["nulla-science-promethium"]
+check(nulla_promethium.default_value == true and nulla_promethium.forced_value == nil and nulla_promethium.hidden == nil,
+  "nulla-science-promethium must stay untouched")
 ---@type table
 local crushing_coal = raw["bool-setting"]["crushing-industry-coal"]
 check(crushing_coal.default_value == false and crushing_coal.forced_value == nil and crushing_coal.hidden == nil,

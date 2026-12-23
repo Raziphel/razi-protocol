@@ -339,6 +339,21 @@ do
 	check(told and told[2] == 2 and told[3] == 1, "the force is told: 2 continued, 1 without continuation")
 end
 
+-- A turbine capped at level five has no Razi continuation to restore.
+do
+	local w = world()
+	for index = #logged, 1, -1 do
+		logged[index] = nil
+	end
+	storage.razi_prepare_3 = prepared({}, {}, {
+		{force = "player", name = "steam-turbine-productivity-infinite", level = 8, researched = false, progress = 0.4}
+	})
+	M.on_configuration_changed(update("2.1.6"))
+	check(#w.messages == 0, "a capped steam turbine research has no continuation summary")
+	check(#logged == 0, "a capped steam turbine research has no migration log line")
+	check(storage.razi_prepare_3 == nil, "the prepared save record is still consumed")
+end
+
 -- A save prepared before the levels were recorded: the rest is restored, the lack is logged.
 do
 	local w = world()

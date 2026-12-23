@@ -9,6 +9,7 @@ local command_output=require("scripts.commands.output")
 local supported={
   "space_finish_script",          -- Native Space Age outer-system victory
   "kr-intergalactic-transceiver", -- Krastorio 2 charged transceiver
+  "skewer_shattered_finish_script", -- Shattered Planet ending
   "silo_script"                   -- Older rocket / satellite victories
 }
 M.supported=supported

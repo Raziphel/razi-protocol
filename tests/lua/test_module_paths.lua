@@ -99,7 +99,7 @@ end
 
 local nested_requires = {}
 for _, path in ipairs(runtime_files) do
-	local output = io.popen(quote(luac) .. " -l " .. quote(path) .. " 2>&1")
+	local output = io.popen(quote(luac) .. " -p -l " .. quote(path) .. " 2>&1")
 	check(output, "Could not inspect bytecode for " .. path)
 	local nested = false
 	for line in output:lines() do
@@ -113,6 +113,7 @@ for _, path in ipairs(runtime_files) do
 	end
 	check(output:close(), "luac failed to inspect " .. path)
 end
+check(not exists("luac.out"), "luac wrote luac.out while listing bytecode")
 check(#nested_requires == 0,
 	"Runtime functions must not call require:\n" .. table.concat(nested_requires, "\n"))
 

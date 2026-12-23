@@ -10,6 +10,10 @@ local INFINITE_VERSION = 1
 -- The game's max_level of a technology with no end (uint32).
 local INFINITE_LEVEL = 4294967295
 local CHEST = "steel-chest"
+-- This Corrundum research now ends at level five, so no Razi continuation can receive saved levels.
+local NO_INFINITE_CONTINUATION = {
+	["steam-turbine-productivity-infinite"] = true,
+}
 
 local function is_update_from_2x(event)
 	local change = event and event.mod_changes and event.mod_changes["razi-protocol"]
@@ -179,6 +183,9 @@ end
 -- first five levels, and the game cuts a saved level to the new top before any script runs; the level saved by
 -- /razi-prepare-3 goes to the continuation, the cut technology stays researched.
 local function restore_infinite(record, reports)
+	if NO_INFINITE_CONTINUATION[record.name] then
+		return
+	end
 	local report = reports[record.force]
 	if not report then
 		report = {levels = 0, unsolved = 0}

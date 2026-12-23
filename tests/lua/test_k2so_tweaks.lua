@@ -47,4 +47,89 @@ for _, name in ipairs({"nitrogen", "nitric-acid"}) do
 	check(k2.hidden, "unused K2 fluid " .. name .. " stays hidden")
 end
 
+rawset(_G, "data", {raw = {
+	fluid = {
+		nitrogen = {name = "nitrogen"},
+		["kr-nitrogen"] = {name = "kr-nitrogen"},
+		["nitric-acid"] = {name = "nitric-acid"},
+		["kr-nitric-acid"] = {name = "kr-nitric-acid"},
+	},
+	recipe = {
+		mix = {
+			ingredients = {
+				{type = "fluid", name = "kr-nitrogen", amount = 10},
+				{type = "item", name = "kr-nitrogen", amount = 1},
+				{type = "fluid", name = "kr-nitric-acid", amount = 10},
+			},
+			results = {
+				{type = "fluid", name = "kr-nitrogen", amount = 5},
+				{type = "fluid", name = "kr-nitric-acid", amount = 5},
+			},
+			main_product = "kr-nitric-acid",
+		},
+	},
+	resource = {
+		vent = {minable = {
+			result = "kr-nitrogen",
+			results = {{type = "fluid", name = "kr-nitric-acid", amount = 1}, {"kr-nitrogen", 1}},
+		}},
+	},
+	tile = {
+		lake = {fluid = "kr-nitrogen"},
+		pool = {fluid = "kr-nitric-acid"},
+	},
+}})
+compat.data_final_fixes()
+
+local renamed = data.raw.recipe.mix
+local ingredients = assert(renamed.ingredients)
+local results = assert(renamed.results)
+check(ingredients[1].name == "nitrogen", "nitrogen fluid ingredient is renamed")
+check(ingredients[2].name == "kr-nitrogen", "an item with the same name stays unchanged")
+check(ingredients[3].name == "nitric-acid", "nitric acid fluid ingredient is renamed")
+check(results[1].name == "nitrogen" and results[2].name == "nitric-acid",
+	"both fluid results are renamed")
+check(renamed.main_product == "nitric-acid", "the fluid main product is renamed")
+local resource = data.raw.resource.vent
+local minable = assert(resource.minable)
+check(minable.result == "nitrogen", "the mining result is renamed")
+local minable_results = assert(minable.results)
+local short_result = minable_results[2] --[[@as any]]
+check(minable_results[1].name == "nitric-acid" and short_result[1] == "nitrogen",
+	"named and short mining results are renamed")
+local tiles = data.raw.tile
+local lake = tiles.lake
+local pool = tiles.pool
+check(lake.fluid == "nitrogen" and pool.fluid == "nitric-acid",
+	"both tile fluids are renamed")
+
+-- There is no common nitrogen here, and the item results only share a name with a fluid.
+rawset(_G, "data", {raw = {
+	fluid = {
+		["kr-nitrogen"] = {name = "kr-nitrogen"},
+		["nitric-acid"] = {name = "nitric-acid"},
+		["kr-nitric-acid"] = {name = "kr-nitric-acid"},
+	},
+	recipe = {
+		mix = {
+			ingredients = {{type = "fluid", name = "kr-nitrogen", amount = 10}},
+			results = {
+				{type = "fluid", name = "kr-nitrogen", amount = 5},
+				{type = "item", name = "kr-nitric-acid", amount = 1},
+				{name = "kr-nitric-acid", amount = 1},
+			},
+			main_product = "kr-nitrogen",
+		},
+	},
+}})
+compat.data_final_fixes()
+
+local kept = data.raw.recipe.mix
+local kept_ingredients = assert(kept.ingredients)
+local kept_results = assert(kept.results)
+check(kept_ingredients[1].name == "kr-nitrogen" and kept_results[1].name == "kr-nitrogen"
+	and kept.main_product == "kr-nitrogen", "a fluid without a replacement stays unchanged")
+check(kept_results[2].name == "kr-nitric-acid" and kept_results[3].name == "kr-nitric-acid",
+	"item results with the name of a fluid stay unchanged")
+
 print("test_k2so_tweaks: ok")
