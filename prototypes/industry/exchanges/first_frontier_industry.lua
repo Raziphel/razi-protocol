@@ -17,7 +17,7 @@ local function native_category(name,fallback)
     or fallback
 end
 
-local rules={
+M.rules={
   -- Castra gets a reason to receive biological composites and Moshine
   -- circuits. Use the native magazine recipe if K2SO has kept it.
   {
@@ -59,7 +59,7 @@ end
 function M.data_final_fixes()
   -- Existing exchange engine checks producer recipes, research unlocks,
   -- science labs, legal machines/surfaces, caps and interdependence setting.
-  production.register_additional(rules)
-  for _,rule in ipairs(rules) do add_castra_forge(rule) end
+  production.register_additional(M.rules)
+  for _,rule in ipairs(M.rules) do add_castra_forge(rule) end
 end
 return M
