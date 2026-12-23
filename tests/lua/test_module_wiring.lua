@@ -24,9 +24,6 @@ local calls = {
 	["control.lua"] = {
 		'require("scripts.convergence.remote").register()',
 	},
-	["data-updates.lua"] = {
-		'require("prototypes.compatibility.Nexus.omega_recipes").data_updates()',
-	},
 	["data-final-fixes.lua"] = {
 		'require("prototypes.fixes.maraxsis.submarine_toolbelt").data_final_fixes()',
 		'require("prototypes.balance.exotic-space-industries-razi.advanced_bots").data_final_fixes()',
