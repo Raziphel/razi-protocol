@@ -2,6 +2,32 @@
 
 This page covers releases that change an existing save. Back up your save before updating. Read every section after the version your save uses, up to and including the version you are installing. To report a problem in 3.7.0 or newer, run `/razi-report` and attach `script-output/razi-report.txt`.
 
+## 3.8.0
+
+- On Athos, set crushers to Athos stone crushing to get copper, iron and sulfur
+- Lines that crush stone into crushed stone stop until Advanced stone processing is researched
+- Rename the Krastorio 2 teleporters on Castra that the chat lists as rebuilt
+- Crushing Industry's "Crushed ores" setting is always on and hidden
+- If "Crushed ores" was off, plasma iron and copper ore melting take crushed ore
+- If "Crushed ores" was off, Alumina, Prismatic emerald and prismite sand recipes take crushed inputs
+- If "Crushed ores" was off, Advanced metallic asteroid crushing also returns crushed ore
+- If "Crushed ores" was off, azoth, Voidcraft glass and Voidstone fragments return Crushed prismite ore
+- With "Recipe loops" on Closed or Strict, recycling coke returns wood instead of carbon
+- On Closed or Strict, recycling tin and gold plates returns plates instead of ore
+- Check filters on coke, tin plate and gold plate recycling lines
+- With 248k on Strict, remove quality modules from Structured exotic matter machines before updating
+- Quality modules left in those machines are lost
+- You no longer need to write down your own spoil time before updating
+- If an earlier update replaced your spoil time, set it again
+- Defend platforms flying to Nuclear Steps places, more asteroids appear on those routes
+- Convert old materials in an assembling machine instead of by hand
+- With ESI, research Electronics to keep making Dark-age technology packs
+- With Eneas, Rampant imagination and warp pylon recycling stop until researched
+- With Eneas and BZ Tin, recycling alloys gives no metals until Alloy separation is researched
+- With Lignumis, lines that process gold stromatolite seed stop until Gold fluid handling is researched
+- Steam turbine productivity levels above 5 are removed with their bonus
+- With USNR, Aperture Control no longer makes E.A.R.S. versions of Assembling machine 4
+
 ## 3.7.0
 
 ### Before you update
