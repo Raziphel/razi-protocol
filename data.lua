@@ -33,6 +33,8 @@ require("prototypes.compatibility.omni.omni").data()
 require("prototypes.compatibility.common.bz_vanilla_recipes").data()
 require("prototypes.compatibility.bzcarbon.graphite_recycling").data()
 
+-- The last loaded mod owns molten-lead; restore Muria's recipe before later stages replace its hydrogen.
+require("prototypes.compatibility.nuclear-steps.molten_lead_recipe").data()
 -- Before quality makes the recycling recipes in data-updates.
 require("prototypes.fixes.planetaris-arig.lead_expansion_bolt").data()
 

@@ -1,5 +1,5 @@
--- Nuclear Steps 0.4.3 and Muria 1.11.6 both define molten-lead; Muria's later recipe replaces the early reactor
--- recipe (nuclear-steps/prototypes/recipe.lua:811-827, Muria/prototypes/recipes.lua:77-96).
+-- Nuclear Steps 0.4.2–0.4.4 loads before Muria, while 0.4.5 and newer can load after Muria with Space Route Overlay.
+-- Restore Muria's recipe at data stage so later updates retain hydrogen instead of replacing it with kr-hydrogen.
 local molten_lead_recipe = {}
 
 local OLD_RECIPE = "molten-lead"
@@ -17,6 +17,48 @@ local function has_category(recipe, wanted)
 		end
 	end
 	return false
+end
+
+function molten_lead_recipe.data()
+	local recipes = data.raw.recipe or {}
+	---@type any
+	local original = recipes[OLD_RECIPE]
+	local technology = data.raw.technology and data.raw.technology["advanced-lead-processing"]
+	local categories = data.raw["recipe-category"] or {}
+	local fluids = data.raw.fluid or {}
+	if not original or not has_category(original, CATEGORY) or not technology or not categories.leadworking or not fluids.hydrogen then
+		return
+	end
+
+	local unlocks_original = false
+	for _, effect in ipairs(technology.effects or {}) do
+		if effect.type == "unlock-recipe" and effect.recipe == OLD_RECIPE then
+			unlocks_original = true
+			break
+		end
+	end
+	if not unlocks_original then
+		return
+	end
+
+	recipes[OLD_RECIPE] = {
+		type = "recipe",
+		name = OLD_RECIPE,
+		icon = "__Muria-Graphics__/graphics/icons/molten-lead.png",
+		enabled = false,
+		subgroup = "muria-leadworking",
+		order = "d",
+		energy_required = 16,
+		ingredients = {
+			{type = "item", name = "lead", amount = 10},
+			{type = "fluid", name = "hydrogen", amount = 100},
+		},
+		results = {{type = "fluid", name = "molten-lead", amount = 100}},
+		allow_productivity = true,
+		categories = {"leadworking"},
+		auto_recycle = false,
+	}
+	log("razi-protocol: restored Muria's molten-lead recipe")
 end
 
 function molten_lead_recipe.data_final_fixes()
