@@ -1,4 +1,76 @@
 ---------------------------------------------------------------------------------------------------
+Version: 3.8.0
+Date: 2026-12-23
+  Info:
+    - On Athos, set crushers to Athos stone crushing to get copper, iron and sulfur
+    - Lines that crush stone into crushed stone stop until Advanced stone processing is researched
+    - Rename the Krastorio 2 teleporters on Castra that the chat lists as rebuilt
+    - Crushing Industry's "Crushed ores" setting is always on and hidden
+    - If "Crushed ores" was off, plasma iron and copper ore melting take crushed ore
+    - If "Crushed ores" was off, Alumina, Prismatic emerald and prismite sand recipes take crushed inputs
+    - If "Crushed ores" was off, Advanced metallic asteroid crushing also returns crushed ore
+    - If "Crushed ores" was off, azoth, Voidcraft glass and Voidstone fragments return Crushed prismite ore
+    - With "Recipe loops" on Closed or Strict, recycling coke returns wood instead of carbon
+    - On Closed or Strict, recycling tin and gold plates returns plates instead of ore
+    - Check filters on coke, tin plate and gold plate recycling lines
+    - With 248k on Strict, remove quality modules from Structured exotic matter machines before updating
+    - Quality modules left in those machines are lost
+    - You no longer need to write down your own spoil time before updating
+    - If an earlier update replaced your spoil time, set it again
+    - Defend platforms flying to Nuclear Steps places, more asteroids appear on those routes
+    - Convert old materials in an assembling machine instead of by hand
+    - With ESI, research Electronics to keep making Dark-age technology packs
+    - With Eneas, Rampant imagination and warp pylon recycling stop until researched
+    - With Eneas and BZ Tin, recycling alloys gives no metals until Alloy separation is researched
+    - With Lignumis, lines that process gold stromatolite seed stop until Gold fluid handling is researched
+    - Steam turbine productivity levels above 5 are removed with their bonus
+    - With USNR, Aperture Control no longer makes E.A.R.S. versions of Assembling machine 4
+  Features:
+    - Other mods can check whether the Convergence is complete
+  Balancing:
+    - With realistic weapons, Lightweight magazines deal 12 damage, was 5
+    - With realistic weapons, Lightweight piercing rounds magazines deal 18 damage, was 12
+    - With realistic weapons, both Lightweight magazines hold 30 rounds, was 16
+    - Impactor rockets deal 225 impact damage, was 150
+    - With ESI, Fast construction bots fly at 30 km/h, was 21.6
+    - Sulfuric acid productivity research costs grow 1.5 times per level, was 1.1
+    - Steam turbine productivity research ends at level 5
+    - Closed and Strict recipe loops block more free matter, sulfur, titanium and silicon
+    - On Closed and Strict, matter from 20 silica is 0.35, was 0.45
+    - On Closed, matter from 10 titanium ore is 6.5, was 8
+    - On Strict, matter from 10 titanium ore is 2.5, was 8
+    - Silicon recycling on Closed and Strict returns 1.5 silica, was 2.5
+    - Silicon recycling on Closed and Strict returns 0.08 coal, was 0.25
+    - More recipes lose productivity on Closed or Strict recipe loops
+    - Packing Californium-251 takes no productivity on Closed and Strict recipe loops
+    - HECf-251 oxidation takes no productivity on Strict recipe loops
+    - On Strict, the Carbon (Compression) recipe is limited to +100% productivity
+    - On Strict, low density structures from nanotubes are limited to +100% productivity
+    - With 248k, Structured exotic matter (up) and (down) take no quality on Strict
+    - Radioactive and Lithic asteroid chunks appear on the Eneas route and in its orbit
+    - Lithic, Biogenic and Dense-Metal asteroids appear on Nuclear Steps routes
+    - Lithic, Biogenic and Dense-Metal asteroid chunks appear in Nuclear Steps orbits
+  Bugfixes:
+    - Athos stone crushing gives copper, iron and sulfur again
+    - Fixed a crash when a submarine with Cargo expansion dived or surfaced
+    - Physical projectile damage 1 and Weapon shooting speed 1 can be researched on Lignumis again
+    - With Castra Prime 0.10.0 or newer, the Forge makes Piercing magazines with carbon fiber
+    - Krastorio 2 teleporters and Tesla coils on Castra no longer break on update
+    - Long lines in the Dyson project of the Journal wrap to the next line
+    - Fixed a startup crash caused by disabling Crushing Industry's "Crushed ores" setting
+    - Fixed a loading error with Science Tab 1.14.2 and Nuclear Steps
+    - A spoil time you set yourself is no longer replaced on update
+    - Eneas and Nuclear Steps places appear in their star systems in the Atlas
+    - With Eneas, Rampant imagination, warp pylon recycling and alloy separation wait for their research
+    - With Lignumis, "Process gold stromatolite seed" unlocks with Gold fluid handling
+    - With ESI, Dark-age technology pack unlocks with Electronics
+    - Recipes that convert old materials no longer fill the hand crafting menu
+    - Fixed "Unknown key" names on converted materials and some Muluna, Khemia and Tenebris content
+    - With Nuclear Steps, elevated neodymium rails and ramps can no longer be built on Cerys
+    - With Nuclear Steps, Itaverax rails can no longer be built on Cerys
+    - Return inserters copied from Panglia can no longer be built on Rubia
+    - Technologies no longer unlock E.A.R.S. versions of machines that cannot be made
+---------------------------------------------------------------------------------------------------
 Version: 3.7.1
 Date: 2026-12-16
   Bugfixes:
