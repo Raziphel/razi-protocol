@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 3.8.2
+Date: 2026-12-23
+  Bugfixes:
+    - Steel pipes connect to cryogenic plants again with Skewer Shattered Planet
+    - Steel pipes connect to the Advanced nuclear reactor from Nuclear Steps
+    - Colored pipes from Planetaris Dyes connect to cryogenic plants again
+    - Steel pipes carry molten lead out of the Nuclear Steps heat exchanger
+---------------------------------------------------------------------------------------------------
 Version: 3.8.1
 Date: 2026-12-23
   Info:
