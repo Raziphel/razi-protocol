@@ -2,6 +2,11 @@
 
 This page covers releases that change an existing save. Back up your save before updating. Read every section after the version your save uses, up to and including the version you are installing. To report a problem in 3.7.0 or newer, run `/razi-report` and attach `script-output/razi-report.txt`.
 
+## 3.8.1
+
+- Khemia update rate settings are hidden and have fixed values
+- With Nuclear Steps, choose the Molten lead recipe again in High energy chambers
+
 ## 3.8.0
 
 - On Athos, set crushers to Athos stone crushing to get copper, iron and sulfur

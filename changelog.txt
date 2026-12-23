@@ -1,4 +1,14 @@
 ---------------------------------------------------------------------------------------------------
+Version: 3.8.1
+Date: 2026-12-23
+  Info:
+    - Khemia update rate settings are hidden and have fixed values
+    - With Nuclear Steps, choose the Molten lead recipe again in High energy chambers
+  Bugfixes:
+    - Fixed multiplayer desyncs on Khemia after a mod update
+    - Fixed Muria's Molten lead recipe missing with recent Nuclear Steps versions
+    - Fixed the Nuclear Steps recipe for Molten lead being available from the start
+---------------------------------------------------------------------------------------------------
 Version: 3.8.0
 Date: 2026-12-23
   Info:
