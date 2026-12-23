@@ -39,20 +39,20 @@ local crucible_railgun_path={
 	[route_pair("crucible-orbit","crucible")]=true
 }
 
-local function before_railgun_on_crucible_path(route)
+function huge_asteroid_gate.before_railgun_on_crucible_path(route)
 	return mods and mods["LithiumBattery"] ~= nil
 		and crucible_railgun_path[route_pair(route.from,route.to)] == true
 end
 
 -- The size of a Razi More Asteroids asteroid ("big", "huge"), or nil.
-local more_asteroids_size = {}
+huge_asteroid_gate.more_asteroids_size = {}
 for _, family in ipairs({"uranium", "rock", "scrap", "organic", "chemical", "crystalline", "halide", "electrostatic"}) do
 	for size in pairs(huge_asteroid_gate.orbit_levels) do
-		more_asteroids_size[size .. "-" .. family .. "-asteroid"] = size
+		huge_asteroid_gate.more_asteroids_size[size .. "-" .. family .. "-asteroid"] = size
 	end
 end
 
-local function is_huge(definition)
+function huge_asteroid_gate.is_huge(definition)
 	if type(definition) ~= "table" or (definition.type ~= nil and definition.type ~= "entity") then
 		return false
 	end
@@ -88,7 +88,7 @@ local function gated_points(route, definition, mode, force_all)
 end
 
 -- The level of a planet or space location, raised by the difficulty scale as a route that starts and ends there.
-local function orbit_level(name, mode)
+function huge_asteroid_gate.orbit_level(name, mode)
 	return levels.route_level({from = name, to = name}, 0, mode)
 end
 
@@ -102,9 +102,9 @@ local function gate_orbits(mode)
 				local result, changed = {}, false
 				for _, definition in ipairs(definitions) do
 					local size = type(definition) == "table" and (definition.type == nil or definition.type == "entity")
-						and more_asteroids_size[definition.asteroid]
+						and huge_asteroid_gate.more_asteroids_size[definition.asteroid]
 					local minimum = size and huge_asteroid_gate.orbit_levels[size]
-					if minimum and orbit_level(name, mode) < minimum then
+					if minimum and huge_asteroid_gate.orbit_level(name, mode) < minimum then
 						changed = true
 						count = count + 1
 						log("razi-protocol: " .. name .. ": " .. definition.asteroid .. " removed, only from level "
@@ -130,11 +130,11 @@ function huge_asteroid_gate.data_final_fixes()
 	for name, route in pairs(data.raw["space-connection"] or {}) do
 		local definitions = route.asteroid_spawn_definitions
 		if type(definitions) == "table" then
-			local force_before_railgun=before_railgun_on_crucible_path(route)
+			local force_before_railgun=huge_asteroid_gate.before_railgun_on_crucible_path(route)
 			local result, changed = {}, false
 			for _, definition in ipairs(definitions) do
 				local kept, live
-				if is_huge(definition) then
+				if huge_asteroid_gate.is_huge(definition) then
 					kept, live = gated_points(route, definition, mode,
 						force_before_railgun)
 				end

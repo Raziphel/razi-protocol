@@ -5,3 +5,5 @@
 # A save made with Lignumis keeps its map generation settings; loaded after Lignumis is removed (upgrade without former
 # mods), the game ignores the noise expressions it no longer has.
 CompiledMapGenSettings\.cpp:\d+: Noise expression 'lignumis_[a-z_]+' \(attempted to use for '[a-z_]+'\) is not defined; ignoring
+# check-mod reports reachability findings as notices; prototype names can contain "warning" or "error".
+razi-load-check: notice\x20

@@ -13,6 +13,20 @@ local function by_name(groups)
 end
 
 return {
+	-- warnings from the final asteroid spawn tables, keyed by route/orbit and asteroid prototype
+	asteroid_levels = {},
+	-- exchange recipe names whose final product yield is intentionally below the source recipe
+	exchanges = {},
+	-- Razi recipe names that intentionally return their own input without increasing it
+	self_consumption = {
+		["razi-skybridge-consignment-arcane-infusion-normal"] = "Foliax intentionally upgrades the receipt quality without increasing its quantity",
+	},
+	-- journal milestone IDs, plus campaign chapter IDs that are absent from the journal data
+	journal_order = {
+		["fragment-1"] = "Story-only Echoes entry follows Nuclear Power, which requires its uranium-processing marker",
+		["fragment-2"] = "Story-only Echoes entry follows Moshine discovery, which requires processing-unit research",
+		["fragment-3"] = "Story-only Echoes entry follows Fulgora discovery, which requires processing-unit research",
+	},
 	-- item names: X-recycling may return the ingredients of another recipe for X
 	recycling = by_name({
 		{
@@ -120,4 +134,25 @@ return {
 			names = { "automation-science-pack" },
 		},
 	}),
+	-- technology names: where the way to an end technology stops (reachability.lua), accepted with a reason
+	reachability = by_name({}),
+	-- what a script of a mod creates, so no prototype shows where it comes from; kind is entity, tile, item or fluid
+	script_sources = {
+		{ kind = "entity", name = "jammed-data-collector",
+			reason = "Castra Prime: control.lua replaces a jammed data collector with it" },
+		{ kind = "item", name = "rubia-unknown-technology",
+			reason = "Rubia: placeholder technologies that a script swaps for the real ones" },
+		{ kind = "item", name = "craptonite-chunk",
+			reason = "Rubia: collected trashsteroids give it (insert-item effect and trashsteroid-spawning.lua)" },
+		{ kind = "tile", name = "harenic-lava", reason = "Rabbasca: control.lua places the tile" },
+		{ kind = "fluid", name = "planetaris-refraction-light",
+			reason = "Hyarion: control.lua fills the collector's tank after a lightning strike" },
+		{ kind = "entity", name = "moshine_cosmicscanner",
+			reason = "Moshine: cosmicscanner-construction.lua replaces the finished stage with it" },
+		{ kind = "entity", name = "rabbasca-lithium-amide",
+			reason = "Rabbasca Underground: warp locations place the resource" },
+		{ kind = "entity", name = "rabbasca-relicary", reason = "Rabbasca Underground: warp.lua places it" },
+		{ kind = "item", name = "rabbasca-powerspike",
+			reason = "Rabbasca Underground: stabilizer.lua puts it into the stabilizer" },
+	},
 }

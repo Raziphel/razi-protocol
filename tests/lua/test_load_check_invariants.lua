@@ -554,4 +554,166 @@ check(contains(unused, "recycling.obsolete") and contains(unused, "copies.harene
 	and contains(unused, "pack_order.y") and contains(unused, "pack_order.z/p"),
 	"unused exceptions identify their group and name")
 
+-- Asteroid spawn levels use the gate module's values and re-prepare inferred route levels.
+local prepared = false
+local asteroid_levels = {
+	prepare_routes = function(routes) prepared = routes ~= nil end,
+	route_level = function(route, distance) return route.level or distance end,
+}
+local asteroid_gate = {
+	minimum_level = 9,
+	orbit_levels = { big = 6, huge = 9 },
+	more_asteroids_size = { ["big-rock-asteroid"] = "big", ["huge-rock-asteroid"] = "huge" },
+	is_huge = function(definition) return definition.asteroid == "huge-rock-asteroid" end,
+	before_railgun_on_crucible_path = function(route) return route.force_all == true end,
+	orbit_level = function(name) return name == "low-orbit" and 2 or 10 end,
+}
+local asteroid_raw = {
+	["space-connection"] = {
+		low = { level = 2, asteroid_spawn_definitions = { { asteroid = "huge-rock-asteroid",
+			spawn_points = { { distance = 4, probability = 0.5 } } } } },
+		forced = { force_all = true, asteroid_spawn_definitions = { { asteroid = "huge-rock-asteroid",
+			spawn_points = { { distance = 10, probability = 0.1 } } } } },
+		clear = { level = 10, asteroid_spawn_definitions = { { asteroid = "huge-rock-asteroid",
+			spawn_points = { { distance = 10, probability = 1 } } } } },
+	},
+	planet = { ["low-orbit"] = { asteroid_spawn_definitions = { { asteroid = "big-rock-asteroid" } } } },
+}
+local asteroid_warnings, asteroid_used = {}, {}
+invariants.asteroid_levels(asteroid_raw, asteroid_levels, asteroid_gate, "balanced", {}, asteroid_warnings, asteroid_used)
+check(prepared and #asteroid_warnings == 3 and contains(asteroid_warnings, "low/huge-rock-asteroid")
+	and contains(asteroid_warnings, "forced/huge-rock-asteroid") and contains(asteroid_warnings, "low-orbit/big-rock-asteroid"),
+	"low route points, every point on the railgun path, and low Razi orbits are found")
+asteroid_warnings, asteroid_used = {}, {}
+invariants.asteroid_levels(asteroid_raw, asteroid_levels, asteroid_gate, "balanced",
+	{ ["low/huge-rock-asteroid"] = "accepted" }, asteroid_warnings, asteroid_used)
+check(#asteroid_warnings == 2 and asteroid_used["low/huge-rock-asteroid"], "asteroid exception is used")
+asteroid_warnings = {}
+invariants.asteroid_levels({ ["space-connection"] = { clear = asteroid_raw["space-connection"].clear }, planet = {} },
+	asteroid_levels, asteroid_gate, "balanced", {}, asteroid_warnings)
+check(#asteroid_warnings == 0, "high route and orbit levels are clean")
+
+-- Exchange yield accounts for independent probability, fractional extra output, and an amount range.
+local exchange_raw = { recipe = {
+	source = { ingredients = { { name = "plate", amount = 2 } }, results = { { name = "product", amount = 3 } } },
+	tweak = { ingredients = { { name = "plate", amount = 2 } }, results = {
+		{ name = "product", amount_min = 1, amount_max = 3, independent_probability = 0.5, extra_count_fraction = 0.5 },
+	} },
+	clean = { ingredients = { { name = "plate", amount = 2 } }, results = { { name = "product", amount = 3 } } },
+} }
+local exchange_warnings, exchange_used = {}, {}
+invariants.exchanges(exchange_raw, { { name = "tweak", source = "source", product = "product" } }, {},
+	exchange_warnings, exchange_used)
+check(#exchange_warnings == 1 and contains(exchange_warnings, "tweak"),
+	"exchange expected yield uses the midpoint, independent probability, and extra fraction")
+exchange_warnings, exchange_used = {}, {}
+invariants.exchanges(exchange_raw, { { name = "tweak", source = "source", product = "product" } },
+	{ tweak = "accepted" }, exchange_warnings, exchange_used)
+check(#exchange_warnings == 0 and exchange_used.tweak, "exchange exception is used")
+exchange_raw.recipe.tweak = exchange_raw.recipe.clean
+exchange_warnings = {}
+invariants.exchanges(exchange_raw, { { name = "tweak", source = "source", product = "product" } }, {}, exchange_warnings)
+check(#exchange_warnings == 0, "exchange yield at least equal to the source is clean")
+local function exchange_has_finding(source_product, exchange_product)
+	local raw_exchange = { recipe = {
+		source = { ingredients = { { name = "plate", amount = 1 } }, results = { source_product } },
+		alternative = { ingredients = { { name = "plate", amount = 1 } }, results = { exchange_product } },
+	} }
+	local found = {}
+	invariants.exchanges(raw_exchange, { { name = "alternative", source = "source", product = "product" } }, {}, found)
+	return #found > 0
+end
+check(exchange_has_finding({ name = "product", amount = 2 },
+	{ name = "product", amount = 4, independent_probability = 0.4 }), "independent probability lowers expected output")
+check(not exchange_has_finding({ name = "product", amount = 1.4 },
+	{ name = "product", amount = 1, extra_count_fraction = 0.5 }), "extra count fraction contributes expected output")
+check(not exchange_has_finding({ name = "product", amount = 3 },
+	{ name = "product", amount_min = 2, amount_max = 4 }), "amount range uses its midpoint")
+check(exchange_has_finding({ name = "product", amount = 1 },
+	{ name = "product", amount = 1, shared_probability = { min = 0.2, max = 0.7 } }),
+	"shared probability uses the width of its success interval")
+
+-- Only Razi recipes that return no more of their sole product are findings.
+local self_raw = { recipe = {
+	["razi-loop"] = { ingredients = { { name = "ore", amount = 2 } }, results = { { name = "ore", amount = 3 } } },
+	["razi-equal"] = { ingredients = { { name = "ore", amount = 2 } }, results = { { name = "ore", amount = 2 } } },
+	["razi-loss"] = { ingredients = { { name = "ore", amount = 3 } }, results = { { name = "ore", amount = 2 } } },
+	["razi-byproduct"] = { ingredients = { { name = "ore", amount = 1 } },
+		results = { { name = "ore", amount = 2 }, { name = "slag", amount = 1 } } },
+	["other-loop"] = { ingredients = { { name = "ore", amount = 1 } }, results = { { name = "ore", amount = 2 } } },
+} }
+local self_warnings, self_used = {}, {}
+invariants.self_consumption(self_raw, {}, self_warnings, self_used)
+check(#self_warnings == 2 and contains(self_warnings, "razi-equal") and contains(self_warnings, "razi-loss")
+	and not contains(self_warnings, "razi-loop") and not contains(self_warnings, "razi-byproduct"),
+	"equal or lower own-product return is found; increase, byproduct and other-mod recipes are clean")
+self_warnings, self_used = {}, {}
+invariants.self_consumption(self_raw, { ["razi-equal"] = "accepted" }, self_warnings, self_used)
+check(#self_warnings == 1 and self_used["razi-equal"], "self-consumption exception is used")
+
+-- Journal order checks later-stage prerequisites, reverse requires edges and reachability.
+local journal_raw = { technology = {
+	early = { prerequisites = { "stage-bridge" } }, ["stage-bridge"] = { prerequisites = { "late" } },
+	late = { prerequisites = {} },
+	forward = { prerequisites = {} }, reverse_bridge = { prerequisites = { "forward" } },
+	reverse = { prerequisites = { "reverse_bridge" } },
+	missing = { prerequisites = {} }, world_bad = { prerequisites = { "late" } }, world_good = { prerequisites = {} },
+	hidden_tech = { hidden = true, prerequisites = {} },
+} }
+local journal_quests = {
+	{ id = "early-milestone", chapter = "calidus", tech = "early", requires = {} },
+	{ id = "late-milestone", chapter = "finale", tech = "late", requires = {} },
+	{ id = "forward-milestone", chapter = "calidus", tech = "forward", requires = { "reverse-milestone" } },
+	{ id = "reverse-milestone", chapter = "solaris", tech = "reverse", requires = {} },
+	{ id = "unreachable-milestone", chapter = "solaris", tech = "missing", requires = {} },
+	{ id = "world-milestone", chapter = "calidus", world = "world", requires = {} },
+	{ id = "hidden-milestone", chapter = "solaris", tech = "hidden_tech", requires = {} },
+	{ id = "first-signal", chapter = "solaris", tech = "hidden_tech", requires = {} },
+}
+journal_raw.technology.world_bad.effects = { { type = "unlock-space-location", space_location = "world" } }
+journal_raw.technology.world_good.effects = { { type = "unlock-space-location", space_location = "world" } }
+local chapter_data = { { id = "calidus" }, { id = "solaris" }, { id = "nyxaris" }, { id = "vibrant" },
+	{ id = "vespera" }, { id = "beetlejuice" }, { id = "umbra" }, { id = "finale" } }
+local journal_computed = { technologies = { early = true, late = true, forward = true, reverse = true, world_good = true } }
+local journal_warnings, journal_used = {}, {}
+invariants.journal_order(journal_raw, journal_computed, journal_quests, chapter_data, {}, journal_warnings, journal_used)
+check(#journal_warnings == 4 and contains(journal_warnings, "early-milestone")
+	and contains(journal_warnings, "forward-milestone") and contains(journal_warnings, "requires its own milestone")
+	and contains(journal_warnings, "unreachable-milestone") and contains(journal_warnings, "first-signal")
+	and not contains(journal_warnings, "world-milestone") and not contains(journal_warnings, "hidden-milestone"),
+	"each journal rule reports and a world milestone passes when one discovery technology is clean: "
+		.. table.concat(journal_warnings, " | "))
+journal_warnings = {}
+invariants.journal_order(journal_raw, journal_computed, journal_quests,
+	{ { id = "calidus" }, { id = "solaris" }, { id = "nyxaris" }, { id = "vibrant" },
+		{ id = "vespera" }, { id = "beetlejuice" }, { id = "umbra" } }, {}, journal_warnings)
+check(contains(journal_warnings, "finale: campaign chapter is missing"), "a missing campaign chapter is found")
+journal_warnings, journal_used = {}, {}
+invariants.journal_order(journal_raw, journal_computed, journal_quests, chapter_data,
+	{ ["unreachable-milestone"] = "accepted" }, journal_warnings, journal_used)
+check(#journal_warnings == 3 and journal_used["unreachable-milestone"] and contains(journal_warnings, "first-signal"),
+	"journal exception is used while first-signal stays checked")
+
+-- Multi-technology milestones only violate a requires edge when every option on both sides does.
+local multi_raw = { technology = {
+	c1 = { effects = { { type = "unlock-space-location", space_location = "current" } } },
+	c2 = { effects = { { type = "unlock-space-location", space_location = "current" } } },
+	r1 = { prerequisites = { "c1", "c2" }, effects = { { type = "unlock-space-location", space_location = "required" } } },
+	r2 = { prerequisites = { "c1" }, effects = { { type = "unlock-space-location", space_location = "required" } } },
+} }
+local multi_quests = {
+	{ id = "current", chapter = "echoes", world = "current", requires = { "required" } },
+	{ id = "required", chapter = "echoes", world = "required", requires = {} },
+}
+local multi_computed = { technologies = { c1 = true, c2 = true, r1 = true, r2 = true } }
+journal_warnings = {}
+invariants.journal_order(multi_raw, multi_computed, multi_quests, chapter_data, {}, journal_warnings)
+check(#journal_warnings == 0,
+	"one clean option on either side keeps the multi-technology requires edge clean: " .. table.concat(journal_warnings, " | "))
+multi_raw.technology.r2.prerequisites = { "c1", "c2" }
+journal_warnings = {}
+invariants.journal_order(multi_raw, multi_computed, multi_quests, chapter_data, {}, journal_warnings)
+check(#journal_warnings == 1 and contains(journal_warnings, "current") and contains(journal_warnings, "r1")
+	and contains(journal_warnings, "r2"), "all technology pairs violating requires are reported")
+
 print("test_load_check_invariants: ok")

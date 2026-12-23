@@ -85,6 +85,10 @@ local function setup(level, options)
 			fulgora = {asteroid_spawn_definitions = orbit()}, -- level 4
 			aquilo = {asteroid_spawn_definitions = orbit()}, -- level 7
 			ferrum = {asteroid_spawn_definitions = orbit()}, -- level 8
+			-- Level 6 is the exact gate for a Razi More Asteroids big orbit.
+			["alchemy-planet"] = {asteroid_spawn_definitions = {
+				{asteroid = "big-rock-asteroid", probability = 0.0001},
+			}},
 		},
 		["space-location"] = {
 			["shattered-planet"] = {asteroid_spawn_definitions = orbit()}, -- level 10
@@ -139,6 +143,7 @@ check(early["medium-rock-asteroid"] and early["rock-asteroid-chunk"] and early["
 	"medium asteroids or chunks were removed from an orbit")
 check(early["big-carbonic-asteroid"], "a big asteroid of another mod was removed from an orbit")
 check(not on_orbit("planet", "fulgora")["big-rock-asteroid"], "big asteroids stayed on a level 4 orbit")
+check(on_orbit("planet", "alchemy-planet")["big-rock-asteroid"], "a level 6 orbit should keep big asteroids at the threshold")
 local aquilo = on_orbit("planet", "aquilo")
 check(aquilo["big-rock-asteroid"] and not aquilo["huge-rock-asteroid"], "level 7 orbit: big should stay, huge go")
 local ferrum = on_orbit("planet", "ferrum")

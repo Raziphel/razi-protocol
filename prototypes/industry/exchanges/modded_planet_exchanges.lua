@@ -2,7 +2,8 @@
 -- Keep these separate from their normal production chains.
 local production = require("prototypes.industry.exchanges.planet_production_exchanges")
 
-local rules = {
+local M = {}
+M.rules = {
   {
     name="razi-modded-moshine-zinc-silicon",
     source_mod="Moshine", source="silicon-cell", required_mods={"Moshine","Paracelsin"},
@@ -36,8 +37,7 @@ local rules = {
   }
 }
 
-local M = {}
 function M.data_final_fixes()
-  production.register_additional(rules)
+  production.register_additional(M.rules)
 end
 return M
