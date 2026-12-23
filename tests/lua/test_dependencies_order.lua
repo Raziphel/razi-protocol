@@ -42,6 +42,7 @@ local dependency_exceptions = {
 	["heavy-trucks-autopilot"] = "dependency was intentionally removed; keep its guarded compatibility",
 	["quality-asteroids"] = "the compatibility module returns before changing prototypes",
 	["space-route-overlay"] = "it declares razi-protocol as a hidden dependency; adding the reverse edge cycles",
+	["planetaris-dyes"] = "it changes pipe connections in data-updates, before our data-final-fixes",
 }
 
 local nexus_fork = "Nexus-" .. "Updated"

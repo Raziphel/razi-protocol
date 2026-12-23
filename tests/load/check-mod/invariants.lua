@@ -624,6 +624,82 @@ function M.pack_order(raw, exceptions, problems, used, script_researched, used_s
 	end
 end
 
+local function pipe_categories(connection)
+	local categories = connection.connection_category
+	if categories == nil then
+		return { "default" }
+	end
+	if type(categories) == "string" then
+		return { categories }
+	end
+	if type(categories) == "table" then
+		return categories
+	end
+	return {}
+end
+
+local function takes_category(connection, wanted)
+	if type(connection) ~= "table" then
+		return false
+	end
+	if connection.connection_type ~= nil and connection.connection_type ~= "normal" then
+		return false
+	end
+	for _, category in ipairs(pipe_categories(connection)) do
+		if category == wanted then
+			return true
+		end
+	end
+	return false
+end
+
+-- K7. Krastorio 2 steel pipes connect only to ports with kr-steel-pipe. Mods can erase the category after K2
+-- adds it to default ports, or use the string form K2 skips. Stubs cannot expose the missing in-game connection.
+---@param raw table
+---@param exceptions table<string, string>|nil prototype names
+---@param problems string[]
+---@param used table<string, boolean>|nil
+function M.steel_pipes(raw, exceptions, problems, used)
+	if not raw.pipe or not raw.pipe["kr-steel-pipe"] then
+		return
+	end
+	for prototype_type, prototypes in pairs(raw) do
+		if prototype_type ~= "pipe" and prototype_type ~= "pipe-to-ground" and prototype_type ~= "burner-generator"
+			and type(prototypes) == "table" then
+			for name, prototype in pairs(prototypes) do
+				if type(prototype) == "table" then
+					local missing = false
+					local function inspect(box)
+						if type(box) == "table" and type(box.pipe_connections) == "table" then
+							for _, connection in pairs(box.pipe_connections) do
+								if takes_category(connection, "default") and not takes_category(connection, "kr-steel-pipe") then
+									missing = true
+								end
+							end
+						end
+					end
+					for _, field in ipairs({ "fluid_box", "input_fluid_box", "output_fluid_box", "fuel_fluid_box", "oxidizer_fluid_box" }) do
+						inspect(prototype[field])
+					end
+					if type(prototype.fluid_boxes) == "table" then
+						for _, box in pairs(prototype.fluid_boxes) do
+							inspect(box)
+						end
+					end
+					local energy_source = prototype.energy_source
+					if type(energy_source) == "table" and energy_source.type == "fluid" then
+						inspect(energy_source.fluid_box)
+						inspect(energy_source.output_fluid_box)
+					end
+					if missing and not accepted(exceptions, name, used) then
+						problems[#problems + 1] = prototype_type .. " " .. name .. " takes normal pipes but not steel pipes"
+					end
+				end
+			end
+		end
+	end
+end
+
 ---@param raw table
 ---@param exceptions table
 ---@param active_mods table `mods` of the data stage
@@ -631,7 +707,7 @@ end
 ---@return string[] unused exceptions, qualified by invariant group
 function M.check(raw, exceptions, active_mods)
 	local problems = {}
-	local used = { recycling = {}, copies = {}, unobtainable = {}, labs = {}, pack_order = {}, script_researched = {} }
+	local used = { recycling = {}, copies = {}, unobtainable = {}, labs = {}, pack_order = {}, script_researched = {}, steel_pipes = {} }
 	exceptions = exceptions or {}
 	active_mods = active_mods or {}
 	local script_researched = {}
@@ -645,6 +721,7 @@ function M.check(raw, exceptions, active_mods)
 		labs = exceptions.labs,
 		pack_order = exceptions.pack_order,
 		script_researched = script_researched,
+		steel_pipes = exceptions.steel_pipes,
 	}
 	M.recycling(raw, exceptions.recycling, problems, used.recycling)
 	M.copies(raw, exceptions.copies, problems, used.copies)
@@ -654,9 +731,10 @@ function M.check(raw, exceptions, active_mods)
 	M.unobtainable(raw, exceptions.unobtainable, problems, used.unobtainable)
 	M.labs(raw, exceptions.labs, problems, used.labs, script_researched, used.script_researched)
 	M.pack_order(raw, exceptions.pack_order, problems, used.pack_order, script_researched, used.script_researched)
+	M.steel_pipes(raw, exceptions.steel_pipes, problems, used.steel_pipes)
 	table.sort(problems)
 	local unused = {}
-	for _, group in ipairs({ "recycling", "copies", "unobtainable", "labs", "pack_order", "script_researched" }) do
+	for _, group in ipairs({ "recycling", "copies", "unobtainable", "labs", "pack_order", "script_researched", "steel_pipes" }) do
 		for name in pairs(exception_groups[group] or {}) do
 			if not used[group][name] then
 				unused[#unused + 1] = group .. "." .. name

@@ -450,6 +450,74 @@ invariants.labs(script_lab_raw, {}, problems, {}, script_exception, used_script_
 check(#problems == 0 and used_script_researched["automation-science-pack"],
 	"K5 accepts a lab unlocked by a disabled script-researched technology")
 
+-- K7: normal-pipe ports on prototypes with no steel-pipe category.
+local function fluid_box(category, connection_type)
+	return { volume = 100, pipe_connections = { {
+		flow_direction = "input", direction = 0, position = { -1, 2 },
+		connection_category = category, connection_type = connection_type,
+	} } }
+end
+local function steel_world(prototype)
+	return { pipe = { ["kr-steel-pipe"] = {} }, machine = { test = prototype } }
+end
+
+local steel_findings = {}
+invariants.steel_pipes(steel_world({ fluid_box = fluid_box({ "default" }) }), {}, steel_findings)
+invariants.steel_pipes(steel_world({ input_fluid_box = fluid_box("default") }), {}, steel_findings)
+invariants.steel_pipes(steel_world({ output_fluid_box = fluid_box(nil) }), {}, steel_findings)
+check(#steel_findings == 3 and contains(steel_findings, "machine test takes normal pipes but not steel pipes"),
+	"a list, string, and missing category are findings")
+
+local steel_clean = {}
+invariants.steel_pipes({ pipe = { ["kr-steel-pipe"] = {}, pipe = { fluid_box = fluid_box("default") } } }, {}, steel_clean)
+invariants.steel_pipes(steel_world({ fluid_box = fluid_box({ "default", "kr-steel-pipe" }) }), {}, steel_clean)
+invariants.steel_pipes(steel_world({ fluid_box = fluid_box({ "special" }) }), {}, steel_clean)
+invariants.steel_pipes(steel_world({ fluid_box = fluid_box("default", "underground") }), {}, steel_clean)
+invariants.steel_pipes({ pipe = {}, machine = { test = { fluid_box = fluid_box("default") } } }, {}, steel_clean)
+invariants.steel_pipes({ pipe = { ["kr-steel-pipe"] = {} }, ["pipe-to-ground"] = {
+	test = { fluid_box = fluid_box("default") },
+}, ["burner-generator"] = { test = { fluid_box = fluid_box("default") } } }, {}, steel_clean)
+check(#steel_clean == 0, "connected, non-default, underground, excluded, and no-K2 cases are clean")
+
+for _, port in ipairs({ "fluid_box", "input_fluid_box", "output_fluid_box", "fuel_fluid_box", "oxidizer_fluid_box" }) do
+	local findings = {}
+	invariants.steel_pipes(steel_world({ [port] = fluid_box("default") }), {}, findings)
+	check(#findings == 1, port .. " is inspected")
+end
+for _, port in ipairs({ "fluid_boxes", "energy_source.fluid_box", "energy_source.output_fluid_box" }) do
+	local prototype = {}
+	if port == "fluid_boxes" then
+		prototype.fluid_boxes = { false, named = fluid_box("default") }
+	else
+		local field = string.match(port, "[^.]+$")
+		prototype.energy_source = { type = "fluid", [field] = fluid_box("default") }
+	end
+	local findings = {}
+	invariants.steel_pipes(steel_world(prototype), {}, findings)
+	check(#findings == 1, port .. " is inspected")
+end
+local good_and_bad = { fluid_box = { volume = 100, pipe_connections = {
+	{ connection_category = { "default", "kr-steel-pipe" } },
+	{ connection_category = "default" },
+} } }
+local mixed_findings = {}
+invariants.steel_pipes(steel_world(good_and_bad), {}, mixed_findings)
+check(#mixed_findings == 1, "a good connection plus a bad one is a finding")
+local no_connections_findings = {}
+invariants.steel_pipes(steel_world({ fluid_box = { volume = 100 } }), {}, no_connections_findings)
+check(#no_connections_findings == 0, "a box without pipe_connections is safe")
+local two_bad_ports = {}
+invariants.steel_pipes(steel_world({ fluid_box = fluid_box("default"), input_fluid_box = fluid_box("default") }), {}, two_bad_ports)
+check(#two_bad_ports == 1, "two bad ports produce one finding per prototype")
+local steel_used, accepted_findings = {}, {}
+invariants.steel_pipes(steel_world({ fluid_box = fluid_box("default") }),
+	{ test = "accepted" }, accepted_findings, steel_used)
+check(#accepted_findings == 0 and steel_used.test, "exception is accepted and marked used")
+local integrated = invariants.check(steel_world({ fluid_box = fluid_box("default") }), {}, {})
+check(#integrated == 1 and integrated[1] == "machine test takes normal pipes but not steel pipes", "M.check includes steel findings")
+local stale_problems, stale_unused = invariants.check(steel_world({}), { steel_pipes = { stale = "accepted" } }, {})
+check(#stale_problems == 0 and contains(stale_unused, "steel_pipes.stale"), "unused steel exceptions are qualified")
+
 -- Accepted check-mod findings are used; stale entries are returned for a notice, never as a problem.
 local exception_raw = {
 	item = {

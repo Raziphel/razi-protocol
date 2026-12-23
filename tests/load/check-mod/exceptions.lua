@@ -108,6 +108,8 @@ return {
 	labs = by_name({}),
 	-- "technology/pack": no recipe of the pack is available before the technology (K6)
 	pack_order = by_name({}),
+	-- prototype names: takes normal pipes but not steel pipes on purpose
+	steel_pipes = by_name({}),
 	-- Lignumis disables this technology in data and researches it after the player leaves the moon.
 	-- Sources: prototypes/integrations/vanilla.lua:178, scripts/init.lua:89-93; 24 K6 findings of the optional set.
 	script_researched = by_name({
