@@ -110,6 +110,31 @@ return {
 	pack_order = by_name({}),
 	-- prototype names: takes normal pipes but not steel pipes on purpose
 	steel_pipes = by_name({}),
+	-- recipe names: visible, disabled and not unlocked by a technology, accepted with a reason
+	dead_recipes = by_name({
+		{
+			reason = "Voidcraft enables it from its script together with s6xvc-voidtronic-circuit (control.lua:11-13, 61-66)",
+			names = { "s6xvc-advanced-circuit-coh" },
+		},
+		{
+			reason = "enriched copies of Voidcraft's science pack variants: Igrys gives them no category its script looks for, "
+				.. "and they are already hidden from Factoriopedia",
+			names = {
+				"igrys-s6xvc-celestial-science-pack-coh-enhanced", "igrys-s6xvc-celestial-science-pack-flx-enhanced",
+				"igrys-s6xvc-esoteric-science-pack-coh-enhanced", "igrys-s6xvc-esoteric-science-pack-flx-enhanced",
+				"igrys-s6xvc-void-science-pack-coh-enhanced", "igrys-s6xvc-void-science-pack-flx-enhanced",
+			},
+		},
+		{
+			reason = "with Arcanyx, Voidcraft unlocks s6x-voidworks-voidburner instead (prototypes/technology.lua:326-334)",
+			names = { "s6x-voidworks-burner" },
+		},
+		{
+			reason = "its technology s6x-glebaforming (Arcanyx prototypes/technology.lua:255-265) is not in the finished data, "
+				.. "the recipe was visible before the check too, found on 2026-12-24",
+			names = { "s6x-disgusting-slime-growth" },
+		},
+	}),
 	-- Lignumis disables this technology in data and researches it after the player leaves the moon.
 	-- Sources: prototypes/integrations/vanilla.lua:178, scripts/init.lua:89-93; 24 K6 findings of the optional set.
 	script_researched = by_name({
