@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 3.8.3
+Date: 2026-12-24
+  Bugfixes:
+    - Refrigerated equipment of Py Cold Chain Logistics can be crafted after its research
+---------------------------------------------------------------------------------------------------
 Version: 3.8.2
 Date: 2026-12-23
   Bugfixes:

@@ -951,6 +951,59 @@ function M.steel_pipes(raw, exceptions, problems, used)
 	end
 end
 
+-- A visible recipe that starts disabled and that no technology unlocks is a dead entry in Factoriopedia. A mod may also
+-- enable such a recipe from its script: it is skipped when the mod names the technology in alternative_unlock_methods.
+-- Igrys (Scripts/Control/EnrichedRecipeEnable.lua) and Voidcraft (control.lua) enable their copies without the field.
+---@param name string
+---@param recipe table
+---@param recipes table<string, table>
+---@return boolean
+local function script_opened_copy(name, recipe, recipes)
+	for _, category in ipairs(list(recipe.categories)) do
+		if category == "igrys-enriched-science-pack" then
+			return true
+		end
+	end
+	if string.sub(name, 1, 3) == "s6x" then
+		for _, suffix in ipairs({ "-flx", "-coh", "-qual" }) do
+			if string.sub(name, -#suffix) == suffix and recipes[string.sub(name, 1, -#suffix - 1)] then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+---@param raw table
+---@param exceptions table<string, string>|nil
+---@param problems string[]
+---@param used table<string, boolean>|nil
+function M.dead_recipes(raw, exceptions, problems, used)
+	local opened = {}
+	for _, technology in pairs(raw.technology or {}) do
+		for _, effect in ipairs(list(technology.effects)) do
+			if effect.type == "unlock-recipe" and effect.recipe then
+				opened[effect.recipe] = true
+			end
+		end
+	end
+	for _, prototypes in pairs(raw) do
+		for _, prototype in pairs(prototypes) do
+			if type(prototype) == "table" and prototype.fixed_recipe then
+				opened[prototype.fixed_recipe] = true
+			end
+		end
+	end
+	local recipes = raw.recipe or {}
+	for name, recipe in pairs(recipes) do
+		if recipe.enabled == false and not recipe.hidden and not recipe.parameter and not opened[name]
+			and #list(recipe.alternative_unlock_methods) == 0 and not script_opened_copy(name, recipe, recipes)
+			and not accepted(exceptions, name, used) then
+			problems[#problems + 1] = "recipe " .. name .. " is disabled and no technology unlocks it"
+		end
+	end
+end
+
 ---@param raw table
 ---@param exceptions table
 ---@param active_mods table `mods` of the data stage
@@ -959,7 +1012,7 @@ end
 ---@return string[] warnings
 function M.check(raw, exceptions, active_mods)
 	local problems = {}
-	local used = { recycling = {}, copies = {}, unobtainable = {}, labs = {}, pack_order = {}, script_researched = {}, steel_pipes = {} }
+	local used = { recycling = {}, copies = {}, unobtainable = {}, labs = {}, pack_order = {}, script_researched = {}, steel_pipes = {}, dead_recipes = {} }
 	exceptions = exceptions or {}
 	active_mods = active_mods or {}
 	local script_researched = M.active_script_researched(exceptions, active_mods)
@@ -971,6 +1024,7 @@ function M.check(raw, exceptions, active_mods)
 		pack_order = exceptions.pack_order,
 		script_researched = script_researched,
 		steel_pipes = exceptions.steel_pipes,
+		dead_recipes = exceptions.dead_recipes,
 	}
 	M.recycling(raw, exceptions.recycling, problems, used.recycling)
 	M.copies(raw, exceptions.copies, problems, used.copies)
@@ -981,9 +1035,10 @@ function M.check(raw, exceptions, active_mods)
 	M.labs(raw, exceptions.labs, problems, used.labs, script_researched, used.script_researched)
 	M.pack_order(raw, exceptions.pack_order, problems, used.pack_order, script_researched, used.script_researched)
 	M.steel_pipes(raw, exceptions.steel_pipes, problems, used.steel_pipes)
+	M.dead_recipes(raw, exceptions.dead_recipes, problems, used.dead_recipes)
 	table.sort(problems)
 	local unused = {}
-	for _, group in ipairs({ "recycling", "copies", "unobtainable", "labs", "pack_order", "script_researched", "steel_pipes" }) do
+	for _, group in ipairs({ "recycling", "copies", "unobtainable", "labs", "pack_order", "script_researched", "steel_pipes", "dead_recipes" }) do
 		for name in pairs(exception_groups[group] or {}) do
 			if not used[group][name] then
 				unused[#unused + 1] = group .. "." .. name
