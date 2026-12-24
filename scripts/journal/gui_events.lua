@@ -69,7 +69,8 @@ function M.gui_click(event)
     if not known or not convergence.available(player.force) then return end
     local message,amount=convergence.deliver(player,tags.value)
     player.print({"razi-ops."..message,tostring(amount)})
-    draw(player)
+    -- A finished stage redraws the whole force, this player included.
+    if not M.refresh_completions(player.force --[[@as LuaForce]]) then draw(player) end
     return
   end
   if action=="toggle" then M.toggle(player);return end

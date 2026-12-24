@@ -99,6 +99,7 @@ local function node(created,spec)
   function element.scroll_to_element() end
   return element
 end
+M.node=node
 
 -- Builds the mocked game and returns the window under test.
 function M.setup()

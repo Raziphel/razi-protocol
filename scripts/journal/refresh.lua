@@ -160,13 +160,14 @@ function M.flush_research_refreshes()
   end
   if not next(pending) then storage.razi_journal_pending_forces=nil end
 end
-function M.refresh_chapter_completions()
-  for _,force in pairs(game.forces or {}) do
-    if force.name~="enemy" and force.name~="neutral"
-      and M.record_chapter_completions(force,false) then
-      refresh_force(force)
-    end
-  end
+-- Boss victories and Convergence stages finish objectives without research, so their events call this.
+-- Returns true when something new was recorded and the open Journals and trackers of the force were redrawn.
+---@param force LuaForce?
+---@return boolean
+function M.refresh_completions(force)
+  if not (force and M.record_chapter_completions(force,false)) then return false end
+  refresh_force(force)
+  return true
 end
 -- Refresh only visible boss objectives during the existing ten-second
 -- maintenance tick. No global entity scans or per-tick remote calls.

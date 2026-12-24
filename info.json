@@ -64,7 +64,7 @@
     "rubia >= 0.69.161",
     "cubium >= 1.0.33",
     "Nexus >= 1.4.1",
-    "~ nexus-bosses >= 3.0.0",
+    "~ nexus-bosses >= 3.1.0",
     "+ VoidProcessing-Updated >= 2.1.2",
     "skewer_planet_vesta >= 2.1.30",
     "castra-prime >= 0.12.1",

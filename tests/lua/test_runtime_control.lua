@@ -38,6 +38,10 @@ local active_mods = {}
 local fake_script = {
 	active_mods = active_mods,
 	on_event = function(id, handler)
+		if type(id) == "string" then
+			check(id == "razi-journal-toggle" or id == "nexus-bosses-boss-defeated",
+				"Unknown event name: " .. id)
+		end
 		registrations[id] = (registrations[id] or 0) + 1
 		handlers[id] = handler
 		-- Registering again drops filters, as in the game.
@@ -147,6 +151,9 @@ for _, id in ipairs({events.on_gui_click, events.on_gui_text_changed, events.on_
 	check(registrations[id] == 1, "Each Journal event should be registered once")
 end
 check(handlers["razi-journal-toggle"], "The Journal hotkey should be wired")
+check(registrations["nexus-bosses-boss-defeated"] == 1
+	and handlers["nexus-bosses-boss-defeated"],
+	"The Nexus Bosses victory event should be registered once")
 check(nth[30] and nth[60] and nth[120] and nth[300], "The Journal and Convergence ticks should be registered")
 for _, name in ipairs({"razi-welcome", "razi-audit", "razi-victory-audit"}) do
 	check(registered_commands[name], "/" .. name .. " should be registered")
