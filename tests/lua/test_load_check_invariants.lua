@@ -518,6 +518,73 @@ check(#integrated == 1 and integrated[1] == "machine test takes normal pipes but
 local stale_problems, stale_unused = invariants.check(steel_world({}), { steel_pipes = { stale = "accepted" } }, {})
 check(#stale_problems == 0 and contains(stale_unused, "steel_pipes.stale"), "unused steel exceptions are qualified")
 
+-- Dead recipes: visible, disabled and unlocked by nothing.
+local function dead_world(name, extra, world)
+	local properties = { enabled = false }
+	for key, value in pairs(extra or {}) do
+		properties[key] = value
+	end
+	world = world or {}
+	world.recipe = world.recipe or {}
+	world.recipe[name] = recipe(name, {}, {}, properties)
+	return world
+end
+
+local function dead_findings(world, exceptions, used)
+	local findings = {}
+	invariants.dead_recipes(world, exceptions, findings, used)
+	return findings
+end
+
+local function with_original(name, original)
+	return dead_world(name, nil, dead_world(original, { enabled = true }))
+end
+
+local dead_found = dead_findings(dead_world("dead"))
+check(#dead_found == 1 and dead_found[1] == "recipe dead is disabled and no technology unlocks it",
+	"a disabled recipe without a source is a finding")
+
+for case, world in pairs({
+	["enabled"] = dead_world("test", { enabled = true }),
+	["enabled by default"] = { recipe = { test = recipe("test", {}, {}) } },
+	["hidden"] = dead_world("test", { hidden = true }),
+	["parameter"] = dead_world("test", { parameter = true }),
+	["unlocked by a technology"] = dead_world("test", nil, { technology = { test = {
+		effects = { { type = "unlock-recipe" }, { type = "unlock-recipe", recipe = "test" } },
+	} } }),
+	["fixed in a machine"] = dead_world("test", nil,
+		{ machine = { broken = false, reactor = { fixed_recipe = "test" } } }),
+	["another unlock method"] = dead_world("test", { alternative_unlock_methods = { "tech" } }),
+	["Igrys enriched copy"] = dead_world("test", { categories = { "crafting", "igrys-enriched-science-pack" } }),
+	["Voidcraft flx copy"] = with_original("s6xvc-x-flx", "s6xvc-x"),
+	["Voidcraft coh copy"] = with_original("s6xvc-x-coh", "s6xvc-x"),
+	["Voidcraft qual copy"] = with_original("s6xvc-x-qual", "s6xvc-x"),
+}) do
+	check(#dead_findings(world) == 0, "no dead recipe finding: " .. case)
+end
+
+for case, world in pairs({
+	["Voidcraft copy without its original"] = dead_world("s6xvc-y-flx"),
+	["copy suffix of another mod"] = with_original("other-flx", "other"),
+	["empty list of unlock methods"] = dead_world("test", { alternative_unlock_methods = {} }),
+	["productivity research only"] = dead_world("test", nil, { technology = { test = {
+		effects = { { type = "change-recipe-productivity", recipe = "test" } },
+	} } }),
+}) do
+	check(#dead_findings(world) == 1, "dead recipe finding: " .. case)
+end
+
+local dead_used = {}
+check(#dead_findings(dead_world("test"), { test = "accepted" }, dead_used) == 0 and dead_used.test,
+	"an accepted dead recipe is not a finding and is marked used")
+local dead_integrated = invariants.check(dead_world("test"), {}, {})
+check(#dead_integrated == 1 and dead_integrated[1] == "recipe test is disabled and no technology unlocks it",
+	"M.check includes dead recipe findings")
+local dead_problems, dead_unused = invariants.check(dead_world("test"),
+	{ dead_recipes = { test = "accepted", stale = "accepted" } }, {})
+check(#dead_problems == 0 and #dead_unused == 1 and dead_unused[1] == "dead_recipes.stale",
+	"unused dead recipe exceptions are qualified")
+
 -- Accepted check-mod findings are used; stale entries are returned for a notice, never as a problem.
 local exception_raw = {
 	item = {
