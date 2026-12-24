@@ -18,7 +18,10 @@ function convergence_events.register(events)
 			for _, index in ipairs(changed) do
 				local force = game.forces[index]
 				if force then
-					razi_journal.refresh_convergence(force)
+					-- The victory finishes objectives and redraws every open Journal, a new beat only the Convergence page.
+					if not razi_journal.refresh_completions(force) then
+						razi_journal.refresh_convergence(force)
+					end
 				end
 			end
 		end

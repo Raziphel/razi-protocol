@@ -10,7 +10,6 @@ package.loaded["scripts.journal.journal"]={
 	refresh_open=function() refreshes=refreshes+1 end,
 	flush_research_refreshes=function() end,
 	refresh_nexus_visible=function() end,
-	refresh_chapter_completions=function() end,
 	refresh_systems_visible=function() end,
 	refresh_research_visible=function() end
 }

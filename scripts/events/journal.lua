@@ -16,7 +16,6 @@ function journal.register(events)
 		-- Repaint only an open Nexus Journal or pinned boss objective. Native
 		-- Nexus Bosses remains the only authority for all nine victories.
 		razi_journal.refresh_nexus_visible()
-		razi_journal.refresh_chapter_completions()
 	end)
 	-- No work when the Systems folio is closed; live labels only, no redraw.
 	events:on_nth_tick(120, function()
@@ -39,6 +38,10 @@ function journal.register(events)
 		if player then
 			razi_journal.toggle(player)
 		end
+	end)
+	-- nexus-bosses raises it last, after it has finished with the first victory of a force over a boss.
+	events:on_event("nexus-bosses-boss-defeated", function(event)
+		razi_journal.refresh_completions(game.forces[event.force_index])
 	end)
 	events:on_event(defines.events.on_runtime_mod_setting_changed, function(event)
 		if event and (event.setting == "razi-hide-spoilers" or event.setting == "razi-hide-other-tech-spoilers") then
