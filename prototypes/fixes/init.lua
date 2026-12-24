@@ -37,6 +37,7 @@ local repairs = {
 	require("prototypes.fixes.Krastorio2.construction_roboport"),
 	require("prototypes.fixes.Krastorio2.artillery_range"),
 	require("prototypes.fixes.Krastorio2.rocket_silo_rocket_fuel"),
+	require("prototypes.fixes.Krastorio2.hit_effects_visibility"),
 	require("prototypes.fixes.apia.nutrients_refresh"),
 	require("prototypes.fixes.apia.biosynthesizer_burnt_slot"),
 	require("prototypes.fixes.Velora.training_computer_input"),
@@ -88,6 +89,7 @@ local repairs = {
 	require("prototypes.fixes.planet-ferrum.fabricator_modules"),
 	require("prototypes.fixes.biological-machines-planet-balack.beacon_modules"),
 	require("prototypes.fixes.common.roboport_space"),
+	require("prototypes.fixes.common.asteroid_explosions_visibility"),
 	-- After bioluminescent_copies, which copies fluid boxes from the original machines.
 	require("prototypes.fixes.common.steel_pipe_connections"),
 	-- After every repair that adds a surface condition to a machine: the E.A.R.S. copies take the final ones.
