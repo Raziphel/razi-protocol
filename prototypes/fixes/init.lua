@@ -88,6 +88,7 @@ local repairs = {
 	require("prototypes.fixes.common.dead_recipes"),
 	require("prototypes.fixes.planet-ferrum.fabricator_modules"),
 	require("prototypes.fixes.biological-machines-planet-balack.beacon_modules"),
+	require("prototypes.fixes.maraxsis.tile_rules"),
 	require("prototypes.fixes.common.roboport_space"),
 	require("prototypes.fixes.common.asteroid_explosions_visibility"),
 	-- After bioluminescent_copies, which copies fluid boxes from the original machines.
