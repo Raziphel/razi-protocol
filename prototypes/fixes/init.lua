@@ -84,6 +84,7 @@ local repairs = {
 	require("prototypes.fixes.foliax.rigor_scrap_recycling"),
 	require("prototypes.fixes.upgraded-rocket-turrets.mk4_upgrade"),
 	require("prototypes.fixes.Solar-Halo.charged_recipes"),
+	require("prototypes.fixes.Solar-Halo.foundation_layer"),
 	require("prototypes.fixes.Moshine.raw_data_unlocks"),
 	require("prototypes.fixes.common.dead_recipes"),
 	require("prototypes.fixes.planet-ferrum.fabricator_modules"),
