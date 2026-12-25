@@ -31,6 +31,7 @@ local calls = {
 		'require("prototypes.fixes.init").data_final_fixes()',
 		'require("prototypes.fixes.common.variant_surface_conditions").sync_itaverax_rails()',
 		'require("prototypes.balance.corrundum.infinite_research").data_final_fixes()',
+		'require("prototypes.technology.gates.promethium_prerequisites").data_final_fixes()',
 	},
 	-- entries of the list of repairs
 	["prototypes/fixes/init.lua"] = {
