@@ -27,6 +27,19 @@ local function needed(starts)
 	return seen
 end
 
+local function has_ingredient(ingredients, name)
+	for _, ingredient in pairs(ingredients or {}) do
+		if ingredient.name == name then return true end
+	end
+	return false
+end
+
+local function ingredient_amount(ingredients, name)
+	for _, ingredient in pairs(ingredients or {}) do
+		if ingredient.name == name then return ingredient.amount end
+	end
+end
+
 local function sorted(set)
 	local names = {}
 	for name in pairs(set) do
@@ -56,6 +69,55 @@ return function(runner)
 		end
 		runner.assert(#broken == 0, "on the way to " .. table.concat(ends, ", ") .. ": " .. table.concat(broken, "; "))
 		runner.assert(count > 100, "only " .. count .. " technologies on the way: the walk found too little")
+	end)
+
+	runner.test("the antimatter reactor is reachable before the system edge", function()
+		local path = needed({"razi-intergalactic-transceiver-signal"})
+		local reactor = prototypes.technology["kr-antimatter-reactor"]
+		runner.assert(path["kr-antimatter-reactor"], "the reactor is not on the way to the transceiver signal")
+		runner.assert(reactor and reactor.research_unit_ingredients, "the antimatter reactor has no research ingredients")
+		runner.assert(ingredient_amount(reactor.research_unit_ingredients, "beetlejuice-tech-card") == 1,
+			"the antimatter reactor needs one Beetlejuice Tech Card")
+		runner.assert(ingredient_amount(reactor.research_unit_ingredients, "umbra-tech-card") == 1,
+			"the antimatter reactor needs one Umbra Tech Card")
+		runner.assert(not has_ingredient(reactor.research_unit_ingredients, "deep-space-tech-card"),
+			"the antimatter reactor still needs the Deep Space Tech Card")
+		runner.assert(not has_ingredient(reactor.research_unit_ingredients, "promethium-science-pack"),
+			"the antimatter reactor still needs Promethium science")
+	end)
+
+	runner.test("the way to the transceiver signal does not need Promethium science", function()
+		local path = needed({"razi-intergalactic-transceiver-signal"})
+		local offenders = {}
+		for name in pairs(path) do
+			local technology = prototypes.technology[name]
+			if technology and has_ingredient(technology.research_unit_ingredients, "promethium-science-pack") then
+				offenders[#offenders + 1] = name
+			end
+		end
+		table.sort(offenders)
+		runner.assert(#offenders == 0,
+			"technologies on the way to the transceiver signal cost Promethium science: " .. table.concat(offenders, ", "))
+	end)
+
+	runner.test("every visible technology that costs Promethium has its production path", function()
+		local checked, offenders = 0, {}
+		for name, technology in pairs(prototypes.technology) do
+			if name ~= "promethium-science-pack" and not technology.hidden and technology.enabled ~= false
+				and has_ingredient(technology.research_unit_ingredients, "promethium-science-pack") then
+				checked = checked + 1
+				local path = needed({name})
+				path[name] = nil
+				if not path["promethium-science-pack"]
+					and not (path["foliax-promethium-five"] and path["kr-quantum-computer"]) then
+					offenders[#offenders + 1] = name
+				end
+			end
+		end
+		table.sort(offenders)
+		runner.assert(checked > 0, "no visible Promethium science technologies were checked")
+		runner.assert(#offenders == 0,
+			"Promethium science has no production path for: " .. table.concat(offenders, ", "))
 	end)
 
 	-- contributing.md, rule 2: the way to the final technology does not run through a world a pack may leave out.
