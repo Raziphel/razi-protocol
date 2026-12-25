@@ -19,11 +19,14 @@ package.loaded["scripts.story.welcome"]={
   on_cutscene_ended=function() end,on_player_removed=function() end
 }
 package.loaded["scripts.cargo.orders"]={cleanup=function() end}
+local transceiver_window={is_needed=function() return false end}
+package.loaded["scripts.compatibility.Krastorio2.transceiver_window"]=transceiver_window
 rawset(_G,"defines",{events={
   on_player_removed="removed",on_player_joined_game="joined",
   on_player_created="created",on_cutscene_finished="cutscene-finished",
   on_cutscene_cancelled="cutscene-cancelled",
-  on_player_changed_force="changed-force"
+  on_player_changed_force="changed-force",
+  on_cutscene_waypoint_reached="waypoint-reached"
 }})
 rawset(_G,"game",{get_player=function(index)
   if index==player.index then return player end
@@ -38,4 +41,21 @@ check(calls.sync==1 and calls.window==1 and calls.full==0,
 handlers[defines.events.on_player_changed_force]{player_index=player.index}
 check(calls.sync==2 and calls.window==2 and calls.full==1,
   "Changing force must synchronize the tracker and redraw the Journal: rows of the old force may not exist")
+
+local players=require("scripts.events.players")
+local events_without_workaround={}
+players.register({on_event=function(_,id,handler) events_without_workaround[id]=handler end})
+check(events_without_workaround[defines.events.on_cutscene_waypoint_reached]==nil,
+  "the waypoint handler must not register when the workaround is unnecessary")
+
+local forwarded
+transceiver_window.is_needed=function() return true end
+transceiver_window.on_cutscene_waypoint_reached=function(event) forwarded=event end
+local events_with_workaround={}
+players.register({on_event=function(_,id,handler) events_with_workaround[id]=handler end})
+local waypoint_event={player_index=player.index,waypoint_index=2}
+check(events_with_workaround[defines.events.on_cutscene_waypoint_reached],
+  "the waypoint handler must register when the workaround is needed")
+events_with_workaround[defines.events.on_cutscene_waypoint_reached](waypoint_event)
+check(forwarded==waypoint_event, "the waypoint handler did not forward the original event")
 print("Player events: join and force changes refresh the Journal")

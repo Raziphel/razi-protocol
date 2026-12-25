@@ -4,6 +4,7 @@ local razi_journal = require("scripts.journal.journal")
 local story = require("lib.story")
 local welcome = require("scripts.story.welcome")
 local cargo_orders = require("scripts.cargo.orders")
+local transceiver_window = require("scripts.compatibility.Krastorio2.transceiver_window")
 
 local players = {}
 
@@ -49,6 +50,11 @@ function players.register(events)
 			welcome.on_cutscene_ended(player)
 		end
 	end)
+	if transceiver_window.is_needed() then
+		events:on_event(defines.events.on_cutscene_waypoint_reached, function(event)
+			transceiver_window.on_cutscene_waypoint_reached(event)
+		end)
+	end
 end
 
 return players
