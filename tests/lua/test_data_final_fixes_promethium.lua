@@ -42,12 +42,13 @@ local promethium = find_call(target, "data_final_fixes")
 local cycle_check = find_call("prototypes.fixes.PlanetAthos.athos_cycle_guard", "repair", "after-all-razi-technology")
 local last_guard
 for index, call in ipairs(calls) do
-	if call.module == guard and call.method == "data_final_fixes" and index < (promethium or 0) then
+	if call.module == guard and call.method == "data_final_fixes" then
 		last_guard = index
 	end
 end
 
 check(promethium_ran, "data-final-fixes must run the Promethium prerequisite pass")
+check(last_guard and promethium, "The arrival guards and Promethium pass must both run")
 check(last_guard and last_guard < promethium, "Promethium prerequisites must run after the repeated arrival guards")
 check(cycle_check and promethium < cycle_check, "Promethium prerequisites must run before the final cycle check")
 
