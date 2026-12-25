@@ -54,6 +54,16 @@ local function build(options)
 			unit = {ingredients = {{"promethium-science-pack", 1}}}},
 		["bm-activated-ai-control-unit"] = {prerequisites = {"quantum-processor"},
 			unit = {ingredients = {{"promethium-science-pack", 1}}}},
+		["foliax-matter"] = {prerequisites = {"foliax-promethium-five"},
+			research_trigger = {type = "craft-item", item = "promethium-science-pack", count = 1000}},
+		["trigger-promethium-tech"] = {prerequisites = {},
+			research_trigger = {type = "craft-item", item = {name = "promethium-science-pack"}, count = 1}},
+		["other-trigger-tech"] = {prerequisites = {},
+			research_trigger = {type = "craft-item", item = "automation-science-pack", count = 1}},
+		["entity-trigger-tech"] = {prerequisites = {},
+			research_trigger = {type = "build-entity", entity = "assembling-machine-1"}},
+		["orbit-trigger-tech"] = {prerequisites = {},
+			research_trigger = {type = "send-item-to-orbit", item = "promethium-science-pack"}},
 		["hidden-promethium-tech"] = {hidden = true, prerequisites = {}, unit = {
 			ingredients = {{"promethium-science-pack", 1}}
 		}},
@@ -113,6 +123,21 @@ check(has(technologies["bm-activated-ai-control-unit"], "foliax-promethium-five"
 check(not has(technologies["aai-promethium-loader"], "foliax-promethium-five")
 	and not has(technologies["aai-promethium-loader"], "kr-quantum-computer"),
 	"The alphabetically earlier child inherits its parent's path without duplicate links")
+check(#technologies["foliax-matter"].prerequisites == 2
+	and has(technologies["foliax-matter"], "foliax-promethium-five")
+	and has(technologies["foliax-matter"], "kr-quantum-computer"),
+	"A Promethium craft trigger with its Foliax path gets only the Quantum Computer")
+check(#technologies["trigger-promethium-tech"].prerequisites == 2
+	and has(technologies["trigger-promethium-tech"], "foliax-promethium-five")
+	and has(technologies["trigger-promethium-tech"], "kr-quantum-computer"),
+	"A named-item Promethium craft trigger gets both production sources")
+check(#technologies["other-trigger-tech"].prerequisites == 0
+	and #technologies["entity-trigger-tech"].prerequisites == 0,
+	"Other craft items and build-entity triggers are unchanged")
+check(#technologies["orbit-trigger-tech"].prerequisites == 2
+	and has(technologies["orbit-trigger-tech"], "foliax-promethium-five")
+	and has(technologies["orbit-trigger-tech"], "kr-quantum-computer"),
+	"Sending a Promethium science pack to orbit requires both production sources")
 check(#technologies["hidden-promethium-tech"].prerequisites == 0
 	and #technologies["disabled-promethium-tech"].prerequisites == 0,
 	"Hidden and disabled Promethium technologies remain unchanged")

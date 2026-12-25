@@ -40,6 +40,15 @@ local function ingredient_amount(ingredients, name)
 	end
 end
 
+local function needs_promethium(technology)
+	for _, ingredient in pairs(technology.research_unit_ingredients or {}) do
+		if ingredient.name == "promethium-science-pack" then return true end
+	end
+	local trigger = technology.research_trigger
+	local item = trigger and (type(trigger.item) == "table" and trigger.item.name or trigger.item)
+	return item == "promethium-science-pack"
+end
+
 local function sorted(set)
 	local names = {}
 	for name in pairs(set) do
@@ -104,7 +113,7 @@ return function(runner)
 		local checked, offenders = 0, {}
 		for name, technology in pairs(prototypes.technology) do
 			if name ~= "promethium-science-pack" and not technology.hidden and technology.enabled ~= false
-				and has_ingredient(technology.research_unit_ingredients, "promethium-science-pack") then
+				and needs_promethium(technology) then
 				checked = checked + 1
 				local path = needed({name})
 				path[name] = nil

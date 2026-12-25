@@ -1,3 +1,7 @@
+-- Research that needs promethium science waits for the way to make it. Before the edge of the system the science comes from
+-- the Foliax promethium research and the Krastorio 2 quantum computer, so both are prerequisites. Beyond the edge
+-- the promethium-science-pack technology is enough.
+-- Technologies with fewer ancestors go first, so a child that inherits the path from its parent gets no links of its own.
 local helpers = require("prototypes.fixes.common.sanity_helpers")
 local technology_has_ingredient = helpers.technology_has_ingredient
 local Graph = require("__razi_lib__/lib/technology_graph")
@@ -42,6 +46,13 @@ local function visible(technology_set, name)
 	return technology and not technology.hidden and technology.enabled ~= false
 end
 
+local function needs_promethium(name, technology)
+	if technology_has_ingredient(name, promethium_pack) then return true end
+	local trigger = technology.research_trigger
+	local item = trigger and (type(trigger.item) == "table" and trigger.item.name or trigger.item)
+	return item == promethium_pack
+end
+
 local function add_prerequisite(technology_set, name, prerequisite, science_name)
 	if Graph.reaches(technology_set, name, prerequisite) then return end
 	if Graph.reaches(technology_set, prerequisite, name) then
@@ -77,7 +88,7 @@ local function add_promethium_sources(technology_set)
 	local candidates = {}
 	for name in pairs(technology_set) do
 		if name ~= promethium_pack and visible(technology_set, name)
-			and technology_has_ingredient(name, promethium_pack) then
+			and needs_promethium(name, technology_set[name]) then
 			candidates[#candidates + 1] = {name = name, ancestor_count = ancestor_count(technology_set, name)}
 		end
 	end
