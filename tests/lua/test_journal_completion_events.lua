@@ -6,6 +6,13 @@ local function check(value,message)
  if not value then error(message,2) end
 end
 
+-- The tracker itself is not under test: count its redraws per player instead.
+local tracker_redraws={}
+package.preload["scripts.journal.tracker"]=function(...)
+ assert(loadfile("scripts/journal/tracker.lua"))(...)
+ return function(p) tracker_redraws[p.index]=(tracker_redraws[p.index] or 0)+1 end
+end
+
 local W=require("tests.lua.journal_window")
 local ctx=W.setup()
 local journal=ctx.journal
@@ -77,6 +84,7 @@ game.forces={[force.name]=force,[force.index]=force,
 local function redraws(frame) return frame.clear_count or 0 end
 local function reset_counts()
  for _,frame in ipairs({ctx.root,teammate_frame,other_frame}) do frame.clear_count=0 end
+ for index in pairs(tracker_redraws) do tracker_redraws[index]=nil end
 end
 local function set_project_views()
  for _,p in ipairs({player,teammate,other}) do
@@ -141,8 +149,34 @@ check(redraws(ctx.root)==0 and redraws(teammate_frame)==0
 local ok,err=pcall(boss_event,{force_index=999,boss_id="arachnid-queen"})
 check(ok,"An event for a missing force must be ignored: "..tostring(err))
 
--- Research records the first two boss clears and chorus; the event records
--- the third on the same tick, and the burst flush redraws only once.
+-- The event names its force: a victory of another force is recorded there only.
+other_force.technologies=force.technologies
+set_defeated(other_force.name,{"watcher"})
+game.tick=310
+reset_counts()
+boss_event({force_index=other_force.index,boss_id="watcher"})
+check(timing.get(other_force,"milestones","nexus-watcher")==310
+ and completion("nexus-watcher")==nil,
+ "A victory must be recorded for the force of the event only")
+check(redraws(other_frame)==1 and redraws(ctx.root)==0
+ and redraws(teammate_frame)==0,
+ "A victory must redraw the windows of the force of the event only")
+
+-- A player who only pinned the tracker has no Journal window to redraw.
+teammate.gui.screen[journal.FRAME]=nil
+journal.preferences(teammate.index).tracker=true
+journal.preferences(other.index).tracker=true
+set_defeated(force.name,{"arachnid-queen","colossus"})
+game.tick=320
+reset_counts()
+boss_event({force_index=force.index,boss_id="colossus"})
+check(tracker_redraws[teammate.index]==1 and not tracker_redraws[other.index],
+ "A victory must redraw the pinned trackers of its force once")
+teammate.gui.screen[journal.FRAME]=teammate_frame
+
+-- The research of the circle reward records all three boss clears and chorus.
+-- The event of the third boss on the same tick finds nothing new, so only the
+-- burst flush redraws.
 storage={}
 set_project_views()
 force.technologies["nexus-chorus"].researched=false
