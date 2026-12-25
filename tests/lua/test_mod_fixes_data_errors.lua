@@ -1,4 +1,4 @@
----@diagnostic disable: missing-fields
+---@diagnostic disable: missing-fields, undefined-field
 -- Repairs of mistakes in the data of required mods (prototypes/fixes/): the ice box of Corrundum, the Muluna hard drive
 -- and burner roboport, the description of an Arig technology, the connectors of the Dyson sphere, the upgrade chain of the
 -- hyper belts, the galvanization pack of Cubium and the nutrients of Apia, on a mocked data.raw.
@@ -143,6 +143,40 @@ raw["assembling-machine"] = {["muluna-burner-roboport-logistic-mode"] = {minable
 burner_minable.data_final_fixes()
 check(raw["assembling-machine"]["muluna-burner-roboport-logistic-mode"].minable.result == "roboport" and #logs == 0,
 	"The result changed to an item that does not exist")
+
+-- planet-muluna burner_roboport_pressure
+local burner_pressure = require("prototypes.fixes.planet-muluna.burner_roboport_pressure")
+raw = fresh()
+raw["assembling-machine"] = {
+	["muluna-burner-roboport"] = {surface_conditions = {{property = "pressure", min = 3}}},
+	["muluna-burner-roboport-logistic-mode"] = {surface_conditions = {{property = "pressure", min = 3}}},
+	["muluna-burner-roboport-construction-mode"] = {surface_conditions = {{property = "pressure", min = 3}}},
+}
+raw.roboport = { ["muluna-burner-roboport"] = {surface_conditions = {{property = "pressure", min = 3}}} }
+burner_pressure.data_final_fixes()
+for _, name in ipairs({"muluna-burner-roboport", "muluna-burner-roboport-logistic-mode",
+	"muluna-burner-roboport-construction-mode"}) do
+	local machine = raw["assembling-machine"][name] --[[@as any]]
+	local condition = machine.surface_conditions[1]
+	check(condition.min == 3 and condition.max == 50000, name .. " did not receive its pressure maximum")
+	check(logged(name .. " is limited to a pressure of 50000") == 1, name .. " change was not logged")
+end
+check(raw.roboport["muluna-burner-roboport"].surface_conditions[1].max == nil,
+	"the same name in another prototype type changed")
+check(logged("limited to a pressure of 50000") == 3, "the pressure fix should log each changed prototype")
+burner_pressure.data_final_fixes()
+check(logged("limited to a pressure of 50000") == 3, "the repeated pass touched the machines again")
+raw = fresh()
+raw["assembling-machine"] = {
+	["muluna-burner-roboport"] = {surface_conditions = {{property = "pressure", min = 3, max = 60000}}},
+	["muluna-burner-roboport-logistic-mode"] = {surface_conditions = {{property = "pressure", min = 4}}},
+}
+burner_pressure.data_final_fixes()
+check(raw["assembling-machine"]["muluna-burner-roboport"].surface_conditions[1].max == 60000,
+	"an existing pressure maximum changed")
+check(raw["assembling-machine"]["muluna-burner-roboport-logistic-mode"].surface_conditions[1].max == nil,
+	"a different pressure minimum changed")
+check(#logs == 0, "unchanged pressure conditions produced a log")
 
 -- planetaris-arig rail_support_description
 local rail_description = require("prototypes.fixes.planetaris-arig.rail_support_description")

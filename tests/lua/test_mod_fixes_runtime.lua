@@ -14,7 +14,7 @@ local event_names = {
 	"on_console_command", "on_player_joined_game", "on_player_removed", "on_player_mined_entity",
 	"on_robot_mined_entity", "on_entity_died", "script_raised_destroy", "on_gui_click", "on_gui_text_changed",
 	"on_gui_selection_state_changed", "on_gui_closed", "on_research_finished", "on_player_created",
-	"on_string_translated", "on_entity_damaged", "on_space_platform_mined_entity"
+	"on_string_translated", "on_entity_damaged", "on_space_platform_mined_entity", "on_cutscene_waypoint_reached"
 }
 local events = {}
 for index, name in ipairs(event_names) do
@@ -42,6 +42,10 @@ local fake_script = {
 }
 rawset(_G, "defines", {events = events})
 rawset(_G, "script", fake_script)
+rawset(_G, "helpers", {compare_versions = function(left, right)
+	if left == right then return 0 end
+	return left < right and -1 or 1
+end})
 rawset(_G, "commands", {add_command = function() end})
 local logged = {}
 rawset(_G, "log", function(message) logged[#logged + 1] = message end)

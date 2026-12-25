@@ -31,6 +31,7 @@ local calls = {
 		'require("prototypes.fixes.init").data_final_fixes()',
 		'require("prototypes.fixes.common.variant_surface_conditions").sync_itaverax_rails()',
 		'require("prototypes.balance.corrundum.infinite_research").data_final_fixes()',
+		'require("prototypes.technology.gates.promethium_prerequisites").data_final_fixes()',
 	},
 	-- entries of the list of repairs
 	["prototypes/fixes/init.lua"] = {
@@ -41,6 +42,9 @@ local calls = {
 		'require("prototypes.fixes.lignumis.early_bullet_upgrades")',
 		'require("prototypes.fixes.panglia_planet.inserter_surface_conditions")',
 		'require("prototypes.fixes.planet-rabbasca.ears_hidden_originals")',
+		'require("prototypes.fixes.planet-muluna.burner_roboport_pressure")',
+		'require("prototypes.fixes.Solar-Halo.foundation_layer")',
+		'require("prototypes.fixes.maraxsis.tile_rules")',
 		'require("prototypes.fixes.common.furnace_result_slots")',
 	},
 }

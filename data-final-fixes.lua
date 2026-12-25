@@ -173,6 +173,9 @@ require("prototypes.technology.gates.planet_arrival_pacing").data_final_fixes()
 require("prototypes.compatibility.linox.linox_science_guard").data_final_fixes()
 require("prototypes.compatibility.common.outer_science_arrival_guard").data_final_fixes()
 
+-- Runs after the arrival guards: they still move prerequisites, and this pass reads the final paths to promethium science.
+require("prototypes.technology.gates.promethium_prerequisites").data_final_fixes()
+
 -- All technology passes have run; report any cycle that is left and remove only the ones Athos owns.
 require("prototypes.fixes.PlanetAthos.athos_cycle_guard").repair("after-all-razi-technology")
 
