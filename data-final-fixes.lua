@@ -173,6 +173,7 @@ require("prototypes.compatibility.common.outer_science_arrival_guard").data_fina
 
 -- After the arrival guards and the exchanges: a technology requires the source of the material it needs.
 require("prototypes.technology.gates.material_gates").data_final_fixes()
+require("prototypes.compatibility.Cold_biters.research_home").data_final_fixes()
 
 -- Runs after the arrival guards: they still move prerequisites, and this pass reads the final paths to promethium science.
 require("prototypes.technology.gates.promethium_prerequisites").data_final_fixes()
