@@ -10,11 +10,11 @@ Razi Protocol changes research progression, space routes, crafting, and compatib
 - Adds discovery technologies and eight system tech cards.
 - Places supported planets and their research in the related system progression.
 - Adds routes between systems and sets their asteroid danger and route conditions.
-- Reworks the endgame around the solar-system edge and the Krastorio 2 intergalactic transceiver. Required Nexus content includes the black-hole route, Oort Cloud, and Sol.
+- Reworks the endgame around the Edge of Deep Space and the Krastorio 2 intergalactic transceiver. Required Nexus content includes the black-hole route, Oort Cloud, and Sol.
 - Replaces Nexus omega-science progression with Deep Space card progression.
 - Integrates Eneas support plus Linox, Muria, and Shchierbin into the system progression.
 - Routes optional custom enemy mods onto planets that fit their theme, while suppressing default biter noise where appropriate.
-- Places optional 248k Redux in the chapters: its fission, fusion and gravitation stages need the Solaris, Vibrant and Deep Space cards, its purifier works only on Nauvis, its roboports stay off space platforms and its white hole no longer duplicates items.
+- Places optional 248k Redux in the chapters: its fission, fusion and gravitation stages need the Solaris, Vibrant and Umbra cards, its purifier works only on Nauvis, its roboports stay off space platforms and its white hole no longer duplicates items.
 - Places optional Exotic Space Industries (the exotic-space-industries-razi fork) in the chapters: its computer, advanced, quantum and exotic ages need the Solaris, Vibrant, Beetlejuice and Deep Space cards, Gaia is a side trip of Vibrant from Fulgora, its power buildings stay within the power of their chapter, and pack gold and lead plates melt into its molten metal.
 - Places optional Mech Armor Expanded in the chapters: its MK2, MK3 and MK4 need the Vibrant, Beetlejuice and Deep Space cards, and their grids, inventory and resistances sit between mech armor and the top armor of the pack.
 - Supports optional Smart Inserters: pickup and drop points of inserters can be moved from the start, without its technologies; each inserter reaches only as far as its own range, and inserter speeds, upgrades and fast-replace groups stay as without the mod.
@@ -38,7 +38,7 @@ Worlds marked * use an optional or recommended mod.
 - **Beetlejuice:** Cubium, Linox, Secretas, Frozeta, Ferrum*.
 - **Umbra:** Tenebris, Crucible, Vesta, Carna, Arcanyx, Obsidiax, Abacayba*.
 - **Aegis and Bellicos:** the Aegis edges, the Warden, Bellicos.
-- **Deep Space:** Solar System Edge, Nexus, Shattered Planet, Black Hole, Oort Cloud, Sol, Skewer Shattered Planet*, Omni*.
+- **Deep Space:** Edge of Deep Space, Nexus, Shattered Planet approach, Oratl* (the black hole), Oort Cloud, Sol, Shattered Planet*, Omni*.
 
 The Aegis survey opens after the Solaris and Nyxaris discoveries. A route from each system reaches the Aegis Frontier Gate. The required path continues through the outer systems to Deep Space.
 
@@ -72,12 +72,14 @@ Discovery technologies and routes follow these system assignments.
 
 ## Endgame
 
-Nexus and nexus-bosses are required. Razi Protocol replaces Nexus omega-science progression with Deep Space card progression. The solar-system edge leads to the transceiver and the following technologies:
+Nexus and nexus-bosses are required. Razi Protocol replaces Nexus omega-science progression with Deep Space card progression. These technologies come before the Edge of Deep Space:
 
 - Intergalactic Singularity Theory
 - Intergalactic Singularity Test Fire
 - Stable Intergalactic Singularity
 - Intergalactic Signal Lock
+
+Stable Intergalactic Singularity unlocks the transceiver recipe. Activating the transceiver completes Intergalactic Signal Lock, which the research of the Edge needs.
 
 Optional Void Processing is still supported, but it is treated as a late Deep Space branch rather than mandatory core pack content.
 
@@ -127,7 +129,7 @@ It includes targeted fixes for:
 - Vehicles & Infrastructure crafting cleanup
 - `xy-k2so-enhancements-nulls-fork`
 - `nulls-k2so-tweaks`
-- Maraxsis drill/collision edge cases
+- Maraxsis placement rules on tiles of other mods
 - Tellus settings that would otherwise move Maraxsis out of the intended layout
 - Imersite asteroid route distribution in the late game
 - Prototype load issues caused by missing place results, next-upgrade targets, or source-mod overlap assumptions
