@@ -27,14 +27,15 @@ end
 local function render_form(parent,player,width,snapshot,routes)
   local saved=orders.store(player.index)
   local draft=saved.draft
-  local route_items={}
+  local route_items,route_ids={},{}
   for _,route in ipairs(routes) do
+    route_ids[#route_ids+1]=route.id
     route_items[#route_items+1]=L("cargo-route-choice",
       world_name(route.source),world_name(route.target))
   end
   local picker=parent.add{type="drop-down",name="razi_cargo_route_picker",
     items=route_items,selected_index=current_route(routes,draft.route),
-    tags={razi_journal_action="cargo-route"}}
+    tags={razi_journal_action="cargo-route",routes=route_ids}}
   picker.style.width=math.max(125,width-24)
   local editor=parent.add{type="flow",direction="horizontal"}
   editor.style.vertical_align="center"

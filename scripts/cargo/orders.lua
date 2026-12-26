@@ -231,8 +231,9 @@ function M.readiness(player,listed)
     else
       local stock=remaining[entry.item]
       if stock==nil then
+        -- A plain name counts normal quality only, a filter counts every quality.
         stock=player and player.get_item_count
-          and math.max(0,player.get_item_count(entry.item) or 0) or 0
+          and math.max(0,player.get_item_count({name=entry.item}) or 0) or 0
       end
       local available=math.min(stock,entry.count)
       entry.shortfall=entry.count-available
