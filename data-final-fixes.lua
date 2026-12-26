@@ -165,6 +165,8 @@ require("prototypes.technology.gates.industrial_partnership_gates").data_final_f
 require("prototypes.technology.gates.aquilo_breakthroughs").data_final_fixes()
 -- Final optional arrival pacing after shared research and science integrations.
 require("prototypes.technology.gates.planet_arrival_pacing").data_final_fixes()
+-- After every pass that sets the prerequisites of discoveries.
+require("prototypes.technology.gates.route_gates").data_final_fixes()
 
 -- The bridges and the staged Aquilo upgrades add prerequisites after the first pass of the arrival
 -- guards; repeat them so the final prerequisite graph is clean.

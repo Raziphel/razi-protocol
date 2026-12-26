@@ -101,8 +101,8 @@ local function assert_act(chapter,index,id,missions)
 end
 assert_act("nyxaris",1,"seed",{"gleba","moshine","apia"})
 assert_act("nyxaris",2,"panglia",{"panglia","panglia-panglite","panglia-timewarp"})
-assert_act("vibrant",1,"arrival",{"vibrant-gate","fulgora","cerys"})
-assert_act("vibrant",2,"belt",{"ribbonia","asteroid-belt","paracelsin"})
+assert_act("vibrant",1,"arrival",{"vibrant-gate","asteroid-belt","fulgora","cerys"})
+assert_act("vibrant",2,"belt",{"ribbonia","paracelsin"})
 assert_act("vibrant",3,"panglia-glass",{"panglia-glass","panglia-dna-optics"})
 assert_act("vibrant",4,"genetics",{"panglia-fish-dna","panglia-biter-dna",
  "panglia-demolisher-dna","panglia-pentapod-dna","panglia-dna"})

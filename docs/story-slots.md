@@ -41,7 +41,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-title]` | `vulcanus` | quest name in the list and the dossier heading; chapter `solaris` | quest opens with research `planet-discovery-vulcanus`, after quests `solaris-gate` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `castra` | quest name in the list and the dossier heading; chapter `solaris` | quest opens with research `planet-discovery-castra`, after quests `vulcanus` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `arig` | quest name in the list and the dossier heading; chapter `solaris` | quest opens with research `planet-discovery-arig`, after quests `castra` | 60 |
-| story-quests.cfg `[razi-story-quest-title]` | `hyarion` | quest name in the list and the dossier heading; chapter `solaris` | quest opens with research `planet-discovery-hyarion`, after quests `castra` | 60 |
+| story-quests.cfg `[razi-story-quest-title]` | `hyarion` | quest name in the list and the dossier heading; chapter `solaris` | quest opens with research `planet-discovery-hyarion`, after quests `arig` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `tellus` | quest name in the list and the dossier heading; chapter `solaris` | quest opens with research `planet-discovery-tellus`, after quests `arig`, `hyarion` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `corrundum` | quest name in the list and the dossier heading; chapter `solaris` | quest opens with research `planet-discovery-corrundum`, after quests `tellus` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `gleba` | quest name in the list and the dossier heading; chapter `nyxaris` | quest opens with research `planet-discovery-gleba`, after quests `nyxaris-gate` | 60 |
@@ -51,7 +51,8 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-title]` | `panglia-panglite` | quest name in the list and the dossier heading; chapter `nyxaris` | quest opens with research `panglia_panglite_multiplication`, after quests `panglia` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `panglia-timewarp` | quest name in the list and the dossier heading; chapter `nyxaris` | quest opens with research `panglia_tech_timewarp_data`, after quests `panglia` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `vibrant-gate` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `vibrant-discovery`, after quests `corrundum`, `apia`, `metallurgic`, `battlefield`, `compression`, `polishing`, `bioengineering` | 60 |
-| story-quests.cfg `[razi-story-quest-title]` | `fulgora` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `planet-discovery-fulgora`, after quests `vibrant-gate` | 60 |
+| story-quests.cfg `[razi-story-quest-title]` | `asteroid-belt` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `space-discovery-asteroid-belt`, after quests `vibrant-gate` | 60 |
+| story-quests.cfg `[razi-story-quest-title]` | `fulgora` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `planet-discovery-fulgora`, after quests `asteroid-belt` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `panglia-glass` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `panglia_panglite_glass`, after quests `panglia-panglite`, `fulgora` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `panglia-dna-optics` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `panglia_advanced_optics_nanotech`, after quests `panglia-glass` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `panglia-fish-dna` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `panglia_collect_dna_fish`, after quests `panglia-dna-optics` | 60 |
@@ -63,9 +64,8 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-title]` | `panglia-matrix` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `panglia_simulation_matrix`, after quests `panglia-simulation` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `panglia-sentient` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `panglia_sentient_processor`, after quests `panglia-matrix` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `cerys` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `moon-discovery-cerys`, after quests `fulgora` | 60 |
-| story-quests.cfg `[razi-story-quest-title]` | `ribbonia` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `planet-discovery-ribbonia`, after quests `vibrant-gate` | 60 |
-| story-quests.cfg `[razi-story-quest-title]` | `asteroid-belt` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `space-discovery-asteroid-belt`, after quests `ribbonia` | 60 |
-| story-quests.cfg `[razi-story-quest-title]` | `paracelsin` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `planet-discovery-paracelsin`, after quests `asteroid-belt` | 60 |
+| story-quests.cfg `[razi-story-quest-title]` | `ribbonia` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `planet-discovery-ribbonia`, after quests `fulgora` | 60 |
+| story-quests.cfg `[razi-story-quest-title]` | `paracelsin` | quest name in the list and the dossier heading; chapter `vibrant` | quest opens with research `planet-discovery-paracelsin`, after quests `ribbonia` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `vespera-gate` | quest name in the list and the dossier heading; chapter `vespera` | quest opens with research `vespera-discovery`, after quests `corrundum`, `apia`, `metallurgic`, `battlefield`, `compression`, `polishing`, `bioengineering` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `muria` | quest name in the list and the dossier heading; chapter `vespera` | quest opens with research `planet-discovery-muria`, after quests `vespera-gate` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `athos` | quest name in the list and the dossier heading; chapter `vespera` | quest opens with discovery of `athos`, after quests `muria` | 60 |
@@ -275,7 +275,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest]` | `vulcanus` | quest dossier, story block; chapter `solaris` | quest opens with research `planet-discovery-vulcanus`, after quests `solaris-gate` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `castra` | quest dossier, story block; chapter `solaris` | quest opens with research `planet-discovery-castra`, after quests `vulcanus` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `arig` | quest dossier, story block; chapter `solaris` | quest opens with research `planet-discovery-arig`, after quests `castra` | 900 |
-| story-quests.cfg `[razi-story-quest]` | `hyarion` | quest dossier, story block; chapter `solaris` | quest opens with research `planet-discovery-hyarion`, after quests `castra` | 900 |
+| story-quests.cfg `[razi-story-quest]` | `hyarion` | quest dossier, story block; chapter `solaris` | quest opens with research `planet-discovery-hyarion`, after quests `arig` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `tellus` | quest dossier, story block; chapter `solaris` | quest opens with research `planet-discovery-tellus`, after quests `arig`, `hyarion` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `corrundum` | quest dossier, story block; chapter `solaris` | quest opens with research `planet-discovery-corrundum`, after quests `tellus` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `gleba` | quest dossier, story block; chapter `nyxaris` | quest opens with research `planet-discovery-gleba`, after quests `nyxaris-gate` | 900 |
@@ -285,7 +285,8 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest]` | `panglia-panglite` | quest dossier, story block; chapter `nyxaris` | quest opens with research `panglia_panglite_multiplication`, after quests `panglia` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `panglia-timewarp` | quest dossier, story block; chapter `nyxaris` | quest opens with research `panglia_tech_timewarp_data`, after quests `panglia` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `vibrant-gate` | quest dossier, story block; chapter `vibrant` | quest opens with research `vibrant-discovery`, after quests `corrundum`, `apia`, `metallurgic`, `battlefield`, `compression`, `polishing`, `bioengineering` | 900 |
-| story-quests.cfg `[razi-story-quest]` | `fulgora` | quest dossier, story block; chapter `vibrant` | quest opens with research `planet-discovery-fulgora`, after quests `vibrant-gate` | 900 |
+| story-quests.cfg `[razi-story-quest]` | `asteroid-belt` | quest dossier, story block; chapter `vibrant` | quest opens with research `space-discovery-asteroid-belt`, after quests `vibrant-gate` | 900 |
+| story-quests.cfg `[razi-story-quest]` | `fulgora` | quest dossier, story block; chapter `vibrant` | quest opens with research `planet-discovery-fulgora`, after quests `asteroid-belt` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `panglia-glass` | quest dossier, story block; chapter `vibrant` | quest opens with research `panglia_panglite_glass`, after quests `panglia-panglite`, `fulgora` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `panglia-dna-optics` | quest dossier, story block; chapter `vibrant` | quest opens with research `panglia_advanced_optics_nanotech`, after quests `panglia-glass` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `panglia-fish-dna` | quest dossier, story block; chapter `vibrant` | quest opens with research `panglia_collect_dna_fish`, after quests `panglia-dna-optics` | 900 |
@@ -297,9 +298,8 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest]` | `panglia-matrix` | quest dossier, story block; chapter `vibrant` | quest opens with research `panglia_simulation_matrix`, after quests `panglia-simulation` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `panglia-sentient` | quest dossier, story block; chapter `vibrant` | quest opens with research `panglia_sentient_processor`, after quests `panglia-matrix` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `cerys` | quest dossier, story block; chapter `vibrant` | quest opens with research `moon-discovery-cerys`, after quests `fulgora` | 900 |
-| story-quests.cfg `[razi-story-quest]` | `ribbonia` | quest dossier, story block; chapter `vibrant` | quest opens with research `planet-discovery-ribbonia`, after quests `vibrant-gate` | 900 |
-| story-quests.cfg `[razi-story-quest]` | `asteroid-belt` | quest dossier, story block; chapter `vibrant` | quest opens with research `space-discovery-asteroid-belt`, after quests `ribbonia` | 900 |
-| story-quests.cfg `[razi-story-quest]` | `paracelsin` | quest dossier, story block; chapter `vibrant` | quest opens with research `planet-discovery-paracelsin`, after quests `asteroid-belt` | 900 |
+| story-quests.cfg `[razi-story-quest]` | `ribbonia` | quest dossier, story block; chapter `vibrant` | quest opens with research `planet-discovery-ribbonia`, after quests `fulgora` | 900 |
+| story-quests.cfg `[razi-story-quest]` | `paracelsin` | quest dossier, story block; chapter `vibrant` | quest opens with research `planet-discovery-paracelsin`, after quests `ribbonia` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `vespera-gate` | quest dossier, story block; chapter `vespera` | quest opens with research `vespera-discovery`, after quests `corrundum`, `apia`, `metallurgic`, `battlefield`, `compression`, `polishing`, `bioengineering` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `muria` | quest dossier, story block; chapter `vespera` | quest opens with research `planet-discovery-muria`, after quests `vespera-gate` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `athos` | quest dossier, story block; chapter `vespera` | quest opens with discovery of `athos`, after quests `muria` | 900 |
@@ -509,7 +509,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-tip]` | `vulcanus` | quest dossier, field note; chapter `solaris` | quest opens with research `planet-discovery-vulcanus`, after quests `solaris-gate` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `castra` | quest dossier, field note; chapter `solaris` | quest opens with research `planet-discovery-castra`, after quests `vulcanus` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `arig` | quest dossier, field note; chapter `solaris` | quest opens with research `planet-discovery-arig`, after quests `castra` | 400 |
-| story-quests.cfg `[razi-story-quest-tip]` | `hyarion` | quest dossier, field note; chapter `solaris` | quest opens with research `planet-discovery-hyarion`, after quests `castra` | 400 |
+| story-quests.cfg `[razi-story-quest-tip]` | `hyarion` | quest dossier, field note; chapter `solaris` | quest opens with research `planet-discovery-hyarion`, after quests `arig` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `tellus` | quest dossier, field note; chapter `solaris` | quest opens with research `planet-discovery-tellus`, after quests `arig`, `hyarion` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `corrundum` | quest dossier, field note; chapter `solaris` | quest opens with research `planet-discovery-corrundum`, after quests `tellus` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `gleba` | quest dossier, field note; chapter `nyxaris` | quest opens with research `planet-discovery-gleba`, after quests `nyxaris-gate` | 400 |
@@ -519,7 +519,8 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-tip]` | `panglia-panglite` | quest dossier, field note; chapter `nyxaris` | quest opens with research `panglia_panglite_multiplication`, after quests `panglia` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `panglia-timewarp` | quest dossier, field note; chapter `nyxaris` | quest opens with research `panglia_tech_timewarp_data`, after quests `panglia` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `vibrant-gate` | quest dossier, field note; chapter `vibrant` | quest opens with research `vibrant-discovery`, after quests `corrundum`, `apia`, `metallurgic`, `battlefield`, `compression`, `polishing`, `bioengineering` | 400 |
-| story-quests.cfg `[razi-story-quest-tip]` | `fulgora` | quest dossier, field note; chapter `vibrant` | quest opens with research `planet-discovery-fulgora`, after quests `vibrant-gate` | 400 |
+| story-quests.cfg `[razi-story-quest-tip]` | `asteroid-belt` | quest dossier, field note; chapter `vibrant` | quest opens with research `space-discovery-asteroid-belt`, after quests `vibrant-gate` | 400 |
+| story-quests.cfg `[razi-story-quest-tip]` | `fulgora` | quest dossier, field note; chapter `vibrant` | quest opens with research `planet-discovery-fulgora`, after quests `asteroid-belt` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `panglia-glass` | quest dossier, field note; chapter `vibrant` | quest opens with research `panglia_panglite_glass`, after quests `panglia-panglite`, `fulgora` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `panglia-dna-optics` | quest dossier, field note; chapter `vibrant` | quest opens with research `panglia_advanced_optics_nanotech`, after quests `panglia-glass` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `panglia-fish-dna` | quest dossier, field note; chapter `vibrant` | quest opens with research `panglia_collect_dna_fish`, after quests `panglia-dna-optics` | 400 |
@@ -531,9 +532,8 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-tip]` | `panglia-matrix` | quest dossier, field note; chapter `vibrant` | quest opens with research `panglia_simulation_matrix`, after quests `panglia-simulation` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `panglia-sentient` | quest dossier, field note; chapter `vibrant` | quest opens with research `panglia_sentient_processor`, after quests `panglia-matrix` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `cerys` | quest dossier, field note; chapter `vibrant` | quest opens with research `moon-discovery-cerys`, after quests `fulgora` | 400 |
-| story-quests.cfg `[razi-story-quest-tip]` | `ribbonia` | quest dossier, field note; chapter `vibrant` | quest opens with research `planet-discovery-ribbonia`, after quests `vibrant-gate` | 400 |
-| story-quests.cfg `[razi-story-quest-tip]` | `asteroid-belt` | quest dossier, field note; chapter `vibrant` | quest opens with research `space-discovery-asteroid-belt`, after quests `ribbonia` | 400 |
-| story-quests.cfg `[razi-story-quest-tip]` | `paracelsin` | quest dossier, field note; chapter `vibrant` | quest opens with research `planet-discovery-paracelsin`, after quests `asteroid-belt` | 400 |
+| story-quests.cfg `[razi-story-quest-tip]` | `ribbonia` | quest dossier, field note; chapter `vibrant` | quest opens with research `planet-discovery-ribbonia`, after quests `fulgora` | 400 |
+| story-quests.cfg `[razi-story-quest-tip]` | `paracelsin` | quest dossier, field note; chapter `vibrant` | quest opens with research `planet-discovery-paracelsin`, after quests `ribbonia` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `vespera-gate` | quest dossier, field note; chapter `vespera` | quest opens with research `vespera-discovery`, after quests `corrundum`, `apia`, `metallurgic`, `battlefield`, `compression`, `polishing`, `bioengineering` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `muria` | quest dossier, field note; chapter `vespera` | quest opens with research `planet-discovery-muria`, after quests `vespera-gate` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `athos` | quest dossier, field note; chapter `vespera` | quest opens with discovery of `athos`, after quests `muria` | 400 |
