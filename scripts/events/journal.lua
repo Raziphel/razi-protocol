@@ -51,7 +51,8 @@ function journal.register(events)
 			spoiler_fog.sync_all()
 			spoiler_fog.defer_all()
 			if event.setting == "razi-hide-spoilers" then
-				razi_journal.refresh_open()
+				-- An update in place adds rows but never removes the ones that are hidden now.
+				razi_journal.refresh_open(true)
 			end
 		elseif event and (event.setting == "razi-journal-show-button" or event.setting == "razi-journal-show-tracker") then
 			local player = game.get_player(event.player_index)
@@ -70,6 +71,9 @@ function journal.register(events)
 		if search_names.on_string_translated(event) then
 			razi_journal.search_names_ready(event.player_index)
 		end
+	end)
+	events:on_event(defines.events.on_player_locale_changed, function(event)
+		razi_journal.refresh_player_window(game.get_player(event.player_index))
 	end)
 	events:on_event(defines.events.on_gui_selection_state_changed, function(event)
 		razi_journal.selection_changed(event)

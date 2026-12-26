@@ -74,7 +74,7 @@ local craft_text=plans.caption(craft,craft.rows[#craft.rows],widgets.L)
 check(craft_text[1]=="journal-ui.mission-trigger-craft-item"
   and craft_text[2]==10 and craft_text[3]=="[item=iron-gear-wheel]",
   "Craft triggers must show their required count and item icon")
-local mined=trigger_plan({type="mine-entity",entity="iron-ore"})
+local mined=trigger_plan({type="mine-entity",entities={"iron-ore"}})
 local mine_text=plans.caption(mined,mined.rows[#mined.rows],widgets.L)
 check(mine_text[1]=="journal-ui.mission-trigger-mine-entity"
   and mine_text[2]=="[entity=iron-ore]",
@@ -93,4 +93,11 @@ local unknown_text=plans.caption(unknown,unknown.rows[#unknown.rows],widgets.L)
 check(unknown_text[1]=="journal-ui.mission-step-research"
   and unknown_text[2]=="Trigger technology",
   "Unknown research triggers must keep the existing goal text")
+local boss_goal=plans.snapshot({id="nexus-watcher",boss="watcher"},
+  {name="nexus-whisper",researched=true,prerequisites={},
+   prototype={research_trigger={type="build-entity",entity="shield-stabilizer-1"}}},"active",{})
+local boss_goal_text=plans.caption(boss_goal,boss_goal.rows[#boss_goal.rows],widgets.L)
+check(boss_goal_text[1]=="journal-ui.mission-step-boss"
+  and boss_goal_text[2][1]=="nexus-bosses.boss-watcher",
+  "A boss goal must name the boss, not the trigger of the technology that opens its circle")
 print("Mission Plan snapshots, visibility, progress and native sources: OK")

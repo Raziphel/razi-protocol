@@ -315,9 +315,15 @@ function M.gui_click(event)
   elseif action=="next-in-chapter" or action=="previous-in-chapter" then
     local context=M.context(player.force,player)
     local choices={}
-    for _,quest in ipairs(defs.quests) do
-      if quest.chapter==p.chapter and M.journal_visible(player.force,quest,context)
-        and M.show_in_filter(player.force,quest,p.filter,context) then
+    -- The open quest names the chapter: p.chapter is empty while the list is
+    -- collapsed. The view has the order in which the list shows the quests.
+    local current=defs.by_id[p.selected]
+    local listed=current
+      and M.view_status(player.force,context).chapters[current.chapter]
+    local translated=search_names.names(player.index)
+    for _,quest in ipairs(listed and listed.quests or {}) do
+      if M.show_in_filter(player.force,quest,p.filter,context)
+        and matches_query(quest,p.query,translated) then
         choices[#choices+1]=quest
       end
     end

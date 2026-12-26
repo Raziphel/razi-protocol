@@ -53,9 +53,10 @@ function M.refresh_player_window(player,full)
     update_reader(player)
   else draw(player) end
 end
-function M.refresh_open()
+---@param full boolean?
+function M.refresh_open(full)
   for _,player in pairs(game.connected_players or {}) do
-    M.refresh_player_window(player)
+    M.refresh_player_window(player,full)
     local p=storage.razi_expedition_journal
       and storage.razi_expedition_journal[player.index]
     if p and p.tracker then render_tracker(player) end
