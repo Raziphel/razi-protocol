@@ -18,7 +18,6 @@ function M.inspect(force,registry)
  end
  for _,shipment in ipairs(defs.shipments) do
   local item=(registry.item or {})[shipment.item]
-   or (registry.tool or {})[shipment.item]
   if not item then
    report.errors[#report.errors+1]={"razi-audit.missing-cargo",shipment.item}
   else report.stages=report.stages+1 end

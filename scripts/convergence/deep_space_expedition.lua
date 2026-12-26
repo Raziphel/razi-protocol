@@ -135,14 +135,8 @@ function M.status(force)
   return done,#destinations,rows,available
 end
 function M.observe(player)
-  if not (player and player.valid and player.force
-    and player.character and player.character.valid) then return false end
-  if defines and defines.controllers
-    and player.controller_type==defines.controllers.remote then
-    return false
-  end
-  local surface=player.character.surface
-  local platform=surface and surface.platform
+  if not (player and player.valid and player.force) then return false end
+  local platform=M.aboard(player)
   if not (platform and platform.valid and platform.force==player.force
     and platform.hub and platform.hub.valid
     and (not platform.scheduled_for_deletion
@@ -166,12 +160,29 @@ function M.observe(player)
     tick=game and game.tick or 0}
   return true
 end
+-- The platform the player is physically aboard and the inventory the cargo is
+-- taken from. A passenger always has the remote controller, only player.hub
+-- tells him from someone who looks at a platform from afar.
+---@param player LuaPlayer?
+---@return LuaSpacePlatform?, LuaInventory?
+function M.aboard(player)
+  if not player then return nil end
+  local hub=player.hub
+  if hub then
+    return hub.surface.platform,hub.get_inventory(defines.inventory.hub_main)
+  end
+  local character=player.character
+  if player.controller_type==defines.controllers.remote
+    or not (character and character.valid) then return nil end
+  local platform=character.surface.platform
+  if not platform then return nil end
+  return platform,player.get_main_inventory()
+end
 function M.observe_connected(platform)
   local changed=false
   for _,player in pairs(game and game.connected_players or {}) do
     -- Called for a particular platform event or for sparse reconciliation.
-    local surface=player.character and player.character.surface
-    if not platform or (surface and surface.platform==platform) then
+    if not platform or M.aboard(player)==platform then
       if M.observe(player) then changed=true end
     end
   end
