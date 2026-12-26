@@ -66,4 +66,39 @@ local raw = data.raw
 check(raw.item["bioluminescent-miner"].hidden == nil,
 	"a visible recipe with repeated results still makes the copy's item")
 
+-- usnr makes a visible synthesis recipe for every visible item (usnr_0.0.8/data-final-fixes.lua:293-320). The first pass
+-- takes it for a source of the copy, hidden_targets removes it later, and the second pass hides the item.
+rawset(_G, "mods", {usnr = "0.0.8"})
+rawset(_G, "defines", {prototypes = {item = {item = true}}})
+rawset(_G, "data", {raw = {
+	recipe = {
+		["bioluminescent-steel-furnace"] = {hidden = true, enabled = false, categories = {"bioinfusion"},
+			results = {{type = "item", name = "bioluminescent-steel-furnace", amount = 1}}},
+		["usnr_aperture_control_bioluminescent-steel-furnace"] = {categories = {"usnr_aperture_control_category"},
+			main_product = "bioluminescent-steel-furnace",
+			results = {{type = "item", name = "bioluminescent-steel-furnace", amount = 1}}},
+	},
+	item = {["bioluminescent-steel-furnace"] = {place_result = "bioluminescent-steel-furnace"}},
+	furnace = {["bioluminescent-steel-furnace"] = {bioluminescent = true}},
+	["assembling-machine"] = {
+		["bioluminescent-planetaris-quartz-furnace"] = {bioluminescent = true, next_upgrade = "bioluminescent-steel-furnace"},
+	},
+}})
+raw = data.raw
+copies.hide_unmade_items()
+check(raw.item["bioluminescent-steel-furnace"].hidden == nil, "the synthesis recipe counts as a source on the first pass")
+require("prototypes.compatibility.usnr.hidden_targets").data_final_fixes()
+check(raw.recipe["usnr_aperture_control_bioluminescent-steel-furnace"] == nil, "usnr must not make a copy whose recipe is hidden")
+copies.hide_unmade_items()
+check(raw.item["bioluminescent-steel-furnace"].hidden == true, "a copy only usnr made is hidden after its recipe is gone")
+check(raw["assembling-machine"]["bioluminescent-planetaris-quartz-furnace"].next_upgrade == nil,
+	"nothing upgrades into a copy only usnr made")
+
+local file = assert(io.open("data-final-fixes.lua", "r"))
+local stage = file:read("*a")
+file:close()
+local usnr_line = stage:find('\nrequire("prototypes.compatibility.usnr.hidden_targets").data_final_fixes()', 1, true)
+local hide_line = stage:find('\nrequire("prototypes.fixes.tenebris-prime.bioluminescent_copies").hide_unmade_items()', 1, true)
+check(usnr_line and hide_line and usnr_line < hide_line, "the copies are checked again after the usnr recipes are removed")
+
 print("bioluminescent hidden items: ok")
