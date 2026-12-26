@@ -48,6 +48,7 @@ local calls = {
 		'require("prototypes.fixes.planet-rabbasca.ears_hidden_originals")',
 		'require("prototypes.fixes.planet-muluna.burner_roboport_pressure")',
 		'require("prototypes.fixes.Solar-Halo.foundation_layer")',
+		'require("prototypes.fixes.bzsilicon.silica_yield")',
 		'require("prototypes.fixes.maraxsis.tile_rules")',
 		'require("prototypes.fixes.common.furnace_result_slots")',
 	},

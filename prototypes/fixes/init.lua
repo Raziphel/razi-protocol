@@ -79,6 +79,7 @@ local repairs = {
 	require("prototypes.fixes.panglia_planet.flesh_spoil_tooltip"),
 	require("prototypes.fixes.Muria.lead_bolt_unlock"),
 	require("prototypes.fixes.bzzirconium.lava_zircon"),
+	require("prototypes.fixes.bzsilicon.silica_yield"),
 	require("prototypes.fixes.PlanetsLib.vehicle_variant_items"),
 	require("prototypes.fixes.VehicleWagon2.no_item_spiders"),
 	require("prototypes.fixes.planet-rabbasca.ears_lab_inputs"),

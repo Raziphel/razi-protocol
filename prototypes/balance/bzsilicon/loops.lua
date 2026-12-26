@@ -12,6 +12,13 @@ local silica_results = { { type = "item", name = "silica", amount = 5 } }
 local matter_ingredients = { { type = "item", name = "silica", amount = 20 } }
 local matter_results = { { type = "fluid", name = "kr-matter", amount = 0.65 } }
 
+-- Sand, quartz, silica, matter and sand again: 1.17 matter returns 0.315 * (1 + quartz bonus) * (1 + silica bonus) matter
+-- with 3 silica from a quartz, above one with productivity modules in both recipes. Without a silica bonus the loop needs
+-- +271 % on kr-quartz. At closed the direct recipe opens earlier: +205 % with 0.64 matter from 10 quartz
+-- (Krastorio2-spaced-out/prototypes/updates/generate-matter-recipes.lua:27).
+local quartz_ingredients = { { type = "item", name = "kr-quartz", amount = 1 } }
+local quartz_silica_results = { { type = "item", name = "silica", amount = 3 } }
+
 local function matches_silica_recipe(recipe)
 	for _, ingredients in ipairs(silica_ingredient_options) do
 		if recipe_matches.matches(recipe, ingredients, silica_results) then
@@ -44,6 +51,12 @@ function loops.data_final_fixes()
 		matter_products[1].ignored_by_productivity = 0.35
 		matter_products[1].ignored_by_stats = 0.35
 		log("razi-protocol: kr-silica-to-matter gives 0.35 matter")
+	end
+	local quartz_silica = recipes["silica"]
+	if quartz_silica and quartz_silica.allow_productivity == true and quartz_silica.maximum_productivity == nil and matter
+		and recipe_matches.matches(quartz_silica, quartz_ingredients, quartz_silica_results) then
+		quartz_silica.maximum_productivity = 0
+		log("razi-protocol: silica takes no productivity")
 	end
 end
 
