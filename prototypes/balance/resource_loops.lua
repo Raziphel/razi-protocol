@@ -15,6 +15,7 @@ local ranks = { open = 0, closed = 1, strict = 2 }
 local entries = {
 	{ level = "strict", run = require("prototypes.balance.panglia_planet.panglite_recycling").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.plasma_crafter.fluoroketone_catalyst").data_final_fixes },
+	{ level = "closed", run = require("prototypes.balance.common.fluoroketone_cooling").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.common.catalysts").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.PlanetAthos.lava_from_stone").data_final_fixes },
 	{ level = "strict", run = require("prototypes.balance.PlanetAthos.lava_from_stone").strict_data_final_fixes },
