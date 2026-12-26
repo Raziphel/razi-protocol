@@ -199,6 +199,7 @@ for _, name in ipairs({"zircon", "graphite", "kr-mineral-water", "ei-lead-patch"
 end
 check(world.raw.resource["kr-imersite"].hidden_in_factoriopedia == nil, "Imersite stays visible on Fulgora")
 check(world.raw.item["ei-lead-chunk"].hidden_in_factoriopedia == true, "the lead chunk is hidden in Factoriopedia")
+check(world.raw.item["ei-lead-chunk"].hidden == nil, "the lead chunk stays usable")
 for _, name in ipairs({"ei-lead-ingot", "ei-lead-ingot-metalworks", "ei-lead-chunk-purifier"}) do
 	check(world.raw.recipe[name].hidden_in_factoriopedia == true, name .. " is hidden in Factoriopedia")
 	check(world.raw.recipe[name].hidden == nil, name .. " stays usable")
@@ -230,6 +231,14 @@ world = make_world({lead_ingredient = "ei-lead-ingot"})
 data_fixes.data_final_fixes()
 check(nauvis_controls(world)["ei-lead-patch"] and nauvis_entity_settings(world)["ei-lead-patch"],
 	"the ESI lead deposit stays when the bridge has not switched to lead-plate")
+check(world.raw.resource["ei-lead-patch"].hidden_in_factoriopedia == nil,
+	"the ESI lead deposit stays visible while the bridge takes ei-lead-ingot")
+check(world.raw.item["ei-lead-chunk"].hidden_in_factoriopedia == nil,
+	"the lead chunk stays visible while the bridge takes ei-lead-ingot")
+for _, name in ipairs({"ei-lead-ingot", "ei-lead-ingot-metalworks", "ei-lead-chunk-purifier"}) do
+	check(world.raw.recipe[name].hidden_in_factoriopedia == nil,
+		name .. " stays visible while the bridge takes ei-lead-ingot")
+end
 
 world = make_world({lead_ingredient = "lead-plate"})
 data_fixes.data_final_fixes()
