@@ -171,6 +171,9 @@ require("prototypes.technology.gates.planet_arrival_pacing").data_final_fixes()
 require("prototypes.compatibility.linox.linox_science_guard").data_final_fixes()
 require("prototypes.compatibility.common.outer_science_arrival_guard").data_final_fixes()
 
+-- After the arrival guards and the exchanges: a technology requires the source of the material it needs.
+require("prototypes.technology.gates.material_gates").data_final_fixes()
+
 -- Runs after the arrival guards: they still move prerequisites, and this pass reads the final paths to promethium science.
 require("prototypes.technology.gates.promethium_prerequisites").data_final_fixes()
 
