@@ -47,6 +47,7 @@ local repairs = {
 	require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.upgrade_chain"),
 	require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.recipe_prerequisites"),
 	require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.golden_science_prerequisite"),
+	require("prototypes.fixes.Crystalline-Library.vaterite_prerequisite"),
 	require("prototypes.fixes.slp-dyson-sphere-reworked-fork.connector_priority"),
 	require("prototypes.fixes.lane-balancers.hidden_splitters"),
 	require("prototypes.fixes.Aircraft-space-age.vehicle_fuel"),

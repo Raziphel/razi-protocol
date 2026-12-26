@@ -36,6 +36,7 @@ local calls = {
 	-- entries of the list of repairs
 	["prototypes/fixes/init.lua"] = {
 		'require("prototypes.fixes.moon-eneas.recycling_enabled")',
+		'require("prototypes.fixes.Crystalline-Library.vaterite_prerequisite")',
 		'require("prototypes.fixes.lignumis.stromatolite_unlock")',
 		'require("prototypes.fixes.exotic-space-industries-razi.dark_age_pack_unlock")',
 		'require("prototypes.fixes.PlanetAthos.stone_crushing")',
