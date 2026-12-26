@@ -116,4 +116,13 @@ check(#logs==1,"One change, one log line, got "..#logs)
 mod.data_final_fixes()
 check(#logs==1,"Nothing left to change on a second pass")
 
+-- In the game Ferrum's pack technology itself waits for Fulgora. The only path from
+-- MK2 to Fulgora then runs through that pack, and it must survive its removal.
+techs[ferrum_pack]={prerequisites={"planet-discovery-fulgora"}}
+real["upgraded-rocket-2"].prerequisites={"upgraded-rocket-1",ferrum_pack}
+table.insert(real["upgraded-rocket-2"].unit.ingredients,{ferrum_pack,1})
+mod.data_final_fixes()
+check(has_real("upgraded-rocket-2","planet-discovery-fulgora"),"MK2 lost Fulgora together with Ferrum's pack")
+check(not has_real("upgraded-rocket-2",ferrum_pack),"MK2 kept Ferrum's pack technology")
+
 print("Two new non-planet mods safely anchored to real planetary research")
