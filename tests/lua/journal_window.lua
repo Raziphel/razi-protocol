@@ -133,7 +133,8 @@ function M.setup()
         localised_name={"technology-name."..quest.tech}}
     end
   end
-  local inventory={valid=true,get_item_count=function() return 0 end}
+  local inventory={valid=true,get_item_count=function() return 0 end,
+    get_contents=function() return {} end}
   local player={valid=true,index=1,force=force,name="Tester",locale="en",
     request_translations=function() return {} end,
     controller_type=1,get_main_inventory=function() return inventory end,

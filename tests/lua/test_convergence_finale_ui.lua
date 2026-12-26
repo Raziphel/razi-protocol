@@ -151,10 +151,12 @@ force.technologies[defs.commission].researched=true
 -- Only the cargo aboard is counted: the hub of a passenger, the pockets on the
 -- deck, nothing on a planet.
 local function stock(count)
-  return {valid=true,get_item_count=function(item)
-    check(type(item)=="string","Cargo is counted by the name of the item")
-    return count
-  end}
+  local stacks={}
+  for _,rule in ipairs(convergence.stages) do
+    stacks[#stacks+1]={name=rule.item,quality="normal",count=count-1}
+    stacks[#stacks+1]={name=rule.item,quality="rare",count=1}
+  end
+  return {valid=true,get_contents=function() return stacks end}
 end
 local function counts()
   local found={}
