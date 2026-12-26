@@ -16,7 +16,7 @@ local wanted_types = {
 	"linked-belt", "linked-container", "loader", "loader-1x1", "logistic-container", "logistic-robot",
 	"locomotive", "mining-drill", "offshore-pump", "pump", "reactor", "roboport", "rocket-silo",
 	"pipe", "pipe-to-ground", "simple-entity", "space-platform-hub", "spider-vehicle", "splitter", "storage-tank",
-	"thruster", "transport-belt", "turret", "underground-belt", "valve",
+	"temporary-container", "thruster", "transport-belt", "turret", "underground-belt", "valve",
 }
 
 local wanted = {}
@@ -77,9 +77,10 @@ local function entity_less(left, right)
 	return left.type < right.type
 end
 
+---@param types string[]? entity types to search, everything that can hold a merged material by default
 ---@return RaziRuntimeMergeSurfaceEntry[]
-function M.collect()
-	local types = available_types()
+function M.collect(types)
+	types = types or available_types()
 	local surfaces = common.sorted_values(game.surfaces, function(left, right)
 		return left.index < right.index
 	end)
