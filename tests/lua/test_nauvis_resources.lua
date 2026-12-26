@@ -95,7 +95,7 @@ local function make_world(options)
 		end
 	end
 
-	local raw = {resource = {}, recipe = {}, planet = {}, ["autoplace-control"] = { ["kr-imersite"] = {type = "autoplace-control"} }}
+	local raw = {resource = {}, item = {}, recipe = {}, planet = {}, ["autoplace-control"] = { ["kr-imersite"] = {type = "autoplace-control"} }}
 	local nauvis_controls = {}
 	local nauvis_entities = {}
 	for _, name in ipairs(nauvis_resource_names) do
@@ -106,6 +106,10 @@ local function make_world(options)
 
 	for _, recipe_name in ipairs({"razi-zircon-from-sand", "razi-graphite-from-coke", "razi-mineral-water"}) do
 		raw.recipe[recipe_name] = {ingredients = {{type = "item", name = "some-input"}}}
+	end
+	raw.item["ei-lead-chunk"] = {type = "item", name = "ei-lead-chunk"}
+	for _, recipe_name in ipairs({"ei-lead-ingot", "ei-lead-ingot-metalworks", "ei-lead-chunk-purifier"}) do
+		raw.recipe[recipe_name] = {ingredients = {{type = "item", name = "ei-lead-chunk"}}}
 	end
 	if options.missing_recipe ~= "razi-zircon-from-sand" then
 		raw.recipe["razi-zircon-from-sand"] = {ingredients = {{type = "item", name = "kr-sand"}}}
@@ -181,13 +185,23 @@ check(#sorted_keys(fulgora["autoplace_controls"]) == 1
 	"the Fulgora transfer adds no other resources")
 check(world.raw.resource["kr-imersite"].autoplace == imersite_autoplace,
 	"the source resource autoplace formula stays untouched")
-check(#world.logs == 6, "each Nauvis removal and the Fulgora addition is logged")
+check(#world.logs == 14, "each Nauvis removal, Fulgora addition and hidden Factoriopedia entry is logged")
 for _, name in ipairs({"kr-imersite", "zircon", "graphite", "kr-mineral-water", "ei-lead-patch"}) do
 	local found = false
 	for _, message in ipairs(world.logs) do
 		if message:find(name, 1, true) then found = true end
 	end
 	check(found, "the log includes " .. name)
+end
+for _, name in ipairs({"zircon", "graphite", "kr-mineral-water", "ei-lead-patch"}) do
+	check(world.raw.resource[name].hidden_in_factoriopedia == true, name .. " is hidden in Factoriopedia")
+	check(world.raw.resource[name].hidden == nil, name .. " stays usable")
+end
+check(world.raw.resource["kr-imersite"].hidden_in_factoriopedia == nil, "Imersite stays visible on Fulgora")
+check(world.raw.item["ei-lead-chunk"].hidden_in_factoriopedia == true, "the lead chunk is hidden in Factoriopedia")
+for _, name in ipairs({"ei-lead-ingot", "ei-lead-ingot-metalworks", "ei-lead-chunk-purifier"}) do
+	check(world.raw.recipe[name].hidden_in_factoriopedia == true, name .. " is hidden in Factoriopedia")
+	check(world.raw.recipe[name].hidden == nil, name .. " stays usable")
 end
 
 local after_first_pass = signature(world.raw.planet)
@@ -221,6 +235,71 @@ world = make_world({lead_ingredient = "lead-plate"})
 data_fixes.data_final_fixes()
 check(nauvis_controls(world)["ei-lead-patch"] == nil and nauvis_entity_settings(world)["ei-lead-patch"] == nil,
 	"the ESI lead deposit moves when the bridge uses lead-plate")
+
+-- A moved resource is visible if either planet map-gen table still places it.
+world = make_world()
+world.raw.planet.fulgora.map_gen_settings.autoplace_settings.entity.settings.zircon = {}
+data_fixes.data_final_fixes()
+check(world.raw.resource.zircon.hidden_in_factoriopedia == nil
+	and world.raw.resource.graphite.hidden_in_factoriopedia == true,
+	"zircon on another planet's entity settings stays visible while graphite is hidden")
+
+world = make_world()
+world.raw.planet.fulgora.map_gen_settings.autoplace_controls.zircon = {}
+data_fixes.data_final_fixes()
+check(world.raw.resource.zircon.hidden_in_factoriopedia == nil
+	and world.raw.resource.graphite.hidden_in_factoriopedia == true,
+	"zircon on another planet's autoplace controls stays visible while graphite is hidden")
+
+-- Without BZ Lead the deposit and every lead leftover stay visible.
+world = make_world({missing_mod = "bzlead"})
+data_fixes.data_final_fixes()
+check(world.raw.resource["ei-lead-patch"].hidden_in_factoriopedia == nil
+	and world.raw.item["ei-lead-chunk"].hidden_in_factoriopedia == nil,
+	"the lead deposit and chunk stay visible without bzlead")
+for _, name in ipairs({"ei-lead-ingot", "ei-lead-ingot-metalworks", "ei-lead-chunk-purifier"}) do
+	check(world.raw.recipe[name].hidden_in_factoriopedia == nil, name .. " stays visible without bzlead")
+end
+
+-- Prototypes hidden by another data-stage pass are not changed or logged again.
+world = make_world()
+world.raw.resource.zircon.hidden_in_factoriopedia = true
+world.raw.item["ei-lead-chunk"].hidden = true
+data_fixes.data_final_fixes()
+check(world.raw.resource.zircon.hidden_in_factoriopedia == true, "an already hidden resource stays hidden")
+check(world.raw.item["ei-lead-chunk"].hidden == true
+	and world.raw.item["ei-lead-chunk"].hidden_in_factoriopedia == nil,
+	"an already hidden item does not gain hidden_in_factoriopedia")
+for _, message in ipairs(world.logs) do
+	check(message ~= "razi-protocol: nauvis resources: zircon (resource) is hidden in Factoriopedia",
+		"an already hidden resource is not logged")
+	check(message ~= "razi-protocol: nauvis resources: ei-lead-chunk (item) is hidden in Factoriopedia",
+		"an already hidden item is not logged")
+end
+
+-- Entries may declare only one leftover prototype type.
+world = make_world()
+world.raw.resource["test-recipe-only-resource"] = {type = "resource"}
+world.raw.recipe["test-recipe-only"] = {}
+resources.moved[#resources.moved + 1] = {
+	name = "test-recipe-only-resource",
+	leftovers = {recipe = {"test-recipe-only", "test-missing-recipe-only"}},
+}
+data_fixes.data_final_fixes()
+check(world.raw.recipe["test-recipe-only"].hidden_in_factoriopedia == true,
+	"a recipe-only leftover is hidden")
+table.remove(resources.moved)
+
+world.raw.resource["test-item-only-resource"] = {type = "resource"}
+world.raw.item["test-item-only"] = {}
+resources.moved[#resources.moved + 1] = {
+	name = "test-item-only-resource",
+	leftovers = {item = {"test-item-only", "test-missing-item-only"}},
+}
+data_fixes.data_final_fixes()
+check(world.raw.item["test-item-only"].hidden_in_factoriopedia == true,
+	"an item-only leftover is hidden")
+table.remove(resources.moved)
 
 world = make_world({missing_recipe = "razi-zircon-from-sand"})
 data_fixes.data_final_fixes()

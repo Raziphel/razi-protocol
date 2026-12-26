@@ -59,6 +59,13 @@ local SCIENCE_TOOLS = {
 	["linox-item_linox-science-pack"] = true,
 }
 
+-- Items that only the hidden recipe makes: hidden together with it. entity is the type of the building the item places.
+local DEAD_ITEMS = {
+	["ei-advanced-rocket-fuel"] = {},
+	["ei-gaia-pump"] = {entity = "offshore-pump"},
+	["ei-induction-matrix-advanced-solenoid"] = {entity = "container"},
+}
+
 local function unlocked_recipes(technologies)
 	local unlocked = {}
 	for _, technology in pairs(technologies) do
@@ -102,6 +109,20 @@ function dead_recipes.data_final_fixes()
 			if SCIENCE_TOOLS[name] and tools[name] and not tools[name].hidden then
 				tools[name].hidden = true
 				log("razi-protocol: " .. name .. " is hidden, its recipe is hidden")
+			end
+
+			local item_data = DEAD_ITEMS[name]
+			local item = raw.item and raw.item[name]
+			if item_data then
+				if item and not item.hidden then
+					item.hidden = true
+					log("razi-protocol: " .. name .. " is hidden, its recipe is hidden")
+				end
+				local entity = item_data.entity
+				local placeable = entity and raw[entity] and raw[entity][name]
+				if placeable then
+					placeable.hidden_in_factoriopedia = true
+				end
 			end
 		end
 	end

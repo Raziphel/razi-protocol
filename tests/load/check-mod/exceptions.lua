@@ -71,7 +71,7 @@ return {
 			reason = "found on 2026-12-02; the mod names the item in its runtime scripts, so it probably gives it there "
 				.. "(not checked one by one)",
 			names = {
-				"boiling-meteorite-cesium", "brain", "craptonite-chunk", "ei-advanced-rocket-fuel", "ei-alien-flowers-1",
+				"boiling-meteorite-cesium", "brain", "craptonite-chunk", "ei-alien-flowers-1",
 				"ei-alien-flowers-10", "ei-alien-flowers-11", "ei-alien-flowers-2", "ei-alien-flowers-3", "ei-alien-flowers-4",
 				"ei-alien-flowers-5", "ei-alien-flowers-7", "ei-alien-flowers-8", "ei-alien-flowers-9", "ei-rift-stabilizer",
 				"empty-cargo-crate", "flying-saucer-laser-ammo", "frozeta-advanced-processing-unit", "fu_lead_ore",
