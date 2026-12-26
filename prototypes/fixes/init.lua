@@ -29,7 +29,6 @@ local repairs = {
 	require("prototypes.fixes.Krastorio2-spaced-out.piercing_shotgun"),
 	require("prototypes.fixes.tenebris-prime.bioluminescent_copies"),
 	require("prototypes.fixes.tenebris-prime.bioluminescent_names"),
-	require("prototypes.fixes.tenebris-prime.vehicle_wagon_copy"),
 	-- After the Tenebris names above: generated recipes take the final names of their items and fluids.
 	require("prototypes.fixes.248k-Redux.burn_recipe_names"),
 	require("prototypes.fixes.usnr.aperture_recipe_names"),

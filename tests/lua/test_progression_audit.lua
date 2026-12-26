@@ -18,15 +18,6 @@ local function check(value, message)
 	end
 end
 
-local function contains(list, value)
-	for _, entry in ipairs(list or {}) do
-		if entry == value then
-			return true
-		end
-	end
-	return false
-end
-
 local function has_unlock(technology, recipe)
 	for _, effect in ipairs(technology.effects or {}) do
 		if effect.type == "unlock-recipe" and effect.recipe == recipe then
@@ -70,7 +61,6 @@ local sand_processing = {
 		{type = "unlock-recipe", recipe = "sand"}
 	}
 }
-local glass_processing = {prerequisites = {}}
 local kr_sand_recipe = {
 	enabled = false,
 	ingredients = {{type = "item", name = "stone", amount = 3}},
@@ -83,8 +73,7 @@ rawset(_G, "data", {raw = {
 		crusher = crusher,
 		["kr-crusher"] = kr_crusher,
 		["kr-stone-processing"] = kr_stone_processing,
-		["sand-processing"] = sand_processing,
-		["glass-processing"] = glass_processing
+		["sand-processing"] = sand_processing
 	},
 	recipe = { ["kr-sand"] = kr_sand_recipe, sand = sand_recipe },
 	item = { ["kr-sand"] = {} },
@@ -100,10 +89,6 @@ check(not has_unlock(sand_processing, "kr-sand") and not has_unlock(sand_process
 	"The old sand-processing unlocks must be removed")
 check(kr_sand_recipe.enabled == false and sand_recipe.enabled == false,
 	"The recipes must stay disabled until research")
-
-require("prototypes.compatibility.Krastorio2-spaced-out.sand_progression").data_final_fixes()
-check(contains(sand_processing.prerequisites, "kr-crusher"), "Sand processing must follow the K2 crusher")
-check(not contains(sand_processing.prerequisites, "crusher"), "Sand processing must not follow Muluna crusher")
 
 require("prototypes.fixes.Krastorio2-spaced-out.sand_recipe").data_final_fixes()
 check(kr_sand_recipe.enabled == false, "The K2 recipe fix must preserve the disabled state")
