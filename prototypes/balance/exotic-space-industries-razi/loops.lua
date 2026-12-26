@@ -15,8 +15,8 @@ local fixes = {
 	{ level = "strict", recipe = "ei-gear-to-plates", ingredient = { "iron-gear-wheel", 2, 4 } },
 	-- ei-crushed-brick with stone-brick and moon-eneas's advanced-stone-chiseling (2.5 bricks per stone) broke even at 0…+100 %.
 	{ level = "closed", recipe = "ei-crushed-brick", ingredient = { "stone-brick", 1, 5 } },
-	-- ei-lube-destilation with lubricant breaks even at +33 %.
-	{ level = "strict", recipe = "ei-lube-destilation", result = { "heavy-oil", 15, 5 } },
+	-- ei-lube-destilation with lubricant breaks even at +33 %: the electrochemical plant (+50 %) made 675 heavy oil of 400.
+	{ level = "closed", recipe = "ei-lube-destilation", result = { "heavy-oil", 15, 5 } },
 	-- A plate makes 2 parts, 2 parts melt into 10 molten metal, and 10 molten metal cast a plate: copper, iron and steel
 	-- all break even at 0 %, so an engineer assembler (+50 %) turns 100 plates into 150. Iron sticks run the same round
 	-- at half the rate and pay at +50 % on the sticks and on the parts.

@@ -62,6 +62,7 @@ local closed_recipes = {
 	"ei-steel-mechanical-parts",
 	"ei-molten-iron-mechanical-parts",
 	"ei-molten-steel-mechanical-parts",
+	"ei-lube-destilation",
 }
 -- Capped from the closed level on; strict also takes more of the ingredient.
 local two_level_recipes = {
@@ -69,7 +70,6 @@ local two_level_recipes = {
 	"ei-iron-stick-to-iron-parts",
 }
 local strict_recipes = {
-	"ei-lube-destilation",
 	"ei-bio-magnet",
 	"ei-bio-electronic-parts",
 }
@@ -95,10 +95,12 @@ check(amount(closed.recipes["ei-iron-stick-to-iron-parts"].ingredients, "iron-st
 	"mechanical parts from sticks keep their amounts at the closed level")
 check(amount(closed.recipes["stone-bricks-stone-crushed"].ingredients, "stone-brick") == 1,
 	"recipes from other mods are not changed")
-check(#closed.logs == 11, "each changed closed ESI recipe is logged once")
+check(amount(closed.recipes["ei-lube-destilation"].results, "heavy-oil") == 5,
+	"lube distillation yields five heavy oil")
+check(#closed.logs == 12, "each changed closed ESI recipe is logged once")
 
 loops.closed_data_final_fixes()
-check(#closed.logs == 11, "a second closed pass makes no changes")
+check(#closed.logs == 12, "a second closed pass makes no changes")
 
 local strict = make_world()
 loops.data_final_fixes()
@@ -113,14 +115,12 @@ for _, name in ipairs(closed_recipes) do
 end
 check(amount(strict.recipes["ei-gear-to-plates"].ingredients, "iron-gear-wheel") == 4,
 	"gear-to-plates requires four gear wheels")
-check(amount(strict.recipes["ei-lube-destilation"].results, "heavy-oil") == 5,
-	"lube distillation yields five heavy oil")
 check(amount(strict.recipes["ei-iron-stick-to-iron-parts"].ingredients, "iron-stick") == 4,
 	"mechanical parts require four iron sticks")
-check(#strict.logs == 5, "each changed strict ESI recipe is logged once")
+check(#strict.logs == 4, "each changed strict ESI recipe is logged once")
 
 loops.data_final_fixes()
-check(#strict.logs == 5, "a second strict pass makes no changes")
+check(#strict.logs == 4, "a second strict pass makes no changes")
 
 -- The real order at strict: the closed pass first, then the strict one.
 local both = make_world()
