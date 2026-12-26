@@ -95,7 +95,9 @@ local function restore_lab(record, reports, chests)
 		return
 	end
 
-	local lab = surface.find_entity(record.name, record.position)
+	-- find_entity with a plain name would miss a laboratory of a higher quality.
+	---@type LuaEntity?
+	local lab = surface.find_entities_filtered{name = record.name, position = record.position, limit = 1}[1]
 	if lab and not (lab.valid and lab.force == force) then
 		lab = nil
 	end

@@ -44,10 +44,12 @@ local function world()
 	---@type any
 	local surface
 	surface = {name = "nauvis", labs = {},
-		find_entity = function(name, position)
-			check(prototypes.entity[name] ~= nil, "find_entity must reject an unknown entity")
+		-- A plain name finds only normal quality in the game, so the code must not use it.
+		find_entity = function() error("find_entity misses laboratories of a higher quality") end,
+		find_entities_filtered = function(filter)
+			check(prototypes.entity[filter.name] ~= nil, "find_entities_filtered must reject an unknown entity")
 			surface.find_calls = (surface.find_calls or 0) + 1
-			return surface.labs[name .. ":" .. position.x .. ":" .. position.y]
+			return {surface.labs[filter.name .. ":" .. filter.position.x .. ":" .. filter.position.y]}
 		end,
 		-- Positional like the real call: name, center, radius, precision.
 		find_non_colliding_position = function(name, center, radius, precision)
@@ -129,7 +131,7 @@ do
 		items = {{name = "calidus-tech-card", quality = "normal", count = 3}}
 	}})
 	M.on_configuration_changed(update("2.1.6"))
-	check(w.surface.find_calls == nil, "unknown laboratory prototype must be skipped before find_entity")
+	check(w.surface.find_calls == nil, "unknown laboratory prototype must be skipped before the search")
 	check(#w.created == 0 and #w.spilled == 0, "unknown laboratory record must not create or spill items")
 	check(w.messages[1][6] == 3, "unknown laboratory stacks are counted as unsolved")
 end
