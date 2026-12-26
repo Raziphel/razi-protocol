@@ -22,7 +22,7 @@ local timing=require("scripts.journal.chapter_timing")
 local convergence=require("scripts.convergence.convergence")
 local defeated={[force.name]={}}
 
-rawset(_G,"defines",{events={
+rawset(_G,"defines",{controllers={remote=9},events={
  on_runtime_mod_setting_changed=1,on_gui_click=2,on_gui_text_changed=3,
  on_string_translated=4,on_gui_selection_state_changed=5,on_gui_elem_changed=6,
  on_gui_closed=7,on_player_display_resolution_changed=8,
@@ -104,6 +104,18 @@ set_project_views()
 journal.record_chapter_completions(force,false)
 check(completion("nexus-arachnid-queen")==nil,
  "The initial pass must leave an undefeated boss unrecorded")
+
+-- An older nexus-bosses has no such event, and the game rejects an unknown event name.
+prototypes.custom_event={}
+local old_bosses=require("__razi_lib__/runtime/events").new()
+require("scripts.events.journal").register(old_bosses)
+local old_handlers={}
+old_bosses:install({on_event=function(id,handler) old_handlers[id]=handler end,
+ on_nth_tick=function() end})
+check(old_handlers["razi-journal-toggle"] and not old_handlers["nexus-bosses-boss-defeated"],
+ "Without the boss event the journal registers everything else")
+---@diagnostic disable-next-line: missing-fields
+prototypes.custom_event={["nexus-bosses-boss-defeated"]={}}
 
 local event_handlers,nth={},{}
 local events=require("__razi_lib__/runtime/events").new()

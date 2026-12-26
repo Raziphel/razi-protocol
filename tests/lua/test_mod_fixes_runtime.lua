@@ -51,7 +51,7 @@ local logged = {}
 rawset(_G, "log", function(message) logged[#logged + 1] = message end)
 
 local towers = {["cerys-fulgoran-radiative-tower"] = {}, ["cerys-radiative-heater"] = {}}
-rawset(_G, "prototypes", {damage = {["kr-radioactive"] = {}}, entity = towers})
+rawset(_G, "prototypes", {custom_event = {}, damage = {["kr-radioactive"] = {}}, entity = towers})
 rawset(_G, "game", {tick = 0, forces = {}, players = {}, surfaces = {}, get_player = function() return nil end})
 -- Loading control.lua runs on every load of a save, where save data is read-only.
 local storage_touched
@@ -188,7 +188,7 @@ check(#filters[events.on_entity_died] == 1 and filters[events.on_entity_died][1]
 
 -- Krastorio2 without its damage type, Cerys without its towers.
 rawset(fake_script, "active_mods", {Krastorio2 = "2.1.4", ["Cerys-Moon-of-Fulgora"] = "4.25.0"})
-rawset(_G, "prototypes", {damage = {}, entity = {}})
+rawset(_G, "prototypes", {custom_event = {}, damage = {}, entity = {}})
 reset_filters()
 wiring()
 damage.set_filters()
@@ -198,7 +198,7 @@ check(filters[events.on_entity_damaged] == nil and filters[events.on_space_platf
 
 -- Prototypes without the mods: a stray prototype does not register anything.
 rawset(fake_script, "active_mods", {})
-rawset(_G, "prototypes", {damage = {["kr-radioactive"] = {}}, entity = towers})
+rawset(_G, "prototypes", {custom_event = {}, damage = {["kr-radioactive"] = {}}, entity = towers})
 reset_filters()
 wiring()
 print("runtime mod fixes: Krastorio 2 radiation and Cerys tower lamp passed")
