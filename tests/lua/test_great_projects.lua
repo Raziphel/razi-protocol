@@ -150,10 +150,15 @@ local inv={
 		return spec.count
 	end
 }
-local player={valid=true,character={valid=true},force=force,
-  physical_surface=source,get_main_inventory=function() return inv end}
+-- In remote view the player has no main inventory, only the character has it.
+local remote_view=false
+local player={valid=true,character={valid=true,get_main_inventory=function() return inv end},
+  force=force,physical_surface=source,
+  get_main_inventory=function() if not remote_view then return inv end end}
 check(select(1,m.skybridge(force))==1,"Real physical endpoints establish one stage")
-check(m.sign(player,"nauvis","fulgora"),"Outbound manifest needs installed source pair")
+remote_view=true
+check(m.sign(player,"nauvis","fulgora"),"Signing in remote view must take the items of the character")
+remote_view=false
 check(qty==0 and sealed==1,"Freight issue must consume real materials")
 local full_force={index=10,platforms={}}
 player.force=full_force
@@ -165,8 +170,9 @@ check(qty==0 and sealed==1,
 	"A full inventory should issue the receipt after paying its exact stack")
 qty=21;sealed=0
 local saved=storage.razi_great_projects[full_force.index].skybridge
-check(not m.sign(player,"nauvis","fulgora"),
-	"A still-full inventory must reject a receipt after payment")
+local signed,refusal=m.sign(player,"nauvis","fulgora")
+check(not signed and refusal=="full",
+	"A still-full inventory must reject a receipt after payment and say so")
 check(qty==21 and sealed==0 and saved.from=="nauvis"
 	and saved.to=="fulgora" and not saved.delivered,
 	"Failed receipt insertion must refund payment and preserve the saved pair")
@@ -246,6 +252,7 @@ end
 check(deliver_button,
 	"The destination project view must show its delivery button")
 player.physical_surface=destination
+remote_view=true
 check(m.deliver(player),"Destination confirmation consumes the transported receipt")
 check(sealed==0 and select(1,m.skybridge(force))==3,"Physical freight handoff completes")
 sealed=1
@@ -306,7 +313,8 @@ local russian=assert(locale_value("locale/ru/razi_journal_interface.cfg",
   "project-ark-requirements"))
 check(english:find("__1__ t",1,true) and russian:find("__1__ т",1,true),
   "Ark threshold locales should label the displayed value in tonnes")
-check(not english:find("Deep Space Edge",1,true)
-  and not russian:find("Краю глубокого космоса",1,true),
-  "Ark guidance must list only destinations accepted by the code")
+-- The game shows solar-system-edge under this name (prototypes/world/systems/beetlejuice.lua).
+local edge_name=assert(locale_value("locale/en/names.cfg","razi-deep-space-edge"))
+check(english:find(edge_name,1,true) and not russian:find("Солнечной системы",1,true),
+  "Ark guidance must use the in-game name of the edge")
 print("Great Projects: catapult evidence, belt routes, Ark and archive passed")

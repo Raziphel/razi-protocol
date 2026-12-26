@@ -176,7 +176,7 @@ function M.sign(player,source,target)
     end
     if not accepted then return false end
   end
-  local inv=player.get_main_inventory()
+  local inv=player.character.get_main_inventory() -- the player has none in remote view
   if not inv or inv.get_item_count("processing-unit")<20 then return false end
   local removed=inv.remove{name="processing-unit",count=20} or 0
   if removed<20 then
@@ -188,7 +188,7 @@ function M.sign(player,source,target)
   local inserted=inv.insert{name="razi-skybridge-consignment",count=1} or 0
   if inserted<1 then
     inv.insert{name="processing-unit",count=removed}
-    return false
+    return false,"full"
   end
   state.from=source
   state.to=target
@@ -200,7 +200,7 @@ function M.deliver(player)
   local state=store(player.force).skybridge
   if state.complete then return false end
   if not (state.to and current_planet(player)==state.to) then return false end
-  local inv=player.get_main_inventory()
+  local inv=player.character.get_main_inventory() -- the player has none in remote view
   if not inv or inv.get_item_count("razi-skybridge-consignment")<1 then
     return false
   end
@@ -355,7 +355,11 @@ function M.forces_merged(event)
     and not target_complete then
     target.skybridge=source_bridge
   end
-  target.pending={} -- Old platform indices change on force merges.
+  -- Platforms keep their indices when forces merge, so the recorded departures of both stay valid.
+  target.pending=target.pending or {}
+  for index,departure in pairs(source.pending or {}) do
+    target.pending[index]=departure
+  end
   all[target_index]=target
   all[event.source_index]=nil
 end

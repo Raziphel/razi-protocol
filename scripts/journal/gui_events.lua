@@ -195,11 +195,19 @@ function M.gui_click(event)
     p.project=tags.id
   elseif action=="skybridge-sign" and p.view=="projects"
     and p.project=="skybridge" then
-    if not great_projects.sign(player,tags.a,tags.b) then return end
+    local signed,reason=great_projects.sign(player,tags.a,tags.b)
+    if not signed then
+      player.print(reason=="full" and {"inventory-full-message.main"}
+        or L("project-next-skybridge-sign"))
+      return
+    end
     skybridge_changed=true
   elseif action=="skybridge-deliver" and p.view=="projects"
     and p.project=="skybridge" then
-    if not great_projects.deliver(player) then return end
+    if not great_projects.deliver(player) then
+      player.print(L("project-next-skybridge-deliver"))
+      return
+    end
     skybridge_changed=true
   elseif action=="project-cycle" and p.view=="projects"
     and projects.visible(player.force,tags.id)
