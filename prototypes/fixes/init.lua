@@ -105,6 +105,8 @@ local repairs = {
 	require("prototypes.fixes.planet-rabbasca.ears_icon_tint"),
 	-- After every repair that adds a recipe or furnace category: furnaces get enough result slots for all of them.
 	require("prototypes.fixes.common.furnace_result_slots"),
+	-- After hidden_splitters and upgrade_chain, which change upgrade links.
+	require("prototypes.fixes.common.upgrade_loops"),
 	-- After dead_recipes: an item whose only recipe it hid has no source.
 	require("prototypes.fixes.common.orphan_items"),
 	-- Last: the repairs above may hide technologies too.
