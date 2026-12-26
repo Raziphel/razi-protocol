@@ -34,6 +34,7 @@ local calls = {
 		'require("prototypes.technology.gates.promethium_prerequisites").data_final_fixes()',
 		'require("prototypes.technology.gates.material_gates").data_final_fixes()',
 		'require("prototypes.compatibility.Cold_biters.research_home").data_final_fixes()',
+		'require("prototypes.compatibility.Igrys.enhanced_recipes").data_final_fixes()',
 	},
 	-- entries of the list of repairs
 	["prototypes/fixes/init.lua"] = {

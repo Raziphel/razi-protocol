@@ -452,5 +452,9 @@ require("prototypes.fixes.common.stale_recycling").data_final_fixes()
 -- SRO 0.3.13 skips its own draw in library mode; render after every route definition has settled.
 require("prototypes.compatibility.space-route-overlay.library").data_final_fixes()
 
+-- Igrys copied the science recipes before the other mods and the passes above finished them. After every pass that changes a
+-- recipe, before the icons, which read the fluids and products of the copies.
+require("prototypes.compatibility.Igrys.enhanced_recipes").data_final_fixes()
+
 -- Recycling and macerating recipes were built from the old item icons; give them the distinct ones.
 require("prototypes.ui.distinct_icons.init").data_final_fixes()
