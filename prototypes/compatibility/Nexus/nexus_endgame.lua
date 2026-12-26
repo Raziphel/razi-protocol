@@ -1,4 +1,5 @@
 local nexus_endgame = {}
+local hide_recipes = require("prototypes.balance.common.hide_recipes")
 local Prototype = require("__razi_lib__/lib/prototype")
 local Recipe = require("__razi_lib__/lib/recipe")
 local Science = require("__razi_lib__/lib/science")
@@ -111,6 +112,41 @@ local function tuck_away_omega_tool(tool_name)
 	end
 end
 
+-- Other mods build recipes for every science pack before the Omega packs are hidden here: Void Processing its data disks
+-- (prototypes/void_learning/recipes.lua), Velora its upcycling (prototypes/quality-science.lua), Apia its refreshing
+-- (lib.lua). No Omega pack can be made, so none of them can ever run.
+local function tuck_away_recipes_from_omega()
+	local gone = {}
+	for _, science_pack in ipairs(omega_science_packs) do
+		local disk_name = "void-data-disk-" .. science_pack
+		gone[science_pack] = true
+		gone[disk_name] = true
+		local disk = data.raw["item-with-tags"] and data.raw["item-with-tags"][disk_name]
+		if disk then
+			disk.hidden = true
+			disk.hidden_in_factoriopedia = true
+		end
+	end
+
+	local function names_gone(entries)
+		for _, entry in ipairs(entries or {}) do
+			if entry.type == "item" and gone[entry.name] then
+				return true
+			end
+		end
+		return false
+	end
+
+	local names = {}
+	for name, recipe in pairs(data.raw.recipe or {}) do
+		if not recipe.hidden and (names_gone(recipe.ingredients) or names_gone(recipe.results)) then
+			names[#names + 1] = name
+		end
+	end
+	table.sort(names)
+	hide_recipes.hide(names)
+end
+
 local function add_input_to_lab(lab, science_pack)
 	Science.add_lab_input(lab, science_pack)
 end
@@ -145,6 +181,8 @@ function nexus_endgame.data_final_fixes()
 		tuck_away_omega_recipe(recipe_name)
 		tuck_away_omega_tool(recipe_name)
 	end
+
+	tuck_away_recipes_from_omega()
 
 	local promethium_research = Technology.optional("promethium-882-research")
 	prune_omega_recipe_unlocks(promethium_research and promethium_research:raw())
