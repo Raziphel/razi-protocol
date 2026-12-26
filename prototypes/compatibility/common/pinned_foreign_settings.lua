@@ -143,7 +143,8 @@ local pinned_bool_settings = {
 -- For scrap-recycling, BZ sets independent_probability on existing shared_probability
 -- (bzcarbon/data-util.lua:1181; bzlead/lead-recipe-updates.lua:8-12; bztin/tin-recipe-updates.lua:13-15;
 -- bzcarbon/carbon-recipe-updates.lua:53-55).
-local bz_recipe_bypass = "pipe,pipe-to-ground,electronic-circuit,advanced-circuit,processing-unit,steel-plate,space-platform-foundation,sulfuric-acid,plastic-bar,scrap-recycling"
+-- The casting recipes follow the iron pipes they make: bzlead would cast both from molten lead (lead-recipe-updates.lua:21-22).
+local bz_recipe_bypass = "pipe,pipe-to-ground,casting-pipe,casting-pipe-to-ground,electronic-circuit,advanced-circuit,processing-unit,steel-plate,space-platform-foundation,sulfuric-acid,plastic-bar,scrap-recycling"
 
 -- Default "ii": IridescentIndustry deletes the Krastorio 2 air purifier, pollution filter and air cleaning recipes
 -- and hides the kr-air-purification technology. "kr" keeps Krastorio 2 and adds no second purifier ("both" would).

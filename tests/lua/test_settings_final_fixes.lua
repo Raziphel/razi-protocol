@@ -162,7 +162,7 @@ check(range_adder.default_value == "inserter" and #range_adder.allowed_values ==
   and range_adder.allowed_values[1] == "inserter" and range_adder.hidden == true,
   "si-range-adder not pinned to inserter")
 
-local bz_recipe_bypass = "pipe,pipe-to-ground,electronic-circuit,advanced-circuit,processing-unit,steel-plate,space-platform-foundation,sulfuric-acid,plastic-bar,scrap-recycling"
+local bz_recipe_bypass = "pipe,pipe-to-ground,casting-pipe,casting-pipe-to-ground,electronic-circuit,advanced-circuit,processing-unit,steel-plate,space-platform-foundation,sulfuric-acid,plastic-bar,scrap-recycling"
 for _, name in ipairs({ "bzlead-recipe-bypass", "bztitanium-recipe-bypass", "bztin-recipe-bypass", "bzzirconium-recipe-bypass", "bzcarbon-recipe-bypass", "bzsilicon-recipe-bypass" }) do
   ---@type table
   local setting = raw["string-setting"][name]
