@@ -7,27 +7,13 @@ local function check(ok, message)
 	end
 end
 
-local function deepcopy(value)
-	if type(value) ~= "table" then
-		return value
-	end
-	local copy = {}
-	for key, item in pairs(value) do
-		copy[key] = deepcopy(item)
-	end
-	return copy
-end
-table.deepcopy = deepcopy -- luacheck: ignore 122 (Factorio's helper, not in plain Lua)
-
-local module_name = "prototypes.compatibility.yi_railway.surface_conditions"
-
 local function make_world(raw, no_mod)
 	local logs = {}
 	rawset(_G, "data", {raw = raw})
 	rawset(_G, "mods", no_mod and {} or {yi_railway = "1.4.0"})
 	rawset(_G, "log", function(message) logs[#logs + 1] = message end)
-	package.loaded[module_name] = nil
-	require(module_name).data_final_fixes()
+	package.loaded["prototypes.compatibility.yi_railway.surface_conditions"] = nil
+	require("prototypes.compatibility.yi_railway.surface_conditions").data_final_fixes()
 	return logs
 end
 
@@ -46,26 +32,6 @@ local function contains(logs, message)
 		end
 	end
 	return false
-end
-
-local function equal(left, right)
-	if type(left) ~= type(right) then
-		return false
-	end
-	if type(left) ~= "table" then
-		return left == right
-	end
-	for key, value in pairs(left) do
-		if not equal(value, right[key]) then
-			return false
-		end
-	end
-	for key in pairs(right) do
-		if left[key] == nil then
-			return false
-		end
-	end
-	return true
 end
 
 -- Gravity mode adds the vanilla limit without removing other conditions or touching vanilla and unrelated trains.
@@ -118,40 +84,45 @@ for _, name in ipairs({"z_yira_4a_cw_energy", "bioluminescent-z_yira_4a_cw_eb1"}
 	check(gravity and gravity.min == 1, "the YIR addon wagon " .. name .. " gets the gravity minimum")
 end
 
--- Nuclear-steps mode copies the vanilla tile rule and leaves the prototype's surface conditions alone.
-local nuclear_rule = {{
-	area = {{-0.4, -0.4}, {0.4, 0.4}},
-	colliding_tiles = {layers = {forbid_space_train = true}},
-}}
-raw = {
-	locomotive = {
-		locomotive = {surface_conditions = {}, tile_buildability_rules = deepcopy(nuclear_rule)},
-		yir_loco_fut_red = {surface_conditions = {{property = "rubia-wind-speed", max = 100}}},
-	},
-	["cargo-wagon"] = {
-		["cargo-wagon"] = {surface_conditions = {}, tile_buildability_rules = deepcopy(nuclear_rule)},
-		y_wagon_zement_gray = {tile_buildability_rules = {{colliding_tiles = {layers = {}}}}},
-	},
-}
-logs = make_world(raw)
-local loco_rules = raw.locomotive.yir_loco_fut_red.tile_buildability_rules
-check(equal(loco_rules, nuclear_rule) and loco_rules ~= raw.locomotive.locomotive.tile_buildability_rules,
-	"the YIR locomotive receives an independent copy of the vanilla rules")
-check(#raw.locomotive.yir_loco_fut_red.surface_conditions == 1
-	and raw.locomotive.yir_loco_fut_red.surface_conditions[1].property == "rubia-wind-speed",
-	"nuclear-steps mode does not change surface conditions")
-check(raw["cargo-wagon"].y_wagon_zement_gray.tile_buildability_rules[1].colliding_tiles.layers.forbid_space_train == nil,
-	"a wagon with its own buildability rules is unchanged")
-check(contains(logs, "razi-protocol: yi_railway: locomotive: the nuclear-steps space train rule for 1 prototypes"),
-	"the nuclear-steps change count is logged")
-check(contains(logs, "razi-protocol: yi_railway: y_wagon_zement_gray already has tile buildability rules, left as is"),
-	"an existing buildability rule is logged")
-
--- The mode follows each vanilla prototype independently.
+-- With nuclear-steps the vanilla trains have no gravity condition and no tile rule of their own: the mod sets
+-- surface_conditions = {} on every train and puts forbid_space_train on the rails only
+-- (nuclear-steps_0.4.6/data-updates/rail-network-in-space.lua:31-64). Rubia and razi then add conditions of their own.
 raw = {
 	["surface-property"] = {gravity = {}},
 	locomotive = {
-		locomotive = {surface_conditions = {}, tile_buildability_rules = deepcopy(nuclear_rule)},
+		locomotive = {surface_conditions = {
+			{property = "cerys-ambient-radiation", max = 50}, {property = "rubia-wind-speed", max = 100},
+		}},
+		y_loco_desw = {surface_conditions = {{property = "rubia-wind-speed", max = 100}}},
+		["bioluminescent-y_loco_desw"] = {surface_conditions = {{property = "pressure", min = 3000, max = 3000}}},
+	},
+	["cargo-wagon"] = {
+		["cargo-wagon"] = {surface_conditions = {}},
+		y_wagon_coal = {},
+	},
+	["straight-rail"] = {
+		["straight-rail"] = {surface_conditions = {}, tile_buildability_rules = {{
+			area = {{-0.4, -0.4}, {0.4, 0.4}}, colliding_tiles = {layers = {forbid_space_train = true}},
+		}}},
+	},
+}
+logs = make_world(raw)
+check(find_condition(raw.locomotive.y_loco_desw.surface_conditions, "gravity") == nil
+	and #raw.locomotive.y_loco_desw.surface_conditions == 1,
+	"with nuclear-steps the YIR locomotive keeps its conditions and gets no gravity minimum")
+check(find_condition(raw.locomotive["bioluminescent-y_loco_desw"].surface_conditions, "gravity") == nil,
+	"with nuclear-steps the Tenebris copy gets no gravity minimum")
+check(raw["cargo-wagon"].y_wagon_coal.surface_conditions == nil
+	and raw["cargo-wagon"].y_wagon_coal.tile_buildability_rules == nil,
+	"with nuclear-steps the YIR wagon is unchanged")
+check(contains(logs, "razi-protocol: yi_railway: locomotive: no gravity condition, like the vanilla one"),
+	"the nuclear-steps case is logged")
+
+-- The rule follows each vanilla prototype independently.
+raw = {
+	["surface-property"] = {gravity = {}},
+	locomotive = {
+		locomotive = {surface_conditions = {}},
 		yir_loco_fut_red = {},
 	},
 	["fluid-wagon"] = {
@@ -160,9 +131,8 @@ raw = {
 	},
 }
 make_world(raw)
-check(raw.locomotive.yir_loco_fut_red.tile_buildability_rules ~= nil
-	and raw.locomotive.yir_loco_fut_red.surface_conditions == nil,
-	"a locomotive follows its nuclear-steps vanilla prototype")
+check(raw.locomotive.yir_loco_fut_red.surface_conditions == nil,
+	"a locomotive follows its vanilla prototype without gravity")
 check(find_condition(raw["fluid-wagon"].y_wagon_tank_fm1.surface_conditions, "gravity").min == 1,
 	"a fluid wagon follows its gravity vanilla prototype")
 

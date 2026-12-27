@@ -29,7 +29,7 @@ local logged = {}
 rawset(_G, "log", function(message) logged[#logged + 1] = message end)
 
 local module_names = {
-	"compatibility.common.enemy_autoplace", "compatibility.common.enemy_homes", "compatibility.common.enemy_planet_pollution", "compatibility.ArmouredBiters.armoured_biters", "compatibility.Arachnids_enemy.arachnids_enemy",
+	"compatibility.common.enemy_autoplace", "compatibility.common.enemy_homes", "compatibility.ArmouredBiters.armoured_biters", "compatibility.Arachnids_enemy.arachnids_enemy",
 	"compatibility.Explosive_biters.explosive_biters", "compatibility.Toxic_biters.toxic_biters", "compatibility.Cold_biters.cold_biters", "compatibility.Electric_flying_enemies.electric_flying_enemies",
 	"compatibility.Fulgora_Replicators.fulgora_replicators"
 }
@@ -97,7 +97,6 @@ local function setup(active_mods, startup)
 		"volcanic-soil-light", "volcanic-ash-soil", "petroleum-tile"}) do
 		tiles[name] = {type = "tile", name = name}
 	end
-	tiles["volcanic-soil-dark"].absorptions_per_second = {pollution = 0.00003}
 
 	rawset(_G, "data", {raw = {
 		["unit-spawner"] = spawners,
@@ -122,6 +121,14 @@ local function setup(active_mods, startup)
 		},
 	}})
 	data.raw.planet.nauvis.pollutant_type = "pollution"
+	-- Explosive Biters places itself on Vulcanus and turns pollution on there (prototypes/enemy-autoplace.lua:154-157);
+	-- pollution-as-surface-property copies the type to a surface property.
+	if active_mods.Explosive_biters then
+		local vulcanus = planet({hot_enemy_base = {}})
+		vulcanus.pollutant_type = "pollution"
+		vulcanus.surface_properties = {["pollutant-type"] = 1, pressure = 4000}
+		data.raw.planet.vulcanus = vulcanus
+	end
 
 	-- Fulgora Replicators: its control on Fulgora (set in its data stage) and its two spawners, which place themselves
 	if active_mods.Fulgora_Replicators then
@@ -242,6 +249,11 @@ local function check_step(label, startup, step_name)
 			label .. ": pollution of " .. planet_name .. " is " .. tostring(data.raw.planet[planet_name].pollutant_type))
 	end
 
+	local vulcanus = data.raw.planet.vulcanus --[[@as table]]
+	check(vulcanus.surface_properties["pollutant-type"] == nil and vulcanus.surface_properties.pressure == 4000,
+		label .. ": Vulcanus loses only the pollutant property")
+	check(vulcanus.map_gen_settings.autoplace_controls.hot_enemy_base == nil, label .. ": no Explosive nests on Vulcanus")
+
 	-- The vanilla enemies are off on the homes; a planet that switched the control off is left alone.
 	for planet_name in pairs(any_home) do
 		check(zeroed(planet_name, "biter-spawner"), label .. ": vanilla biters are off on " .. planet_name)
@@ -358,21 +370,6 @@ check(tile_set("none", "armoured")["hyarion-soil-dark"], "no homes, Armoured kee
 
 check(#logged > 0, "the nests that were switched off are logged")
 
--- Pollution absorption of the tiles of the homes: Panglia's plant tiles have none of their own.
-local function absorbs(tile_name)
-	local absorptions = data.raw.tile[tile_name].absorptions_per_second
-	return absorptions and absorptions.pollution
-end
-setup(all_mods, {["razi-enemy-habitats"] = {value = "widest"}})
-run_all()
-require("prototypes.compatibility.common.enemy_planet_pollution").data_final_fixes()
-check(absorbs("panglia-midland-turquoise-bark") == 0.00003, "the tiles of Panglia absorb pollution when it is a home")
-check(absorbs("obsidiax-tile") == nil, "Obsidiax is no home, its tile stays")
-setup(all_mods)
-run_all()
-require("prototypes.compatibility.common.enemy_planet_pollution").data_final_fixes()
-check(absorbs("panglia-midland-turquoise-bark") == nil, "no home, no change to the tiles")
-
 -- Without the enemy mods nothing is placed or switched off.
 setup({})
 run_all()
@@ -392,6 +389,7 @@ run_all()
 for planet_name in pairs(data.raw.planet) do
 	check(untouched(planet_name), "routing off, " .. planet_name .. " untouched")
 end
+check(data.raw.planet.vulcanus.pollutant_type == "pollution", "routing off, the nests on Vulcanus keep their pollution")
 
 -- A family without a placeable nest (a mod with its nest setting off) is not claimed, so nothing is switched off.
 setup(all_mods)

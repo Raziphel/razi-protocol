@@ -158,4 +158,33 @@ check(has_unlock(technologies["kr-logistic-4"], "kr-advanced-loader"),
 rawset(_G, "data", {raw = {technology = {}, recipe = {}, ["lane-splitter"] = {}}})
 fix.data_final_fixes()
 
+local items = {["kr-advanced-splitter"] = {hidden = true}, ["kr-advanced-lane-splitter"] = {}, ["turbo-splitter"] = {}, ["turbo-lane-splitter"] = {}}
+local lane_splitters = {
+	["express-lane-splitter"] = {next_upgrade = "kr-advanced-lane-splitter"},
+	["kr-advanced-lane-splitter"] = {next_upgrade = "kr-superior-lane-splitter"},
+	["turbo-lane-splitter"] = {next_upgrade = "kr-superior-lane-splitter"},
+}
+rawset(_G, "data", {raw = {
+	technology = {},
+	item = items,
+	recipe = {
+		["kr-advanced-lane-splitter"] = {ingredients = {{type = "item", name = "kr-advanced-splitter", amount = 1}}},
+		["turbo-lane-splitter"] = {ingredients = {{type = "item", name = "turbo-splitter", amount = 1}}},
+	},
+	["lane-splitter"] = lane_splitters,
+}})
+fix.data_final_fixes()
+check(data.raw.recipe["kr-advanced-lane-splitter"].hidden, "The lane splitter of a hidden splitter has no recipe")
+check(items["kr-advanced-lane-splitter"].hidden and lane_splitters["kr-advanced-lane-splitter"].hidden,
+	"The item and the building nothing makes are hidden too")
+check(items["kr-advanced-lane-splitter"].hidden_in_factoriopedia
+	and lane_splitters["kr-advanced-lane-splitter"].hidden_in_factoriopedia,
+	"The hidden lane splitter item and entity stay out of Factoriopedia")
+check(lane_splitters["kr-advanced-lane-splitter"].next_upgrade == nil
+	and lane_splitters["express-lane-splitter"].next_upgrade == "kr-superior-lane-splitter"
+	and lane_splitters["turbo-lane-splitter"].next_upgrade == "kr-superior-lane-splitter",
+	"A hidden lane splitter has no upgrade, the chain skips it")
+check(not items["turbo-lane-splitter"].hidden and not lane_splitters["turbo-lane-splitter"].hidden,
+	"The lane splitter of a visible splitter stays")
+
 print("test_mod_fixes_lane_splitter_tiers: ok")

@@ -6,8 +6,9 @@ local hidden_splitters = {}
 -- its unlock and the crush/yeet recipe unlocks move to kr-logistic-5. kr-logistic-5
 -- also requires fluid-recycler because that machine makes the splitter. Unlocks
 -- for the hidden advanced lane splitter are removed, as is kr-advanced-loader
--- from hidden kr-logistic-4. The lane splitter recipe is hidden when its
--- underlying splitter item is hidden; its upgrade chain skips that entity.
+-- from hidden kr-logistic-4. The lane splitter recipe, item and entity are
+-- hidden when the underlying splitter item is hidden; the upgrade chain skips
+-- that entity.
 
 local function is_unlock(effect, recipe_name)
 	return effect and effect.type == "unlock-recipe" and effect.recipe == recipe_name
@@ -155,12 +156,20 @@ function hidden_splitters.data_final_fixes()
 		if recipe and ingredient and splitter_item and splitter_item.hidden and not recipe.hidden then
 			recipe.hidden = true
 			recipe.enabled = false
+			for _, prototype in pairs({data.raw.item[name] or false, lane_splitter}) do
+				if prototype then
+					prototype.hidden = true
+					prototype.hidden_in_factoriopedia = true
+				end
+			end
 			removed[name] = ingredient.name
 			for _, other in pairs(lane_splitters) do
 				if other.next_upgrade == name then
 					other.next_upgrade = lane_splitter.next_upgrade
 				end
 			end
+			-- The game refuses an entity that has an upgrade and gives a hidden item when mined.
+			lane_splitter.next_upgrade = nil
 		end
 	end
 

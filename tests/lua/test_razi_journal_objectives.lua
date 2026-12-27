@@ -28,6 +28,12 @@ check(#snapshot.rows==4 and snapshot.rows[#snapshot.rows].kind=="goal",
   "Final completion criterion must appear after all source requirements")
 check(snapshot.rows[1].done and not snapshot.rows[2].done,
   "Real campaign prerequisite status should be carried through")
+check(plans.caption(snapshot,snapshot.rows[3],widgets.L)[1]
+  =="journal-ui.mission-step-research",
+  "Native research prerequisites must keep their prerequisite wording")
+check(plans.caption(snapshot,snapshot.rows[#snapshot.rows],widgets.L)[1]
+  =="journal-ui.objective-discovery",
+  "A research goal must be named separately from its prerequisites")
 check(snapshot.next_step.id=="second",
   "The very next missing milestone must come first")
 check(snapshot.research_percent==38,
@@ -52,9 +58,13 @@ check(boss.kind=="boss" and boss.requirements==0 and
   "Native Nexus victories must be the boss completion condition")
 local cargo=plans.snapshot({id="stage-3",convergence="third"},
   {name="razi-convergence",researched=false,
-   prerequisites={{name="unlocked",researched=false}}},"active",{})
+   prerequisites={{name="unlocked",researched=false}},
+   prototype={research_trigger={type="build-entity",entity="receiver"}}},"active",{})
 check(cargo.kind=="delivery" and cargo.requirements==0,
   "Convergence mandates must not masquerade as technology research")
+local cargo_text=plans.caption(cargo,cargo.rows[#cargo.rows],widgets.L)
+check(cargo.goal_caption==nil and cargo_text[1]=="journal-ui.mission-step-delivery",
+  "A delivery goal must not show the borrowed unlock technology's research trigger")
 local final=plans.snapshot({id="victory",convergence="victory"},
  nil,"complete",{})
 check(final.kind=="transmission" and final.finished,
@@ -74,23 +84,30 @@ local craft_text=plans.caption(craft,craft.rows[#craft.rows],widgets.L)
 check(craft_text[1]=="journal-ui.mission-trigger-craft-item"
   and craft_text[2]==10 and craft_text[3]=="[item=iron-gear-wheel]",
   "Craft triggers must show their required count and item icon")
-local mined=trigger_plan({type="mine-entity",entity="iron-ore"})
+local mined=trigger_plan({type="mine-entity",entities={"iron-ore"}})
 local mine_text=plans.caption(mined,mined.rows[#mined.rows],widgets.L)
 check(mine_text[1]=="journal-ui.mission-trigger-mine-entity"
   and mine_text[2]=="[entity=iron-ore]",
   "Mine triggers must name the mined entity")
 local unnamed_mine=trigger_plan({type="mine-entity"})
 local unnamed_mine_text=plans.caption(unnamed_mine,unnamed_mine.rows[#unnamed_mine.rows],widgets.L)
-check(unnamed_mine_text[1]=="journal-ui.mission-step-research",
-  "Mine triggers without an entity must keep the existing goal text")
+check(unnamed_mine_text[1]=="journal-ui.objective-discovery",
+  "Mine triggers without an entity must use clear research goal wording")
 local plain=trigger_plan(nil)
 local plain_text=plans.caption(plain,plain.rows[#plain.rows],widgets.L)
-check(plain_text[1]=="journal-ui.mission-step-research"
+check(plain_text[1]=="journal-ui.objective-discovery"
   and plain_text[2]=="Trigger technology",
-  "Technologies without a trigger must keep the existing goal text")
+  "Technologies without a trigger must use clear research goal wording")
 local unknown=trigger_plan({type="future-trigger"})
 local unknown_text=plans.caption(unknown,unknown.rows[#unknown.rows],widgets.L)
-check(unknown_text[1]=="journal-ui.mission-step-research"
+check(unknown_text[1]=="journal-ui.objective-discovery"
   and unknown_text[2]=="Trigger technology",
-  "Unknown research triggers must keep the existing goal text")
+  "Unknown research triggers must use clear research goal wording")
+local boss_goal=plans.snapshot({id="nexus-watcher",boss="watcher"},
+  {name="nexus-whisper",researched=true,prerequisites={},
+   prototype={research_trigger={type="build-entity",entity="shield-stabilizer-1"}}},"active",{})
+local boss_goal_text=plans.caption(boss_goal,boss_goal.rows[#boss_goal.rows],widgets.L)
+check(boss_goal_text[1]=="journal-ui.mission-step-boss"
+  and boss_goal_text[2][1]=="nexus-bosses.boss-watcher",
+  "A boss goal must name the boss, not the trigger of the technology that opens its circle")
 print("Mission Plan snapshots, visibility, progress and native sources: OK")

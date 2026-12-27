@@ -87,7 +87,7 @@ end
 local function node(created,spec)
   local element={valid=true,type=spec.type,name=spec.name,tags=spec.tags,
     caption=spec.caption,tooltip=spec.tooltip,selected_index=spec.selected_index,
-    items=spec.items,sprite=spec.sprite,text=spec.text,style={},children={}}
+    items=spec.items,sprite=spec.sprite,text=spec.text,value=spec.value,style={},children={}}
   created[#created+1]=element
   function element.add(child)
     local item=node(created,child)
@@ -99,6 +99,7 @@ local function node(created,spec)
   function element.scroll_to_element() end
   return element
 end
+M.node=node
 
 -- Builds the mocked game and returns the window under test.
 function M.setup()
@@ -132,15 +133,18 @@ function M.setup()
         localised_name={"technology-name."..quest.tech}}
     end
   end
-  local inventory={valid=true,get_item_count=function() return 0 end}
+  local inventory={valid=true,get_item_count=function() return 0 end,
+    get_contents=function() return {} end}
   local player={valid=true,index=1,force=force,name="Tester",locale="en",
     request_translations=function() return {} end,
-    get_main_inventory=function() return inventory end,
+    controller_type=1,get_main_inventory=function() return inventory end,
     display_resolution={width=1920,height=1080},display_scale=1,
     gui={screen={},left={},top={}}}
   local root=node(created,{type="frame",name=journal.FRAME})
   player.gui.screen[journal.FRAME]=root
   rawset(_G,"storage",{})
+  if not rawget(_G,"defines") then rawset(_G,"defines",{}) end
+  defines.controllers=defines.controllers or {remote=9}
   rawset(_G,"game",{tick=100,connected_players={player},forces={player=force},
     get_player=function(id) if id==1 then return player end end})
   ctx.force,ctx.player,ctx.root=force,player,root

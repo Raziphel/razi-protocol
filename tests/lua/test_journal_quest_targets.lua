@@ -74,11 +74,39 @@ local moved={"panglia-glass","panglia-dna-optics","panglia-fish-dna",
 for _,id in ipairs(moved) do
  check(data.by_id[id].chapter=="vibrant",id.." must belong to Vibrant")
 end
-for _,id in ipairs({"panglia","panglia-panglite","panglia-timewarp"}) do
+for _,id in ipairs({"panglia","panglia-panglite"}) do
  check(data.by_id[id].chapter=="nyxaris",id.." must remain in Nyxaris")
 end
+check(data.by_id["panglia-timewarp"].chapter=="vibrant",
+ "Panglia timewarp must belong to Vibrant, after Fulgora")
 check(same(data.by_id["panglia-glass"].requires,{"panglia-panglite","fulgora"}),
  "Panglia glass must wait for Panglia panglite and Fulgora")
+
+local changed_routes={
+ ["hyarion"]={"arig"},
+ ["asteroid-belt"]={"vibrant-gate"},
+ ["fulgora"]={"asteroid-belt"},
+ ["ribbonia"]={"fulgora"},
+ ["paracelsin"]={"ribbonia"},
+}
+for id,requires in pairs(changed_routes) do
+ check(same(data.by_id[id].requires,requires),id.." has the wrong route prerequisite")
+end
+
+local briefs=require("scripts.journal.planet_briefs")
+local charter_ids={"castra","arig","hyarion","tellus","fulgora","cerys","ribbonia","paracelsin"}
+local charter_by_id={}
+for _,id in ipairs(charter_ids) do charter_by_id[id]={id=id} end
+local function related(id)
+ local result={}
+ for _,quest in ipairs(briefs.visible_related(charter_by_id[id],charter_by_id,function() return true end,3)) do
+  result[#result+1]=quest.id
+ end
+ return result
+end
+check(same(related("castra"),{"arig"}),"Castra guidance must not repeat Hyarion")
+check(same(related("fulgora"),{"cerys","ribbonia"}),"Fulgora guidance must point to its belt routes")
+check(same(related("ribbonia"),{"paracelsin"}),"Ribbonia guidance must continue to Paracelsin")
 
 local expected_requires={
  ["muluna"]={"chemical-science"},
@@ -88,6 +116,10 @@ local expected_requires={
  ["interstellar-science"]={"muluna","fulgora"},
  ["military-2"]={"green-science"},
  ["robot-logistics"]={"chemical-science"},
+ ["robots"]={"chemical-science"},
+ ["nuclear-power"]={"chemical-science"},
+ ["rabbasca"]={"gleba"},
+ ["golden"]={"secretas"},
 }
 for id,requires in pairs(expected_requires) do
  check(same(data.by_id[id].requires,requires),id.." has incorrect journal prerequisites")
@@ -100,9 +132,9 @@ local function assert_act(chapter,index,id,missions)
  check(same(act.missions,missions),chapter.."-"..id.." has the wrong quests")
 end
 assert_act("nyxaris",1,"seed",{"gleba","moshine","apia"})
-assert_act("nyxaris",2,"panglia",{"panglia","panglia-panglite","panglia-timewarp"})
-assert_act("vibrant",1,"arrival",{"vibrant-gate","fulgora","cerys"})
-assert_act("vibrant",2,"belt",{"ribbonia","asteroid-belt","paracelsin"})
+assert_act("nyxaris",2,"panglia",{"panglia","panglia-panglite"})
+assert_act("vibrant",1,"arrival",{"vibrant-gate","asteroid-belt","fulgora","panglia-timewarp","cerys"})
+assert_act("vibrant",2,"belt",{"ribbonia","paracelsin"})
 assert_act("vibrant",3,"panglia-glass",{"panglia-glass","panglia-dna-optics"})
 assert_act("vibrant",4,"genetics",{"panglia-fish-dna","panglia-biter-dna",
  "panglia-demolisher-dna","panglia-pentapod-dna","panglia-dna"})

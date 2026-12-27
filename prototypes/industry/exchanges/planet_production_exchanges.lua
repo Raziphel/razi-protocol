@@ -150,7 +150,7 @@ local function register_exchange(rule)
   for _, supplied in ipairs(rule.supplier_recipes or {}) do
     local producer = raw("recipe", supplied.recipe)
     if not (producer and not producer.hidden
-      and recipe_produces(producer, supplied.product)
+      and recipe_produces(producer, supplied.product, "item")
       and valid_ingredient({type="item", name=supplied.product})) then return end
     -- A named supplier recipe is not proof of an obtainable ingredient if
     -- its own direct inputs no longer exist after other mods' final fixes.

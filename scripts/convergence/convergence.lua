@@ -148,20 +148,45 @@ function M.available(force)
   and techs[defs.authorization] and techs[defs.ignition]
 end
 function M.location(player)
- -- Remote View cannot submit cargo, even if the physical character
- -- is left standing aboard a legitimate expedition platform.
- if not player or (defines and defines.controllers
-   and player.controller_type==defines.controllers.remote) then
-  return nil
- end
- local character=player.character
- if not (character and character.valid) then return nil end
- local surface=character.surface
- local platform=surface and surface.platform
+ -- Looking at a platform from afar does not count, sitting in its hub does.
+ local platform=deep_expedition.aboard(player)
  if not (platform and platform.valid and platform.force==player.force
   and platform.space_location) then return nil end
  local name=platform.space_location.name
  return destinations[name] and name or nil
+end
+-- A name alone means normal quality to the game. Cargo of every quality counts,
+-- the lowest quality is spent first.
+---@param inventory LuaInventory
+---@param name string
+---@return integer
+function M.cargo_count(inventory,name)
+ local count=0
+ for _,stack in pairs(inventory.get_contents()) do
+  if stack.name==name then count=count+stack.count end
+ end
+ return count
+end
+---@param inventory LuaInventory
+---@param name string
+---@param count integer
+---@return integer
+local function take_cargo(inventory,name,count)
+ local stacks={}
+ for _,stack in pairs(inventory.get_contents()) do
+  if stack.name==name then stacks[#stacks+1]=stack end
+ end
+ table.sort(stacks,function(a,b)
+  return prototypes.quality[a.quality].level<prototypes.quality[b.quality].level
+ end)
+ local removed=0
+ for _,stack in ipairs(stacks) do
+  if removed<count then
+   removed=removed+inventory.remove{name=name,quality=stack.quality,
+    count=math.min(stack.count,count-removed)}
+  end
+ end
+ return removed
 end
 local function stage_ready(force,index)
  if not M.available(force) or not force.technologies[defs.commission].researched then
@@ -305,6 +330,23 @@ local function finish(force,player)
    can_continue=true}
  end
 end
+-- Everything a stage takes: its own item first, then the other supplies.
+---@param rule {item:string,count:integer,supplies:table[]?}
+---@return [string,integer][]
+local function stage_supplies(rule)
+ local supplies={{rule.item,rule.count}}
+ for _,part in ipairs(rule.supplies or {}) do supplies[#supplies+1]=part end
+ return supplies
+end
+---@param supplies [string,integer][]
+---@param amounts table<string,integer>
+---@return boolean
+local function all_supplied(supplies,amounts)
+ for _,part in ipairs(supplies) do
+  if (amounts[part[1]] or 0)<part[2] then return false end
+ end
+ return true
+end
 -- Called only from a validated GUI click, never by events on picked-up cargo.
 function M.deliver(player,id)
  local force=player and player.force
@@ -318,16 +360,18 @@ function M.deliver(player,id)
  if not allowed then return why,0 end
  if not M.location(player) then return "convergence-need-platform",0 end
  -- Native-only finale: no custom core entity required.
- local inv=player.get_main_inventory()
+ local _,inv=deep_expedition.aboard(player)
+ -- A passenger delivers from the hub, a player on the deck from the pockets.
+ local no_cargo=player.hub and "convergence-no-cargo"
+  or "convergence-no-cargo-carried"
  if not (inv and inv.valid) then
-  return "convergence-no-cargo",0
+  return no_cargo,0
  end
  local saved=M.record(force)
  saved.materials=saved.materials or {}
  local amounts=saved.materials[id] or {}
  saved.materials[id]=amounts
- local supplies={{rule.item,rule.count}}
- for _,part in ipairs(rule.supplies or {}) do supplies[#supplies+1]=part end
+ local supplies=stage_supplies(rule)
  local removed_total=0
  -- Complete batches may be delivered across multiple visits. Each
  -- source-native ingredient is credited once and consumed only on receipt.
@@ -336,21 +380,19 @@ function M.deliver(player,id)
   local previous=amounts[name] or 0
   -- Existing save progress predates the multi-industry supply manifest.
   if name==rule.item then previous=math.max(previous,saved.delivered[id] or 0) end
-  local offered=math.min(required-previous,inv.get_item_count(name))
+  ---@diagnostic disable-next-line: assign-type-mismatch
+  local offered=math.min(required-previous,M.cargo_count(inv,name))
   if offered>0 then
-   local removed=inv.remove{name=name,count=offered}
+   ---@diagnostic disable-next-line: param-type-mismatch
+   local removed=take_cargo(inv,name,offered)
    amounts[name]=previous+removed
    removed_total=removed_total+removed
   else
    amounts[name]=previous
   end
  end
- if removed_total<=0 then return "convergence-no-cargo",0 end
- local all=true
- for _,part in ipairs(supplies) do
-  if (amounts[part[1]] or 0)<part[2] then all=false break end
- end
- if all then
+ if removed_total<=0 then return no_cargo,0 end
+ if all_supplied(supplies,amounts) then
   saved.delivered[id]=rule.count
   story.dispatch.shipment(force,id)
  end
@@ -431,20 +473,45 @@ function M.forces_merged(event)
  target.delivered=target.delivered or {}
  ---@diagnostic disable-next-line: inject-field, undefined-field
  target.materials=target.materials or {}
+ -- What each force paid of the main item: an old save has it only in delivered.
+ ---@type table<string,integer>
+ local paid={}
+ for _,rule in ipairs(M.stages) do
+  local total=0 ---@type integer
+  for _,saved_force in ipairs({target,source}) do
+   ---@diagnostic disable-next-line: undefined-field
+   local parts=(saved_force.materials or {})[rule.id] or {}
+   total=total+math.max((saved_force.delivered or {})[rule.id] or 0,parts[rule.item] or 0) --[[@as integer]]
+  end
+  paid[rule.id]=total
+ end
  ---@diagnostic disable-next-line: undefined-field
  for id,parts in pairs(source.materials or {}) do
   ---@diagnostic disable-next-line: undefined-field
   target.materials[id]=target.materials[id] or {}
   for name,amount in pairs(parts) do
    ---@diagnostic disable-next-line: undefined-field
-   target.materials[id][name]=math.max(target.materials[id][name] or 0,amount)
+   target.materials[id][name]=(target.materials[id][name] or 0)+amount
   end
  end
+ local finished=true
  for _,rule in ipairs(M.stages) do
   ---@diagnostic disable-next-line: assign-type-mismatch
   target.delivered[rule.id]=math.min(rule.count,
    (target.delivered[rule.id] or 0)
    +(source.delivered and source.delivered[rule.id] or 0))
+  -- Both forces have paid for their part of the stage.
+  ---@diagnostic disable-next-line: undefined-field
+  local amounts=target.materials[rule.id]
+  if amounts then
+   local supplies=stage_supplies(rule)
+   amounts[rule.item]=paid[rule.id]
+   for _,part in ipairs(supplies) do
+    amounts[part[1]]=math.min(part[2],amounts[part[1]] or 0)
+   end
+   if all_supplied(supplies,amounts) then target.delivered[rule.id]=rule.count end
+  end
+  if target.delivered[rule.id]<rule.count then finished=false end
  end
  target.victory=target.victory or source.victory
  target.victory_tick=target.victory_tick or source.victory_tick
@@ -455,6 +522,13 @@ function M.forces_merged(event)
   local a,b=target.transmission,source.transmission
   if b and (not a or b.started<a.started) then
    target.transmission=b
+  end
+  -- Nothing is left to deliver, so no click could start the transmission.
+  if finished and not target.transmission then
+   local force=game.forces[dest_index]
+   target.transmission={started=game.tick,beat=1,operator=force and force.name}
+   storage.razi_convergence_pending=storage.razi_convergence_pending or {}
+   if force and force.print then force.print(beat_text(1)) end
   end
  else
   target.transmission=nil

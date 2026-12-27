@@ -4,5 +4,7 @@ package.path = library_root .. "/?.lua;" .. package.path
 
 local native_require = require
 function require(name)
-  return native_require((name:gsub("^__razi_lib__/", "")))
+  name = name:gsub("^__razi_lib__/", "")
+  name = name:gsub("^__razi%-protocol__/", "")
+  return native_require(name)
 end

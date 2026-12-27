@@ -87,6 +87,7 @@ local raw = {
     ["rsc-st-not-removable-site"] = { default_value = false },
     ["real-smoke-events"] = { default_value = true },
     ["science-tab-move-by-name"] = { default_value = true },
+    ["disable-hyper-belts"] = { default_value = false },
   },
   ["double-setting"] = {
     ["rsc-st-power-mp"] = { default_value = 1, minimum_value = 0.25, maximum_value = 3 },
@@ -112,7 +113,7 @@ run(raw)
 for _, name in ipairs({ "s6x-arcanyx-mythril-nuclear", "umr_crafting_all_categories", "s6x-location-unlock", "s6x-prismite-on-nauvis", "s6x-colored-concrete", "adjust-maraxsis", "bm-armored-biters-override",
   "nulla-vanila-science", "crushing-industry-k2", "crushing-industry-glass", "crushing-industry-optical-fiber", "crushing-industry-concrete-mix",
   "crushing-industry-space-crusher-quality", "crushing-industry-bztin-space", "crushing-industry-bzcarbon-space",
-  "yir_vanilla_loco_nerf", "omni-signals" }) do
+  "yir_vanilla_loco_nerf", "omni-signals", "disable-hyper-belts" }) do
   ---@type table
   local setting = raw["bool-setting"][name]
   check(setting.forced_value == false and setting.default_value == false and setting.hidden == true, name .. " not pinned to false")
@@ -161,7 +162,7 @@ check(range_adder.default_value == "inserter" and #range_adder.allowed_values ==
   and range_adder.allowed_values[1] == "inserter" and range_adder.hidden == true,
   "si-range-adder not pinned to inserter")
 
-local bz_recipe_bypass = "pipe,pipe-to-ground,electronic-circuit,advanced-circuit,processing-unit,steel-plate,space-platform-foundation,sulfuric-acid,plastic-bar,scrap-recycling"
+local bz_recipe_bypass = "pipe,pipe-to-ground,casting-pipe,casting-pipe-to-ground,electronic-circuit,advanced-circuit,processing-unit,steel-plate,space-platform-foundation,sulfuric-acid,plastic-bar,scrap-recycling"
 for _, name in ipairs({ "bzlead-recipe-bypass", "bztitanium-recipe-bypass", "bztin-recipe-bypass", "bzzirconium-recipe-bypass", "bzcarbon-recipe-bypass", "bzsilicon-recipe-bypass" }) do
   ---@type table
   local setting = raw["string-setting"][name]

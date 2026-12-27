@@ -66,4 +66,21 @@ end
 check_project_refresh("skybridge-sign",function() return signs==1 end)
 check_project_refresh("skybridge-sign",function() return signs==2 end)
 check_project_refresh("skybridge-deliver",function() return deliveries==1 end)
+
+-- A refused click tells the player what the step needs.
+local answer={false}
+local printed={}
+first.print=function(message) printed[#printed+1]=message end
+local great_projects=package.loaded["scripts.projects.great_projects"]
+great_projects.sign=function() return table.unpack(answer) end
+great_projects.deliver=function() return false end
+for index in pairs(draws) do draws[index]=nil end
+click("skybridge-sign")
+check(printed[1]=="project-next-skybridge-sign","A refused signature must name the world and the price")
+answer={false,"full"}
+click("skybridge-sign")
+check(printed[2][1]=="inventory-full-message.main","A full inventory must be named as the reason")
+click("skybridge-deliver")
+check(printed[3]=="project-next-skybridge-deliver" and #printed==3,"A refused delivery must name what it needs")
+check(next(draws)==nil,"A refused click must not redraw the journals")
 print("Skybridge actions refresh same-team project journals")

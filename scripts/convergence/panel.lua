@@ -3,6 +3,7 @@
 -- scripts/convergence/convergence.lua.
 local M=require("scripts.convergence.api")
 local defs=require("lib.convergence_manifest")
+local deep_expedition=require("scripts.convergence.deep_space_expedition")
 local nexus_trials=require("scripts.compatibility.nexus-bosses.trials")
 local story=require("lib.story")
 local function L(key,...)
@@ -69,6 +70,9 @@ function M.render(parent,player,options)
    ---@diagnostic disable-next-line: param-type-mismatch
    math.max(0,math.min(rule.count,saved.delivered[rule.id] or 0))
   local completed=donated==rule.count
+  -- The bar counts the accepted part of the main item, as the card below does.
+  local accepted=(saved.materials and saved.materials[rule.id] or {})[rule.item]
+  local shown=math.min(rule.count,math.max(accepted or 0,donated))
   local shade=M.module_colors[rule.id]
   local tile=tiles.add{type="frame",style="inside_shallow_frame",
    direction="vertical"}
@@ -82,7 +86,7 @@ function M.render(parent,player,options)
   caption.style.maximal_width=math.max(72,cell_width-20)
   caption.style.font="default-bold"
   caption.style.font_color=shade
-  local fill=tile.add{type="progressbar",value=donated/rule.count}
+  local fill=tile.add{type="progressbar",value=shown/rule.count}
   fill.style.width=math.max(58,cell_width-24)
   fill.style.height=7
   fill.style.color=shade
@@ -333,8 +337,10 @@ function M.render(parent,player,options)
   end
  end
  -- Read one player's carried freight when the panel opens or redraws.
- -- No background inventory scans, and a remote camera cannot deliver it.
- local inventory=player.get_main_inventory()
+ -- No background inventory scans. Only cargo aboard can be submitted, so
+ -- away from the platform there is no count to show.
+ local platform,inventory=deep_expedition.aboard(player)
+ if not (platform and platform.force==force) then inventory=nil end
  for i,rule in ipairs(M.stages) do
   local card=scroll.add{type="frame",style="inside_shallow_frame",
    direction="vertical"}
@@ -347,9 +353,11 @@ function M.render(parent,player,options)
   local display=title.add{type="label",caption=L(
     "convergence-stage-"..rule.id)}
   display.style.font="heading-2"
+  -- The stage is recorded as delivered only when every supply is in.
+  local accepted=(saved.materials and saved.materials[rule.id] or {})[rule.item]
   local donated=won and rule.count
    ---@diagnostic disable-next-line: param-type-mismatch
-   or math.min(rule.count,saved.delivered[rule.id] or 0)
+   or math.min(rule.count,math.max(accepted or 0,saved.delivered[rule.id] or 0))
   local amount=line(card,"convergence-stage-progress",width,
    tostring(donated),tostring(rule.count))
   amount.style.font_color=donated>=rule.count
@@ -365,9 +373,6 @@ function M.render(parent,player,options)
    or "active"
   local state=line(card,"convergence-status-"..status,width)
   state.style.font="default-bold"
-  local carried=inventory and inventory.valid
-   and inventory.get_item_count(rule.item) or 0
-  local cargo_available=false
   local amounts=saved.materials and saved.materials[rule.id] or {}
   local requirements={{rule.item,rule.count}}
   for _,part in ipairs(rule.supplies or {}) do requirements[#requirements+1]=part end
@@ -376,17 +381,19 @@ function M.render(parent,player,options)
    if part[1]==rule.item then
     credited=math.max(credited,saved.delivered[rule.id] or 0)
    end
-   local owned=inventory and inventory.valid
-    and inventory.get_item_count(part[1]) or 0
-   if owned>0 and credited<part[2] then cargo_available=true end
-  local row=card.add{type="label",caption={
+   local owned=inventory and L("convergence-part-carried",
+    tostring(M.cargo_count(inventory,part[1]))) or ""
+   local row=card.add{type="label",caption={
     "", "[item="..part[1].."] ",tostring(credited),"/",tostring(part[2]),
-    "  ",L("convergence-part-carried",tostring(owned))
+    "  ",owned
    }}
    row.style.single_line=false
    row.style.maximal_width=width
   end
-  line(card,"convergence-carried",width,tostring(carried))
+  if inventory then
+   line(card,"convergence-carried",width,
+    tostring(M.cargo_count(inventory,rule.item)))
+  end
   local recipe=force.recipes and force.recipes[rule.item]
   local recipe_state=not recipe and "convergence-recipe-unavailable"
    or (recipe.enabled and "convergence-recipe-ready"
@@ -400,7 +407,9 @@ function M.render(parent,player,options)
   local button=card.add{type="button",
    caption=L("convergence-submit"),
    tags={razi_ops_action="convergence-deliver",value=rule.id}}
-  button.enabled=i==next_index and cargo_available and where~=nil
+  -- The hub fills up and the platform arrives while the panel is open, so
+  -- cargo and place are checked by the click, which answers with the reason.
+  button.enabled=i==next_index
    and (i<3 or sync.researched)
    and (i<5 or (ignition.researched and receiver_ready))
    and commission.researched

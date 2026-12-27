@@ -5,8 +5,8 @@
 -- chunks from Foliax asteroids (foliax-promethium-one..five) and infinite research productivity
 -- (technology.lua:2178). Add the discovery gates of their chapter, the way chapter_gates.lua does for the
 -- Krastorio 2 buildings. Ancestors of foliax-exodus stay untouched, so the Foliax rocket does not move.
--- Promethium waits for chapter 3, not 4: until the Shattered Planet only Foliax makes promethium chunks and
--- research data, and chapter 3 technologies take promethium science made from them.
+-- Foliax makes promethium chunks through its research, while bm-promethium-ore also occurs on Balack and Fulgora.
+-- Only Foliax provides research data for the Promethium card before the system edge.
 
 local M = {}
 local Graph = require("__razi_lib__/lib/technology_graph")

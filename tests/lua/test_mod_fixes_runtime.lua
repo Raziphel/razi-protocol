@@ -14,7 +14,7 @@ local event_names = {
 	"on_console_command", "on_player_joined_game", "on_player_removed", "on_player_mined_entity",
 	"on_robot_mined_entity", "on_entity_died", "script_raised_destroy", "on_gui_click", "on_gui_text_changed",
 	"on_gui_selection_state_changed", "on_gui_closed", "on_research_finished", "on_player_created",
-	"on_string_translated", "on_entity_damaged", "on_space_platform_mined_entity"
+	"on_string_translated", "on_entity_damaged", "on_space_platform_mined_entity", "on_cutscene_waypoint_reached"
 }
 local events = {}
 for index, name in ipairs(event_names) do
@@ -42,12 +42,16 @@ local fake_script = {
 }
 rawset(_G, "defines", {events = events})
 rawset(_G, "script", fake_script)
+rawset(_G, "helpers", {compare_versions = function(left, right)
+	if left == right then return 0 end
+	return left < right and -1 or 1
+end})
 rawset(_G, "commands", {add_command = function() end})
 local logged = {}
 rawset(_G, "log", function(message) logged[#logged + 1] = message end)
 
 local towers = {["cerys-fulgoran-radiative-tower"] = {}, ["cerys-radiative-heater"] = {}}
-rawset(_G, "prototypes", {damage = {["kr-radioactive"] = {}}, entity = towers})
+rawset(_G, "prototypes", {custom_event = {}, damage = {["kr-radioactive"] = {}}, entity = towers})
 rawset(_G, "game", {tick = 0, forces = {}, players = {}, surfaces = {}, get_player = function() return nil end})
 -- Loading control.lua runs on every load of a save, where save data is read-only.
 local storage_touched
@@ -184,7 +188,7 @@ check(#filters[events.on_entity_died] == 1 and filters[events.on_entity_died][1]
 
 -- Krastorio2 without its damage type, Cerys without its towers.
 rawset(fake_script, "active_mods", {Krastorio2 = "2.1.4", ["Cerys-Moon-of-Fulgora"] = "4.25.0"})
-rawset(_G, "prototypes", {damage = {}, entity = {}})
+rawset(_G, "prototypes", {custom_event = {}, damage = {}, entity = {}})
 reset_filters()
 wiring()
 damage.set_filters()
@@ -194,7 +198,7 @@ check(filters[events.on_entity_damaged] == nil and filters[events.on_space_platf
 
 -- Prototypes without the mods: a stray prototype does not register anything.
 rawset(fake_script, "active_mods", {})
-rawset(_G, "prototypes", {damage = {["kr-radioactive"] = {}}, entity = towers})
+rawset(_G, "prototypes", {custom_event = {}, damage = {["kr-radioactive"] = {}}, entity = towers})
 reset_filters()
 wiring()
 print("runtime mod fixes: Krastorio 2 radiation and Cerys tower lamp passed")

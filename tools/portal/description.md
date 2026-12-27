@@ -10,6 +10,8 @@ Razi Protocol takes more than 35 worlds from other planet mods and puts them int
 
 The planets and machines come from their own mods, and most of their recipes stay as those mods made them. Razi Protocol changes the order in which you reach the planets and what each one needs from the others. Most of the work is moving goods between planets. The recipe chains stay far shorter than in Pyanodons.
 
+![A space platform shoots its way through an asteroid belt](https://raw.githubusercontent.com/Raziphel/razi-protocol/main/tools/portal/inline/asteroid-belt.jpg)
+
 I started this because I wanted to play with a lot of planet mods at once, and in a normal game they felt like separate additions. Once a planet's research was done there was no reason to go back, and some planets barely touched the rest of the tech tree. Razi Protocol puts them on one route.
 
 ## Please read before you start
@@ -34,19 +36,21 @@ Each of the seven star systems is a chapter with its own tech card, from Calidus
 
 Every space route has a danger level from 1 to 10. Hover over a route to see its largest asteroid and the defenses it suggests. Two asteroid belts block the way to the outer systems, and you survey each one before you can fly through it.
 
-![Technology trees built around the system cards](https://assets-mod.factorio.com/assets/7ad0746adeb2dfefccbcd5bf1f5ef45be0512259.png)
+![The tooltip of a route through an asteroid belt with its danger level and suggested defenses](https://raw.githubusercontent.com/Raziphel/razi-protocol/main/tools/portal/inline/route-danger.jpg)
 
 To discover a planet you may need science from its neighbours. Partnership technologies add exchange recipes that take an item from another planet and give more than the original recipe, which you can still use.
 
+![Technology trees built around the system cards](https://assets-mod.factorio.com/assets/7ad0746adeb2dfefccbcd5bf1f5ef45be0512259.png)
+
 You win with the Convergence, five large shipments to Deep Space with supplies from many planets. The Expedition Journal (Ctrl + Shift + J) tracks the quests of each chapter and the big projects on the way, such as the Dyson sphere and the belt crossings.
 
-![The Quests, Projects and Systems views of the Journal](https://assets-mod.factorio.com/assets/ecac2c815226fab622595b40021033d997298357.png)
+![The Convergence project in the Expedition Journal with its five shipments](https://raw.githubusercontent.com/Raziphel/razi-protocol/main/tools/portal/inline/convergence.jpg)
 
 # Difficulty
 
-![The mod settings and the map presets](https://assets-mod.factorio.com/assets/675e5d1006a24e4608c4be97a58b5684c61b66bd.png)
-
 There are four levels from Easy to Nightmare, and the map generator has a matching preset for each. I recommend Normal because it leaves the map settings as they are.
+
+![The difficulty list in the mod settings](https://raw.githubusercontent.com/Raziphel/razi-protocol/main/tools/portal/inline/difficulty.jpg)
 
 Two settings change the game the most. Planetary interdependence set to Off removes the dependencies between planets. Recipe loops decides what happens to loops that make items from nothing, and from Normal up they are closed. The full table is in [the guide](https://github.com/Raziphel/razi-protocol/blob/main/docs/guide.md#difficulty-and-settings).
 

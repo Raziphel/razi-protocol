@@ -611,3 +611,59 @@ check(tracker_preferences.view=="quests"
   and tracker_preferences.filter=="all" and tracker_preferences.query=="",
   "The tracker heading must open its pinned quest with navigation filters cleared")
 print("Journal GUI: adaptive single-column mission reader, selected row in view and source-linked actions passed")
+
+-- The window opens in the middle of the screen at every interface scale: its
+-- location is in screen pixels, its size is not.
+for _,case in ipairs({{1920,1080,1},{2560,1440,1.5},{3840,2160,2}}) do
+  local screen={}
+  local spot={valid=true,index=2,force=force,display_scale=case[3],
+    display_resolution={width=case[1],height=case[2]},gui={screen=screen,left={},top={}}}
+  function screen.add(spec)
+    local frame=node(spec)
+    screen[spec.name]=frame
+    return frame
+  end
+  journal.open(spot)
+  local frame=screen[journal.FRAME]
+  local size=journal.layout(spot.display_resolution,spot.display_scale)
+  local right=case[1]-frame.location.x-size.width*case[3]
+  local bottom=case[2]-frame.location.y-size.height*case[3]
+  check(math.abs(right-frame.location.x)<=1,"The journal is off the middle at scale "..case[3])
+  check(math.abs(bottom-frame.location.y)<=1,"The journal is too high at scale "..case[3])
+end
+
+-- The buttons under a quest follow the list, also after the chapter is folded.
+do
+  local pref=journal.preferences(1)
+  local context=journal.context(force,player)
+  local listed
+  for _,chapter in ipairs(defs.chapters) do
+    local quests=journal.view_status(force,context).chapters[chapter.id].quests
+    if #quests>=3 then listed=quests;break end
+  end
+  local function press(action)
+    journal.gui_click({player_index=1,element={valid=true,
+      tags={razi_journal_action=action}}})
+  end
+  pref.view="quests"
+  pref.filter="all"
+  pref.query=""
+  pref.selected=listed[1].id
+  pref.chapter=false
+  press("next-in-chapter")
+  check(pref.selected==listed[2].id,"Next must work while the chapter is folded")
+  press("next-in-chapter")
+  check(pref.selected==listed[3].id,"Next must follow the order of the list")
+  press("previous-in-chapter")
+  check(pref.selected==listed[2].id,"Previous must follow the order of the list")
+  pref.query=listed[2].id
+  press("next-in-chapter")
+  local names=require("scripts.journal.search_names").names(1)
+  for _,quest in ipairs(listed or {}) do
+    if quest.id==pref.selected then
+      check(require("scripts.journal.quest_state").matches_query(quest,pref.query,names),
+        "Next must stay among the quests that the search found")
+    end
+  end
+  pref.query=""
+end

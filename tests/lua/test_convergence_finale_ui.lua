@@ -96,4 +96,125 @@ check(keys["razi-ops.convergence-next-action-freight"],
 check(keys["journal-ui.project-next-convergence-deliver"],
   "With every gate met the project step is the final delivery")
 check_clean(keys,"receiver placed")
-print("Convergence finale page: receiver hint, no Array Core, no subassemblies")
+
+-- The submit button of the current shipment is grey only while its research or
+-- the receiver is missing. The click checks the cargo and the place, because
+-- the open page is not redrawn when the hub fills up or the platform arrives.
+local function submit_buttons()
+  local enabled={}
+  local function visit(parent)
+    for _,child in ipairs(parent.children) do
+      local tags=child.tags
+      if tags and tags.razi_ops_action=="convergence-deliver" then
+        enabled[#enabled+1]=(child.enabled and "+" or "-")..tags.value
+      end
+      visit(child)
+    end
+  end
+  convergence_page()
+  visit(ctx.root)
+  return table.concat(enabled," ")
+end
+local function check_buttons(expected,label)
+  local shown=submit_buttons()
+  check(shown==expected,label..": expected "..expected..", got "..shown)
+end
+local LAST="-stellar -industry -deep-space -resonance +ignition"
+local NONE="-stellar -industry -deep-space -resonance -ignition"
+check_buttons(LAST,"every gate is met, no cargo aboard")
+local platform=player.character.surface.platform
+platform.space_location=nil
+check_buttons(LAST,"every gate is met, between two stops")
+platform.space_location={name="solar-system-edge"}
+receivers=0
+check_buttons(NONE,"no receiver")
+receivers=1
+force.technologies[defs.ignition].researched=false
+check_buttons(NONE,"no Ignition research")
+force.technologies[defs.ignition].researched=true
+for index,expected in ipairs({"+stellar -industry -deep-space -resonance -ignition",
+  "-stellar +industry -deep-space -resonance -ignition",
+  "-stellar -industry +deep-space -resonance -ignition"}) do
+  local done={}
+  for i=1,index-1 do done[convergence.stages[i].id]=convergence.stages[i].count end
+  storage.razi_convergence[1].delivered=done
+  check_buttons(expected,"shipment "..index.." is current")
+end
+force.technologies[defs.authorization].researched=false
+check_buttons(NONE,"no Synchronization research")
+force.technologies[defs.authorization].researched=true
+storage.razi_convergence[1].delivered={}
+force.technologies[defs.commission].researched=false
+check_buttons(NONE,"no Commission research")
+force.technologies[defs.commission].researched=true
+
+-- Only the cargo aboard is counted: the hub of a passenger, the pockets on the
+-- deck, nothing on a planet.
+local function stock(count)
+  local stacks={}
+  for _,rule in ipairs(convergence.stages) do
+    stacks[#stacks+1]={name=rule.item,quality="normal",count=count-1}
+    stacks[#stacks+1]={name=rule.item,quality="rare",count=1}
+  end
+  return {valid=true,get_contents=function() return stacks end}
+end
+local function counts()
+  local found={}
+  local function visit(parent)
+    for _,child in ipairs(parent.children) do
+      local caption=child.caption
+      if type(caption)=="table" and caption[1]=="razi-ops.convergence-carried" then
+        found[#found+1]=caption[2]
+      end
+      visit(child)
+    end
+  end
+  local shown=convergence_page()
+  visit(ctx.root)
+  check((#found>0)==(shown["razi-ops.convergence-part-carried"]==true),
+    "The counts of the parts and of the main item must appear together")
+  return table.concat(found," ")
+end
+player.get_main_inventory=function()
+  return stock(7)
+end
+check(counts()=="7 7 7 7 7","On the deck the page must count the own inventory")
+local deck=player.character.surface
+player.character.surface={planet={name="nauvis"}}
+check(counts()=="","On a planet the page must not count the own inventory")
+defines.inventory={hub_main=1}
+player.controller_type=defines.controllers.remote
+player.hub={valid=true,surface=deck,get_inventory=function(id)
+  return id==defines.inventory.hub_main
+    and stock(12) or nil
+end}
+check(counts()=="12 12 12 12 12","A passenger must see the cargo of the hub")
+player.hub.surface.platform.force={index=99}
+check(counts()=="","The finale must hide freight from another force's platform")
+player.hub.surface.platform.force=force
+
+-- Part of the main item is in, the other supplies are not.
+local first=convergence.stages[1]
+storage.razi_convergence[1].delivered={}
+storage.razi_convergence[1].materials={[first.id]={[first.item]=5}}
+local function progress()
+  local found={}
+  local bars={}
+  local function visit(parent)
+    for _,child in ipairs(parent.children) do
+      local caption=child.caption
+      if type(caption)=="table" and caption[1]=="razi-ops.convergence-stage-progress" then
+        found[#found+1]=caption[2]
+      end
+      if child.type=="progressbar" and child.style.height==7 then bars[#bars+1]=child.value end
+      visit(child)
+    end
+  end
+  convergence_page()
+  visit(ctx.root)
+  return table.concat(found," "),bars
+end
+local _,bars=progress()
+check(#bars==5 and bars[1]==5/first.count and bars[2]==0,"The tile above must show the same part, got "..tostring(bars[1]))
+check(progress()=="5 0 0 0 0","The card must show the accepted part of the main item: "..progress())
+print("Convergence finale page: receiver hint, no Array Core, no subassemblies, submit buttons, cargo aboard")

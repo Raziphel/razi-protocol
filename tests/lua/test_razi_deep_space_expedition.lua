@@ -4,7 +4,7 @@
 package.path="./?.lua;./?/init.lua;"..package.path
 local function check(value,why) if not value then error(why,2) end end
 storage={}
-defines={controllers={remote=9}}
+defines={controllers={remote=9},inventory={hub_main=1}}
 game={tick=100,connected_players={}}
 local endpoints={
  "solar-system-edge","nexus","shattered-planet",
@@ -41,7 +41,7 @@ local f1={index=1}
 local craft={valid=true,hub={valid=true},force=f1,
  name="Witness Ark",completed_trips=4,
  space_location={name="solar-system-edge"},scheduled_for_deletion=0}
-local pilot={name="Pioneer",valid=true,force=f1,controller_type=1,
+local pilot={name="Pioneer",valid=true,force=f1,controller_type=1,get_main_inventory=function() end,
  character={valid=true,surface={platform=craft}}}
 game.connected_players={pilot}
 local done,total,stops,chart=m.status(f1) -- luacheck: ignore 311
@@ -64,7 +64,7 @@ check(not m.observe(pilot),"Hidden chart markers do not count")
 craft.space_location={name="nexus"}
 check(m.observe(pilot),"First real Nexus expedition must record")
 local f2={index=2}
-local other={valid=true,force=f1,name="Teammate",controller_type=1,
+local other={valid=true,force=f1,name="Teammate",controller_type=1,get_main_inventory=function() end,
  character={valid=true,surface={platform=craft}}}
 for _,id in ipairs(endpoints) do
  craft.space_location={name=id}
@@ -90,3 +90,26 @@ craft.valid=false
 check(select(1,m.status(f2))==#endpoints-3,
 	"Destroying a previously visited ship must not erase the expedition history")
 print("Deep Space expedition: chart eligibility, crew, optional routes, remote view, force merge passed")
+
+-- The arrival event names the platform. A hub passenger has no character on it.
+do
+ local crew={index=5}
+ local ark={valid=true,hub={valid=true},force=crew,name="Hub Ark",
+  completed_trips=1,space_location={name="nexus"},scheduled_for_deletion=0}
+ local passenger={name="Passenger",valid=true,force=crew,controller_type=9,
+  get_main_inventory=function() return nil end,
+  hub={valid=true,surface={platform=ark},get_inventory=function() return {valid=true} end}}
+ local onlooker={name="Onlooker",valid=true,force=crew,controller_type=9,
+  surface={platform=ark},get_main_inventory=function() return nil end}
+ check(m.observe({valid=false})==false,"A player who is gone visits nothing")
+ game.connected_players={onlooker}
+ check(not m.observe_connected(ark),"Looking at the platform remotely is not a visit")
+ game.connected_players={onlooker,passenger}
+ check(not m.observe_connected({valid=true}),"Another platform's event must not record this one")
+ check(m.observe_connected(ark),"A hub passenger must record the visit at the arrival event")
+ local _,_,rows=m.status(crew)
+ for _,row in ipairs(rows) do
+  if row.id=="nexus" then check(row.by=="Passenger","The visit belongs to the passenger") end
+ end
+end
+print("Deep Space expedition: hub passenger passed")

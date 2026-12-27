@@ -14,7 +14,7 @@ Worlds marked * use an optional or recommended mod.
 - **Beetlejuice:** Cubium, Linox, Secretas, Frozeta, Ferrum*.
 - **Umbra:** Tenebris, Crucible, Vesta, Carna, Arcanyx, Obsidiax, Abacayba*.
 - **Aegis and Bellicos:** the Aegis edges, the Warden, Bellicos.
-- **Deep Space:** Solar System Edge, Nexus, Shattered Planet, Black Hole, Oort Cloud, Sol, Skewer Shattered Planet*, Omni*.
+- **Deep Space:** Edge of Deep Space, Nexus, Shattered Planet approach, Oratl* (the black hole), Oort Cloud, Sol, Shattered Planet*, Omni*.
 
 ## System tech cards
 

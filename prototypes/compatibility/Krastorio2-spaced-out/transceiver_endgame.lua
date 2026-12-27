@@ -20,6 +20,12 @@ function transceiver_endgame.data_final_fixes()
 	-- unlock behind our own test-fire research chain.
 	remove_recipe_unlock(original_transceiver_tech, transceiver_recipe)
 	add_recipe_unlock(final_transceiver_tech, transceiver_recipe)
+
+	local technology = data.raw.technology and data.raw.technology[original_transceiver_tech]
+	if technology and #(technology.effects or {}) == 0 and not technology.hidden then
+		technology.hidden = true
+		log("razi-protocol: kr-intergalactic-transceiver is hidden, it unlocks nothing")
+	end
 end
 
 return transceiver_endgame

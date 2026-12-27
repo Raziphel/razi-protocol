@@ -415,6 +415,15 @@ run_level() {
     [ -n "$map_in" ] && check_source=ticks
     check_line=$(grep -h "razi-load-check:" "$dir/$check_source.txt" | sed 's/^ *[0-9.]* Script @[^ ]* //' | head -1)
     echo "$check_line"
+    notice_count=$(grep -c 'razi-load-check: notice ' "$dir/$check_source.txt" || true)
+    if [ "$notice_count" -gt 0 ]; then
+      grep -m 20 'razi-load-check: notice ' "$dir/$check_source.txt" \
+        | sed 's/^ *[0-9.]* Script @[^ ]* razi-load-check: notice //' \
+        | while IFS= read -r notice; do
+            echo "::warning title=check-mod ($level)::$notice"
+          done
+    fi
+    summary="$summary| $level | check-mod | $notice_count warnings |  |"$'\n'
     if [ "$check_source" = create ]; then
       while IFS= read -r gate_line; do
         echo "::notice::$gate_line"

@@ -38,11 +38,13 @@ package.loaded["scripts.story.welcome"]={
 	on_cutscene_ended=function() end,on_player_removed=function() end
 }
 package.loaded["scripts.cargo.orders"]={cleanup=function() end}
+package.loaded["scripts.compatibility.Krastorio2.transceiver_window"]={is_needed=function() return false end}
 rawset(_G,"defines",{events={
 	on_player_removed="removed",on_player_joined_game="joined",
 	on_player_created="created",on_cutscene_finished="cutscene-finished",
 	on_cutscene_cancelled="cutscene-cancelled",
-	on_player_changed_force="changed-force"
+	on_player_changed_force="changed-force",
+	on_cutscene_waypoint_reached="waypoint-reached"
 }})
 local handlers={}
 local events={on_event=function(_,id,handler) handlers[id]=handler end}

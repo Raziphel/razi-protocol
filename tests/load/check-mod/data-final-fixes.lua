@@ -83,9 +83,72 @@ end
 
 log("razi-load-check: " .. table.concat(counts, ", ") .. ", labs " .. count(data.raw.lab) .. ", routes " .. checked_routes)
 
-local check_problems, unused_exceptions = require("invariants").check(data.raw, require("exceptions"), mods)
+local invariants = require("invariants")
+local exceptions = require("exceptions")
+local check_problems, unused_exceptions, warnings = invariants.check(data.raw, exceptions, mods)
 for _, problem in ipairs(check_problems) do
 	problems[#problems + 1] = problem
+end
+
+local reachability = require("reachability")
+local script_researched = invariants.active_script_researched(exceptions, mods)
+local script_sources, unused_script_sources = reachability.active_script_sources(data.raw, exceptions.script_sources)
+local computed = reachability.compute(data.raw, script_researched, script_sources)
+local reachability_used = {}
+local optional_worlds = require("__razi-protocol__/prototypes/world/systems/optional_worlds")
+local ends = { "razi-intergalactic-transceiver-signal", "razi-convergence-ignition" }
+if optional_worlds.final_technology then
+	ends[#ends + 1] = optional_worlds.final_technology
+else
+	warnings[#warnings + 1] = "optional_worlds.final_technology is not set"
+end
+for _, warning in ipairs(reachability.check(data.raw, computed, ends, exceptions.reachability, reachability_used)) do
+	warnings[#warnings + 1] = warning
+end
+for name in pairs(exceptions.reachability or {}) do
+	if not reachability_used[name] then unused_exceptions[#unused_exceptions + 1] = "reachability." .. name end
+end
+
+local asteroid_levels = require("__razi-protocol__/lib/difficulty/asteroids")
+local asteroid_gate = require("__razi-protocol__/prototypes/world/asteroids/huge_asteroid_gate")
+local difficulty = require("__razi-protocol__/lib/difficulty/presets")
+local exchange_rules = {}
+for _, rule in ipairs(require("__razi-protocol__/prototypes/industry/exchanges/exchange_rules")) do
+	exchange_rules[#exchange_rules + 1] = rule
+end
+for _, module_name in ipairs({
+	"__razi-protocol__/prototypes/industry/exchanges/modded_planet_exchanges",
+	"__razi-protocol__/prototypes/industry/exchanges/first_frontier_industry",
+}) do
+	for _, rule in ipairs(require(module_name).rules) do exchange_rules[#exchange_rules + 1] = rule end
+end
+for _, group in pairs(require("__razi-protocol__/prototypes/industry/components/network_premium")) do
+	for _, rule in ipairs(group) do exchange_rules[#exchange_rules + 1] = rule end
+end
+
+local previous_script, previous_prototypes = script, prototypes
+script = { active_mods = mods }
+prototypes = { technology = data.raw.technology }
+local journal_data = require("__razi-protocol__/scripts/journal/data")
+script, prototypes = previous_script, previous_prototypes
+
+local used_new = { asteroid_levels = {}, exchanges = {}, self_consumption = {}, journal_order = {} }
+invariants.asteroid_levels(data.raw, asteroid_levels, asteroid_gate,
+	difficulty.effective("razi-asteroid-difficulty-scale", "balanced"), exceptions.asteroid_levels,
+	warnings, used_new.asteroid_levels)
+invariants.exchanges(data.raw, exchange_rules, exceptions.exchanges, warnings, used_new.exchanges)
+invariants.self_consumption(data.raw, exceptions.self_consumption, warnings, used_new.self_consumption)
+invariants.journal_order(data.raw, computed, journal_data.quests, journal_data.chapters,
+	exceptions.journal_order, warnings, used_new.journal_order)
+for _, group in ipairs({ "asteroid_levels", "exchanges", "self_consumption", "journal_order" }) do
+	for name in pairs(exceptions[group] or {}) do
+		if not used_new[group][name] then unused_exceptions[#unused_exceptions + 1] = group .. "." .. name end
+	end
+end
+for _, name in ipairs(unused_script_sources) do unused_exceptions[#unused_exceptions + 1] = "script_sources." .. name end
+table.sort(unused_exceptions)
+for _, warning in ipairs(warnings) do
+	log("razi-load-check: notice " .. warning)
 end
 if #unused_exceptions > 0 then
 	log("razi-load-check: unused exceptions " .. table.concat(unused_exceptions, ", "))

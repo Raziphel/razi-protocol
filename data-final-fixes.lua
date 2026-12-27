@@ -26,7 +26,6 @@ require("prototypes.fixes.common.k2so_tweaks").data_final_fixes()
 require("prototypes.fixes.skewer_shattered_planet.skewer_shattered_unlocks").data_final_fixes()
 require("prototypes.fixes.skewer_shattered_planet.shattered_approach_names").data_final_fixes()
 require("prototypes.fixes.Krastorio2-spaced-out.k2so_tech_card_cooling").data_final_fixes()
-require("prototypes.fixes.maraxsis.maraxsis_k2so_collision").data_final_fixes()
 require("prototypes.fixes.maraxsis.maraxsis_trench_wind").data_final_fixes()
 require("prototypes.fixes.maraxsis.submarine_toolbelt").data_final_fixes()
 require("prototypes.fixes.common.progression_polish").data_final_fixes()
@@ -35,7 +34,6 @@ require("prototypes.balance.common.prototype_identity").data_final_fixes()
 require("prototypes.fixes.common.prototype_sanity").data_final_fixes()
 require("prototypes.fixes.common.research_data_surfaces").data_final_fixes()
 require("prototypes.compatibility.common.enemy_homes").data_final_fixes()
-require("prototypes.compatibility.common.enemy_planet_pollution").data_final_fixes()
 require("prototypes.compatibility.common.redundant_progression").data_final_fixes()
 require("prototypes.ui.logistics_cleanup").data_final_fixes()
 require("prototypes.ui.renai_throwers").data_final_fixes()
@@ -167,11 +165,20 @@ require("prototypes.technology.gates.industrial_partnership_gates").data_final_f
 require("prototypes.technology.gates.aquilo_breakthroughs").data_final_fixes()
 -- Final optional arrival pacing after shared research and science integrations.
 require("prototypes.technology.gates.planet_arrival_pacing").data_final_fixes()
+-- After every pass that sets the prerequisites of discoveries.
+require("prototypes.technology.gates.route_gates").data_final_fixes()
 
 -- The bridges and the staged Aquilo upgrades add prerequisites after the first pass of the arrival
 -- guards; repeat them so the final prerequisite graph is clean.
 require("prototypes.compatibility.linox.linox_science_guard").data_final_fixes()
 require("prototypes.compatibility.common.outer_science_arrival_guard").data_final_fixes()
+
+-- After the arrival guards and the exchanges: a technology requires the source of the material it needs.
+require("prototypes.technology.gates.material_gates").data_final_fixes()
+require("prototypes.compatibility.Cold_biters.research_home").data_final_fixes()
+
+-- Runs after the arrival guards: they still move prerequisites, and this pass reads the final paths to promethium science.
+require("prototypes.technology.gates.promethium_prerequisites").data_final_fixes()
 
 -- All technology passes have run; report any cycle that is left and remove only the ones Athos owns.
 require("prototypes.fixes.PlanetAthos.athos_cycle_guard").repair("after-all-razi-technology")
@@ -430,6 +437,9 @@ require("prototypes.compatibility.common.promethium_belt_speed").data_final_fixe
 require("prototypes.balance.IridescentIndustry.loader_recipe").data_final_fixes()
 -- Run after every pass that hides items or recipes (aai-loaders.planet_tiers is the last), so this sees their final hidden flags.
 require("prototypes.compatibility.usnr.hidden_targets").data_final_fixes()
+-- The first pass over the Tenebris copies counted the synthesis recipes that the line above removes, so the copies only
+-- they made are still visible.
+require("prototypes.fixes.tenebris-prime.bioluminescent_copies").hide_unmade_items()
 
 -- The prototypes of nexus-bosses (copies of enemies, the nests of Nexus, the routes of the warp drive behind the trials), as the
 -- very last step: they see our final enemies and the final technologies of Nexus (data.lua says why we make them).
@@ -437,8 +447,14 @@ if mods["nexus-bosses"] then require("__nexus-bosses__/prototypes/init") end
 
 require("prototypes.difficulty.short_spoilage").data_final_fixes()
 require("prototypes.difficulty.save_settings").data_final_fixes()
+-- Recycling recipes of the items whose recipes other mods change late. After every pass that changes one of those recipes.
+require("prototypes.fixes.common.stale_recycling").data_final_fixes()
 -- SRO 0.3.13 skips its own draw in library mode; render after every route definition has settled.
 require("prototypes.compatibility.space-route-overlay.library").data_final_fixes()
+
+-- Igrys copied the science recipes before the other mods and the passes above finished them. After every pass that changes a
+-- recipe, before the icons, which read the fluids and products of the copies.
+require("prototypes.compatibility.Igrys.enhanced_recipes").data_final_fixes()
 
 -- Recycling and macerating recipes were built from the old item icons; give them the distinct ones.
 require("prototypes.ui.distinct_icons.init").data_final_fixes()

@@ -107,15 +107,19 @@ function M.selection_changed(player,element)
     or element.name~="razi_cargo_route_picker" then
     return false
   end
-  local report=snapshot(player)
-  local routes=orders.routes(report,player.force)
+  -- The rows the player sees: a corridor opened since the last redraw would shift a fresh list.
+  local shown=element.tags.routes
+  if shown==nil then -- a window left open since 3.8.3 has no rows in its tags
+    shown={}
+    for _,route in ipairs(orders.routes(snapshot(player),player.force)) do shown[#shown+1]=route.id end
+  end
   local index=element.selected_index
-  if type(index)~="number" or math.floor(index)~=index
-    or index<0 or index>#routes then
+  if type(shown)~="table" or type(index)~="number" or math.floor(index)~=index
+    or index<0 or index>#shown then
     return false
   end
-  local id=index==0 and nil or routes[index].id
-  return orders.select(player,report,id)
+  local id=index>0 and shown[index] or nil
+  return orders.select(player,snapshot(player),id)
 end
 
 function M.elem_changed(player,element)

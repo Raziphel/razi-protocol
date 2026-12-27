@@ -29,7 +29,6 @@ local repairs = {
 	require("prototypes.fixes.Krastorio2-spaced-out.piercing_shotgun"),
 	require("prototypes.fixes.tenebris-prime.bioluminescent_copies"),
 	require("prototypes.fixes.tenebris-prime.bioluminescent_names"),
-	require("prototypes.fixes.tenebris-prime.vehicle_wagon_copy"),
 	-- After the Tenebris names above: generated recipes take the final names of their items and fluids.
 	require("prototypes.fixes.248k-Redux.burn_recipe_names"),
 	require("prototypes.fixes.usnr.aperture_recipe_names"),
@@ -37,6 +36,7 @@ local repairs = {
 	require("prototypes.fixes.Krastorio2.construction_roboport"),
 	require("prototypes.fixes.Krastorio2.artillery_range"),
 	require("prototypes.fixes.Krastorio2.rocket_silo_rocket_fuel"),
+	require("prototypes.fixes.Krastorio2.hit_effects_visibility"),
 	require("prototypes.fixes.apia.nutrients_refresh"),
 	require("prototypes.fixes.apia.biosynthesizer_burnt_slot"),
 	require("prototypes.fixes.Velora.training_computer_input"),
@@ -46,6 +46,8 @@ local repairs = {
 	require("prototypes.fixes.k2so-cubium-compatibility-fork.galvanization_notes"),
 	require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.upgrade_chain"),
 	require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.recipe_prerequisites"),
+	require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.golden_science_prerequisite"),
+	require("prototypes.fixes.Crystalline-Library.vaterite_prerequisite"),
 	require("prototypes.fixes.slp-dyson-sphere-reworked-fork.connector_priority"),
 	require("prototypes.fixes.lane-balancers.hidden_splitters"),
 	require("prototypes.fixes.Aircraft-space-age.vehicle_fuel"),
@@ -56,6 +58,7 @@ local repairs = {
 	require("prototypes.fixes.RenaiTransportation.thrower_ranges"),
 	require("prototypes.fixes.RenaiTransportation.thrower_hidden_base"),
 	require("prototypes.fixes.planet-muluna.burner_roboport_minable"),
+	require("prototypes.fixes.planet-muluna.burner_roboport_pressure"),
 	require("prototypes.fixes.common.recycling_sources"),
 	require("prototypes.fixes.Mini_Trains.entity_data_items"),
 	require("prototypes.fixes.corrundum.bioflux_stack"),
@@ -76,18 +79,23 @@ local repairs = {
 	require("prototypes.fixes.panglia_planet.flesh_spoil_tooltip"),
 	require("prototypes.fixes.Muria.lead_bolt_unlock"),
 	require("prototypes.fixes.bzzirconium.lava_zircon"),
+	require("prototypes.fixes.bzsilicon.silica_yield"),
 	require("prototypes.fixes.PlanetsLib.vehicle_variant_items"),
 	require("prototypes.fixes.VehicleWagon2.no_item_spiders"),
+	require("prototypes.fixes.yi_railway.factory_wagon_slots"),
 	require("prototypes.fixes.planet-rabbasca.ears_lab_inputs"),
 	require("prototypes.fixes.common.machine_prerequisites"),
 	require("prototypes.fixes.foliax.rigor_scrap_recycling"),
 	require("prototypes.fixes.upgraded-rocket-turrets.mk4_upgrade"),
 	require("prototypes.fixes.Solar-Halo.charged_recipes"),
+	require("prototypes.fixes.Solar-Halo.foundation_layer"),
 	require("prototypes.fixes.Moshine.raw_data_unlocks"),
 	require("prototypes.fixes.common.dead_recipes"),
 	require("prototypes.fixes.planet-ferrum.fabricator_modules"),
 	require("prototypes.fixes.biological-machines-planet-balack.beacon_modules"),
+	require("prototypes.fixes.maraxsis.tile_rules"),
 	require("prototypes.fixes.common.roboport_space"),
+	require("prototypes.fixes.common.asteroid_explosions_visibility"),
 	-- After bioluminescent_copies, which copies fluid boxes from the original machines.
 	require("prototypes.fixes.common.steel_pipe_connections"),
 	-- After every repair that adds a surface condition to a machine: the E.A.R.S. copies take the final ones.
@@ -96,9 +104,12 @@ local repairs = {
 	require("prototypes.fixes.planet-rabbasca.ears_hidden_originals"),
 	-- After every repair that adds a crafting category to a machine: the E.A.R.S. copies take them too.
 	require("prototypes.fixes.planet-rabbasca.ears_crafting_categories"),
+	require("prototypes.fixes.Voidcraft.ears_modules"),
 	require("prototypes.fixes.planet-rabbasca.ears_icon_tint"),
 	-- After every repair that adds a recipe or furnace category: furnaces get enough result slots for all of them.
 	require("prototypes.fixes.common.furnace_result_slots"),
+	-- After hidden_splitters and upgrade_chain, which change upgrade links.
+	require("prototypes.fixes.common.upgrade_loops"),
 	-- After dead_recipes: an item whose only recipe it hid has no source.
 	require("prototypes.fixes.common.orphan_items"),
 	-- Last: the repairs above may hide technologies too.

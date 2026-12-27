@@ -101,6 +101,16 @@ check(row(noted,"dispatch").value[1]=="razi-route-intel.dispatch-furnace-desert"
 story.configure(false)
 check(row(regional,"danger")~=nil and row(regional,"quality-hazard")==nil,
   "Only the unified ten-level asteroid danger may be shown")
+local function locale_value(path,key)
+  local file=assert(io.open(path,"r"))
+  local text=file:read("*a")
+  file:close()
+  return text:match("\n"..key.."=([^\n]+)")
+end
+local chunks_en=locale_value("locale/en/routes.cfg","chunks%-present")
+check(chunks_en and chunks_en:find("__plural_for_parameter__1__",1,true)
+  and chunks_en:find("1=variety",1,true) and chunks_en:find("rest=varieties",1,true),
+  "English chunk counts must use the correct singular and plural forms")
 local quality=require("lib.difficulty.asteroids")
 local _,regional_stage=quality.route_range(regional)
 local quality_field=row(regional,"danger")

@@ -96,7 +96,8 @@ local function matching_source(recycling, source_names, recycling_name, key)
 	return nil
 end
 
-local function rebuild(recycling, item_name, source_names)
+-- Rebuilds X-recycling from recipe X when reason(wanted, current_key) says what is wrong with the current one.
+local function rebuild(recycling, item_name, reason)
 	local recipes = data.raw.recipe
 	local recycling_name = item_name .. "-recycling"
 	local current = recipes[recycling_name]
@@ -110,9 +111,9 @@ local function rebuild(recycling, item_name, source_names)
 
 	local wanted = built_from(recycling, recipes[item_name], recycling_name)
 	local current_key = results_key(current)
-	local source_name
+	local why
 	if wanted and results_key(wanted) ~= current_key then
-		source_name = matching_source(recycling, source_names, recycling_name, current_key)
+		why = reason(wanted, current_key)
 	end
 
 	-- The unlocks land in the effects table that the recycler captured when its module was loaded. That is this
@@ -127,10 +128,14 @@ local function rebuild(recycling, item_name, source_names)
 
 	-- Nothing to rebuild from (several item results, a random amount, ...), the same results, or a recycling
 	-- recipe that no other recipe made: keep the current recipe.
-	if not (wanted and source_name) then
+	if not (wanted and why) then
 		return
 	end
 
+	-- An item that only returned itself has ignored_by_stats on its input: production statistics would miss the item.
+	for _, ingredient in pairs(current.ingredients or {}) do
+		ingredient.ignored_by_stats = nil
+	end
 	current.results = wanted.results
 	current.energy_required = wanted.energy_required
 	current.crafting_machine_tint = wanted.crafting_machine_tint
@@ -141,8 +146,34 @@ local function rebuild(recycling, item_name, source_names)
 		table.insert(effects, { type = "unlock-recipe", recipe = recycling_name, hidden = true })
 	end
 
-	log("razi-protocol: " .. recycling_name .. " rebuilt from recipe " .. item_name .. " (was built from "
-		.. source_name .. ")")
+	log("razi-protocol: " .. recycling_name .. " rebuilt from recipe " .. item_name .. " (" .. why .. ")")
+end
+
+-- For prototypes/fixes/common/stale_recycling.lua: the same rebuild for an item whose recipe changed after the
+-- recycler had read it. It happens only when the current recipe returns another set of items than recipe X takes.
+function recycling_sources.rebuild_outdated(item_name)
+	local recipes = data.raw.recipe or {}
+	local recipe = recipes[item_name]
+	local recycling_name = item_name .. "-recycling"
+	if not (recipe and recipes[recycling_name] and recipe.auto_recycle ~= false and sole_item(recipe) == item_name) then
+		return
+	end
+
+	local function names(products)
+		local list = {}
+		for _, product in pairs(products or {}) do
+			list[#list + 1] = product.name
+		end
+		table.sort(list)
+
+		return table.concat(list, ", ")
+	end
+
+	rebuild(require("__recycler__.recycling"), item_name, function(wanted)
+		local returned = names(recipes[recycling_name].results)
+
+		return returned ~= names(wanted.results) and "returned " .. returned or nil
+	end)
 end
 
 function recycling_sources.data_final_fixes()
@@ -175,7 +206,12 @@ function recycling_sources.data_final_fixes()
 			table.sort(sources[item_name])
 			-- Loaded only now: the library needs the recycler mod, and most sets have no such item.
 			recycling = recycling or require("__recycler__.recycling")
-			rebuild(recycling, item_name, sources[item_name])
+			local library = recycling
+			rebuild(library, item_name, function(_, current_key)
+				local source_name = matching_source(library, sources[item_name], item_name .. "-recycling", current_key)
+
+				return source_name and "was built from " .. source_name or nil
+			end)
 		end
 	end
 end

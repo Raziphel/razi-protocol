@@ -14,8 +14,10 @@ local COLOR={
   red={r=.91,g=.46,b=.45},teal={r=.52,g=.78,b=.76}
 }
 local function L(key,...) return {"journal-systems."..key,...} end
+-- Every read of script.active_mods builds a new table of all mods, so it is read once.
+local active_mods=script and script.active_mods or {}
 local function loaded(name)
-  return script and script.active_mods and script.active_mods[name]~=nil
+  return active_mods[name]~=nil
 end
 local function number(value)
   local n=tonumber(value)

@@ -236,4 +236,89 @@ fixes.data_final_fixes()
 check(#logs == 0, "A technology without effects was touched")
 
 
+-- hit_effects_visibility
+local hit_explosions = {
+  "explosion", "big-explosion", "explosion-gunshot", "explosion-hit", "kr-explosion-hit-p",
+  "kr-explosion-hit-u", "kr-explosion-hit-i",
+}
+local function visibility_raw(realistic)
+  local result = {ammo = {}, projectile = {}, explosion = {}, corpse = {}}
+  for _, name in ipairs(hit_explosions) do result.explosion[name] = {} end
+  local function hit(name)
+    return {type = "create-entity", entity_name = name}
+  end
+  local function gunshot()
+    return {type = "create-explosion", entity_name = "explosion-gunshot"}
+  end
+  result.projectile.rocket = {action = {action_delivery = {target_effects = {hit("explosion"), {type = "damage"}}}}}
+  result.projectile["explosive-rocket"] = {action = {action_delivery = {target_effects = {
+    hit("big-explosion"), {type = "damage"}, hit("small-scorchmark"),
+    {type = "nested-result", action = {action_delivery = {target_effects = {hit("explosion")}}}},
+  }}}}
+  result.corpse["small-scorchmark"] = {type = "corpse"}
+  if not realistic then
+    result.ammo["firearm-magazine"] = {ammo_type = {action = {action_delivery = {{source_effects = {gunshot()},
+      target_effects = {hit("explosion-hit"), {type = "damage"}}}}}}}
+    result.ammo["piercing-rounds-magazine"] = {ammo_type = {action = {action_delivery = {source_effects = gunshot(),
+      target_effects = {hit("explosion-hit"), {type = "damage"}}}}}}
+  else
+    local suffixes = {"", "armor-piercing-", "uranium-", "imersite-", "plutonium-"}
+    local magazine_names = {"firearm-magazine", "piercing-rounds-magazine"}
+    for _, suffix in ipairs(suffixes) do magazine_names[#magazine_names + 1] = "kr-" .. suffix .. "rifle-magazine" end
+    for _, name in ipairs(magazine_names) do
+      result.ammo[name] = {ammo_type = {action = {{action_delivery = {{source_effects = {gunshot()}}}}}}}
+    end
+  end
+  result.ammo["uranium-rounds-magazine"] = {ammo_type = {action = {action_delivery = {target_effects = {hit("explosion-hit")}}}}}
+  if realistic then
+    result.projectile["kr-firearm-magazine-projectile"] = {action = {action_delivery = {target_effects = {hit("explosion-hit")}}}}
+    result.projectile["kr-piercing-rounds-magazine-projectile"] = {action = {action_delivery = {target_effects = {hit("kr-explosion-hit-p")}}}}
+    result.projectile["kr-rifle-magazine-projectile"] = {action = {action_delivery = {target_effects = {hit("explosion-hit")}}}}
+    result.projectile["kr-armor-piercing-rifle-magazine-projectile"] = {action = {action_delivery = {target_effects = {hit("kr-explosion-hit-p")}}}}
+    result.projectile["kr-uranium-rifle-magazine-projectile"] = {action = {action_delivery = {target_effects = {hit("kr-explosion-hit-u")}}}}
+    result.projectile["kr-imersite-rifle-magazine-projectile"] = {action = {action_delivery = {target_effects = {hit("kr-explosion-hit-i")}}}}
+    result.projectile["kr-plutonium-rifle-magazine-projectile"] = {action = {action_delivery = {target_effects = {hit("kr-explosion-hit-u")}}}}
+  end
+  return result
+end
+
+local function count_flags(prototype_data)
+  local count = 0
+  local function visit(value, seen)
+    if type(value) ~= "table" or seen[value] then return end
+    seen[value] = true
+    if (value.type == "create-entity" or value.type == "create-explosion") and value.only_when_visible == true then count = count + 1 end
+    for _, child in pairs(value) do visit(child, seen) end
+  end
+  visit(prototype_data, {})
+  return count
+end
+
+raw = fresh()
+local visibility = visibility_raw(false)
+raw.ammo, raw.projectile, raw.explosion, raw.corpse = visibility.ammo, visibility.projectile, visibility.explosion, visibility.corpse
+fixes.data_final_fixes()
+check(count_flags(raw) == 7, "The off-mode hit explosions were not all made visible-only")
+check(logged("creates ") == 4, "Expected four changed-prototype log lines in off mode")
+check(raw.projectile.rocket.action.action_delivery.target_effects[2].type == "damage", "Rocket damage changed")
+check(raw.projectile["explosive-rocket"].action.action_delivery.target_effects[3].entity_name == "small-scorchmark"
+  and raw.projectile["explosive-rocket"].action.action_delivery.target_effects[3].only_when_visible == nil,
+  "The scorchmark was changed")
+check(raw.corpse["small-scorchmark"].only_when_visible == nil, "The corpse prototype was changed")
+check(raw.ammo["uranium-rounds-magazine"].ammo_type.action.action_delivery.target_effects[1].only_when_visible == nil,
+  "The uranium magazine was changed")
+logs = {}
+fixes.data_final_fixes()
+check(count_flags(raw) == 7 and #logs == 0, "The repeated off-mode run changed or logged effects")
+
+raw = fresh()
+visibility = visibility_raw(true)
+raw.ammo, raw.projectile, raw.explosion, raw.corpse = visibility.ammo, visibility.projectile, visibility.explosion, visibility.corpse
+fixes.data_final_fixes()
+check(count_flags(raw) == 17, "The on-mode hit explosions were not all made visible-only")
+check(logged("creates ") == 16, "Expected sixteen changed-prototype log lines in on mode")
+logs = {}
+fixes.data_final_fixes()
+check(count_flags(raw) == 17 and #logs == 0, "The repeated on-mode run changed or logged effects")
+
 print("test_mod_fixes_krastorio2: ok")

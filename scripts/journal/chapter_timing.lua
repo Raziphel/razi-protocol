@@ -29,7 +29,12 @@ function M.mark(force,kind,id,tick,historical)
   if not row then return false end
   row[kind]=row[kind] or {}
   if row[kind][id]~=nil then return false end
-  row[kind][id]=historical and false or math.max(0,tick or 0)
+  -- false: finished before timing began, the time is unknown.
+  if historical then
+    row[kind][id]=false
+  else
+    row[kind][id]=math.max(0,tick or 0)
+  end
   return true
 end
 

@@ -69,7 +69,15 @@ function M.gui_click(event)
     if not known or not convergence.available(player.force) then return end
     local message,amount=convergence.deliver(player,tags.value)
     player.print({"razi-ops."..message,tostring(amount)})
-    draw(player)
+    -- A finished stage redraws the whole force, this player included.
+    if not M.refresh_completions(player.force --[[@as LuaForce]]) then
+      -- Freight credit is shared by the force.
+      if amount>0 then
+        M.refresh_convergence(player.force)
+      else
+        draw(player)
+      end
+    end
     return
   end
   if action=="toggle" then M.toggle(player);return end
@@ -194,11 +202,19 @@ function M.gui_click(event)
     p.project=tags.id
   elseif action=="skybridge-sign" and p.view=="projects"
     and p.project=="skybridge" then
-    if not great_projects.sign(player,tags.a,tags.b) then return end
+    local signed,reason=great_projects.sign(player,tags.a,tags.b)
+    if not signed then
+      player.print(reason=="full" and {"inventory-full-message.main"}
+        or L("project-next-skybridge-sign"))
+      return
+    end
     skybridge_changed=true
   elseif action=="skybridge-deliver" and p.view=="projects"
     and p.project=="skybridge" then
-    if not great_projects.deliver(player) then return end
+    if not great_projects.deliver(player) then
+      player.print(L("project-next-skybridge-deliver"))
+      return
+    end
     skybridge_changed=true
   elseif action=="project-cycle" and p.view=="projects"
     and projects.visible(player.force,tags.id)
@@ -306,9 +322,15 @@ function M.gui_click(event)
   elseif action=="next-in-chapter" or action=="previous-in-chapter" then
     local context=M.context(player.force,player)
     local choices={}
-    for _,quest in ipairs(defs.quests) do
-      if quest.chapter==p.chapter and M.journal_visible(player.force,quest,context)
-        and M.show_in_filter(player.force,quest,p.filter,context) then
+    -- The open quest names the chapter: p.chapter is empty while the list is
+    -- collapsed. The view has the order in which the list shows the quests.
+    local current=defs.by_id[p.selected]
+    local listed=current
+      and M.view_status(player.force,context).chapters[current.chapter]
+    local translated=search_names.names(player.index)
+    for _,quest in ipairs(listed and listed.quests or {}) do
+      if M.show_in_filter(player.force,quest,p.filter,context)
+        and matches_query(quest,p.query,translated) then
         choices[#choices+1]=quest
       end
     end

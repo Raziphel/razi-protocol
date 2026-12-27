@@ -116,4 +116,89 @@ rawset(_G, "data", { raw = { technology = {} } })
 fix.data_final_fixes()
 check(#logs == 0, "silent without recipes")
 
+-- Three uncraftable ESI items and their placeable entities are hidden with their recipes.
+logs = {}
+local dead_names = {"ei-advanced-rocket-fuel", "ei-gaia-pump", "ei-induction-matrix-advanced-solenoid"}
+local dead_data = {
+	["ei-gaia-pump"] = {entity_type = "offshore-pump"},
+	["ei-induction-matrix-advanced-solenoid"] = {entity_type = "container"},
+}
+---@type table<string, any>
+local dead_raw = {recipe = {}, item = {}, technology = {}, ["offshore-pump"] = {}, container = {}}
+for _, name in ipairs(dead_names) do
+	dead_raw.recipe[name] = {enabled = false}
+	dead_raw.item[name] = {}
+	local entity_type = dead_data[name] and dead_data[name].entity_type
+	if entity_type then
+		dead_raw[entity_type][name] = {}
+	end
+end
+rawset(_G, "data", {raw = dead_raw})
+fix.data_final_fixes()
+for _, name in ipairs(dead_names) do
+	check(dead_raw.recipe[name].hidden == true, name .. " recipe is hidden")
+	check(dead_raw.item[name].hidden == true, name .. " item is hidden")
+	local entity_type = dead_data[name] and dead_data[name].entity_type
+	if entity_type then
+		check(dead_raw[entity_type][name].hidden_in_factoriopedia == true, name .. " building is hidden in Factoriopedia")
+	end
+end
+check(#logs == 6, "three dead recipes and three items each emit one log")
+
+-- An unlocked pump recipe keeps the recipe, item and building visible.
+logs = {}
+local opened_pump = {
+	recipe = { ["ei-gaia-pump"] = {enabled = false} },
+	item = { ["ei-gaia-pump"] = {} },
+	technology = { pump = {effects = {unlock("ei-gaia-pump")}} },
+	["offshore-pump"] = { ["ei-gaia-pump"] = {} },
+}
+rawset(_G, "data", {raw = opened_pump})
+fix.data_final_fixes()
+check(opened_pump.recipe["ei-gaia-pump"].hidden == nil
+	and opened_pump.item["ei-gaia-pump"].hidden == nil
+	and opened_pump["offshore-pump"]["ei-gaia-pump"].hidden_in_factoriopedia == nil,
+	"a recipe unlocked by technology and its item and building stay visible")
+check(#logs == 0, "the opened pump emits no log")
+
+-- An item hidden by another pass does not get a duplicate log, but its building is still hidden.
+logs = {}
+local prehidden_pump = {
+	recipe = { ["ei-gaia-pump"] = {enabled = false} },
+	item = { ["ei-gaia-pump"] = {hidden = true} },
+	technology = {},
+	["offshore-pump"] = { ["ei-gaia-pump"] = {} },
+}
+rawset(_G, "data", {raw = prehidden_pump})
+fix.data_final_fixes()
+check(prehidden_pump.recipe["ei-gaia-pump"].hidden == true
+	and prehidden_pump["offshore-pump"]["ei-gaia-pump"].hidden_in_factoriopedia == true,
+	"the prehidden item still gets its building hidden")
+check(#logs == 1 and logs[1] == "razi-protocol: ei-gaia-pump is hidden, no technology unlocks it",
+	"a prehidden item emits no second log")
+
+-- Missing building prototype tables do not prevent item hiding.
+logs = {}
+local no_buildings = {recipe = {}, item = {}, technology = {}}
+for _, name in ipairs(dead_names) do
+	no_buildings.recipe[name] = {enabled = false}
+	no_buildings.item[name] = {}
+end
+rawset(_G, "data", {raw = no_buildings})
+fix.data_final_fixes()
+for _, name in ipairs(dead_names) do
+	check(no_buildings.item[name].hidden == true, name .. " item is hidden without building tables")
+end
+check(#logs == 6, "missing building tables do not cause errors or suppress logs")
+
+-- A dead recipe whose item prototype is absent remains safe to process.
+logs = {}
+rawset(_G, "data", {raw = {
+	recipe = { ["ei-advanced-rocket-fuel"] = {enabled = false} },
+	technology = {},
+}})
+fix.data_final_fixes()
+check(data.raw.recipe["ei-advanced-rocket-fuel"].hidden == true and #logs == 1,
+	"a missing item prototype does not prevent hiding its recipe")
+
 print("test_mod_fixes_dead_recipes: ok")

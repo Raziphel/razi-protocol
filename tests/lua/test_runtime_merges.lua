@@ -393,6 +393,13 @@ check(next(storage.razi_runtime_merges) == nil, "on_init starts empty even when 
 on_configuration_changed()
 check(initial_stack.name == "crushed-coal", "the first configuration change performs the migration")
 
+-- A landed cargo pod leaves its cargo in a temporary container.
+local landed_stack = item_stack("fi_crushed_coal", 5)
+local landed_container = entity("temporary-container", {inventory({landed_stack})}, "cargo-pod-container")
+set_runtime({{from = "fi_crushed_coal", to = "crushed-coal"}}, {landed_container})
+on_configuration_changed()
+check(landed_stack.name == "crushed-coal", "cargo of a landed pod is renamed")
+
 -- Rare stacks move in a chest and on a belt line, preserving quality.
 local chest_inventory = inventory({item_stack("fi_crushed_coal", 4, "rare")}, {
 	filters = {[1] = {name = "fi_crushed_coal", quality = "rare"}},
@@ -910,6 +917,43 @@ check(storage.razi_runtime_merges["items:fi_crushed_coal"].to == "owner-b", "own
 set_runtime_pairs({{from = "fi_crushed_coal", to = "owner-a", chain = "owner-a>fi_crushed_coal"}})
 on_configuration_changed()
 check(storage.razi_runtime_merges["items:fi_crushed_coal"].to == "owner-a", "owner B can change back to owner A")
+
+-- A pair that version 1 finished gets one more pass, and only over landed pods.
+local late_stack, late_chest_stack = item_stack("fi_crushed_coal", 3), item_stack("fi_crushed_coal", 2)
+local late_entities = {
+	entity("temporary-container", {inventory({late_stack})}),
+	entity("container", {inventory({late_chest_stack})}, "steel-chest"),
+}
+set_runtime({{from = "fi_crushed_coal", to = "crushed-coal", chain = "crushed-coal>fi_crushed_coal"}}, late_entities)
+storage.razi_runtime_merges = {["items:fi_crushed_coal"] = {
+	to = "crushed-coal", chain = "crushed-coal>fi_crushed_coal", version = 1, failures = 0, status = "done",
+}}
+on_configuration_changed()
+check(late_stack.name == "crushed-coal", "cargo of a landed pod in an already merged save is converted")
+check(late_chest_stack.name == "fi_crushed_coal", "the extra pass does not search the whole world")
+check(storage.razi_runtime_merges["items:fi_crushed_coal"].version == 2
+	and storage.razi_runtime_merges["items:fi_crushed_coal"].status == "done", "the finished pair is stored with the new version")
+
+-- A pair that version 1 did not finish still needs the whole world.
+late_stack, late_chest_stack = item_stack("fi_crushed_coal", 3), item_stack("fi_crushed_coal", 2)
+late_entities[1] = entity("temporary-container", {inventory({late_stack})})
+late_entities[2] = entity("container", {inventory({late_chest_stack})}, "steel-chest")
+set_runtime({{from = "fi_crushed_coal", to = "crushed-coal", chain = "crushed-coal>fi_crushed_coal"}}, late_entities)
+storage.razi_runtime_merges = {["items:fi_crushed_coal"] = {
+	to = "crushed-coal", chain = "crushed-coal>fi_crushed_coal", version = 1, failures = 1,
+}}
+on_configuration_changed()
+check(late_stack.name == "crushed-coal" and late_chest_stack.name == "crushed-coal", "an unfinished pair is retried everywhere")
+
+-- So does a pair whose materials were merged through another chain.
+late_chest_stack = item_stack("fi_crushed_coal", 2)
+late_entities[2] = entity("container", {inventory({late_chest_stack})}, "steel-chest")
+set_runtime({{from = "fi_crushed_coal", to = "crushed-coal", chain = "crushed-coal>fi_crushed_coal"}}, late_entities)
+storage.razi_runtime_merges = {["items:fi_crushed_coal"] = {
+	to = "crushed-coal", chain = "another>crushed-coal>fi_crushed_coal", version = 1, failures = 0, status = "done",
+}}
+on_configuration_changed()
+check(late_chest_stack.name == "crushed-coal", "a changed chain searches the whole world")
 
 -- Old saves move source-keyed state into the kind-prefixed runtime namespace and discard the old field.
 set_runtime({{from = "fi_crushed_coal", to = "crushed-coal", chain = "crushed-coal>fi_crushed_coal"}}, {})

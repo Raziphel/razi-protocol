@@ -149,12 +149,7 @@ local function hide_redundant_machine(name)
 	clear_next_upgrade_references(name)
 end
 
-function redundant_progression.data_final_fixes()
-	local hide_redundant = settings.startup["razi-hide-redundant-assembler-tiers"]
-	if not (hide_redundant and hide_redundant.value) then
-		return
-	end
-
+local function hide_redundant_tiers()
 	if mods["planetaris-hyarion"] and raw("assembling-machine", "planetaris-assembling-machine-4") then
 		hide_redundant_machine("planetaris-assembling-machine-4")
 	end
@@ -168,7 +163,14 @@ function redundant_progression.data_final_fixes()
 		and raw("assembling-machine", "ei-burner-assembler") then
 		hide_redundant_machine("ei-burner-assembler")
 	end
+end
 
+function redundant_progression.data_final_fixes()
+	local hide_redundant = settings.startup["razi-hide-redundant-assembler-tiers"]
+	if hide_redundant and hide_redundant.value then
+		hide_redundant_tiers()
+	end
+	-- With the setting off too: other mods hide belts that copies of theirs still name, and the game does not start.
 	clear_hidden_next_upgrade_targets()
 end
 
