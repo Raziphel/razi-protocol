@@ -844,13 +844,80 @@ function M.labs(raw, exceptions, problems, used, script_researched, used_script_
 	end
 end
 
--- K6. A research pack must have a recipe unlocked before the research that needs it.
+-- K6. A research pack needs an earlier recipe or an accessible agricultural harvest source.
 ---@param raw table
 ---@param exceptions table<string, string>|nil "<technology>/<pack>"
 ---@param problems string[]
 ---@param used table<string, boolean>|nil
 function M.pack_order(raw, exceptions, problems, used, script_researched, used_script_researched)
 	local context = research_context(raw, script_researched, used_script_researched)
+	local plants_by_pack = {}
+	for plant_name, plant in pairs(raw.plant or {}) do
+		local minable = plant.minable
+		if type(minable) == "table" then
+			local function add_plant_product(product_name, product_type)
+				if product_name and (product_type or "item") == "item" then
+					plants_by_pack[product_name] = plants_by_pack[product_name] or {}
+					plants_by_pack[product_name][plant_name] = true
+				end
+			end
+			add_plant_product(minable.result, "item")
+			for _, result in ipairs(list(minable.results)) do
+				if type(result) == "table" then
+					add_plant_product(result.name, result.type)
+				end
+			end
+		end
+	end
+
+	local seeds_by_plant = {}
+	local tower_items_by_name = {}
+	for item_name, item in pairs(items_of(raw)) do
+		if item.plant_result then
+			seeds_by_plant[item.plant_result] = seeds_by_plant[item.plant_result] or {}
+			seeds_by_plant[item.plant_result][#seeds_by_plant[item.plant_result] + 1] = item_name
+		end
+		if item.place_result then
+			tower_items_by_name[item.place_result] = tower_items_by_name[item.place_result] or {}
+			tower_items_by_name[item.place_result][#tower_items_by_name[item.place_result] + 1] = item_name
+		end
+	end
+
+	local towers = {}
+	for tower_name, tower in pairs(raw["agricultural-tower"] or {}) do
+		if not tower.hidden then
+			towers[#towers + 1] = { name = tower_name, prototype = tower }
+		end
+	end
+
+	local function harvest_available_before(pack, technology_name)
+		for plant_name in pairs(plants_by_pack[pack] or {}) do
+			for _, seed_name in ipairs(seeds_by_plant[plant_name] or {}) do
+				local seed_available = false
+				for _, recipe_name in ipairs(context.recipes_by_product[seed_name] or {}) do
+					if recipe_available_before(recipe_name, technology_name, context) then
+						seed_available = true
+						break
+					end
+				end
+				if seed_available then
+					for _, tower in ipairs(towers) do
+						if tower.prototype.accepted_seeds == nil
+							or has_input(tower.prototype.accepted_seeds, seed_name) then
+							for _, item_name in ipairs(tower_items_by_name[tower.name] or {}) do
+								for _, recipe_name in ipairs(context.recipes_by_product[item_name] or {}) do
+									if recipe_available_before(recipe_name, technology_name, context) then
+										return true
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		return false
+	end
 
 	for technology_name, technology in pairs(context.technologies) do
 		if research_has_unit(technology) then
@@ -864,10 +931,13 @@ function M.pack_order(raw, exceptions, problems, used, script_researched, used_s
 							break
 						end
 					end
+					if not available then
+						available = harvest_available_before(pack, technology_name)
+					end
 
 					local key = technology_name .. "/" .. pack
 					if not available and not accepted(exceptions, key, used) then
-						problems[#problems + 1] = key .. ": no recipe of the pack before it"
+						problems[#problems + 1] = key .. ": no recipe of the pack before it or accessible harvest source"
 					end
 				end
 			end
