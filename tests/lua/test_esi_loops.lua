@@ -97,6 +97,8 @@ check(amount(closed.recipes["stone-bricks-stone-crushed"].ingredients, "stone-br
 	"recipes from other mods are not changed")
 check(amount(closed.recipes["ei-lube-destilation"].results, "heavy-oil") == 5,
 	"lube distillation yields five heavy oil")
+check(closed.recipes["ei-lube-destilation"].results[2].independent_probability == 0.5
+	and closed.recipes["ei-lube-destilation"].results[2].amount == 1, "lube distillation yields coal every other time")
 check(#closed.logs == 12, "each changed closed ESI recipe is logged once")
 
 loops.closed_data_final_fixes()

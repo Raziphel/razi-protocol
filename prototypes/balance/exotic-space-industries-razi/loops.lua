@@ -16,7 +16,8 @@ local fixes = {
 	-- ei-crushed-brick with stone-brick and moon-eneas's advanced-stone-chiseling (2.5 bricks per stone) broke even at 0…+100 %.
 	{ level = "closed", recipe = "ei-crushed-brick", ingredient = { "stone-brick", 1, 5 } },
 	-- ei-lube-destilation with lubricant breaks even at +33 %: the electrochemical plant (+50 %) made 675 heavy oil of 400.
-	{ level = "closed", recipe = "ei-lube-destilation", result = { "heavy-oil", 15, 5 } },
+	-- With 5 oil the coal still paid for the round through coal-liquefaction (100 heavy oil -> 110), so it comes half as often.
+	{ level = "closed", recipe = "ei-lube-destilation", result = { "heavy-oil", 15, 5 }, chance = { "coal", 1, 0.5 } },
 	-- A plate makes 2 parts, 2 parts melt into 10 molten metal, and 10 molten metal cast a plate: copper, iron and steel
 	-- all break even at 0 %, so an engineer assembler (+50 %) turns 100 plates into 150. Iron sticks run the same round
 	-- at half the rate and pay at +50 % on the sticks and on the parts.
@@ -53,6 +54,17 @@ local function change_amount(entries, name, expected, replacement)
 	return false
 end
 
+local function change_chance(entries, name, expected, chance)
+	for _, entry in ipairs(entries or {}) do
+		if entry.name == name and entry.amount == expected and entry.independent_probability == nil
+			and entry.shared_probability == nil then
+			entry.independent_probability = chance
+			return true
+		end
+	end
+	return false
+end
+
 local function apply(level)
 	if not (mods and mods["exotic-space-industries-razi"]) then
 		return
@@ -68,6 +80,9 @@ local function apply(level)
 				end
 				if fix.result and change_amount(recipe.results, fix.result[1], fix.result[2], fix.result[3]) then
 					changes[#changes + 1] = fix.result[1] .. " " .. fix.result[2] .. " -> " .. fix.result[3]
+				end
+				if fix.chance and change_chance(recipe.results, fix.chance[1], fix.chance[2], fix.chance[3]) then
+					changes[#changes + 1] = fix.chance[1] .. " chance 1 -> " .. fix.chance[3]
 				end
 				if recipe.maximum_productivity == nil then
 					recipe.maximum_productivity = 0
