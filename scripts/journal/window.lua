@@ -358,9 +358,10 @@ local function open(player)
   local scale=math.max(.5,player.display_scale or 1)
   frame=player.gui.screen.add{type="frame",name=FRAME,direction="vertical"}
   frame.style.width=size.width
+  -- The location is in screen pixels, the size of the window is not.
   frame.location={
-    x=math.max(8,math.floor((player.display_resolution.width/scale-size.width)/2)),
-    y=math.max(10,math.floor((player.display_resolution.height/scale-size.height)/2))
+    x=math.max(8,math.floor((player.display_resolution.width-size.width*scale)/2)),
+    y=math.max(10,math.floor((player.display_resolution.height-size.height*scale)/2))
   }
   player.opened=frame
   draw(player)

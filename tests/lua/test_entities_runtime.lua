@@ -29,6 +29,7 @@ local event_ids=setmetatable({}, {__index=function(events,name)
 	return name
 end})
 defines={events=event_ids}
+prototypes={custom_event={}}
 storage={}
 
 local handlers,tick_handlers={},{}

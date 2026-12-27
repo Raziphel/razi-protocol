@@ -23,10 +23,15 @@ storage={}
 local orders=require("scripts.cargo.orders")
 local force={technologies={nauvis=true,vulcanus=true,gleba=true}}
 local inventory={}
+local rare={}
 local player={
   index=1,force=force,
   physical_surface={planet={name="nauvis"}},
-  get_item_count=function(name) return inventory[name] or 0 end
+  -- As in the game: a plain name counts normal quality, a filter without a quality counts all of them.
+  get_item_count=function(filter)
+    if type(filter)=="string" then return inventory[filter] or 0 end
+    return (inventory[filter.name] or 0)+(rare[filter.name] or 0)
+  end
 }
 local open={installed=true,enabled=true,entries={
   {id="nauvis-vulcanus",source="nauvis",target="vulcanus",state="researched"},
@@ -107,6 +112,11 @@ local readiness=orders.readiness(player,listed)
 check(listed[1].load_state=="ready" and listed[2].load_state=="short"
   and listed[2].shortfall==50,"one stock is divided between rows in order")
 check(readiness.ready==1 and readiness.short==1,"readiness totals match the rows")
+rare["iron-plate"]=50
+orders.readiness(player,listed)
+check(listed[1].load_state=="ready" and listed[2].load_state=="ready"
+  and listed[2].shortfall==0,"items of higher quality count as cargo")
+rare["iron-plate"]=nil
 player.physical_surface={planet={name="vulcanus"}}
 orders.readiness(player,listed)
 check(listed[1].load_state=="remote" and listed[2].load_state=="remote",

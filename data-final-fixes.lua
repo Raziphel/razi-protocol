@@ -433,6 +433,9 @@ require("prototypes.compatibility.common.promethium_belt_speed").data_final_fixe
 require("prototypes.balance.IridescentIndustry.loader_recipe").data_final_fixes()
 -- Run after every pass that hides items or recipes (aai-loaders.planet_tiers is the last), so this sees their final hidden flags.
 require("prototypes.compatibility.usnr.hidden_targets").data_final_fixes()
+-- The first pass over the Tenebris copies counted the synthesis recipes that the line above removes, so the copies only
+-- they made are still visible.
+require("prototypes.fixes.tenebris-prime.bioluminescent_copies").hide_unmade_items()
 
 -- The prototypes of nexus-bosses (copies of enemies, the nests of Nexus, the routes of the warp drive behind the trials), as the
 -- very last step: they see our final enemies and the final technologies of Nexus (data.lua says why we make them).

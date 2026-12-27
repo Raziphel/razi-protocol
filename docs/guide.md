@@ -14,7 +14,7 @@ Worlds marked * need an optional or recommended mod.
 * **Beetlejuice:** Cubium, Linox, Secretas, Frozeta, Ferrum*
 * **Umbra:** Tenebris, Crucible, Vesta, Carna, Arcanyx, Obsidiax, Abacayba*
 * **Aegis and Bellicos:** the Aegis edges, the Warden, Bellicos
-* **Deep Space:** Solar System Edge, Nexus, Shattered Planet, Black Hole, Oort Cloud, Sol, Skewer Shattered Planet*, Omni*
+* **Deep Space:** Edge of Deep Space, Nexus, Shattered Planet approach, Oratl* (the black hole), Oort Cloud, Sol, Shattered Planet*, Omni*
 
 ## How a game goes
 
@@ -22,13 +22,13 @@ In **Calidus**, with Nauvis and Muluna, you reach space, settle Muluna and make 
 
 You can open **Solaris and Nyxaris** in either order. On Vulcanus, Gleba and their neighbours you build the first big industries, and you research every world of the pair before the next systems open.
 
-**Vibrant and Vespera** hold Fulgora, Aquilo and their neighbours. Their gateway needs partnership technologies that use goods from several planets. To reach Paracelsin and Beetlejuice you survey the Vibrant asteroid belt and fly through it.
+**Vibrant and Vespera** hold Fulgora, Aquilo and their neighbours. Their gateway needs partnership technologies that use goods from several planets. Fulgora, Ribbonia and Khemia lie behind the Vibrant asteroid belt, so you survey the belt and fly through it to reach them. Paracelsin and the way to Beetlejuice are on its outer side.
 
 **Beetlejuice and Umbra** are the outer systems. Umbra's Shattered Divide is the second belt, in front of Tenebris.
 
 The **Aegis** survey opens after Solaris and Nyxaris. Bellicos is a long flight, and you need it for Outer Frontier Mastery.
 
-Singularity research and the Krastorio 2 intergalactic transceiver open **Deep Space**. The game ends with the Convergence.
+Stable Intergalactic Singularity unlocks the recipe of the Krastorio 2 intergalactic transceiver. Activate the transceiver, then research the Edge to enter **Deep Space**. The game ends with the Convergence.
 
 ## System tech cards and labs
 
@@ -37,14 +37,14 @@ There are eight cards, one for each system and one for Deep Space. Each card tak
 Stronger labs accept later cards:
 
 * **Lab:** Calidus
-* **Biolab, Krastorio 2 advanced lab:** Solaris, Nyxaris
-* **Moshine thermodynamics lab:** Vibrant, Vespera
+* **Biolab:** Solaris, Nyxaris
+* **Krastorio 2 advanced lab:** Vibrant, Vespera. With Dea Dia installed, its Thermodynamics lab takes these two instead
 * **Corrundum pressure laboratory, Krastorio 2 singularity lab:** Beetlejuice, Umbra
 * **Omega lab:** Deep Space
 
 ## Routes and asteroids
 
-Every route has a danger level from 1 to 10, and the star map colors it. A route's tooltip shows the largest asteroid, harvestable chunks, distance and suggested defenses. Check it before you send a platform. With the Quality asteroids setting on (the default on Hard and Nightmare), asteroids on dangerous routes can come in higher quality, and on danger 10 they are all legendary.
+Every route has a danger level from 1 to 10, and the star map colors it. A route's tooltip shows the largest asteroid, harvestable chunks, distance and suggested defenses. Check it before you send a platform. With the Quality asteroids setting on (the default on Hard and Nightmare), asteroids on dangerous routes can come in higher quality, and at danger 10 almost all of them are legendary.
 
 You survey each of the two belts before you can fly through it. Both belts have their own ore and salvage.
 
@@ -64,7 +64,7 @@ Projects are large goals that need building and flying on top of research. The J
 * **Skybridge:** build orbital catapults at both ends of a corridor and carry a signed consignment between the two worlds.
 * **Beltbreaker:** cross the Vibrant and Umbra belts by platform.
 * **Dyson Sphere:** research the Dyson stages, then build satellites and receivers. The research needs Crucible science, so this comes late.
-* **Transceiver:** research and activate the Krastorio 2 transceiver to open Deep Space.
+* **Transceiver:** craft the Krastorio 2 transceiver on a space platform, then build, charge and activate it on a planet. The research of the Edge of Deep Space needs it.
 * **Nexus Trials:** defeat all nine Nexus bosses.
 * **Ark:** send a heavy platform with at least 3 thrusters, 4 ammo turrets and 2 assembling machines to Deep Space.
 * **Convergence:** the five shipments below, which win the game.
@@ -156,7 +156,7 @@ Unless Planetary interdependence is Off, you finish these before the gate of the
 * **Eneas** (patched): a moon above Nauvis. Its discovery is a chain of eight build and craft triggers. <!-- mods: moon-eneas -->
 * **Solar Halo** (patched): a solar orbit and station, a side branch at the Dyson sphere with supercomputers and charged electrolyte. <!-- mods: Solar-Halo -->
 * **Nuclear Steps** (patched): three planets, a side trip from Gleba. Its later discoveries stay locked in Razi Protocol. <!-- mods: nuclear-steps -->
-* **Planet OMNI** (patched): a side branch at the solar system edge. Its discovery takes promethium science. <!-- mods: omni -->
+* **Planet OMNI** (patched): a side branch at the Edge of Deep Space. Its discovery takes promethium science. <!-- mods: omni -->
 * **Abacayba** (patched, heavy on graphics): an infested twin of Aquilo, in Umbra, with oceans of enemies. <!-- mods: Abacayba_Moon_of_Nauvis -->
 
 ### Enemies and defense

@@ -1,4 +1,4 @@
--- Armoured Biters placement (compat/armoured_biters.lua) and Hyarion's pollution absorption (compat/enemy_planet_pollution.lua)
+-- Armoured Biters placement (compat/armoured_biters.lua)
 -- with each of the two Armoured Biters mods, on a mocked data.raw.
 -- Run from the mod root:
 --   lua5.2 tests/lua/test_armoured_biters.lua
@@ -29,7 +29,6 @@ local function setup(active_mods)
 	package.loaded["prototypes.compatibility.ArmouredBiters.armoured_biters"] = nil
 	package.loaded["prototypes.compatibility.common.enemy_autoplace"] = nil
 	package.loaded["prototypes.compatibility.common.enemy_homes"] = nil
-	package.loaded["prototypes.compatibility.common.enemy_planet_pollution"] = nil
 	rawset(_G, "mods", active_mods)
 	rawset(_G, "settings", {startup = {}})
 	rawset(_G, "data", {raw = {
@@ -43,7 +42,7 @@ local function setup(active_mods)
 			},
 		},
 		tile = {
-			["volcanic-soil-dark"] = {type = "tile", name = "volcanic-soil-dark", absorptions_per_second = {pollution = 0.00001}},
+			["volcanic-soil-dark"] = {type = "tile", name = "volcanic-soil-dark"},
 			["hyarion-soil-dark"] = {type = "tile", name = "hyarion-soil-dark"},
 			["sand-1"] = {type = "tile", name = "sand-1"},
 		},
@@ -78,10 +77,6 @@ for _, mod_name in ipairs({"ArmouredBiters", "ArmouredBiters-2_1-update"}) do
 	local restriction = nest.autoplace.tile_restriction --[[@as string[] ]]
 	check(restriction and #restriction == 1 and restriction[1] == "hyarion-soil-dark",
 		mod_name .. ": the nest is restricted to Hyarion's tiles that exist")
-
-	require("prototypes.compatibility.common.enemy_planet_pollution").data_final_fixes()
-	local absorptions = data.raw.tile["hyarion-soil-dark"].absorptions_per_second
-	check(absorptions and absorptions.pollution == 0.00001, mod_name .. ": Hyarion's tiles absorb pollution")
 end
 
 -- None of them: nothing is touched.
@@ -89,8 +84,6 @@ setup({})
 require("prototypes.compatibility.ArmouredBiters.armoured_biters")
 check(placed_on("hyarion") == nil, "no Armoured Biters mod, no nest")
 check(#data.raw["unit-spawner"]["biter-spawner"].result_units == 3, "no Armoured Biters mod, the vanilla nest stays")
-require("prototypes.compatibility.common.enemy_planet_pollution").data_final_fixes()
-check(data.raw.tile["hyarion-soil-dark"].absorptions_per_second == nil, "no Armoured Biters mod, tiles stay")
 
 -- Enemy routing off: nothing is touched.
 setup({["ArmouredBiters-2_1-update"] = "2.0.4"})

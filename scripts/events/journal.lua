@@ -40,15 +40,19 @@ function journal.register(events)
 		end
 	end)
 	-- nexus-bosses raises it last, after it has finished with the first victory of a force over a boss.
-	events:on_event("nexus-bosses-boss-defeated", function(event)
-		razi_journal.refresh_completions(game.forces[event.force_index])
-	end)
+	-- The game does not check the version of a "~" dependency, and an older nexus-bosses has no such event.
+	if prototypes.custom_event["nexus-bosses-boss-defeated"] then
+		events:on_event("nexus-bosses-boss-defeated", function(event)
+			razi_journal.refresh_completions(game.forces[event.force_index])
+		end)
+	end
 	events:on_event(defines.events.on_runtime_mod_setting_changed, function(event)
 		if event and (event.setting == "razi-hide-spoilers" or event.setting == "razi-hide-other-tech-spoilers") then
 			spoiler_fog.sync_all()
 			spoiler_fog.defer_all()
 			if event.setting == "razi-hide-spoilers" then
-				razi_journal.refresh_open()
+				-- An update in place adds rows but never removes the ones that are hidden now.
+				razi_journal.refresh_open(true)
 			end
 		elseif event and (event.setting == "razi-journal-show-button" or event.setting == "razi-journal-show-tracker") then
 			local player = game.get_player(event.player_index)
@@ -67,6 +71,9 @@ function journal.register(events)
 		if search_names.on_string_translated(event) then
 			razi_journal.search_names_ready(event.player_index)
 		end
+	end)
+	events:on_event(defines.events.on_player_locale_changed, function(event)
+		razi_journal.refresh_player_window(game.get_player(event.player_index))
 	end)
 	events:on_event(defines.events.on_gui_selection_state_changed, function(event)
 		razi_journal.selection_changed(event)

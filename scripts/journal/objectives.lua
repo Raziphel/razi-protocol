@@ -28,9 +28,15 @@ local function research_trigger_caption(technology)
         trigger.count or 1,item}
     end
   elseif trigger.type=="mine-entity" then
-    local entity=icon("entity",prototype_name(trigger.entity))
-    if entity then
-      return {"journal-ui.mission-trigger-mine-entity",entity}
+    local entities={}
+    -- A list since Factorio 2.1.7. The runtime docs called it `entity` until 2.1.21, and emmylua checks against 2.1.20.
+    ---@diagnostic disable-next-line: undefined-field
+    for _,entity in ipairs(trigger.entities or {}) do
+      entities[#entities+1]=icon("entity",prototype_name(entity))
+    end
+    if #entities>0 then
+      return {"journal-ui.mission-trigger-mine-entity",
+        table.concat(entities,", ")}
     end
   elseif trigger.type=="build-entity" then
     local entity=icon("entity",prototype_name(trigger.entity))
@@ -150,7 +156,11 @@ function M.snapshot(quest,technology,status,options)
     target=technology and technology.localised_name
       or quest.world or quest.tech or quest.id
   end
-  local goal_caption=research_trigger_caption(technology)
+  -- A boss or delivery quest borrows its technology only to unlock. That trigger is not the quest's goal.
+  local goal_caption
+  if not quest.boss and not quest.convergence then
+    goal_caption=research_trigger_caption(technology)
+  end
   add("goal",quest.id,target,status=="complete",nil)
   local next_step
   for _,row in ipairs(rows) do

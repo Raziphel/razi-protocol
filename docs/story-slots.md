@@ -117,7 +117,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-title]` | `utility-science` | quest name in the list and the dossier heading; chapter `foundations` | quest opens with research `utility-science-pack`, after quests `production-science` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `nuclear-power` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `nuclear-power`, after quests `metallurgic`, `agricultural` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `kovarex` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `kovarex-enrichment-process`, after quests `nuclear-power` | 60 |
-| story-quests.cfg `[razi-story-quest-title]` | `robots` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `construction-robotics`, after quests `agricultural` | 60 |
+| story-quests.cfg `[razi-story-quest-title]` | `robots` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `construction-robotics`, after quests `chemical-science` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `robot-logistics` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `logistic-robotics`, after quests `chemical-science` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `solar-energy` | quest name in the list and the dossier heading; chapter `foundations` | quest opens with research `solar-energy`, after quests `green-science` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `platform` | quest name in the list and the dossier heading; chapter `fleet` | quest opens with research `space-platform`, after quests `chemical-science` | 60 |
@@ -170,7 +170,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-title]` | `hydraulic` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `hydraulic-science-pack`, after quests `maraxsis` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `bioluminescent` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `bioluminescent-science-pack`, after quests `tenebris` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `crucible-science` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `planet-crucible-science-pack`, after quests `crucible` | 60 |
-| story-quests.cfg `[razi-story-quest-title]` | `golden` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `golden-science-pack`, after quests `cubium` | 60 |
+| story-quests.cfg `[razi-story-quest-title]` | `golden` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `golden-science-pack`, after quests `secretas` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `gas-manipulation` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `s1_gas_manipulation_science_pack`, after quests `vesta` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `promethium` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `promethium-science-pack`, after quests `outer-mastery` | 60 |
 | story-quests.cfg `[razi-story-quest-title]` | `antimatter` | quest name in the list and the dossier heading; chapter `sciences` | quest opens with research `antimatter-science-pack`, after quests `singularity-theory` | 60 |
@@ -351,7 +351,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest]` | `utility-science` | quest dossier, story block; chapter `foundations` | quest opens with research `utility-science-pack`, after quests `production-science` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `nuclear-power` | quest dossier, story block; chapter `sciences` | quest opens with research `nuclear-power`, after quests `metallurgic`, `agricultural` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `kovarex` | quest dossier, story block; chapter `sciences` | quest opens with research `kovarex-enrichment-process`, after quests `nuclear-power` | 900 |
-| story-quests.cfg `[razi-story-quest]` | `robots` | quest dossier, story block; chapter `sciences` | quest opens with research `construction-robotics`, after quests `agricultural` | 900 |
+| story-quests.cfg `[razi-story-quest]` | `robots` | quest dossier, story block; chapter `sciences` | quest opens with research `construction-robotics`, after quests `chemical-science` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `robot-logistics` | quest dossier, story block; chapter `sciences` | quest opens with research `logistic-robotics`, after quests `chemical-science` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `solar-energy` | quest dossier, story block; chapter `foundations` | quest opens with research `solar-energy`, after quests `green-science` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `platform` | quest dossier, story block; chapter `fleet` | quest opens with research `space-platform`, after quests `chemical-science` | 900 |
@@ -404,7 +404,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest]` | `hydraulic` | quest dossier, story block; chapter `sciences` | quest opens with research `hydraulic-science-pack`, after quests `maraxsis` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `bioluminescent` | quest dossier, story block; chapter `sciences` | quest opens with research `bioluminescent-science-pack`, after quests `tenebris` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `crucible-science` | quest dossier, story block; chapter `sciences` | quest opens with research `planet-crucible-science-pack`, after quests `crucible` | 900 |
-| story-quests.cfg `[razi-story-quest]` | `golden` | quest dossier, story block; chapter `sciences` | quest opens with research `golden-science-pack`, after quests `cubium` | 900 |
+| story-quests.cfg `[razi-story-quest]` | `golden` | quest dossier, story block; chapter `sciences` | quest opens with research `golden-science-pack`, after quests `secretas` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `gas-manipulation` | quest dossier, story block; chapter `sciences` | quest opens with research `s1_gas_manipulation_science_pack`, after quests `vesta` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `promethium` | quest dossier, story block; chapter `sciences` | quest opens with research `promethium-science-pack`, after quests `outer-mastery` | 900 |
 | story-quests.cfg `[razi-story-quest]` | `antimatter` | quest dossier, story block; chapter `sciences` | quest opens with research `antimatter-science-pack`, after quests `singularity-theory` | 900 |
@@ -585,7 +585,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-tip]` | `utility-science` | quest dossier, field note; chapter `foundations` | quest opens with research `utility-science-pack`, after quests `production-science` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `nuclear-power` | quest dossier, field note; chapter `sciences` | quest opens with research `nuclear-power`, after quests `metallurgic`, `agricultural` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `kovarex` | quest dossier, field note; chapter `sciences` | quest opens with research `kovarex-enrichment-process`, after quests `nuclear-power` | 400 |
-| story-quests.cfg `[razi-story-quest-tip]` | `robots` | quest dossier, field note; chapter `sciences` | quest opens with research `construction-robotics`, after quests `agricultural` | 400 |
+| story-quests.cfg `[razi-story-quest-tip]` | `robots` | quest dossier, field note; chapter `sciences` | quest opens with research `construction-robotics`, after quests `chemical-science` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `robot-logistics` | quest dossier, field note; chapter `sciences` | quest opens with research `logistic-robotics`, after quests `chemical-science` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `solar-energy` | quest dossier, field note; chapter `foundations` | quest opens with research `solar-energy`, after quests `green-science` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `platform` | quest dossier, field note; chapter `fleet` | quest opens with research `space-platform`, after quests `chemical-science` | 400 |
@@ -638,7 +638,7 @@ set when the game loads or for the whole game, so writer mode cannot show them.
 | story-quests.cfg `[razi-story-quest-tip]` | `hydraulic` | quest dossier, field note; chapter `sciences` | quest opens with research `hydraulic-science-pack`, after quests `maraxsis` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `bioluminescent` | quest dossier, field note; chapter `sciences` | quest opens with research `bioluminescent-science-pack`, after quests `tenebris` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `crucible-science` | quest dossier, field note; chapter `sciences` | quest opens with research `planet-crucible-science-pack`, after quests `crucible` | 400 |
-| story-quests.cfg `[razi-story-quest-tip]` | `golden` | quest dossier, field note; chapter `sciences` | quest opens with research `golden-science-pack`, after quests `cubium` | 400 |
+| story-quests.cfg `[razi-story-quest-tip]` | `golden` | quest dossier, field note; chapter `sciences` | quest opens with research `golden-science-pack`, after quests `secretas` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `gas-manipulation` | quest dossier, field note; chapter `sciences` | quest opens with research `s1_gas_manipulation_science_pack`, after quests `vesta` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `promethium` | quest dossier, field note; chapter `sciences` | quest opens with research `promethium-science-pack`, after quests `outer-mastery` | 400 |
 | story-quests.cfg `[razi-story-quest-tip]` | `antimatter` | quest dossier, field note; chapter `sciences` | quest opens with research `antimatter-science-pack`, after quests `singularity-theory` | 400 |

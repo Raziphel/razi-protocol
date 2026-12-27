@@ -324,6 +324,24 @@ check(control_setting(world.nauvis, "zircon").frequency == 2
 	and control_setting(world.nauvis, "zircon").size == 0
 	and control_setting(world.nauvis, "zircon").richness == 4, "the original size-zero control entry is restored")
 
+-- A game started while Imersite was moved has no Nauvis entry to remember: the entry of a new game is used.
+world = prepare()
+custom_settings = world.nauvis.settings()
+custom_settings.autoplace_settings.entity.settings["kr-imersite"] = nil
+custom_settings.autoplace_controls["kr-imersite"] = nil
+world.nauvis.set_settings(custom_settings)
+rawset(world.nauvis, "planet", {prototype = {map_gen_settings = {
+	autoplace_controls = {["kr-imersite"] = {frequency = 5, size = 1, richness = 1}},
+	autoplace_settings = {entity = {settings = {["kr-imersite"] = {frequency = 6, size = 1, richness = 1}}}},
+}}})
+runtime.apply()
+check_off(entity_setting(world.nauvis, "kr-imersite"), "a missing Nauvis entry is switched off")
+world.active_mods["Imersite-Asteroids"] = nil
+runtime.apply()
+check(entity_setting(world.nauvis, "kr-imersite").frequency == 6
+	and control_setting(world.nauvis, "kr-imersite").frequency == 5,
+	"a missing Nauvis entry is restored from the planet")
+
 -- New records preserve absent entries; legacy boolean records retain the old empty-entry restore behavior.
 world = prepare()
 custom_settings = world.nauvis.settings()

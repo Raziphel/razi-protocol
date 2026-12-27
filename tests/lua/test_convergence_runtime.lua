@@ -20,7 +20,7 @@ space_location={
  oort_sol={from="oort-cloud",to="sol"}
 }})
 local done=0
-rawset(_G,"defines",{controllers={remote=9}})
+rawset(_G,"defines",{controllers={remote=9},inventory={hub_main=1}})
 rawset(_G,"game",{
  tick=42,finished=false,finished_but_continuing=false,
  forces={},surfaces={},
@@ -66,6 +66,17 @@ local function fixture(index)
   valid=true,controller_type=1,
   get_main_inventory=function() return inventory end}
  return force,player,inventory
+end
+-- What the game reports for a player who travels in the hub: remote controller,
+-- no main inventory, the hub entity.
+local function board(player,inventory)
+ local platform=player.character.surface.platform
+ player.controller_type=defines.controllers.remote
+ player.get_main_inventory=function() return nil end
+ player.hub={valid=true,surface={platform=platform},
+  get_inventory=function(id) return id==defines.inventory.hub_main and inventory or nil end}
+ player.character=nil
+ return platform
 end
 local function stock_supplies(inventory,rule)
  for _,part in ipairs(rule.supplies or {}) do
@@ -303,3 +314,84 @@ check(m.completed(recipient,"victory") and done==2
 m.advance(game.tick+60)
 check(done==2,"Merged transmission must not replay another victory")
 print("Convergence: partial freight, receiver gates, restored signals, force merges and legacy wins passed")
+
+-- A passenger of the hub delivers from the hub.
+do
+ local crew,passenger,hub=fixture(31)
+ local first=m.stages[1]
+ check(select(1,m.deliver(passenger,first.id))=="convergence-no-cargo-carried",
+  "On the deck the answer must name the player's own inventory")
+ local platform=board(passenger,hub)
+ check(m.location(passenger)=="solar-system-edge","A hub passenger must count as aboard")
+ local answer,count=m.deliver(passenger,first.id)
+ check(answer=="convergence-no-cargo" and count==0,
+  "In the hub the answer must name the hub")
+ hub.items[first.item]=1
+ answer,count=m.deliver(passenger,first.id)
+ check(answer=="convergence-delivered" and count==1 and not m.completed(crew,first.id),
+  "A single item must be accepted as a part of the shipment")
+ hub.items[first.item]=first.count-1+5
+ stock_supplies(hub,first)
+ local text=m.deliver(passenger,first.id)
+ check(text=="convergence-delivered" and m.completed(crew,first.id),
+  "A hub passenger must be able to deliver a shipment")
+ check(hub.items[first.item]==5,"No more than required may leave the hub")
+ passenger.hub.get_inventory=function() return nil end
+ answer,count=m.deliver(passenger,m.stages[2].id)
+ check(answer=="convergence-no-cargo" and count==0,"A hub without an inventory has no cargo")
+ platform.space_location=nil
+ check(m.location(passenger)==nil,"A platform in transit is not a stop")
+ platform.space_location={name="solar-system-edge"}
+ platform.force={index=99}
+ check(m.location(passenger)==nil,"A platform of another force must not accept cargo")
+end
+print("Convergence: hub passenger passed")
+
+-- Two forces that each paid for a part of a stage, then become one.
+do
+ local first=m.stages[1]
+ local left=fixture(41)
+ fixture(42)
+ local half=math.floor(first.count/2)
+ storage.razi_convergence[41]={delivered={},victory=false,materials={[first.id]={[first.item]=half}}}
+ storage.razi_convergence[42]={delivered={},victory=false,materials={[first.id]={[first.item]=half}}}
+ m.forces_merged({source_index=42,destination_index=41})
+ check(m.record(left).materials[first.id][first.item]==half*2,
+  "Both forces paid, so both shares must count")
+ fixture(46)
+ fixture(47)
+ storage.razi_convergence[46]={delivered={[first.id]=4},victory=false}
+ storage.razi_convergence[47]={delivered={},victory=false,materials={[first.id]={[first.item]=3}}}
+ m.forces_merged({source_index=47,destination_index=46})
+ check(storage.razi_convergence[46].materials[first.id][first.item]==7,
+  "The share of an old save and the share of a new one must both count")
+ local rest={}
+ for _,part in ipairs(first.supplies) do rest[part[1]]=part[2] end
+ rest[first.item]=first.count
+ fixture(43)
+ storage.razi_convergence[43]={delivered={},victory=false,materials={[first.id]=rest}}
+ m.forces_merged({source_index=43,destination_index=41})
+ check(m.record(left).materials[first.id][first.item]==first.count,"No more than the stage takes")
+ check(m.completed(left,first.id),"A stage paid in full by both forces must be complete")
+ local wins=done
+ local winner=fixture(44)
+ fixture(45)
+ local one,two={},{}
+ for index,rule in ipairs(m.stages) do
+  local parts={[rule.item]=rule.count}
+  for _,part in ipairs(rule.supplies or {}) do parts[part[1]]=part[2] end
+  if index==#m.stages then two[rule.id]=parts else one[rule.id]=parts end
+ end
+ storage.razi_convergence[44]={delivered={},victory=false,materials=one}
+ storage.razi_convergence[45]={delivered={},victory=false,materials=two}
+ storage.razi_convergence_pending=nil
+ local said=0
+ winner.print=function() said=said+1 end
+ m.forces_merged({source_index=45,destination_index=44})
+ check(said==1,"The transmission must open with its first line")
+ check(m.record(winner).transmission and storage.razi_convergence_pending[44],
+  "With nothing left to deliver the transmission must start by itself")
+ m.advance(game.tick+m.transmission_duration)
+ check(done==wins+1 and m.completed(winner,"victory"),"The merged force must win once")
+end
+print("Convergence: merged shares passed")

@@ -130,6 +130,11 @@ local pinned_bool_settings = {
 	-- Default true: Science Tab 1.14.2 reads the result item's subgroup in data-final-fixes.lua:32-55 and fails to load
 	-- when a recipe result has no subgroup. Razi places science packs itself (prototypes/compatibility/science-tab/science_tab.lua).
 	["science-tab-move-by-name"] = false,
+	-- Opt-in: Arig hides its hyper belts (compat/disable-hyper-belts.lua) and does not make kr-hyper-loader
+	-- (compat/krastorio2-so.lua:115). xy-k2so-enhancements-nulls-fork still makes the Krastorio 2 superior belts from
+	-- them (updates/planetaris.lua:18-23), and the hyper belt keeps the next_upgrade set in
+	-- prototypes/fixes/xy-k2so-enhancements-nulls-fork/upgrade_chain.lua, which the game refuses on a hidden item.
+	["disable-hyper-belts"] = false,
 }
 
 -- These recipes are left untouched by BZ. bypass() is global in each mod's data-util.lua, so the last loaded mod

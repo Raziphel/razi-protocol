@@ -4,6 +4,8 @@ local function check(ok,message) if not ok then error(message,2) end end
 local defs=require("prototypes.technology.endgame.convergence")
 local audit=require("scripts.convergence.audit")
 local registry={item={},recipe={},entity={}}
+-- The game raises an error for a prototype group that does not exist.
+setmetatable(registry,{__index=function(_,key) error("LuaPrototypes doesn't contain key "..key) end})
 for _,stage in ipairs(defs.shipments) do
  registry.item[stage.item]={name=stage.item}
 end

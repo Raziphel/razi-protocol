@@ -68,7 +68,7 @@ rawset(_G, "remote", {interfaces = {}})
 rawset(_G, "log", function(_) end)
 rawset(_G, "prototypes", {mod_data = {
 	["razi-starting-area"] = {data = {starting_area = 2.55}}
-}, get_entity_filtered = function() return {} end})
+}, custom_event = {["nexus-bosses-boss-defeated"] = {}}, get_entity_filtered = function() return {} end})
 
 local function technology(researched, enabled, prototype)
 	return {researched = researched, enabled = enabled,

@@ -133,6 +133,20 @@ local function set_resource_entry(work, name, value, control)
 	return false
 end
 
+-- A game started while the resource was moved never had a Nauvis entry to remember: use what a new game would get now.
+---@param surface LuaSurface
+---@param name string
+---@return table? entity
+---@return table? control
+local function default_entries(surface, name)
+	local planet = surface.planet
+	local settings = planet and planet.prototype.map_gen_settings
+	if not settings then return nil, nil end
+	local entities = entity_entries(settings, false)
+	local controls = control_entries(settings, false)
+	return copy_value(entities and entities[name]), copy_value(controls and controls[name])
+end
+
 local function clear_state(state, name, location)
 	local record = state[name]
 	if not record then return false end
@@ -207,11 +221,12 @@ function M.apply()
 			elseif work and not moved and record and record.nauvis then
 				if type(record.nauvis) == "table" then
 					local kept = false
+					local default_entity, default_control = default_entries(nauvis, entry.name)
 					if entity_prototypes[entry.name] then
 						local entities = entity_entries(work.settings, false)
 						local current = entities and entities[entry.name]
 						if is_off(current) then
-							set_resource_entry(work, entry.name, copy_value(record.nauvis.entity), false)
+							set_resource_entry(work, entry.name, copy_value(record.nauvis.entity) or default_entity, false)
 						else
 							kept = true
 						end
@@ -223,7 +238,7 @@ function M.apply()
 							local controls = control_entries(work.settings, false)
 							local current = controls and controls[entry.name]
 							if is_off(current) then
-								set_resource_entry(work, entry.name, copy_value(record.nauvis.control), true)
+								set_resource_entry(work, entry.name, copy_value(record.nauvis.control) or default_control, true)
 							else
 								kept = true
 							end
