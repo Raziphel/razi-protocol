@@ -339,7 +339,8 @@ function M.render(parent,player,options)
  -- Read one player's carried freight when the panel opens or redraws.
  -- No background inventory scans. Only cargo aboard can be submitted, so
  -- away from the platform there is no count to show.
- local _,inventory=deep_expedition.aboard(player)
+ local platform,inventory=deep_expedition.aboard(player)
+ if not (platform and platform.force==force) then inventory=nil end
  for i,rule in ipairs(M.stages) do
   local card=scroll.add{type="frame",style="inside_shallow_frame",
    direction="vertical"}

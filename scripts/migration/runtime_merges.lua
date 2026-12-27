@@ -9,7 +9,8 @@ local logistics = require("scripts.migration.runtime_merges.logistics")
 local plans = require("scripts.migration.runtime_merges.plans")
 
 local M = {}
-local MIGRATION_VERSION = 1
+-- 2: landed cargo pods are searched too. Pairs that version 1 finished get one more pass, over those pods only.
+local MIGRATION_VERSION = 2
 local MAX_FAILURES = 3
 
 ---@param pair RaziRuntimeMergePair
@@ -55,7 +56,7 @@ local function active_pairs()
 end
 
 ---@param active_list RaziRuntimeMergePair[]
----@return table<string, RaziRuntimeMergeMigrationState>, RaziRuntimeMergePair[]
+---@return table<string, RaziRuntimeMergeMigrationState>, RaziRuntimeMergePair[], boolean
 local function prepare_state(active_list)
 	local states = storage.razi_runtime_merges or {}
 	storage.razi_runtime_merges = states
@@ -84,9 +85,12 @@ local function prepare_state(active_list)
 	end
 
 	local pending = {}
+	local pods_only = true
 	for _, pair in ipairs(active_list) do
 		local key = state_key(pair)
 		local state = states[key]
+		local missed_pods = type(state) == "table" and state.version == 1 and state.to == pair.to and state.chain == pair.chain
+			and (state.status == "done" or state.status == "done_with_leftover")
 		if type(state) ~= "table" or state.to ~= pair.to or state.chain ~= pair.chain
 			or state.version ~= MIGRATION_VERSION
 		then
@@ -95,17 +99,19 @@ local function prepare_state(active_list)
 		end
 		if state.status ~= "done" and state.status ~= "done_with_leftover" then
 			pending[#pending + 1] = pair
+			pods_only = pods_only and missed_pods
 		end
 	end
-	return states, pending
+	return states, pending, pods_only
 end
 
 ---@param pairs RaziRuntimeMergePair[]
 ---@param pending RaziRuntimeMergePair[]
 ---@param forces LuaForce[]
 ---@param players LuaPlayer[]
+---@param pods_only boolean
 ---@return RaziRuntimeMergeContext
-local function run_migration(pairs, pending, forces, players)
+local function run_migration(pairs, pending, forces, players, pods_only)
 	---@type RaziRuntimeMergeContext
 	local context = {
 		item_pairs = {},
@@ -134,6 +140,16 @@ local function run_migration(pairs, pending, forces, players)
 
 	umr.disable_old_recipes(forces, pairs)
 	if #pending == 0 then
+		return context
+	end
+
+	-- A full search takes half a minute on a large save.
+	if pods_only then
+		for _, entry in ipairs(world.collect({"temporary-container"})) do
+			for _, entity in ipairs(entry.entities) do
+				inventory.process_entity(entity, context)
+			end
+		end
 		return context
 	end
 
@@ -201,12 +217,12 @@ function M.on_configuration_changed(_event)
 	if not active_list then
 		return
 	end
-	local states, pending = prepare_state(active_list)
+	local states, pending, pods_only = prepare_state(active_list)
 	local forces = common.sorted_values(game.forces, function(left, right)
 		return left.index < right.index
 	end)
 	local players = inventory.sorted_players()
-	local context = run_migration(active_list, pending, forces, players)
+	local context = run_migration(active_list, pending, forces, players, pods_only)
 	if #pending == 0 then
 		return
 	end

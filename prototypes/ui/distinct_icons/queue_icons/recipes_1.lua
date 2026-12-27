@@ -418,7 +418,7 @@ local records = {
 		to = {{icon = "__space-age__/graphics/icons/biochamber.png", icon_size = 64, scale = 0.28125, shift = {-6.0, -6.0}}, {icon = "__tenebris-prime__/graphics/icons/item-glow.png", icon_size = 64, scale = 0.34375, shift = {4.0, 4.0}}, {icon = "__space-age__/graphics/icons/biochamber.png", icon_size = 64, scale = 0.34375, shift = {4.0, 4.0}}}},
 	{type = "recipe", name = "casting-molybdenum", why = "queues 14.12 №301",
 		from = {icon = "__carna_assets__/graphics/icons/fluid/molten-molybdenum.png"},
-		to = {{icon = "__carna_assets__/graphics/icons/fluid/molten-molybdenum.png", icon_size = 64}, {icon = "__carna_assets__/graphics/icons/fluid/molten-molybdenum.png", icon_size = 64, scale = 0.28125, shift = {9.0, -9.0}}}},
+		to = {{icon = "__carna_assets__/graphics/icons/fluid/molten-molybdenum.png", icon_size = 64, scale = 0.28125, shift = {-6.0, -6.0}}, {icon = "__carna_assets__/graphics/icons/item/molybdenum-plate.png", icon_size = 64, scale = 0.34375, shift = {4.0, 4.0}}}},
 	{type = "recipe", name = "carnalenergy-from-crystal", why = "queues 14.12 №304",
 		to = {{icon = "__carna_assets__/graphics/icons/item/carnal-energy-crystal.png", icon_size = 64, scale = 0.28125, shift = {-6.0, -6.0}}, {icon = "__carna_assets__/graphics/icons/fluid/carnalenergy.png", icon_size = 64, scale = 0.34375, shift = {4.0, 4.0}}}},
 	{type = "recipe", name = "holmium-materialization", why = "queues 14.12 №305",

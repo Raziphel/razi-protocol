@@ -70,7 +70,14 @@ function M.gui_click(event)
     local message,amount=convergence.deliver(player,tags.value)
     player.print({"razi-ops."..message,tostring(amount)})
     -- A finished stage redraws the whole force, this player included.
-    if not M.refresh_completions(player.force --[[@as LuaForce]]) then draw(player) end
+    if not M.refresh_completions(player.force --[[@as LuaForce]]) then
+      -- Freight credit is shared by the force.
+      if amount>0 then
+        M.refresh_convergence(player.force)
+      else
+        draw(player)
+      end
+    end
     return
   end
   if action=="toggle" then M.toggle(player);return end

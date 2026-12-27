@@ -43,24 +43,6 @@ local function ingredient_type(ingredient)
 	return ingredient and (ingredient.type or "item")
 end
 
-local function remove_result_if_missing(recipe_name, result_name)
-	local target_recipe = recipe(recipe_name)
-	if not target_recipe or not target_recipe.results or item_exists(result_name) then
-		return
-	end
-
-	for index = #target_recipe.results, 1, -1 do
-		local result = target_recipe.results[index]
-		if (result.type == nil or result.type == "item") and ingredient_name(result) == result_name then
-			table.remove(target_recipe.results, index)
-		end
-	end
-
-	if target_recipe.main_product == result_name then
-		target_recipe.main_product = nil
-	end
-end
-
 local function remove_ingredient_if_present(recipe_name, ingredient_to_remove)
 	local target_recipe = recipe(recipe_name)
 	if not target_recipe or not target_recipe.ingredients then
@@ -159,20 +141,6 @@ local function replace_technology_ingredient_if_present(technology_name, ingredi
 	end
 end
 
-local function set_craft_trigger(technology_name, item_name, count)
-	local target_technology = technology(technology_name)
-	if not target_technology or not item_exists(item_name) then
-		return
-	end
-
-	target_technology.unit = nil
-	target_technology.research_trigger = {
-		type = "craft-item",
-		item = item_name,
-		count = count
-	}
-end
-
 local function ensure_recipe_unlock_copy(source_recipe_name, target_recipe_name)
 	local source_recipe = recipe(source_recipe_name)
 	local target_recipe = recipe(target_recipe_name)
@@ -239,14 +207,12 @@ helpers.first_existing_recipe = first_existing_recipe
 helpers.item_exists = item_exists
 helpers.first_existing_item = first_existing_item
 helpers.ingredient_name = ingredient_name
-helpers.remove_result_if_missing = remove_result_if_missing
 helpers.remove_ingredient_if_present = remove_ingredient_if_present
 helpers.technology = technology
 helpers.add_technology_prerequisite_if_present = add_technology_prerequisite_if_present
 helpers.remove_technology_ingredient_if_present = remove_technology_ingredient_if_present
 helpers.technology_has_ingredient = technology_has_ingredient
 helpers.replace_technology_ingredient_if_present = replace_technology_ingredient_if_present
-helpers.set_craft_trigger = set_craft_trigger
 helpers.ensure_recipe_unlock_copy = ensure_recipe_unlock_copy
 helpers.recipe_has_fluid_ingredient = recipe_has_fluid_ingredient
 helpers.overwrite_recipe_variants = overwrite_recipe_variants

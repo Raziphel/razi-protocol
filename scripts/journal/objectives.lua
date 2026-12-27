@@ -192,6 +192,9 @@ function M.caption(plan,step,localize)
   if step.kind=="goal" and plan.goal_caption then
     return plan.goal_caption
   end
+  if step.kind=="goal" and plan.kind=="research" then
+    return localize("objective-discovery",step.name)
+  end
   local kind=step.kind=="goal" and plan.kind or step.kind
   return localize("mission-step-"..kind,step.name)
 end

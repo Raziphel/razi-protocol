@@ -16,7 +16,8 @@ local old_calidus_entry_route = "sye-calidus-bellicos-stargate"
 -- the EAST side of the pulsar beam, leaving the native star art untouched
 -- and preventing the Nyxaris route from crossing Panglia freight.
 local pulsar_radius, pulsar_turn = 190, .5
-local entry_radius, entry_turn = 151, .468
+-- The gate stands east enough for the route from the Nyxaris Slip Stream to pass clear of Gleba and its moons.
+local entry_radius, entry_turn = 151, .45
 
 local function remove_stock_entry_routes()
 	deleteRoute("nauvis-stargate-connection")

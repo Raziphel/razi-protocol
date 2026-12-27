@@ -44,15 +44,13 @@ function far_space_belts.data_final_fixes()
 
 	-- The source mod only seeds Fulgora and a few vanilla lanes. In this pack,
 	-- Imersite belongs in the ugly late-space routes too.
+	-- The route reconciler replaces crucible-orbit-vesta by the crossing of the Umbra belt and moves its imersite there
+	-- (prototypes/world/routes/route_reconcile.lua, retired_belts).
 	for _, connection_name in ipairs({
 		"sye-beetlejuice-cubium",
-		"cubium-vesta",
-		"vesta-secretas",
 		"secretas-frozeta",
-		"sye-beetlejuice-tenebris",
 		"tenebris-crucible-orbit",
-		"crucible-orbit-vesta",
-		"frozeta-solar-system-edge"
+		"crucible-orbit-vesta"
 	}) do
 		append_spawn_definitions(data.raw["space-connection"] and data.raw["space-connection"][connection_name], inner_belt)
 	end

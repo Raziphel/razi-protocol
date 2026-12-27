@@ -109,19 +109,6 @@ local function recipe_has_ingredient(recipe_name, ingredient_to_find)
 	return false
 end
 
-local function remove_recipe_ingredient(recipe_name, ingredient_to_remove)
-	local target_recipe = recipe(recipe_name)
-	if not target_recipe or not target_recipe.ingredients then
-		return
-	end
-
-	for index = #target_recipe.ingredients, 1, -1 do
-		if ingredient_name(target_recipe.ingredients[index]) == ingredient_to_remove then
-			table.remove(target_recipe.ingredients, index)
-		end
-	end
-end
-
 local function technology_has_unlock(technology_name, recipe_name)
 	local target_technology = technology(technology_name)
 	if not target_technology or not target_technology.effects then
@@ -166,18 +153,6 @@ local function remove_recipe_unlock(technology_name, recipe_name)
 	end
 end
 
-local function technology_has_dependents(technology_name)
-	for _, target_technology in pairs(data.raw.technology or {}) do
-		for _, prerequisite in ipairs(target_technology.prerequisites or {}) do
-			if prerequisite == technology_name then
-				return true
-			end
-		end
-	end
-
-	return false
-end
-
 local function first_existing_technology(names)
 	for _, name in ipairs(names) do
 		if technology_exists(name) then
@@ -220,11 +195,9 @@ helpers.remove_prerequisite = remove_prerequisite
 helpers.science_ingredients = science_ingredients
 helpers.ingredient_name = ingredient_name
 helpers.recipe_has_ingredient = recipe_has_ingredient
-helpers.remove_recipe_ingredient = remove_recipe_ingredient
 helpers.technology_has_unlock = technology_has_unlock
 helpers.add_recipe_unlock = add_recipe_unlock
 helpers.remove_recipe_unlock = remove_recipe_unlock
-helpers.technology_has_dependents = technology_has_dependents
 helpers.gate_recipe_to_technology = gate_recipe_to_technology
 
 return helpers

@@ -29,7 +29,6 @@ local repairs = {
 	require("prototypes.fixes.Krastorio2-spaced-out.piercing_shotgun"),
 	require("prototypes.fixes.tenebris-prime.bioluminescent_copies"),
 	require("prototypes.fixes.tenebris-prime.bioluminescent_names"),
-	require("prototypes.fixes.tenebris-prime.vehicle_wagon_copy"),
 	-- After the Tenebris names above: generated recipes take the final names of their items and fluids.
 	require("prototypes.fixes.248k-Redux.burn_recipe_names"),
 	require("prototypes.fixes.usnr.aperture_recipe_names"),
@@ -48,6 +47,7 @@ local repairs = {
 	require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.upgrade_chain"),
 	require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.recipe_prerequisites"),
 	require("prototypes.fixes.xy-k2so-enhancements-nulls-fork.golden_science_prerequisite"),
+	require("prototypes.fixes.Crystalline-Library.vaterite_prerequisite"),
 	require("prototypes.fixes.slp-dyson-sphere-reworked-fork.connector_priority"),
 	require("prototypes.fixes.lane-balancers.hidden_splitters"),
 	require("prototypes.fixes.Aircraft-space-age.vehicle_fuel"),
@@ -105,6 +105,8 @@ local repairs = {
 	require("prototypes.fixes.planet-rabbasca.ears_icon_tint"),
 	-- After every repair that adds a recipe or furnace category: furnaces get enough result slots for all of them.
 	require("prototypes.fixes.common.furnace_result_slots"),
+	-- After hidden_splitters and upgrade_chain, which change upgrade links.
+	require("prototypes.fixes.common.upgrade_loops"),
 	-- After dead_recipes: an item whose only recipe it hid has no source.
 	require("prototypes.fixes.common.orphan_items"),
 	-- Last: the repairs above may hide technologies too.

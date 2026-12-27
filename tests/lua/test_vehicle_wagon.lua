@@ -19,7 +19,7 @@ end
 local winch = require("prototypes.compatibility.VehicleWagon2.winch")
 local no_item_spiders = require("prototypes.fixes.VehicleWagon2.no_item_spiders")
 local vehicle_variant_items = require("prototypes.fixes.PlanetsLib.vehicle_variant_items")
-local vehicle_wagon_copy = require("prototypes.fixes.tenebris-prime.vehicle_wagon_copy")
+local bioluminescent_copies = require("prototypes.fixes.tenebris-prime.bioluminescent_copies")
 
 -- The winch only adds same-force to the two default any-entity selections.
 ---@type table
@@ -129,37 +129,44 @@ check(unrelated.placeable_by == nil, "an entity without a PlanetsLib suffix must
 check(fallback_variant.placeable_by[1].item == "base-item" and #logs == 2,
 	"a variant must fall back to the base placeable_by item")
 
--- The unusable Tenebris wagon recipe is hidden and loses its technology unlock.
+-- VW2 finds empty wagons by the exact name "vehicle-wagon" (VehicleWagon2/script/OnPlayerSelectedArea.lua:44), so it
+-- cannot use the copy Tenebris makes. The pass over the copies hides it: "vehicle-wagon" must stay out of its KEEP list.
+if not table.deepcopy then
+	local function deepcopy(value)
+		if type(value) ~= "table" then
+			return value
+		end
+		local copy = {}
+		for key, entry in pairs(value) do
+			copy[key] = deepcopy(entry)
+		end
+		return copy
+	end
+	table.deepcopy = deepcopy -- luacheck: ignore 122
+end
 ---@type table
-local recipe = { enabled = true }
+local recipe = { categories = { "bioinfusion" }, enabled = false,
+	ingredients = { { type = "item", name = "vehicle-wagon", amount = 1 } },
+	results = { { type = "item", name = "bioluminescent-vehicle-wagon", amount = 1 } } }
 ---@type table
 local effects = {
 	{ type = "unlock-recipe", recipe = "bioluminescent-vehicle-wagon" },
 	{ type = "unlock-recipe", recipe = "neighboring-recipe" },
-	{ type = "unlock-recipe", recipe = "bioluminescent-vehicle-wagon" },
 }
+---@type table
+local copy_item = { place_result = "bioluminescent-vehicle-wagon" }
 rawset(_G, "data", { raw = {
-	recipe = { ["bioluminescent-vehicle-wagon"] = recipe },
+	planet = { tenebris = {} },
+	recipe = { ["bioluminescent-vehicle-wagon"] = recipe, ["neighboring-recipe"] = {} },
 	technology = { bioinfusor = { effects = effects } },
+	["cargo-wagon"] = { ["vehicle-wagon"] = {}, ["bioluminescent-vehicle-wagon"] = { bioluminescent = true } },
+	["item-with-entity-data"] = { ["vehicle-wagon"] = { place_result = "vehicle-wagon" },
+		["bioluminescent-vehicle-wagon"] = copy_item },
 } })
 rawset(_G, "mods", { VehicleWagon2 = "4.2.3" })
-reset_logs()
-vehicle_wagon_copy.data_final_fixes()
+bioluminescent_copies.data_final_fixes()
 check(recipe.hidden == true and recipe.enabled == false, "the Tenebris vehicle wagon recipe must be hidden and disabled")
 check(#effects == 1 and effects[1].recipe == "neighboring-recipe", "only the Tenebris vehicle wagon unlock must be removed")
-check(#logs == 1, "the recipe change must be logged")
-
-recipe = { enabled = true }
-effects = { { type = "unlock-recipe", recipe = "bioluminescent-vehicle-wagon" } }
-rawset(_G, "data", { raw = {
-	recipe = { ["bioluminescent-vehicle-wagon"] = recipe },
-	technology = { bioinfusor = { effects = effects } },
-} })
-rawset(_G, "mods", {})
-vehicle_wagon_copy.data_final_fixes()
-check(recipe.hidden == nil and recipe.enabled == true and #effects == 1, "without VehicleWagon2 the Tenebris recipe must stay intact")
-rawset(_G, "mods", { VehicleWagon2 = "4.2.3" })
-rawset(_G, "data", { raw = { recipe = {}, technology = {} } })
-vehicle_wagon_copy.data_final_fixes()
+check(copy_item.hidden == true, "the Tenebris vehicle wagon item must be hidden")
 
 print("test_vehicle_wagon: ok")

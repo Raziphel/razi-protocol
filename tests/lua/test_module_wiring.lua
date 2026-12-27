@@ -32,10 +32,13 @@ local calls = {
 		'require("prototypes.fixes.common.variant_surface_conditions").sync_itaverax_rails()',
 		'require("prototypes.balance.corrundum.infinite_research").data_final_fixes()',
 		'require("prototypes.technology.gates.promethium_prerequisites").data_final_fixes()',
+		'require("prototypes.technology.gates.material_gates").data_final_fixes()',
+		'require("prototypes.compatibility.Cold_biters.research_home").data_final_fixes()',
 	},
 	-- entries of the list of repairs
 	["prototypes/fixes/init.lua"] = {
 		'require("prototypes.fixes.moon-eneas.recycling_enabled")',
+		'require("prototypes.fixes.Crystalline-Library.vaterite_prerequisite")',
 		'require("prototypes.fixes.lignumis.stromatolite_unlock")',
 		'require("prototypes.fixes.exotic-space-industries-razi.dark_age_pack_unlock")',
 		'require("prototypes.fixes.PlanetAthos.stone_crushing")',
