@@ -19,7 +19,7 @@ local groups={
   vibrant={"sye-vibrant","fulgora","cerys","Gaia","ribbonia",
            "paracelsin","shchierbin","alchemy-planet",
            "asteroid-belt-inner-edge","asteroid-belt-outer-edge"},
-  vespera={"sye-vespera","muria","athos","aquilo","nulla","rubia","maraxsis",
+  vespera={"sye-vespera","muria","athos","aquilo","rabbasca-underground","nulla","rubia","maraxsis",
            "bm-balack"},
   beetlejuice={"sye-beetlejuice","cubium","linox-planet_linox","secretas",
                "frozeta","ferrum"},

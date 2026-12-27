@@ -120,7 +120,7 @@ return {
 	}),
 	-- technology names: no lab built before them takes all of their packs (K5)
 	labs = by_name({}),
-	-- "technology/pack": no recipe of the pack is available before the technology (K6)
+	-- "technology/pack": no earlier recipe or accessible harvest source is available (K6)
 	pack_order = by_name({}),
 	-- prototype names: takes normal pipes but not steel pipes on purpose
 	steel_pipes = by_name({}),

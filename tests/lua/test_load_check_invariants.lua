@@ -327,6 +327,61 @@ invariants.pack_order(pack_order_raw, { ["multi/multi-p"] = "provided by a scrip
 check(#problems == 4 and not contains(problems, "multi/multi-p:") and used_pack_exception["multi/multi-p"],
 	"a pack exception does not hide a finding for another pack")
 
+local function harvest_world(options)
+	options = options or {}
+	local target_effects = {}
+	if options.seed_unlocked_by_target then
+		target_effects[#target_effects + 1] = { type = "unlock-recipe", recipe = "seed" }
+	end
+	if options.tower_unlocked_by_target then
+		target_effects[#target_effects + 1] = { type = "unlock-recipe", recipe = "tower-item" }
+	end
+	local seed_recipe = recipe("seed", {}, { "seed" })
+	local tower_recipe = recipe("tower-item", {}, { "tower-item" })
+	if options.seed_unlocked_by_target then
+		seed_recipe.enabled = false
+	end
+	if options.tower_unlocked_by_target then
+		tower_recipe.enabled = false
+	end
+	return {
+		plant = { crop = { minable = { results = { { type = "item", name = options.harvest or "pack" } } } } },
+		["agricultural-tower"] = {
+			tower = { hidden = options.tower_hidden, accepted_seeds = options.accepted_seeds },
+		},
+		item = {
+			seed = item("seed", { plant_result = "crop" }),
+			["tower-item"] = item("tower-item", { place_result = "tower" }),
+		},
+		recipe = {
+			seed = seed_recipe,
+			["tower-item"] = tower_recipe,
+		},
+		technology = { target = technology("target", { "pack" }, { effects = target_effects }) },
+	}
+end
+
+local harvest_problems = {}
+invariants.pack_order(harvest_world({ accepted_seeds = { "seed" } }), {}, harvest_problems)
+check(#harvest_problems == 0, "an earlier seed and tower recipe make the plant's harvest available as a pack")
+harvest_problems = {}
+invariants.pack_order(harvest_world(), {}, harvest_problems)
+check(#harvest_problems == 0, "a tower with no accepted_seeds list accepts the seed")
+
+local harvest_rejections = {
+	{ options = { seed_unlocked_by_target = true }, reason = "the seed recipe unlocked by the target is too late" },
+	{ options = { tower_unlocked_by_target = true }, reason = "the tower recipe unlocked by the target is too late" },
+	{ options = { accepted_seeds = { "other-seed" } }, reason = "a tower that rejects the seed cannot provide the harvest" },
+	{ options = { tower_hidden = true }, reason = "a hidden tower cannot provide the harvest" },
+	{ options = { harvest = "other-pack" }, reason = "a plant yielding another item does not provide the pack" },
+}
+for _, rejection in ipairs(harvest_rejections) do
+	harvest_problems = {}
+	invariants.pack_order(harvest_world(rejection.options), {}, harvest_problems)
+	check(#harvest_problems == 1 and contains(harvest_problems, "target/pack: no recipe of the pack before it"),
+		rejection.reason .. ": " .. table.concat(harvest_problems, " | "))
+end
+
 -- Lignumis disables automation-science-pack in data and researches it from a script after leaving the moon.
 local function script_researched_world(options)
 	options = options or {}
