@@ -76,6 +76,73 @@ check(#machines["kr-advanced-assembling-machine"].crafting_categories == 3, "cat
 machines = belt_pack(false)
 check(not has_category(machines["kr-advanced-assembling-machine"]), "belt category added while the assembling machine 4 is usable")
 
+-- research with belt recipes waits for the technology of the machine that is closest to it
+local function belt_research(change)
+	data_raw, module = setup({LithiumBattery = true})
+	local function unlock(name, categories, hidden)
+		data_raw.recipe[name] = {type = "recipe", name = name, categories = categories, hidden = hidden}
+		return {type = "unlock-recipe", recipe = name}
+	end
+	local only_belts = {"ao-hea-am4-only"}
+	local machine = {unlock("kr-advanced-assembling-machine", {"crafting"})}
+	unlock("ao-assembling-machine-4", {"crafting"}, true)
+	data_raw["recipe-category"] = {["ao-hea-am4-only"] = {type = "recipe-category", name = "ao-hea-am4-only"}}
+	data_raw["assembling-machine"] = {}
+	-- close-machine needs 5 more technologies, distant-machine 6. Two of the 5 are reached by two ways and count once
+	data_raw.technology = {
+		start = {},
+		["root-1"] = {prerequisites = {"start"}},
+		["root-2"] = {prerequisites = {"root-1"}},
+		left = {prerequisites = {"root-2"}},
+		right = {prerequisites = {"root-2"}},
+		["close-machine"] = {prerequisites = {"left", "right"}, effects = machine},
+		["step-1"] = {prerequisites = {"start"}},
+		["step-2"] = {prerequisites = {"step-1"}},
+		["step-3"] = {prerequisites = {"step-2"}},
+		["step-4"] = {prerequisites = {"step-3"}},
+		["step-5"] = {prerequisites = {"step-4"}},
+		["distant-machine"] = {prerequisites = {"step-5"}, effects = machine},
+		["hidden-machine"] = {hidden = true, effects = machine},
+		belts = {prerequisites = {"start"}, effects = {unlock("belt", only_belts), unlock("splitter", only_belts)}},
+		["shared-belts"] = {prerequisites = {"start"}, effects = {unlock("shared-belt", {"crafting", "ao-hea-am4-only"})}},
+		["hand-belts"] = {prerequisites = {"start"}, effects = {unlock("hand-belt", {"crafting"}), unlock("plain-belt")}},
+		["old-belts"] = {prerequisites = {"start"}, effects = {unlock("old-belt", only_belts, true), {type = "unlock-recipe", recipe = "gone"}}},
+		["retired-belts"] = {hidden = true, prerequisites = {"start"}, effects = {unlock("belt", only_belts)}},
+	}
+	if change then change(data_raw.technology, data_raw.recipe) end
+	module.data_final_fixes()
+	for _, name in ipairs({"shared-belts", "hand-belts", "old-belts", "retired-belts"}) do
+		check(table.concat(data_raw.technology[name].prerequisites, ",") == "start", name .. " got a prerequisite")
+	end
+	return table.concat(data_raw.technology.belts.prerequisites, ",")
+end
+
+local function check_belts(expected, message, change)
+	local belts = belt_research(change)
+	check(belts == expected, message .. ": " .. belts)
+end
+
+check_belts("start,close-machine", "not the closest machine research")
+check_belts("start,distant-machine", "not the closest machine research when it is the second one", function(technologies)
+	technologies["step-1"].prerequisites = {}
+	technologies["step-3"].prerequisites = {"start"}
+end)
+check_belts("distant-machine", "a second machine research was added", function(technologies)
+	technologies.belts.prerequisites = {"distant-machine"}
+end)
+check_belts("close-machine", "a second machine research was added", function(technologies)
+	technologies.belts.prerequisites = {"close-machine"}
+end)
+check_belts("start,distant-machine", "a prerequisite cycle was not avoided", function(technologies)
+	technologies["close-machine"].prerequisites = {"belts"}
+end)
+check_belts("start,distant-machine", "disabled research was used", function(technologies)
+	technologies["close-machine"].enabled = false
+end)
+check_belts("start", "changed while the assembling machine 4 is usable", function(_, recipes)
+	recipes["ao-assembling-machine-4"].hidden = nil
+end)
+
 -- Vesta without its legacy recipes: the items Lithium Battery adds to its recipes are not there
 rawset(_G, "defines", {prototypes = {item = {item = 0, tool = 0}}})
 local function vesta_pack(mod_list, with_legacy_items)

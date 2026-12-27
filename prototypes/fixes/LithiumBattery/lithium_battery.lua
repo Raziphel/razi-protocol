@@ -1,11 +1,13 @@
 local lithium_battery = {}
 local Core = require("__razi_lib__/lib/core")
+local Graph = require("__razi_lib__/lib/technology_graph")
 
 -- Belts without a machine. Razi hides the assembling machine 4 of Lithium Battery (prototypes/compatibility/common/redundant_progression.lua, setting
 --    razi-hide-redundant-assembler-tiers), but the four promethium belt recipes of Lithium Battery (promethium-transport-belt,
 --    -underground-belt, -splitter, -loader) are in the category ao-hea-am4-only, which only that machine has
 --    (8.0.6 prototypes/hea-belt.lua:1270-1285). No machine the player has can make them.
 --    The category goes to Krastorio 2's advanced assembling machine, the tier that takes the place of the hidden one, and to its copies.
+--    Research that unlocks such a recipe then waits for a technology that unlocks the machine.
 -- Vesta items that are not there. With Vesta and its setting ao-compat-skewer_planet_vesta, Lithium Battery (8.0.6
 --    prototypes/compat-data.lua:257-276) rewrites the ingredients of ske_fusion_framework and ske_fusion_thruster with
 --    ske_empty_dt_canister and vesta-heater. Vesta (2.1.30 data.lua:25-33) makes those two items only with its setting
@@ -40,6 +42,83 @@ local function keep_belts_craftable()
 				log("razi-protocol: " .. name .. " makes the recipes of the " .. BELT_CATEGORY .. " category, "
 					.. "as the assembling machine 4 of Lithium Battery is hidden")
 			end
+		end
+	end
+end
+
+local function visible(technology)
+	return technology and not technology.hidden and technology.enabled ~= false
+end
+
+local function made_only_in_belt_machine(recipe)
+	if type(recipe) ~= "table" or recipe.hidden then
+		return false
+	end
+	local categories = recipe.categories or {}
+	return #categories == 1 and categories[1] == BELT_CATEGORY
+end
+
+-- how many technologies a player still has to research for `source` after everything that `name` needs
+local function missing_research(technologies, name, source)
+	local count, seen, pending = 0, {[source] = true}, {source}
+	while #pending > 0 do
+		local current = table.remove(pending)
+		if not Graph.reaches(technologies, name, current) then
+			count = count + 1
+			for _, parent in ipairs(technologies[current] and technologies[current].prerequisites or {}) do
+				if not seen[parent] then
+					seen[parent] = true
+					pending[#pending + 1] = parent
+				end
+			end
+		end
+	end
+	return count
+end
+
+local function require_belt_machine()
+	local recipes = data.raw.recipe or {}
+	local technologies = data.raw.technology
+	local hidden_machine = recipes["ao-assembling-machine-4"]
+	if not (hidden_machine and hidden_machine.hidden) then
+		return
+	end
+
+	local unlocks = Graph.unlock_index(technologies)
+	local sources = {}
+	for _, source in ipairs(unlocks[SUBSTITUTE] or {}) do
+		if visible(technologies[source]) then
+			sources[#sources + 1] = source
+		end
+	end
+
+	local targets = {}
+	for recipe_name, unlockers in pairs(unlocks) do
+		if made_only_in_belt_machine(recipes[recipe_name]) then
+			for _, name in ipairs(unlockers) do
+				if visible(technologies[name]) then
+					targets[name] = true
+				end
+			end
+		end
+	end
+
+	for _, name in ipairs(Core.sorted_keys(targets)) do
+		local best, best_count
+		for _, source in ipairs(sources) do
+			if Graph.reaches(technologies, name, source) then
+				best = nil
+				break
+			end
+			if not Graph.reaches(technologies, source, name) then
+				local count = missing_research(technologies, name, source)
+				if not best_count or count < best_count then
+					best, best_count = source, count
+				end
+			end
+		end
+		if Graph.add_prerequisite(technologies, name, best) then
+			log("razi-protocol: " .. name .. " requires " .. best .. ", its recipes are made only in " .. SUBSTITUTE)
 		end
 	end
 end
@@ -92,6 +171,7 @@ function lithium_battery.data_final_fixes()
 	end
 
 	keep_belts_craftable()
+	require_belt_machine()
 	remove_missing_vesta_ingredients()
 end
 
