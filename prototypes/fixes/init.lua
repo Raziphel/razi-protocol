@@ -82,6 +82,7 @@ local repairs = {
 	require("prototypes.fixes.bzsilicon.silica_yield"),
 	require("prototypes.fixes.PlanetsLib.vehicle_variant_items"),
 	require("prototypes.fixes.VehicleWagon2.no_item_spiders"),
+	require("prototypes.fixes.yi_railway.factory_wagon_slots"),
 	require("prototypes.fixes.planet-rabbasca.ears_lab_inputs"),
 	require("prototypes.fixes.common.machine_prerequisites"),
 	require("prototypes.fixes.foliax.rigor_scrap_recycling"),
@@ -103,6 +104,7 @@ local repairs = {
 	require("prototypes.fixes.planet-rabbasca.ears_hidden_originals"),
 	-- After every repair that adds a crafting category to a machine: the E.A.R.S. copies take them too.
 	require("prototypes.fixes.planet-rabbasca.ears_crafting_categories"),
+	require("prototypes.fixes.Voidcraft.ears_modules"),
 	require("prototypes.fixes.planet-rabbasca.ears_icon_tint"),
 	-- After every repair that adds a recipe or furnace category: furnaces get enough result slots for all of them.
 	require("prototypes.fixes.common.furnace_result_slots"),

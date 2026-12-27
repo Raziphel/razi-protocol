@@ -67,7 +67,7 @@ M.quests={
  -- Keep the historical Panglia quest ID for existing completion-time records.
  {id="panglia",chapter="nyxaris",tech="panglia_planet_discovery_panglia",requires={"apia","moshine","metallurgic","battlefield","compression","polishing","bioengineering"}},
  {id="panglia-panglite",chapter="nyxaris",tech="panglia_panglite_multiplication",requires={"panglia"}},
- {id="panglia-timewarp",chapter="nyxaris",tech="panglia_tech_timewarp_data",requires={"panglia"}},
+ {id="panglia-timewarp",chapter="vibrant",tech="panglia_tech_timewarp_data",requires={"panglia"}},
  {id="vibrant-gate",chapter="vibrant",tech="vibrant-discovery",requires={"corrundum","apia","metallurgic","battlefield","compression","polishing","bioengineering"}},
  {id="asteroid-belt",chapter="vibrant",tech="space-discovery-asteroid-belt",requires={"vibrant-gate"}},
  {id="fulgora",chapter="vibrant",tech="planet-discovery-fulgora",requires={"asteroid-belt"}},

@@ -13,7 +13,7 @@ return {
  quests={
   {id="production-science",chapter="foundations",tech="production-science-pack",requires={"chemical-science"}},
   {id="utility-science",chapter="foundations",tech="utility-science-pack",requires={"production-science"}},
-  {id="nuclear-power",chapter="sciences",tech="nuclear-power",requires={"metallurgic","agricultural"}},
+  {id="nuclear-power",chapter="sciences",tech="nuclear-power",requires={"chemical-science"}},
   {id="kovarex",chapter="sciences",tech="kovarex-enrichment-process",requires={"nuclear-power"}},
   {id="robots",chapter="sciences",tech="construction-robotics",requires={"chemical-science"}},
   {id="robot-logistics",chapter="sciences",tech="logistic-robotics",requires={"chemical-science"}},
