@@ -34,8 +34,13 @@ local function fixture(cap)
 	}
 end
 
+local function run()
+	fix.uranium_data_final_fixes()
+	fix.data_final_fixes()
+end
+
 local raw = support.install(fixture())
-fix.data_final_fixes()
+run()
 local recipes = raw.recipe
 check(recipes["nutrients-spoiling"].maximum_productivity == 0 and recipes["gel-polymerization"].maximum_productivity == 0,
 	"Spoiling and gel take no productivity")
@@ -56,9 +61,16 @@ check(support.logged("nutrients-spoiling takes at most +0 % productivity") == 1
 	and support.logged("kr-uranium-238-to-matter gives 20 matter, not 47.1") == 1 and #support.logs == 8
 	and support.logs[1]:find("^razi%-protocol: "), "One line for each change")
 
+-- The matter of uranium 238 is closed from the closed level on, the caps are strict.
+support.gate(loops, function()
+	return { ["kr-uranium-238-to-matter"] = fixture()["kr-uranium-238-to-matter"] }
+end, function(data_raw)
+	return data_raw.recipe["kr-uranium-238-to-matter"].results[1].amount == 20
+end)
+
 -- A cap the author set stays, whatever it is.
 raw = support.install(fixture(1))
-fix.data_final_fixes()
+run()
 recipes = raw.recipe
 for name, recipe in pairs(recipes) do
 	check(name == "kr-uranium-238-to-matter" or recipe.maximum_productivity == 1, name .. " keeps the cap of the author")
@@ -68,43 +80,46 @@ check(support.logged("takes at most") == 0, "An author's cap is silent")
 -- Matter that is not 47.1 stays; marks that differ stay.
 raw = support.install({ ["kr-uranium-238-to-matter"] = { results = {
 	{ type = "fluid", name = "kr-matter", amount = 30 }, { type = "fluid", name = "other", amount = 47.1 } } } })
-fix.data_final_fixes()
+run()
 recipes = raw.recipe
 check(recipes["kr-uranium-238-to-matter"].results[1].amount == 30 and recipes["kr-uranium-238-to-matter"].results[2].amount == 47.1
 	and #support.logs == 0, "Another amount, or another product, is left alone")
 raw = support.install({ ["kr-uranium-238-to-matter"] = { results = {
 	{ type = "fluid", name = "kr-matter", amount = 47.1, ignored_by_productivity = 10 } } } })
-fix.data_final_fixes()
+run()
 recipes = raw.recipe
 check(recipes["kr-uranium-238-to-matter"].results[1].amount == 20 and recipes["kr-uranium-238-to-matter"].results[1].ignored_by_productivity == 10,
 	"A mark of another value stays")
 
 support.install({})
-fix.data_final_fixes()
+run()
 check(#support.logs == 0, "No recipes, no change")
 
 local changed_sand = fixture()["kr-sand"]
 changed_sand.results[1].amount_max = 9
 raw = support.install({ ["kr-sand"] = changed_sand })
-fix.data_final_fixes()
+run()
 check(raw.recipe["kr-sand"].maximum_productivity == nil, "A changed K2 sand recipe keeps its cap")
 
 local changed_glass = support.copy(fixture()["kr-glass"])
 changed_glass.ingredients[1].amount = 15
 raw = support.install({ ["kr-glass"] = changed_glass })
-fix.data_final_fixes()
+run()
 check(raw.recipe["kr-glass"].maximum_productivity == nil, "A changed K2 glass recipe keeps its cap")
 changed_glass = support.copy(fixture()["kr-glass"])
 changed_glass.allow_productivity = false
 raw = support.install({ ["kr-glass"] = changed_glass })
-fix.data_final_fixes()
+run()
 check(raw.recipe["kr-glass"].maximum_productivity == nil, "K2 glass without productivity stays uncapped")
 
-support.gate(loops, function() return fixture() end, function(data_raw)
+support.gate(loops, function()
+	local capped = fixture()
+	capped["kr-uranium-238-to-matter"] = nil
+	return capped
+end, function(data_raw)
 	return data_raw.recipe["nutrients-spoiling"].maximum_productivity == 0
 		and data_raw.recipe["kr-sand"].maximum_productivity == 0.5
 		and data_raw.recipe["kr-glass"].maximum_productivity == 2
-		and data_raw.recipe["kr-uranium-238-to-matter"].results[1].amount == 20
 end, "strict")
 
 print("test_balance_productivity_caps: ok")
