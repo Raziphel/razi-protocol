@@ -29,6 +29,7 @@ local entries = {
 	{ level = "closed", run = require("prototypes.balance.foliax.fluorine_barrels").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.common.container_pairs").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.shchierbin.crusher_productivity").data_final_fixes },
+	{ level = "closed", run = require("prototypes.balance.shchierbin.lime").data_final_fixes },
 	{ level = "strict", run = require("prototypes.balance.Krastorio2-spaced-out.loops").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.Krastorio2-spaced-out.loops").decorations_data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.Krastorio2.crush_productivity").data_final_fixes },
