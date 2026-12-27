@@ -8,7 +8,7 @@ local check = support.check
 local loops = require("prototypes.balance.resource_loops")
 local fix = require("prototypes.balance.common.fluoroketone_cooling")
 
-local names = { "simple-fluoroketone-cooling", "advanced-fluoroketone-cooling" }
+local names = { "fluoroketone-cooling", "simple-fluoroketone-cooling", "advanced-fluoroketone-cooling" }
 
 local function fixture()
 	local recipes = {}
@@ -26,10 +26,10 @@ local raw = support.install(fixture())
 fix.data_final_fixes()
 for _, name in ipairs(names) do
 	check(raw.recipe[name].maximum_productivity == 0, name .. " takes no productivity")
-	check(support.logged(name .. " takes no productivity") == 1, name .. " logs its change once")
+	check(support.logged("razi-protocol: " .. name .. " takes no productivity") == 1, name .. " logs its change once")
 end
 fix.data_final_fixes()
-check(#support.logs == 2, "A second pass changes nothing")
+check(#support.logs == #names, "A second pass changes nothing")
 
 -- No recipe: quiet.
 support.install({})
@@ -38,7 +38,12 @@ check(#support.logs == 0, "No recipe, no change")
 
 -- Through the level: open leaves the recipes as they are, closed and strict cap them.
 support.gate(loops, fixture, function(data_raw)
-	return data_raw.recipe[names[1]].maximum_productivity == 0 and data_raw.recipe[names[2]].maximum_productivity == 0
+	for _, name in ipairs(names) do
+		if data_raw.recipe[name].maximum_productivity ~= 0 then
+			return false
+		end
+	end
+	return true
 end)
 
 print("test_balance_fluoroketone_cooling: ok")
