@@ -58,15 +58,18 @@ local closed_recipes = {
 	"ei-molten-copper-mechanical-parts",
 	"ei-acidic-water-crushed-sulfur",
 	"ei-acidic-water-sulfur",
-}
-local strict_recipes = {
-	"ei-gear-to-plates",
-	"ei-lube-destilation",
-	"ei-iron-stick-to-iron-parts",
 	"ei-iron-mechanical-parts",
 	"ei-steel-mechanical-parts",
 	"ei-molten-iron-mechanical-parts",
 	"ei-molten-steel-mechanical-parts",
+	"ei-lube-destilation",
+}
+-- Capped from the closed level on; strict also takes more of the ingredient.
+local two_level_recipes = {
+	"ei-gear-to-plates",
+	"ei-iron-stick-to-iron-parts",
+}
+local strict_recipes = {
 	"ei-bio-magnet",
 	"ei-bio-electronic-parts",
 }
@@ -74,6 +77,9 @@ local strict_recipes = {
 local closed = make_world()
 loops.closed_data_final_fixes()
 for _, name in ipairs(closed_recipes) do
+	check(closed.recipes[name].maximum_productivity == 0, name .. " is closed at the base productivity")
+end
+for _, name in ipairs(two_level_recipes) do
 	check(closed.recipes[name].maximum_productivity == 0, name .. " is closed at the base productivity")
 end
 for _, name in ipairs(strict_recipes) do
@@ -84,17 +90,26 @@ check(amount(closed.recipes["ei-crushed-brick"].ingredients, "stone-brick") == 5
 check(amount(closed.recipes["ei-copper-mechanical-parts"].ingredients, "copper-plate") == 1,
 	"the copper parts recipe amount is unchanged")
 check(amount(closed.recipes["ei-gear-to-plates"].ingredients, "iron-gear-wheel") == 2,
-	"gear-to-plates stays unchanged at the base productivity")
+	"gear-to-plates keeps its amounts at the closed level")
+check(amount(closed.recipes["ei-iron-stick-to-iron-parts"].ingredients, "iron-stick") == 2,
+	"mechanical parts from sticks keep their amounts at the closed level")
 check(amount(closed.recipes["stone-bricks-stone-crushed"].ingredients, "stone-brick") == 1,
 	"recipes from other mods are not changed")
-check(#closed.logs == 5, "each changed closed ESI recipe is logged once")
+check(amount(closed.recipes["ei-lube-destilation"].results, "heavy-oil") == 5,
+	"lube distillation yields five heavy oil")
+check(closed.recipes["ei-lube-destilation"].results[2].independent_probability == 0.5
+	and closed.recipes["ei-lube-destilation"].results[2].amount == 1, "lube distillation yields coal every other time")
+check(#closed.logs == 12, "each changed closed ESI recipe is logged once")
 
 loops.closed_data_final_fixes()
-check(#closed.logs == 5, "a second closed pass makes no changes")
+check(#closed.logs == 12, "a second closed pass makes no changes")
 
 local strict = make_world()
 loops.data_final_fixes()
 for _, name in ipairs(strict_recipes) do
+	check(strict.recipes[name].maximum_productivity == 0, name .. " is closed at strict")
+end
+for _, name in ipairs(two_level_recipes) do
 	check(strict.recipes[name].maximum_productivity == 0, name .. " is closed at strict")
 end
 for _, name in ipairs(closed_recipes) do
@@ -102,14 +117,22 @@ for _, name in ipairs(closed_recipes) do
 end
 check(amount(strict.recipes["ei-gear-to-plates"].ingredients, "iron-gear-wheel") == 4,
 	"gear-to-plates requires four gear wheels")
-check(amount(strict.recipes["ei-lube-destilation"].results, "heavy-oil") == 5,
-	"lube distillation yields five heavy oil")
 check(amount(strict.recipes["ei-iron-stick-to-iron-parts"].ingredients, "iron-stick") == 4,
 	"mechanical parts require four iron sticks")
-check(#strict.logs == 9, "each changed strict ESI recipe is logged once")
+check(#strict.logs == 4, "each changed strict ESI recipe is logged once")
 
 loops.data_final_fixes()
-check(#strict.logs == 9, "a second strict pass makes no changes")
+check(#strict.logs == 4, "a second strict pass makes no changes")
+
+-- The real order at strict: the closed pass first, then the strict one.
+local both = make_world()
+loops.closed_data_final_fixes()
+loops.data_final_fixes()
+check(both.recipes["ei-gear-to-plates"].maximum_productivity == 0, "gear-to-plates keeps its cap after both passes")
+check(amount(both.recipes["ei-gear-to-plates"].ingredients, "iron-gear-wheel") == 4,
+	"the strict pass still raises the gear cost after the closed one")
+check(amount(both.recipes["ei-iron-stick-to-iron-parts"].ingredients, "iron-stick") == 4,
+	"the strict pass still raises the stick cost after the closed one")
 
 local changed_source = make_world({ changed_source = true })
 loops.data_final_fixes()

@@ -65,4 +65,39 @@ check(support.same(raw.recipe, before)
 	and support.logged("silica-from-sand-maraxsis") == 0 and support.logged("kr-silica-to-matter") == 0,
 	"A changed silica result leaves both recipes untouched")
 
+-- Quartz to silica: 3 silica from a quartz take no productivity, another yield or a missing matter recipe is left alone.
+local function quartz_silica(amount)
+	return {
+		energy_required = 0.25,
+		ingredients = { { type = "item", name = "kr-quartz", amount = 1 } },
+		results = { { type = "item", name = "silica", amount = amount } },
+		allow_productivity = true,
+	}
+end
+
+local with_quartz = fixture("kr-sand")
+with_quartz.silica = quartz_silica(3)
+raw = support.install(with_quartz)
+loops.data_final_fixes()
+check(raw.recipe.silica.maximum_productivity == 0, "Silica from quartz takes no productivity")
+check(support.logged("silica takes no productivity") == 1, "The quartz cap logs its change")
+check(applied(raw), "The quartz cap leaves the closed sand loop as it was")
+
+with_quartz = fixture("kr-sand")
+with_quartz.silica = quartz_silica(1)
+raw = support.install(with_quartz)
+loops.data_final_fixes()
+check(raw.recipe.silica.maximum_productivity == nil, "One silica from a quartz keeps its productivity")
+
+raw = support.install({ silica = quartz_silica(3) })
+loops.data_final_fixes()
+check(raw.recipe.silica.maximum_productivity == nil, "Without silica to matter there is no loop to close")
+
+support.level("easy", "open")
+with_quartz = fixture("kr-sand")
+with_quartz.silica = quartz_silica(3)
+raw = support.install(with_quartz)
+loops.data_final_fixes()
+check(raw.recipe.silica.maximum_productivity == nil, "Open loops keep the productivity of silica")
+
 print("test_bzsilicon_loops: ok")

@@ -4,7 +4,7 @@ local function check(ok,msg) if not ok then error(msg,2) end end
 local mods=require("prototypes.technology.endgame.convergence")
 local m=require("scripts.convergence.convergence")
 rawset(_G,"storage",{})
-rawset(_G,"prototypes",{item={
+rawset(_G,"prototypes",{quality={normal={level=0},rare={level=2}},item={
  ["ds-energy-loader-mk1"]={place_result={name="test-dyson-receiver"}}
 },entity={["test-dyson-receiver"]={}},
 space_location={
@@ -52,10 +52,22 @@ local function fixture(index)
  function inventory.get_item_count(name)
   return inventory.items[name] or 0
  end
+ inventory.rare={}
+ function inventory.get_contents()
+  local stacks={}
+  for quality,items in pairs{rare=inventory.rare,normal=inventory.items} do
+   for name,count in pairs(items) do
+    if count>0 then stacks[#stacks+1]={name=name,count=count,quality=quality} end
+   end
+  end
+  return stacks
+ end
+ -- As in the game, a filter without a quality means normal quality.
  function inventory.remove(spec)
-  local current=inventory.items[spec.name] or 0
+  local items=spec.quality=="rare" and inventory.rare or inventory.items
+  local current=items[spec.name] or 0
   local removed=math.min(current,spec.count)
-  inventory.items[spec.name]=current-removed
+  items[spec.name]=current-removed
   return removed
  end
  local character={valid=true,surface={
@@ -358,6 +370,17 @@ do
  m.forces_merged({source_index=42,destination_index=41})
  check(m.record(left).materials[first.id][first.item]==half*2,
   "Both forces paid, so both shares must count")
+ local supply=first.supplies[1]
+ local supply_half=math.floor(supply[2]/2)
+ fixture(48)
+ fixture(49)
+ storage.razi_convergence[48]={delivered={},victory=false,
+  materials={[first.id]={[supply[1]]=supply_half}}}
+ storage.razi_convergence[49]={delivered={},victory=false,
+  materials={[first.id]={[supply[1]]=supply_half}}}
+ m.forces_merged({source_index=49,destination_index=48})
+ check(storage.razi_convergence[48].materials[first.id][supply[1]]==supply_half*2,
+  "Both forces' partial sub-supply contributions must survive their merge")
  fixture(46)
  fixture(47)
  storage.razi_convergence[46]={delivered={[first.id]=4},victory=false}
@@ -395,3 +418,18 @@ do
  check(done==wins+1 and m.completed(winner,"victory"),"The merged force must win once")
 end
 print("Convergence: merged shares passed")
+
+-- Items of every quality count, the lowest quality goes first.
+do
+ local crew,carrier,hold=fixture(32)
+ local first=m.stages[1]
+ stock_supplies(hold,first)
+ hold.items[first.item]=first.count-2
+ hold.rare[first.item]=5
+ local answer=m.deliver(carrier,first.id)
+ check(answer=="convergence-delivered" and m.completed(crew,first.id),
+  "A shipment of mixed quality must be accepted")
+ check(hold.items[first.item]==0 and hold.rare[first.item]==3,
+  "Normal items must be spent before rare ones, and no more than required")
+end
+print("Convergence: cargo quality passed")

@@ -8,9 +8,32 @@ end
 
 local queue_icons = require("prototypes.ui.distinct_icons.queue_icons.init")
 
-local function from_sizes(record)
+local function find_record(name)
+	for _, entry in ipairs(queue_icons) do
+		if entry.type == "recipe" and entry.name == name then
+			return entry
+		end
+	end
+end
+
+local function output_icon_is(entry, index, expected)
+	for output_index, layer in ipairs(entry.to or {}) do
+		if output_index == index then return layer.icon == expected end
+	end
+	return false
+end
+
+local molybdenum = assert(find_record("casting-molybdenum"), "molybdenum casting queue icon is missing")
+check(output_icon_is(molybdenum, 1, "__carna_assets__/graphics/icons/fluid/molten-molybdenum.png")
+	and output_icon_is(molybdenum, 2, "__carna_assets__/graphics/icons/item/molybdenum-plate.png"),
+	"Molybdenum casting shows molten molybdenum and the plate it makes")
+local nitrogen = assert(find_record("pump-nitrogen"), "nitrogen pump queue icon is missing")
+check(output_icon_is(nitrogen, 2, "__carna_assets__/graphics/icons/buildings/feron-airpump.png"),
+	"Pumping nitrogen shows the Feron air pump")
+
+local function from_sizes(entry)
 	local sizes = {}
-	local from = record.from
+	local from = entry.from
 	if not from then return sizes end
 	if from.icon then sizes[from.icon] = from.icon_size or 64 end
 	for _, layer in ipairs(from.icons or {}) do
@@ -29,10 +52,10 @@ local function vanilla_icon(path)
 end
 
 local checked = 0
-for _, record in ipairs(queue_icons) do
-	local sizes = from_sizes(record)
-	for _, layer in ipairs(record.to or {}) do
-		local label = record.type .. "/" .. record.name .. ": " .. layer.icon
+for _, entry in ipairs(queue_icons) do
+	local sizes = from_sizes(entry)
+	for _, layer in ipairs(entry.to or {}) do
+		local label = entry.type .. "/" .. entry.name .. ": " .. layer.icon
 		local size = layer.icon_size or 64
 		if sizes[layer.icon] then
 			checked = checked + 1

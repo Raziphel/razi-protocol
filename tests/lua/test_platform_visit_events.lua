@@ -16,7 +16,12 @@ local force={index=1}
 local platform={valid=true,name="Ark",force=force,hub={valid=true},completed_trips=1,space_location={name="nexus"}}
 local passenger={valid=true,name="Passenger",force=force,controller_type=9,get_main_inventory=function() return nil end,
   hub={valid=true,surface={platform=platform},get_inventory=function() return {valid=true} end}}
-rawset(_G,"game",{tick=5,forces={force},connected_players={passenger},get_player=function() return passenger end})
+local other_force={index=2}
+local other_platform={valid=true,name="Other Ark",force=other_force,hub={valid=true},completed_trips=1,
+  space_location={name="solar-system-edge"}}
+local other={valid=true,name="Other Passenger",force=other_force,controller_type=9,
+  hub={valid=true,surface={platform=other_platform},get_inventory=function() return {valid=true} end}}
+rawset(_G,"game",{tick=5,forces={force,other_force},connected_players={passenger,other},get_player=function() return passenger end})
 local handlers={}
 local events={on_nth_tick=function() end}
 function events.on_event(_,ids,handler)
@@ -29,6 +34,8 @@ arrival{platform=platform}
 local visits=storage.razi_deep_space_visits
 check(visits and visits[1] and visits[1].nexus and visits[1].nexus.by=="Passenger",
   "The arrival event must record the visit of a hub passenger")
+check(storage.razi_deep_space_visits[2]==nil,
+  "An arrival on one platform must not record a connected passenger on another")
 check(refreshed==1,"A new visit must redraw the open journal once")
 arrival{platform=platform}
 check(refreshed==1,"A repeated arrival must not redraw the journal")

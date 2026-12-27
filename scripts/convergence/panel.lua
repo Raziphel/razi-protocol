@@ -382,7 +382,7 @@ function M.render(parent,player,options)
     credited=math.max(credited,saved.delivered[rule.id] or 0)
    end
    local owned=inventory and L("convergence-part-carried",
-    tostring(inventory.get_item_count(part[1]))) or ""
+    tostring(M.cargo_count(inventory,part[1]))) or ""
    local row=card.add{type="label",caption={
     "", "[item="..part[1].."] ",tostring(credited),"/",tostring(part[2]),
     "  ",owned
@@ -392,7 +392,7 @@ function M.render(parent,player,options)
   end
   if inventory then
    line(card,"convergence-carried",width,
-    tostring(inventory.get_item_count(rule.item)))
+    tostring(M.cargo_count(inventory,rule.item)))
   end
   local recipe=force.recipes and force.recipes[rule.item]
   local recipe_state=not recipe and "convergence-recipe-unavailable"

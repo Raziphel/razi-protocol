@@ -143,7 +143,8 @@ local pinned_bool_settings = {
 -- For scrap-recycling, BZ sets independent_probability on existing shared_probability
 -- (bzcarbon/data-util.lua:1181; bzlead/lead-recipe-updates.lua:8-12; bztin/tin-recipe-updates.lua:13-15;
 -- bzcarbon/carbon-recipe-updates.lua:53-55).
-local bz_recipe_bypass = "pipe,pipe-to-ground,electronic-circuit,advanced-circuit,processing-unit,steel-plate,space-platform-foundation,sulfuric-acid,plastic-bar,scrap-recycling"
+-- The casting recipes follow the iron pipes they make: bzlead would cast both from molten lead (lead-recipe-updates.lua:21-22).
+local bz_recipe_bypass = "pipe,pipe-to-ground,casting-pipe,casting-pipe-to-ground,electronic-circuit,advanced-circuit,processing-unit,steel-plate,space-platform-foundation,sulfuric-acid,plastic-bar,scrap-recycling"
 
 -- Default "ii": IridescentIndustry deletes the Krastorio 2 air purifier, pollution filter and air cleaning recipes
 -- and hides the kr-air-purification technology. "kr" keeps Krastorio 2 and adds no second purifier ("both" would).
@@ -212,6 +213,10 @@ local default_only_bool_settings = {
 	-- (real-smoke/control.lua:166-184), so every asteroid shot near a platform leaves black smoke in space. Off by
 	-- default; the player can still turn it on.
 	["real-smoke-events"] = false,
+	-- Default false: without it a rifle loses 63 to 82% of its bullets, they fly past the target between two ticks, and
+	-- hits nothing next to the player. With it every shot hits, the range is 25 instead of 30
+	-- (Krastorio2/prototypes/updates/base/weapons-realistic.lua:610-621).
+	["kr-realistic-weapons-auto-aim"] = true,
 }
 
 -- Big-Monsters 2.2.1: changing either per-player camera setting ends the game with a non-recoverable error. The handler

@@ -19,8 +19,8 @@ M.chapters={
     {id="panglia",missions={"panglia","panglia-panglite","panglia-timewarp"}},
   },
   ["vibrant"]={
-    {id="arrival",missions={"vibrant-gate","fulgora","cerys"}},
-    {id="belt",missions={"ribbonia","asteroid-belt","paracelsin"}},
+    {id="arrival",missions={"vibrant-gate","asteroid-belt","fulgora","cerys"}},
+    {id="belt",missions={"ribbonia","paracelsin"}},
     {id="panglia-glass",missions={"panglia-glass","panglia-dna-optics"}},
     {id="genetics",missions={"panglia-fish-dna","panglia-biter-dna","panglia-demolisher-dna","panglia-pentapod-dna","panglia-dna"}},
     {id="awakening",missions={"panglia-simulation","panglia-matrix","panglia-sentient"}},

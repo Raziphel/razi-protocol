@@ -155,6 +155,39 @@ function M.location(player)
  local name=platform.space_location.name
  return destinations[name] and name or nil
 end
+-- A name alone means normal quality to the game. Cargo of every quality counts,
+-- the lowest quality is spent first.
+---@param inventory LuaInventory
+---@param name string
+---@return integer
+function M.cargo_count(inventory,name)
+ local count=0
+ for _,stack in pairs(inventory.get_contents()) do
+  if stack.name==name then count=count+stack.count end
+ end
+ return count
+end
+---@param inventory LuaInventory
+---@param name string
+---@param count integer
+---@return integer
+local function take_cargo(inventory,name,count)
+ local stacks={}
+ for _,stack in pairs(inventory.get_contents()) do
+  if stack.name==name then stacks[#stacks+1]=stack end
+ end
+ table.sort(stacks,function(a,b)
+  return prototypes.quality[a.quality].level<prototypes.quality[b.quality].level
+ end)
+ local removed=0
+ for _,stack in ipairs(stacks) do
+  if removed<count then
+   removed=removed+inventory.remove{name=name,quality=stack.quality,
+    count=math.min(stack.count,count-removed)}
+  end
+ end
+ return removed
+end
 local function stage_ready(force,index)
  if not M.available(force) or not force.technologies[defs.commission].researched then
   return false,"convergence-need-research"
@@ -348,10 +381,10 @@ function M.deliver(player,id)
   -- Existing save progress predates the multi-industry supply manifest.
   if name==rule.item then previous=math.max(previous,saved.delivered[id] or 0) end
   ---@diagnostic disable-next-line: assign-type-mismatch
-  local offered=math.min(required-previous,inv.get_item_count(name))
+  local offered=math.min(required-previous,M.cargo_count(inv,name))
   if offered>0 then
    ---@diagnostic disable-next-line: param-type-mismatch
-   local removed=inv.remove{name=name,count=offered}
+   local removed=take_cargo(inv,name,offered)
    amounts[name]=previous+removed
    removed_total=removed_total+removed
   else

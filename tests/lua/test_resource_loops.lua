@@ -110,8 +110,8 @@ for _, name in ipairs({
 }) do
 	check(raw.recipe[name].maximum_productivity == 0, "Normal closes ESI loop " .. name)
 end
-check(raw.recipe["ei-gear-to-plates"].maximum_productivity == nil,
-	"Normal leaves strict ESI loops open")
+check(raw.recipe["ei-gear-to-plates"].maximum_productivity == 0,
+	"Normal caps the ESI loop that runs on base productivity")
 check(raw.recipe["ei-gear-to-plates"].ingredients[1].amount == 2,
 	"Normal leaves the strict ESI recipe amount unchanged")
 

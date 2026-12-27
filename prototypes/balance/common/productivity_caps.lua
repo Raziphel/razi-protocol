@@ -64,9 +64,14 @@ function productivity_caps.data_final_fixes()
 		glass.maximum_productivity = 2
 		log("razi-protocol: kr-glass takes at most +200 % productivity")
 	end
+end
 
-	-- Krastorio 2: 10 uranium ore (8 matter) -> 1 U-235 + 1 U-238 (the U-238 alone is 4.71 matter) with +300 % from
-	-- nuclear-isotope-extraction-productivity gives 2.3 times the matter. 10 U-238 sell for 20 matter, not 47.1.
+-- 10 U-238 sell for 20 matter, not 47.1. At 47.1 two rounds pay:
+-- 1. Without any productivity: 8 matter buy 10 uranium ore and 7.5 matter 60 fluorine, Crystalline's fluorination and
+--    centrifuging make 5.96 U-238 of them, and those sell for 28 matter. At 20 the round returns 0.77.
+-- 2. With +300 % from nuclear-isotope-extraction-productivity: 8 matter buy 10 uranium ore, and those make 3.97 U-238 on
+--    average, 18.7 matter. At 20 they sell for 7.9, the iron ore and stone of the same craft add 1.2.
+function productivity_caps.uranium_data_final_fixes()
 	local recipe = data.raw.recipe["kr-uranium-238-to-matter"]
 	for _, product in pairs(recipe and recipe.results or {}) do
 		if product.name == "kr-matter" and product.amount == 47.1 then

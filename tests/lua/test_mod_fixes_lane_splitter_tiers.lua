@@ -177,6 +177,9 @@ fix.data_final_fixes()
 check(data.raw.recipe["kr-advanced-lane-splitter"].hidden, "The lane splitter of a hidden splitter has no recipe")
 check(items["kr-advanced-lane-splitter"].hidden and lane_splitters["kr-advanced-lane-splitter"].hidden,
 	"The item and the building nothing makes are hidden too")
+check(items["kr-advanced-lane-splitter"].hidden_in_factoriopedia
+	and lane_splitters["kr-advanced-lane-splitter"].hidden_in_factoriopedia,
+	"The hidden lane splitter item and entity stay out of Factoriopedia")
 check(lane_splitters["kr-advanced-lane-splitter"].next_upgrade == nil
 	and lane_splitters["express-lane-splitter"].next_upgrade == "kr-superior-lane-splitter"
 	and lane_splitters["turbo-lane-splitter"].next_upgrade == "kr-superior-lane-splitter",

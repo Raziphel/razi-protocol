@@ -105,6 +105,8 @@ function M.data_final_fixes()
     local tier=turret_mk(name,node)
     if tier and safe_link(name,stage[tier]) then
       drop_ferrum_pack(name,node)
+      -- Ferrum's pack technology may have been the only path to the chapter.
+      safe_link(name,stage[tier])
     end
   end
 end

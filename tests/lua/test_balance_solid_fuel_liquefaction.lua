@@ -23,8 +23,8 @@ end
 
 local rows = {
 	{ "easy", "closed", 120, nil }, { "custom", "open", 120, nil }, { "normal", "open", 120, nil },
-	{ "normal", "closed", 75, 0 }, { "hard", "closed", 60, 0 }, { "nightmare", "closed", 60, 0 },
-	{ "custom", "closed", 75, 0 }, { "custom", "strict", 60, 0 }, { "easy", "strict", 60, 0 },
+	{ "normal", "closed", 70, 0 }, { "hard", "closed", 60, 0 }, { "nightmare", "closed", 60, 0 },
+	{ "custom", "closed", 70, 0 }, { "custom", "strict", 60, 0 }, { "easy", "strict", 60, 0 },
 }
 for _, row in ipairs(rows) do
 	support.level(row[1], row[2])

@@ -165,6 +165,8 @@ require("prototypes.technology.gates.industrial_partnership_gates").data_final_f
 require("prototypes.technology.gates.aquilo_breakthroughs").data_final_fixes()
 -- Final optional arrival pacing after shared research and science integrations.
 require("prototypes.technology.gates.planet_arrival_pacing").data_final_fixes()
+-- After every pass that sets the prerequisites of discoveries.
+require("prototypes.technology.gates.route_gates").data_final_fixes()
 
 -- The bridges and the staged Aquilo upgrades add prerequisites after the first pass of the arrival
 -- guards; repeat them so the final prerequisite graph is clean.
@@ -449,6 +451,10 @@ require("prototypes.difficulty.save_settings").data_final_fixes()
 require("prototypes.fixes.common.stale_recycling").data_final_fixes()
 -- SRO 0.3.13 skips its own draw in library mode; render after every route definition has settled.
 require("prototypes.compatibility.space-route-overlay.library").data_final_fixes()
+
+-- Igrys copied the science recipes before the other mods and the passes above finished them. After every pass that changes a
+-- recipe, before the icons, which read the fluids and products of the copies.
+require("prototypes.compatibility.Igrys.enhanced_recipes").data_final_fixes()
 
 -- Recycling and macerating recipes were built from the old item icons; give them the distinct ones.
 require("prototypes.ui.distinct_icons.init").data_final_fixes()

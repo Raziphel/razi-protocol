@@ -5,7 +5,11 @@ local function check(ok,message)
   if not ok then error(message,2) end
 end
 
+rawset(_G,"script",{active_mods={ ["planet-express"]="1.0" }})
 local systems=require("scripts.journal.systems")
+local fleet=systems.fleet({gui={top={}}})
+check(fleet.installed==true and fleet.ready==false,
+  "The journal reads the installed Planet Express version from active_mods")
 local logged={}
 rawset(_G,"log",function(message) logged[#logged+1]=message end)
 rawset(_G,"remote",{
