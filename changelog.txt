@@ -1,4 +1,122 @@
 ---------------------------------------------------------------------------------------------------
+Version: 3.9.0
+Date: 2026-12-27
+  Info:
+    - Arig's "Hide Hyper belts" setting is always off and hidden
+    - With BZ Lead, connect molten iron to foundries casting pipes, they no longer take molten lead
+    - Enhanced galvanization, biorecycling, biofusion and Velora packs take research data and blank tech cards
+    - Empty Science enhancer machines before updating, materials their new recipes do not use are lost
+    - Check pipes at Science enhancer machines, some recipes take fluids through other inputs
+    - Enhanced cubic, Velora and biofusion recipes yield as many packs as the normal ones
+    - Burner Roboports already built on Maraxsis stay and keep working
+    - Update Nexus Bosses together with Razi Protocol
+    - Check recycling lines after updating, some items return other ingredients
+    - Late technologies with new unresearched prerequisites leave the research queue
+    - The technology being researched loses its progress if it leaves the queue
+    - Finish Antimatter reactor research before updating, its progress can be lost
+    - Take unfinished research out of the queue before updating, some technologies have new prerequisites
+    - Existing installations keep their own auto-aim setting
+  Balancing:
+    - Antimatter reactor research costs Beetlejuice and Umbra Tech Cards instead of promethium science
+    - With BZ Silicon, 1 quartz gives 3 silica instead of 1
+    - With BZ Silicon, silica from quartz takes no productivity bonus unless recipe loops are Open
+    - With BZ Silicon, recycling silica returns a third as much quartz
+    - With Closed recipe loops, iron and steel mechanical parts and their melting take no productivity
+    - With Closed recipe loops, iron parts from sticks and plates from gears take no productivity
+    - With Closed or Strict recipe loops, distilling lubricant yields coal half as often
+    - With Closed recipe loops, distilling lubricant yields 5 heavy oil, was 15
+    - With Closed recipe loops, distilling lubricant takes no productivity
+    - With Closed or Strict recipe loops, Ferrum's lubricant reclamation returns 60 heavy oil, was 90
+    - With Closed or Strict recipe loops, Ferrum's lubricant reclamation takes no productivity
+    - With Closed or Strict recipe loops, molten iron from catalyzed iron plates takes no productivity
+    - With Closed or Strict recipe loops, cooling hot fluoroketone takes no productivity
+    - With Closed or Strict recipe loops, slaked lime and calcium take no productivity
+    - Auto-aim of the realistic weapons is on by default
+    - With Closed recipe loops, liquefying solid fuel returns 70 heavy oil, was 75
+    - With Closed recipe loops, 10 uranium-238 convert into 20 matter, was 47.1
+  Bugfixes:
+    - The star map routes to Gleba and to the Aegis Frontier Gate no longer overlap
+    - Fixed a startup crash caused by Arig's "Hide Hyper belts" setting
+    - Fixed a startup crash with "Hide redundant assembler tiers" turned off
+    - Bio fabricators can be placed on the pool on Balack again
+    - With BZ Lead, the foundry casts pipes and underground pipes from molten iron again
+    - With BZ Lead, fluid wagons cast in the rail maker need no molten lead
+    - Convergence shipments can be submitted from the platform hub
+    - Deep Space stops count for passengers in the platform hub
+    - The Convergence submit button says when cargo or the right location is missing
+    - The finale window no longer counts cargo aboard another team's platform
+    - Convergence shipments accept items of any quality
+    - Convergence stages show how much of their main item is already accepted
+    - Convergence shipments of both forces count after forces merge
+    - The finale window updates for the whole team when one player submits freight
+    - ESI lead vein and chunk recipes no longer show up in Factoriopedia with BZ Lead
+    - Mineral water, zircon and graphite deposits no longer show up in Factoriopedia
+    - Uncraftable ESI Gaia offshore pump, high energy rocket fuel and advanced solenoid are hidden
+    - The freight list counts items of any quality in your inventory
+    - The freight route list keeps the chosen route when a new corridor opens
+    - Frost armor and weapon research requires the discovery of a planet with cold biters
+    - The golden science pack research is no longer open from the start of the game
+    - The advanced lane splitter, which nothing makes, is hidden
+    - Enhanced science pack recipes take the same materials as the normal recipes plus Magic Fluid
+    - The enhanced electrochemical science pack no longer needs finished electrochemical packs
+    - The enhanced space science pack can be made on planets
+    - The Auric tech card Journal goal becomes available after Secretas
+    - Journal goals of Nexus bosses name the boss instead of an earlier research trigger
+    - The next and previous buttons under a journal quest work while the chapter is folded
+    - The next and previous buttons follow the order of the quest list
+    - New journal objectives you already finished no longer show the update time
+    - Hiding spoilers also clears hidden objectives from an open journal
+    - Journal search follows a language change while the journal is open
+    - The Expedition Journal names what to mine for research that is unlocked by mining
+    - The journal no longer causes a stutter every 10 seconds
+    - The construction robots goal in the Expedition Journal no longer waits for Gleba science
+    - The journal opens in the middle of the screen at any interface scale
+    - Cargo in landed pods is converted when an update merges two materials
+    - The upgrade planner no longer turns the best lane splitters into wooden ones
+    - The upgrade planner no longer turns the best 248k miner into the second one
+    - Burner Roboports can no longer be placed on Maraxsis
+    - Imersite appears again in new Nauvis chunks after Imersite-Asteroids is removed
+    - The atomic power Journal mission no longer waits for science from other planets
+    - Recipes for the hidden Omega science packs no longer show in machines and Factoriopedia
+    - Hyper inserters and level 4 modules recycle into their own ingredients
+    - Golden railgun turrets and golden heat pipes recycle into their own ingredients
+    - Lane splitters recycle into the splitters they are made of
+    - Advanced chemical plants and electrochemical plants recycle into their own ingredients
+    - Foliax bottles recycle into usable glass
+    - Electrochemical and galvanization research data recycle into their ingredients
+    - The Timewarp Samples mission moved to the Vibrant chapter of the Journal
+    - Beltbreaker and Ark flights under way still count after two teams merge
+    - Promethium belts require the research of the Advanced assembling machine that makes them
+    - Technologies that need promethium science require the research that makes it possible
+    - Fulgora requires the electric energy accumulators research
+    - Supermagnet upgrades require the iridium plate research
+    - Restoring a 2.x save finds laboratories of higher quality
+    - Rocket turret Mk2 requires Fulgora again when Ferrum is installed
+    - Fulgora requires the Vibrant Metallic Belt Survey
+    - With Planetary interdependence Off, Ribbonia also requires Fulgora
+    - Hyarion, Arcanyx, Carna, Nexus and the black hole require the location on their route
+    - The Journal puts the Vibrant belt before Fulgora and Ribbonia
+    - Shattered Planet requires the Shattered Planet approach
+    - Skybridge buttons in the journal say why nothing was signed or delivered
+    - The Skybridge buttons in the journal work in remote view
+    - Machines can be placed on the Station foundation of Solar Halo
+    - The Intergalactic transceiver research that unlocked nothing is hidden
+    - Activating the Intergalactic transceiver no longer crashes while a player has its window open
+    - With USNR, glowing copies of machines without a recipe are hidden
+    - Vaterite processing requires Paracelsin instead of Muria
+    - Voidcraft E.A.R.S. machines accept the same runes as the ordinary ones
+    - Explosive Biters no longer turn on pollution on Vulcanus
+    - Warp path data cells grow only in processing grids
+    - With Nuclear Steps, YIR trains can be placed on heavy space platform foundation
+    - The YIR wagon workshop can build the purple cargo wagon
+  Locale:
+    - The first Convergence shipment says to craft Parts of Dyson Sphere aboard the platform
+    - Corrected Journal, project and Convergence texts
+    - Corrected descriptions of Razi settings and space routes
+    - Journal goals no longer call the technology to research a prerequisite
+    - The number of asteroid chunk varieties in route tooltips uses the right plural
+    - The Strict option of Recipe loops says it closes only some of the loops that modules open
+---------------------------------------------------------------------------------------------------
 Version: 3.8.3
 Date: 2026-12-24
   Bugfixes:
