@@ -2,6 +2,23 @@
 
 This page covers releases that change an existing save. Back up your save before updating. Read every section after the version your save uses, up to and including the version you are installing. To report a problem in 3.7.0 or newer, run `/razi-report` and attach `script-output/razi-report.txt`.
 
+## 3.9.0
+
+- Arig's "Hide Hyper belts" setting is always off and hidden
+- With BZ Lead, connect molten iron to foundries casting pipes, they no longer take molten lead
+- Enhanced galvanization, biorecycling, biofusion and Velora packs take research data and blank tech cards
+- Empty Science enhancer machines before updating, materials their new recipes do not use are lost
+- Check pipes at Science enhancer machines, some recipes take fluids through other inputs
+- Enhanced cubic, Velora and biofusion recipes yield as many packs as the normal ones
+- Burner Roboports already built on Maraxsis stay and keep working
+- Update Nexus Bosses together with Razi Protocol
+- Check recycling lines after updating, some items return other ingredients
+- Late technologies with new unresearched prerequisites leave the research queue
+- The technology being researched loses its progress if it leaves the queue
+- Finish Antimatter reactor research before updating, its progress can be lost
+- Take unfinished research out of the queue before updating, some technologies have new prerequisites
+- Existing installations keep their own auto-aim setting
+
 ## 3.8.1
 
 - Khemia update rate settings are hidden and have fixed values
