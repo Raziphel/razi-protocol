@@ -87,8 +87,48 @@ check(present[retired_gate] and not present[retired_gate].orbit,
   "The retired gate must not receive a new orbit placement")
 check(present[gate_a].orbit.parent.name == "sye-calidus"
   and present[gate_a].orbit.distance==151
-  and present[gate_a].orbit.orientation==0.468,
+  and present[gate_a].orbit.orientation==0.45,
   "Aegis entry must lie north of the pulsar")
+
+-- A star map route is a line of dots 0.8 units wide. The two approaches to the gate must not run along another route
+-- from the same Slip Stream or over the icon of a place between the ends.
+do
+  local layout=require("prototypes.world.starmap.galaxy_layout")
+  local anchors=require("prototypes.world.starmap.galaxy_anchors")
+  local gate=present[gate_a]
+  local turn=2*math.pi*gate.orientation
+  local gate_x=gate.origin.x+gate.distance*math.sin(turn)
+  local gate_y=gate.origin.y-gate.distance*math.cos(turn)
+  local gleba_x,gleba_y=layout.anchor_position("gleba")
+  local function moon(distance,orientation)
+    local moon_turn=2*math.pi*orientation
+    return {gleba_x+distance*math.sin(moon_turn),gleba_y-distance*math.cos(moon_turn)}
+  end
+  -- Three places around Gleba are not in the anchors: Velora keeps the orbit of its own mod, galaxy_layout.lua turns
+  -- Rabbasca, and asteroid_field.lua places the field of Nuclear Steps.
+  local field=require("prototypes.compatibility.nuclear-steps.asteroid_field")
+  local places={velora=moon(1.6,.02),rabbasca=moon(4.2,.65),[field.ENTRY]=moon(field.RADIUS,field.TURN)}
+  for _,item in ipairs(anchors.anchors) do
+    if not anchors.stars[item[2]] then places[item[2]]={layout.anchor_position(item[2])} end
+  end
+  for _,hub in ipairs({"sye-nyxaris","sye-solaris"}) do
+    local x,y=layout.anchor_position(hub)
+    local dx,dy=gate_x-x,gate_y-y
+    local length=math.sqrt(dx*dx+dy*dy)
+    for name,point in pairs(places) do
+      if name~=hub then
+        local px,py=point[1]-x,point[2]-y
+        local along=math.max(0,math.min(1,(px*dx+py*dy)/(length*length)))
+        local gap=math.sqrt((px-along*dx)^2+(py-along*dy)^2)
+        check(gap>2,("The route %s -> Aegis gate passes %.2f units from %s"):format(hub,gap,name))
+      end
+    end
+  end
+  local x,y=layout.anchor_position("sye-nyxaris")
+  local ax,ay,bx,by=gleba_x-x,gleba_y-y,gate_x-x,gate_y-y
+  local angle=math.deg(math.acos((ax*bx+ay*by)/math.sqrt((ax*ax+ay*ay)*(bx*bx+by*by))))
+  check(angle>5,("The routes to Gleba and to the Aegis gate are only %.2f degrees apart"):format(angle))
+end
 check(not connected[old_route], "Legacy Vespera-only route was not retired")
 
 local _, missing, _, fallback = run()
