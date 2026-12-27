@@ -58,9 +58,13 @@ check(boss.kind=="boss" and boss.requirements==0 and
   "Native Nexus victories must be the boss completion condition")
 local cargo=plans.snapshot({id="stage-3",convergence="third"},
   {name="razi-convergence",researched=false,
-   prerequisites={{name="unlocked",researched=false}}},"active",{})
+   prerequisites={{name="unlocked",researched=false}},
+   prototype={research_trigger={type="build-entity",entity="receiver"}}},"active",{})
 check(cargo.kind=="delivery" and cargo.requirements==0,
   "Convergence mandates must not masquerade as technology research")
+local cargo_text=plans.caption(cargo,cargo.rows[#cargo.rows],widgets.L)
+check(cargo.goal_caption==nil and cargo_text[1]=="journal-ui.mission-step-delivery",
+  "A delivery goal must not show the borrowed unlock technology's research trigger")
 local final=plans.snapshot({id="victory",convergence="victory"},
  nil,"complete",{})
 check(final.kind=="transmission" and final.finished,

@@ -370,6 +370,17 @@ do
  m.forces_merged({source_index=42,destination_index=41})
  check(m.record(left).materials[first.id][first.item]==half*2,
   "Both forces paid, so both shares must count")
+ local supply=first.supplies[1]
+ local supply_half=math.floor(supply[2]/2)
+ fixture(48)
+ fixture(49)
+ storage.razi_convergence[48]={delivered={},victory=false,
+  materials={[first.id]={[supply[1]]=supply_half}}}
+ storage.razi_convergence[49]={delivered={},victory=false,
+  materials={[first.id]={[supply[1]]=supply_half}}}
+ m.forces_merged({source_index=49,destination_index=48})
+ check(storage.razi_convergence[48].materials[first.id][supply[1]]==supply_half*2,
+  "Both forces' partial sub-supply contributions must survive their merge")
  fixture(46)
  fixture(47)
  storage.razi_convergence[46]={delivered={[first.id]=4},victory=false}

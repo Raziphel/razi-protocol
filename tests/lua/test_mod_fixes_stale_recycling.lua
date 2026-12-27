@@ -96,6 +96,30 @@ check(#logs == 3, "Expected one line for each rebuilt recipe")
 stale_recycling.data_final_fixes()
 check(#logs == 3, "The second run changed something")
 
+-- Every item named by the late pass has one recycling recipe that can be stale.
+local listed = {
+	"speed-module-4-S", "efficiency-module-4-S", "productivity-module-4-S", "quality-module-4-S",
+	"gold-railgun-turret", "gold-heat-pipe", "hyper-inserter", "artillery-shell-with-phosphorus",
+	"planetaris-hyper-underground-belt", "kr-advanced-chemical-plant", "electrochemical-plant",
+	"wood-lane-splitter", "lane-splitter", "fast-lane-splitter", "express-lane-splitter",
+	"turbo-lane-splitter", "kr-superior-lane-splitter", "space-beryllium-lane-splitter",
+	"foliax-glass-bottle", "foliax-research-bottle", "lamp-post", "heavy-gun-turret",
+	"electrochemical-research-data", "galvanization-research-data", "deadlock-large-lamp",
+	"deadlock-floor-lamp", "deadlock-copper-lamp", "deadlock-electric-copper-lamp",
+	"ei-burner-quarry", "ei-electric-quarry", "ei-fast-loader", "ei-express-loader", "ei-fueler",
+	"ei-quantum-age-tech", "ei-superior-data", "fu_ki_core",
+}
+raw = fresh()
+for _, name in ipairs(listed) do
+	add(raw, name, {item("old-" .. name, 4)})
+	raw.recipe[name].ingredients = {item("current-" .. name, 8)}
+end
+stale_recycling.data_final_fixes()
+for _, name in ipairs(listed) do
+	check(returns(raw, name) == "current-" .. name .. "=2", name .. " was missing from the stale recycling pass")
+end
+check(#logs == #listed, "Every listed stale recipe must be rebuilt once")
+
 -- the same items in other amounts are a decision of the author, and items outside the list are not looked at
 raw = fresh()
 add(raw, "gold-heat-pipe", {item("gold-plate", 10)})

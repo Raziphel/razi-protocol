@@ -80,6 +80,32 @@ end
 check(same(data.by_id["panglia-glass"].requires,{"panglia-panglite","fulgora"}),
  "Panglia glass must wait for Panglia panglite and Fulgora")
 
+local changed_routes={
+ ["hyarion"]={"arig"},
+ ["asteroid-belt"]={"vibrant-gate"},
+ ["fulgora"]={"asteroid-belt"},
+ ["ribbonia"]={"fulgora"},
+ ["paracelsin"]={"ribbonia"},
+}
+for id,requires in pairs(changed_routes) do
+ check(same(data.by_id[id].requires,requires),id.." has the wrong route prerequisite")
+end
+
+local briefs=require("scripts.journal.planet_briefs")
+local charter_ids={"castra","arig","hyarion","tellus","fulgora","cerys","ribbonia","paracelsin"}
+local charter_by_id={}
+for _,id in ipairs(charter_ids) do charter_by_id[id]={id=id} end
+local function related(id)
+ local result={}
+ for _,quest in ipairs(briefs.visible_related(charter_by_id[id],charter_by_id,function() return true end,3)) do
+  result[#result+1]=quest.id
+ end
+ return result
+end
+check(same(related("castra"),{"arig"}),"Castra guidance must not repeat Hyarion")
+check(same(related("fulgora"),{"cerys","ribbonia"}),"Fulgora guidance must point to its belt routes")
+check(same(related("ribbonia"),{"paracelsin"}),"Ribbonia guidance must continue to Paracelsin")
+
 local expected_requires={
  ["muluna"]={"chemical-science"},
  ["nauvis-fluid-handling"]={"steel"},
@@ -88,6 +114,9 @@ local expected_requires={
  ["interstellar-science"]={"muluna","fulgora"},
  ["military-2"]={"green-science"},
  ["robot-logistics"]={"chemical-science"},
+ ["robots"]={"chemical-science"},
+ ["rabbasca"]={"gleba"},
+ ["golden"]={"secretas"},
 }
 for id,requires in pairs(expected_requires) do
  check(same(data.by_id[id].requires,requires),id.." has incorrect journal prerequisites")
