@@ -213,6 +213,10 @@ local default_only_bool_settings = {
 	-- (real-smoke/control.lua:166-184), so every asteroid shot near a platform leaves black smoke in space. Off by
 	-- default; the player can still turn it on.
 	["real-smoke-events"] = false,
+	-- Default false: without it a rifle loses 63 to 82% of its bullets, they fly past the target between two ticks, and
+	-- hits nothing next to the player. With it every shot hits, the range is 25 instead of 30
+	-- (Krastorio2/prototypes/updates/base/weapons-realistic.lua:610-621).
+	["kr-realistic-weapons-auto-aim"] = true,
 }
 
 -- Big-Monsters 2.2.1: changing either per-player camera setting ends the game with a non-recoverable error. The handler
