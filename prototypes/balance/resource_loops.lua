@@ -34,6 +34,7 @@ local entries = {
 	{ level = "closed", run = require("prototypes.balance.Krastorio2.crush_productivity").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.bzzirconium.loops").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.bzzirconium.matter").data_final_fixes },
+	{ level = "closed", run = require("prototypes.balance.planet-ferrum.molten_iron").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.bzsilicon.loops").data_final_fixes },
 	{ level = "closed", run = require("prototypes.balance.bztitanium.loops").data_final_fixes },
 	{ level = "strict", run = require("prototypes.balance.bztitanium.loops").strict_data_final_fixes },
