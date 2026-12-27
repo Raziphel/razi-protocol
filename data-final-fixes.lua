@@ -445,6 +445,8 @@ if mods["nexus-bosses"] then require("__nexus-bosses__/prototypes/init") end
 
 require("prototypes.difficulty.short_spoilage").data_final_fixes()
 require("prototypes.difficulty.save_settings").data_final_fixes()
+-- Recycling recipes of the items whose recipes other mods change late. After every pass that changes one of those recipes.
+require("prototypes.fixes.common.stale_recycling").data_final_fixes()
 -- SRO 0.3.13 skips its own draw in library mode; render after every route definition has settled.
 require("prototypes.compatibility.space-route-overlay.library").data_final_fixes()
 
