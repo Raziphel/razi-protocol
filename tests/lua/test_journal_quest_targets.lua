@@ -74,9 +74,11 @@ local moved={"panglia-glass","panglia-dna-optics","panglia-fish-dna",
 for _,id in ipairs(moved) do
  check(data.by_id[id].chapter=="vibrant",id.." must belong to Vibrant")
 end
-for _,id in ipairs({"panglia","panglia-panglite","panglia-timewarp"}) do
+for _,id in ipairs({"panglia","panglia-panglite"}) do
  check(data.by_id[id].chapter=="nyxaris",id.." must remain in Nyxaris")
 end
+check(data.by_id["panglia-timewarp"].chapter=="vibrant",
+ "Panglia timewarp must belong to Vibrant, after Fulgora")
 check(same(data.by_id["panglia-glass"].requires,{"panglia-panglite","fulgora"}),
  "Panglia glass must wait for Panglia panglite and Fulgora")
 
@@ -115,6 +117,7 @@ local expected_requires={
  ["military-2"]={"green-science"},
  ["robot-logistics"]={"chemical-science"},
  ["robots"]={"chemical-science"},
+ ["nuclear-power"]={"chemical-science"},
  ["rabbasca"]={"gleba"},
  ["golden"]={"secretas"},
 }
@@ -129,8 +132,8 @@ local function assert_act(chapter,index,id,missions)
  check(same(act.missions,missions),chapter.."-"..id.." has the wrong quests")
 end
 assert_act("nyxaris",1,"seed",{"gleba","moshine","apia"})
-assert_act("nyxaris",2,"panglia",{"panglia","panglia-panglite","panglia-timewarp"})
-assert_act("vibrant",1,"arrival",{"vibrant-gate","asteroid-belt","fulgora","cerys"})
+assert_act("nyxaris",2,"panglia",{"panglia","panglia-panglite"})
+assert_act("vibrant",1,"arrival",{"vibrant-gate","asteroid-belt","fulgora","panglia-timewarp","cerys"})
 assert_act("vibrant",2,"belt",{"ribbonia","paracelsin"})
 assert_act("vibrant",3,"panglia-glass",{"panglia-glass","panglia-dna-optics"})
 assert_act("vibrant",4,"genetics",{"panglia-fish-dna","panglia-biter-dna",
