@@ -12,6 +12,20 @@ local function entity_settings(map_gen_settings)
 		and map_gen_settings.autoplace_settings.entity and map_gen_settings.autoplace_settings.entity.settings or {}
 end
 
+local function is_on_any_planet(resource_name)
+	for _, planet in pairs(prototypes.space_location or {}) do
+		local settings = planet.map_gen_settings
+		local controls = settings and settings.autoplace_controls
+		if controls and controls[resource_name] ~= nil then
+			return true
+		end
+		if entity_settings(settings)[resource_name] ~= nil then
+			return true
+		end
+	end
+	return false
+end
+
 local function unlocks(technology, recipe_name)
 	for _, effect in pairs(technology.effects or {}) do
 		if effect.type == "unlock-recipe" and effect.recipe == recipe_name then
@@ -79,6 +93,34 @@ return function(runner)
 				checked = checked + 1
 				runner.assert(entities[entry.name] == nil and controls[entry.name] == nil,
 					entry.name .. " is still configured on Nauvis")
+			end
+		end
+		runner.assert(checked > 0, "no moved Nauvis resources were found")
+	end)
+
+	runner.test("Moved resources on no planet are hidden in Factoriopedia", function()
+		local checked = 0
+		for _, entry in ipairs(resources.moved) do
+			if is_moved(entry) then
+				checked = checked + 1
+				local resource = prototypes.entity and prototypes.entity[entry.name]
+				if is_on_any_planet(entry.name) then
+					runner.assert(resource and resource.hidden_in_factoriopedia == false,
+						entry.name .. " is on a planet but hidden in Factoriopedia")
+				else
+					runner.assert(resource and (resource.hidden or resource.hidden_in_factoriopedia),
+						entry.name .. " is on no planet but visible in Factoriopedia")
+					for _, type_name in ipairs({"item", "recipe"}) do
+						for _, name in ipairs((entry.leftovers or {})[type_name] or {}) do
+							local prototypes_of_type = prototypes[type_name]
+							local leftover = prototypes_of_type and prototypes_of_type[name]
+							if leftover then
+								runner.assert(leftover.hidden or leftover.hidden_in_factoriopedia,
+									name .. " is a visible leftover of " .. entry.name)
+							end
+						end
+					end
+				end
 			end
 		end
 		runner.assert(checked > 0, "no moved Nauvis resources were found")

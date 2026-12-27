@@ -77,6 +77,37 @@ local function add_to_planet(resource_name, planet_name, raw)
 	end
 end
 
+local function is_on_any_planet(resource_name, raw)
+	for _, planet in pairs(raw.planet or {}) do
+		local settings = planet.map_gen_settings
+		if settings then
+			local controls = settings.autoplace_controls
+			local entities = settings.autoplace_settings
+				and settings.autoplace_settings.entity
+				and settings.autoplace_settings.entity.settings
+			if controls and controls[resource_name] ~= nil then
+				return true
+			end
+			if entities and entities[resource_name] ~= nil then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function hide_in_factoriopedia(type_name, name, raw)
+	local prototype = raw[type_name] and raw[type_name][name]
+	if not prototype or prototype.hidden or prototype.hidden_in_factoriopedia then
+		return
+	end
+
+	prototype.hidden_in_factoriopedia = true
+	if log then
+		log("razi-protocol: nauvis resources: " .. name .. " (" .. type_name .. ") is hidden in Factoriopedia")
+	end
+end
+
 function M.data_final_fixes()
 	local raw = data and data.raw or {}
 	local active_mods = mods or {}
@@ -88,6 +119,15 @@ function M.data_final_fixes()
 			remove_from_nauvis(entry.name, raw)
 			if entry.to then
 				add_to_planet(entry.name, entry.to, raw)
+			end
+			if not is_on_any_planet(entry.name, raw) then
+				hide_in_factoriopedia("resource", entry.name, raw)
+				local leftovers = entry.leftovers or {}
+				for _, type_name in ipairs({"item", "recipe"}) do
+					for _, name in ipairs(leftovers[type_name] or {}) do
+						hide_in_factoriopedia(type_name, name, raw)
+					end
+				end
 			end
 		end
 	end
