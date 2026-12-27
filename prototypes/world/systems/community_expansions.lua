@@ -35,7 +35,7 @@ local candidates = {
 
 -- Nonstandard content is recommended for 2.1 when compatible, but must
 -- keep its original routes/surface lifecycle:
--- rabbasca-underground: hidden, moving subsurface; no platform arrivals.
+-- rabbasca-underground: moving subsurface, visible on the map since 0.13.0; no platform arrivals.
 -- skewer_shattered_planet: plays in the existing endgame Shattered zone.
 local special = {
   {mod="skewer_shattered_planet", location="shattered-planet",

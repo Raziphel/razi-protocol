@@ -11,6 +11,7 @@ local expected={
   ["planet-dea-dia"]="nyxaris",
   Gaia="vibrant",
   ferrum="beetlejuice",
+  ["rabbasca-underground"]="vespera",
   ["bellicos-orbit"]="aegis",
   ["black-hole-approach"]="deep-space",
   sol="deep-space",
