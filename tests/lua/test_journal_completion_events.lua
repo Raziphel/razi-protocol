@@ -251,8 +251,14 @@ journal.gui_click({player_index=player.index,element={valid=true,tags={
  razi_ops_action="convergence-deliver",value="stellar"}}})
 check(completion("convergence-stellar")==nil,
  "A partial delivery must not finish a stage")
+check(redraws(ctx.root)==1 and redraws(teammate_frame)==1,
+ "A partial delivery must redraw the open finale windows of the whole force")
+convergence.deliver=function() return "convergence-empty",0 end
+reset_counts()
+journal.gui_click({player_index=player.index,element={valid=true,tags={
+  razi_ops_action="convergence-deliver",value="stellar"}}})
 check(redraws(ctx.root)==1 and redraws(teammate_frame)==0,
- "A partial delivery must redraw only the clicking player's window")
+ "A refused delivery must redraw only the clicking player's window")
 convergence.deliver=original_deliver
 
 -- A returned force with victory gets the full scan, including the implicit

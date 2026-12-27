@@ -28,6 +28,12 @@ check(#snapshot.rows==4 and snapshot.rows[#snapshot.rows].kind=="goal",
   "Final completion criterion must appear after all source requirements")
 check(snapshot.rows[1].done and not snapshot.rows[2].done,
   "Real campaign prerequisite status should be carried through")
+check(plans.caption(snapshot,snapshot.rows[3],widgets.L)[1]
+  =="journal-ui.mission-step-research",
+  "Native research prerequisites must keep their prerequisite wording")
+check(plans.caption(snapshot,snapshot.rows[#snapshot.rows],widgets.L)[1]
+  =="journal-ui.objective-discovery",
+  "A research goal must be named separately from its prerequisites")
 check(snapshot.next_step.id=="second",
   "The very next missing milestone must come first")
 check(snapshot.research_percent==38,
@@ -81,18 +87,18 @@ check(mine_text[1]=="journal-ui.mission-trigger-mine-entity"
   "Mine triggers must name the mined entity")
 local unnamed_mine=trigger_plan({type="mine-entity"})
 local unnamed_mine_text=plans.caption(unnamed_mine,unnamed_mine.rows[#unnamed_mine.rows],widgets.L)
-check(unnamed_mine_text[1]=="journal-ui.mission-step-research",
-  "Mine triggers without an entity must keep the existing goal text")
+check(unnamed_mine_text[1]=="journal-ui.objective-discovery",
+  "Mine triggers without an entity must use clear research goal wording")
 local plain=trigger_plan(nil)
 local plain_text=plans.caption(plain,plain.rows[#plain.rows],widgets.L)
-check(plain_text[1]=="journal-ui.mission-step-research"
+check(plain_text[1]=="journal-ui.objective-discovery"
   and plain_text[2]=="Trigger technology",
-  "Technologies without a trigger must keep the existing goal text")
+  "Technologies without a trigger must use clear research goal wording")
 local unknown=trigger_plan({type="future-trigger"})
 local unknown_text=plans.caption(unknown,unknown.rows[#unknown.rows],widgets.L)
-check(unknown_text[1]=="journal-ui.mission-step-research"
+check(unknown_text[1]=="journal-ui.objective-discovery"
   and unknown_text[2]=="Trigger technology",
-  "Unknown research triggers must keep the existing goal text")
+  "Unknown research triggers must use clear research goal wording")
 local boss_goal=plans.snapshot({id="nexus-watcher",boss="watcher"},
   {name="nexus-whisper",researched=true,prerequisites={},
    prototype={research_trigger={type="build-entity",entity="shield-stabilizer-1"}}},"active",{})

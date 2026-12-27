@@ -187,6 +187,9 @@ player.hub={valid=true,surface=deck,get_inventory=function(id)
     and stock(12) or nil
 end}
 check(counts()=="12 12 12 12 12","A passenger must see the cargo of the hub")
+player.hub.surface.platform.force={index=99}
+check(counts()=="","The finale must hide freight from another force's platform")
+player.hub.surface.platform.force=force
 
 -- Part of the main item is in, the other supplies are not.
 local first=convergence.stages[1]
